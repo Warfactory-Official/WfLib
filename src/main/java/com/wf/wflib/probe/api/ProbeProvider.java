@@ -32,6 +32,12 @@ public final class ProbeProvider {
         void nodes(List<ProbeNode> out, ProbeContext ctx, Entity entity);
     }
 
+    /** Free-standing nodes (spans, lines); client, per frame. Each node needs {@link ProbeNode#target}. */
+    @FunctionalInterface
+    public interface WorldNodes {
+        void nodes(List<ProbeNode> out, ProbeContext ctx);
+    }
+
     /** Nodes on a block entity; client, per frame, while within reach. */
     @FunctionalInterface
     public interface BlockNodes {

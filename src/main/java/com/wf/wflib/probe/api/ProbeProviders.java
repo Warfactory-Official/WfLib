@@ -31,6 +31,8 @@ public final class ProbeProviders {
             OrderedRegistry.create("probe", "probe.entity_nodes");
     private static final OrderedRegistry<Entry<Predicate<BlockEntity>, ProbeProvider.BlockNodes>> BLOCK_NODES =
             OrderedRegistry.create("probe", "probe.block_nodes");
+    private static final OrderedRegistry<Entry<Boolean, ProbeProvider.WorldNodes>> WORLD_NODES =
+            OrderedRegistry.create("probe", "probe.world_nodes");
 
     /** The priority a "describe anything" provider registers at. */
     public static final int DEFAULT_PRIORITY = Integer.MIN_VALUE / 2;
@@ -85,6 +87,17 @@ public final class ProbeProviders {
     /** @see #addEntityNodes */
     public static void addBlockNodes(ResourceLocation id, Predicate<BlockEntity> test, ProbeProvider.BlockNodes provider, int priority) {
         insert(BLOCK_NODES, id, test, provider, priority);
+    }
+
+    /** Not owned by an entity or block entity: actions go to each node's {@link ProbeNode#target}; no server data. */
+    public static void addWorldNodes(ResourceLocation id, ProbeProvider.WorldNodes provider, int priority) {
+        insert(WORLD_NODES, id, true, provider, priority);
+    }
+
+    public static void collectWorldNodes(List<ProbeNode> out, ProbeContext ctx) {
+        for (Entry<Boolean, ProbeProvider.WorldNodes> entry : WORLD_NODES.values()) {
+            entry.provider().nodes(out, ctx);
+        }
     }
 
     public static boolean hasNodes(Entity entity) {

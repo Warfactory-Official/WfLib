@@ -213,3 +213,4 @@ ProbeProviders.addEntityNodes(e -> e instanceof Tank, (out, ctx, e) ->
 - Focused panel beside its dot (right; left at the screen edge). Selection, alt+scroll, G, jobs = above; identity includes `ProbeNode#key`.
 - Use key runs the selected row: not sneaking, row available (else vanilla use). Held use key = one activation.
 - Projection: `RenderLevelStageEvent` AFTER_LEVEL matrices.
+- `addWorldNodes(id, (out, ctx) -> ..., priority)`: nodes owned by nothing (spans in the air); each sets `target(pos)` = action `pos` (8 m + sight checked against it). No server data: `ctx.data()` empty.

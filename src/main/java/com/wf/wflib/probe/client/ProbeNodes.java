@@ -54,6 +54,8 @@ public final class ProbeNodes implements LayeredDraw.Layer {
                          float fade) {
     }
 
+    /** World nodes: no server data. */
+    private static final CompoundTag NO_DATA = new CompoundTag();
     private static final List<Shown> SHOWN = new ArrayList<>();
     @Nullable
     private static Shown focus;
@@ -128,6 +130,15 @@ public final class ProbeNodes implements LayeredDraw.Layer {
                     }
                 }
             }
+        }
+        nodes.clear();
+        ProbeProviders.collectWorldNodes(nodes, context(player, level, hit, NO_DATA, partialTick));
+        for (ProbeNode node : nodes) {
+            BlockPos pos = node.target();
+            if (pos == null) {
+                throw new IllegalStateException("world probe node without target: " + node.key());
+            }
+            frame.consider(List.of(node), pos, -1, false);
         }
         focus = frame.focus != null ? frame.focus : frame.claimed;
         if (focus == null) {

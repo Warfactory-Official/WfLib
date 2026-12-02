@@ -14,6 +14,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.GameRules;
@@ -96,6 +97,9 @@ final class CarryServer {
                 && !(sp.level().getEntity(Carry.body(sp)) instanceof LivingEntity body && Ragdolls.carrier(body) == sp)) {
             Carry.setBody(sp, -1);
         }
+        if (!Carry.exempt(player) && player instanceof ServerPlayer sp) {
+            carryOnly(sp);
+        }
         Carry.refresh(player);
         if (Carry.carrying(player)) {
             player.setSprinting(false);
@@ -105,6 +109,24 @@ final class CarryServer {
         } else {
             LOCKED_SLOT.remove(player.getUUID());
             SYNCED_GUN.remove(player.getUUID());
+        }
+    }
+
+    /** {@link Carry#CARRY_ONLY} out of the inventory: free hands => carried, else dropped. */
+    private static void carryOnly(ServerPlayer player) {
+        Inventory inventory = player.getInventory();
+        for (int i = 0; i < inventory.getContainerSize(); i++) {
+            ItemStack stack = inventory.getItem(i);
+            if (stack.isEmpty() || !stack.is(Carry.CARRY_ONLY)) {
+                continue;
+            }
+            if (Carry.carried(player).isEmpty() && Carry.body(player) < 0 && player.isAlive() && !player.isPassenger()) {
+                Carry.set(player, stack.split(1));
+            }
+            if (!stack.isEmpty()) {
+                player.drop(inventory.removeItemNoUpdate(i), false, true);
+            }
+            inventory.setChanged();
         }
     }
 
@@ -163,6 +185,7 @@ final class CarryServer {
     }
 
     static void deposit(ServerPlayer player, IItemHandler storage) {
+        Shoulder.stash(player);
         ItemStack stack = Carry.carried(player);
         ItemStack left = ItemHandlerHelper.insertItem(storage, stack.copy(), false);
         if (left.getCount() == stack.getCount()) {
@@ -173,7 +196,8 @@ final class CarryServer {
     }
 
     static void onPickup(ItemEntityPickupEvent.Pre e) {
-        if (Carry.carrying(e.getPlayer())) {
+        if (Carry.carrying(e.getPlayer())
+                || e.getItemEntity().getItem().is(Carry.CARRY_ONLY) && !Carry.exempt(e.getPlayer())) {
             e.setCanPickup(TriState.FALSE);
         }
     }

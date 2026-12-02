@@ -1,5 +1,6 @@
 package com.wf.wflib.probe.api;
 
+import net.minecraft.core.BlockPos;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 
@@ -24,6 +25,8 @@ public final class ProbeNode {
     @Nullable
     private Vec3 normal;
     private double reach = Double.MAX_VALUE;
+    @Nullable
+    private BlockPos target;
 
     public ProbeNode(String key, Vec3 at, Consumer<ProbeInfo> panel) {
         this.key = key;
@@ -58,6 +61,20 @@ public final class ProbeNode {
     public ProbeNode reach(double metres) {
         reach = metres;
         return this;
+    }
+
+    /**
+     * Block the node's actions address (server: 8 m reach + sight to it, handler gets it as {@code pos});
+     * required for {@link ProbeProviders#addWorldNodes} nodes, ignored on owned ones.
+     */
+    public ProbeNode target(BlockPos pos) {
+        target = pos;
+        return this;
+    }
+
+    @Nullable
+    public BlockPos target() {
+        return target;
     }
 
     @Nullable

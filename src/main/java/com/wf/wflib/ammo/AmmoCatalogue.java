@@ -302,6 +302,12 @@ public final class AmmoCatalogue {
                 1.8f), "Panzergranate", 119f, 710, 0.30f, "Brandgranate", RED, TIP_ORANGE, null, 0, 0, null, 0, 0);
         smallArms(cal("25x59b", "25x59mm OCSW", r, 25f, 59f, 32f, 29f, 32f, 120f, 55f, br, 195f,
                 1.5f), "XM1049 HEDP", 137f, 425, 0.30f, null, 0, 0, null, 0, 0, null, 0, 0);
+        smallArms(cal("13.2x92sr", "13.2x92mmSR TuF", r, 13.2f, 92f, 20.9f, 14.6f, 23.1f, 132.6f, 52f, st, 115f,
+                2.1f), "SmK", 51.5f, 785, 0.28f, null, 0, 0, null, 0, 0, null, 0, 0);
+        smallArms(cal("13.9x99b", ".55 Boys", r, 14.3f, 99f, 20.2f, 15.4f, 21.5f, 133.4f, 50f, br, 110f, 2.1f),
+                "W Mk 1", 60f, 747, 0.28f, null, 0, 0, "W Mk 2", 47.6f, 884, null, 0, 0);
+        smallArms(cal("20x110", "20x110mm Hispano", r, 20.3f, 110f, 27f, 22.8f, 28.6f, 149f, 75f, br, 260f, 1.8f),
+                "Hispano AP", 125f, 880, 0.30f, "Hispano API-T", RED, TIP_ORANGE, null, 0, 0, null, 0, 0);
         smallArms(cal("7.62x33", ".30 Carbine", r, 7.85f, 32.8f, 9.04f, 8.4f, 9.14f, 42.67f, 17f, br, 12.5f, 7.2f),
                 "M1 ball", 7.13f, 607, 0.30f, null, 0, 0, null, 0, 0, null, 0, 0);
         smallArms(cal("7.65x17", ".32 ACP", p, 7.94f, 17.3f, 8.6f, 8.6f, 9.1f, 25f, 12f, br, 7.5f, 40f), "FMJ",

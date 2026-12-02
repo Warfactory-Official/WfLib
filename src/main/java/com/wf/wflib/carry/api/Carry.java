@@ -52,11 +52,15 @@ import org.jetbrains.annotations.Nullable;
  * a ragdoll body over the shoulder ({@link #BODY}, ragdoll system): same restrictions, slower walk.
  * While {@link #carrying}: no attack, jump, sprint, held-item use, pickup, mounting or inventory screen; blocks still
  * usable; storage blocks take the item instead of opening. Creative / spectator exempt (stack handed back).
+ * {@link #CARRY_ONLY}: never in a non-exempt inventory (vanilla pickup refused; slot stack -> carry, else dropped).
  * Weight counted through wfweight inventory source (compat.wfweight.CarryWeight).
  */
 public final class Carry {
     public static final TagKey<Item> CARRIABLE = TagKey.create(Registries.ITEM,
             ResourceLocation.fromNamespaceAndPath(WFLib.MODID, "carriable"));
+    /** Subset of {@link #CARRIABLE} (the carriable tag includes it). */
+    public static final TagKey<Item> CARRY_ONLY = TagKey.create(Registries.ITEM,
+            ResourceLocation.fromNamespaceAndPath(WFLib.MODID, "carry_only"));
     /** Reach for picking a dropped item up. */
     public static final double REACH = 4;
     /** Reach for lifting a body, eye to its box. */
@@ -97,15 +101,18 @@ public final class Carry {
 
     /** Restrictions apply: stack or body held and player not exempt. */
     public static boolean carrying(Player player) {
-        return (!carried(player).isEmpty() || body(player) >= 0) && !player.isCreative() && !player.isSpectator();
+        return (!carried(player).isEmpty() || body(player) >= 0) && !exempt(player);
+    }
+
+    public static boolean exempt(Player player) {
+        return player.isCreative() || player.isSpectator();
     }
 
     // ------------------------------------------------------------------ state changes (server)
 
     /** {@code entity < 0} or none in reach => main hand. Ragdoll body => over the shoulder. */
     public static void pickup(ServerPlayer player, int entity) {
-        if (!carried(player).isEmpty() || body(player) >= 0 || player.isCreative() || player.isSpectator()
-                || !player.isAlive() || player.isPassenger()) {
+        if (!carried(player).isEmpty() || body(player) >= 0 || exempt(player) || !player.isAlive() || player.isPassenger()) {
             return;
         }
         if (entity >= 0 && player.level().getEntity(entity) instanceof LivingEntity body) {
@@ -145,6 +152,7 @@ public final class Carry {
             letGo(player);
             return;
         }
+        Shoulder.stash(player);
         ItemStack stack = carried(player);
         if (stack.isEmpty() || !carrying(player)) {
             return;
@@ -180,6 +188,7 @@ public final class Carry {
         if (body(player) >= 0) {
             letGo(player);
         }
+        Shoulder.stash(player);
         ItemStack stack = carried(player);
         if (stack.isEmpty()) {
             return;

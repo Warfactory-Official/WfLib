@@ -25,6 +25,7 @@ import net.minecraft.world.item.Items;
  * shoulder rig). The owner of the carried item registers a {@link Weapon}; the gun is another mod's item, held as a
  * synthetic stack inside the carried stack ({@link #GUN}), returned as the carrier's main-hand item while
  * {@link #gun} is non-empty. Leaving it needs {@link Carry#drop} or storage; the hotbar slot is locked.
+ * Self-shouldered ({@link Weapon#gun} = the carried item's own id): the gun is the carried stack; stash writes it back.
  */
 public final class Shoulder {
     public interface Weapon {
@@ -81,9 +82,19 @@ public final class Shoulder {
         ItemStack gun = carrier.getData(HELD);
         ItemStack kit = Carry.carried(carrier);
         if (!gun.isEmpty() && !kit.isEmpty()) {
-            kit.set(STATE.get(), ItemContainerContents.fromItems(List.of(gun.copy())));
+            if (self(kit)) {
+                carrier.setData(Carry.CARRIED, gun.copy());
+            } else {
+                kit.set(STATE.get(), ItemContainerContents.fromItems(List.of(gun.copy())));
+            }
         }
         carrier.setData(HELD, ItemStack.EMPTY);
+    }
+
+    private static boolean self(ItemStack kit) {
+        Weapon w = weapon(kit);
+        ResourceLocation id = w == null ? null : w.gun(kit);
+        return id != null && BuiltInRegistries.ITEM.getKey(kit.getItem()).equals(id);
     }
 
     /** Puts the carried kit's gun in hand when a weapon is registered and installed; true if {@code HELD} changed. */
@@ -91,6 +102,10 @@ public final class Shoulder {
         ItemStack kit = Carry.carried(carrier);
         if (!carrier.getData(HELD).isEmpty()) {
             return false;
+        }
+        if (self(kit)) {
+            carrier.setData(HELD, kit.copy());
+            return true;
         }
         ItemContainerContents saved = kit.get(STATE.get());
         if (saved != null && !saved.copyOne().isEmpty()) {
