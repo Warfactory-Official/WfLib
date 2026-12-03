@@ -16,6 +16,7 @@ public final class RecoilRing {
     private final float[] fYaw = new float[SHOTS];
     private final float[] uPitch = new float[SHOTS];
     private final float[] uYaw = new float[SHOTS];
+    private final int[] index = new int[SHOTS];
     private final float[] applied = new float[SHOTS * 2];
     private final float[] total = new float[SHOTS * 2];
     private final float[] weight = new float[SHOTS * 3];
@@ -61,8 +62,9 @@ public final class RecoilRing {
         this.fYaw[k] = fYaw;
         this.uPitch[k] = uPitch;
         this.uYaw[k] = uYaw;
+        index[k] = count;
         applied[2 * k] = applied[2 * k + 1] = 0;
-        RecoilCurves.total(p, uPitch, uYaw, fPitch, fYaw, tmp);
+        RecoilCurves.total(p, count, uPitch, uYaw, fPitch, fYaw, tmp);
         total[2 * k] = tmp[0];
         total[2 * k + 1] = tmp[1];
         weight[3 * k + PITCH] = wPitch;
@@ -86,7 +88,7 @@ public final class RecoilRing {
             if (fPitch[k] == 0 && fYaw[k] == 0) {
                 continue;
             }
-            RecoilCurves.kick(p, uPitch[k], uYaw[k], since(now, k), fPitch[k], fYaw[k], tmp);
+            RecoilCurves.kick(p, index[k], uPitch[k], uYaw[k], since(now, k), fPitch[k], fYaw[k], tmp);
             out[0] += tmp[0] - applied[2 * k];
             out[1] += tmp[1] - applied[2 * k + 1];
             applied[2 * k] = tmp[0];
@@ -149,7 +151,7 @@ public final class RecoilRing {
         out[0] = out[1] = 0;
         for (int i = Math.max(0, count - SHOTS); i < count; i++) {
             int k = i % SHOTS;
-            RecoilCurves.lead(p, uPitch[k], uYaw[k], since(now, k), fPitch[k], fYaw[k], tmp);
+            RecoilCurves.lead(p, index[k], uPitch[k], uYaw[k], since(now, k), fPitch[k], fYaw[k], tmp);
             out[0] += tmp[0];
             out[1] += tmp[1];
         }
@@ -160,7 +162,7 @@ public final class RecoilRing {
         out[0] = out[1] = 0;
         for (int i = Math.max(0, count - SHOTS); i < count; i++) {
             int k = i % SHOTS;
-            RecoilCurves.drift(p, uPitch[k], uYaw[k], since(now, k), fPitch[k], fYaw[k], tmp);
+            RecoilCurves.drift(p, index[k], uPitch[k], uYaw[k], since(now, k), fPitch[k], fYaw[k], tmp);
             out[0] += tmp[0];
             out[1] += tmp[1];
         }

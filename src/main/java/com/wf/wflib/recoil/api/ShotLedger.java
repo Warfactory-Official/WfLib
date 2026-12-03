@@ -51,7 +51,7 @@ public final class ShotLedger {
         out[0] = out[1] = 0;
         for (int i = Math.max(0, count - RecoilRing.SHOTS); i < count; i++) {
             int f = factor(i, variant);
-            RecoilCurves.lead(p, RecoilCurves.uPitch(seed, i), RecoilCurves.uYaw(p, seed, i), since(t, i), factors[f],
+            RecoilCurves.lead(p, i, RecoilCurves.uPitch(seed, i), RecoilCurves.uYaw(p, seed, i), since(t, i), factors[f],
                     factors[f + 1], tmp);
             out[0] += tmp[0];
             out[1] += tmp[1];
@@ -63,7 +63,7 @@ public final class ShotLedger {
         out[0] = out[1] = 0;
         for (int i = Math.max(0, count - RecoilRing.SHOTS); i < count; i++) {
             int f = factor(i, variant);
-            RecoilCurves.drift(p, RecoilCurves.uPitch(seed, i), RecoilCurves.uYaw(p, seed, i), since(t, i), factors[f],
+            RecoilCurves.drift(p, i, RecoilCurves.uPitch(seed, i), RecoilCurves.uYaw(p, seed, i), since(t, i), factors[f],
                     factors[f + 1], tmp);
             out[0] += tmp[0];
             out[1] += tmp[1];

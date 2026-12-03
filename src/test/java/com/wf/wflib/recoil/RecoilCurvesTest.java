@@ -4,6 +4,7 @@ import com.wf.wflib.recoil.api.RecoilCurves;
 import com.wf.wflib.recoil.api.RecoilProfile;
 import com.wf.wflib.recoil.api.RecoilProfile.CurveKey;
 import com.wf.wflib.recoil.api.RecoilRing;
+import com.wf.wflib.recoil.api.ShotLedger;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -18,24 +19,24 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class RecoilCurvesTest {
     /** Single key at t=0: whole kick on the first step (a {@code kick(t) - kick(t - dt)} delta loses it). */
     static final RecoilProfile STEP = new RecoilProfile(List.of(new CurveKey(0, 2, 3)),
-            List.of(new CurveKey(0, -1, 1)), 10, 8, 1, 1, RecoilProfile.Flip.NONE);
-    static final RecoilProfile.Flip FLIP = new RecoilProfile.Flip(3, 0.5F, 0.03F, 0.06F);
+            List.of(new CurveKey(0, -1, 1)), 10, 8, 1, 1, RecoilProfile.Flip.NONE, List.of());
+    static final RecoilProfile.Flip FLIP = new RecoilProfile.Flip(3, 0.5F, List.of(new CurveKey(0, 0, 0), new CurveKey(0.03F, 1, 1), new CurveKey(0.09F, 0.37F, 0.37F), new CurveKey(0.3F, 0, 0)));
 
     private static RecoilProfile with(RecoilProfile p, float delay, float rate, float wander, float pull,
                                       RecoilProfile.Flip flip) {
-        return new RecoilProfile(p.pitch(), p.yaw(), delay, rate, wander, pull, flip);
+        return new RecoilProfile(p.pitch(), p.yaw(), delay, rate, wander, pull, flip, List.of());
     }
 
     private static void total(RecoilProfile p, int shot, float fPitch, float fYaw, float[] out) {
-        RecoilCurves.total(p, RecoilCurves.uPitch(SEED, shot), RecoilCurves.uYaw(p, SEED, shot), fPitch, fYaw, out);
+        RecoilCurves.total(p, shot, RecoilCurves.uPitch(SEED, shot), RecoilCurves.uYaw(p, SEED, shot), fPitch, fYaw, out);
     }
 
     private static void kick(RecoilProfile p, int shot, float t, float[] out) {
-        RecoilCurves.kick(p, RecoilCurves.uPitch(SEED, shot), RecoilCurves.uYaw(p, SEED, shot), t, 1, 1, out);
+        RecoilCurves.kick(p, shot, RecoilCurves.uPitch(SEED, shot), RecoilCurves.uYaw(p, SEED, shot), t, 1, 1, out);
     }
 
     private static void lead(RecoilProfile p, int shot, float t, float fPitch, float fYaw, float[] out) {
-        RecoilCurves.lead(p, RecoilCurves.uPitch(SEED, shot), RecoilCurves.uYaw(p, SEED, shot), t, fPitch, fYaw, out);
+        RecoilCurves.lead(p, shot, RecoilCurves.uPitch(SEED, shot), RecoilCurves.uYaw(p, SEED, shot), t, fPitch, fYaw, out);
     }
 
     private static void flip(RecoilProfile p, int shot, float t, float[] out) {
@@ -235,6 +236,35 @@ class RecoilCurvesTest {
         float f = RecoilCurves.recovery(r, 0, 0.01F);
         assertEquals(tot[1] * f, d[1], 1e-5, "recovery on this shot only, shot index 0 again");
         assertEquals(tot[0] * f, d[0], 1e-5);
+    }
+
+    @Test
+    void driftByShotIndexSettlesAndLeads() {
+        RecoilProfile d = new RecoilProfile(M4.pitch(), M4.yaw(), 0, 8, 1, 1, RecoilProfile.Flip.NONE,
+                List.of(new CurveKey(0, 0, 0), new CurveKey(4, 2, 2)));
+        assertEquals(1, RecoilCurves.drift(d, 2), 1e-6);
+        assertEquals(2, RecoilCurves.drift(d, 9), 1e-6, "last key held");
+        float[] plain = new float[2], drifted = new float[2];
+        total(M4, 2, 1, 1, plain);
+        total(d, 2, 1, 1, drifted);
+        assertEquals(plain[0] + 1, drifted[0], 1e-5, "settled yaw + drift x fYaw");
+        assertEquals(plain[1], drifted[1], 0, "pitch untouched");
+        kick(M4, 2, 0, plain);
+        kick(d, 2, 0, drifted);
+        assertEquals(plain[0], drifted[0], 1e-6, "camera eases in from 0");
+        lead(M4, 2, 0, 1, 1, plain);
+        lead(d, 2, 0, 1, 1, drifted);
+        assertEquals(plain[0] + 1, drifted[0], 1e-5, "weapon leads the whole drift at the shot");
+        RecoilRing rc = new RecoilRing();
+        ShotLedger ledger = new ShotLedger(1, 1);
+        float[] viaRing = new float[2], viaLedger = new float[2];
+        for (int i = 0; i < 6; i++) {
+            rc.shot(d, SEED, 1 + 0.1 * i, 1, 1, 0, 0);
+            ledger.add(1 + 0.1 * i, new float[] {1, 1});
+        }
+        rc.driftAt(d, 1.7, viaRing);
+        ledger.drift(d, SEED, 1.7, 0, viaLedger);
+        assertArrayEquals(viaRing, viaLedger, 1e-5F, "ring and server ledger index alike");
     }
 
     @Test

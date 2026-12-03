@@ -14,22 +14,22 @@ import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
-/** Hashes / tables recorded from the pre-consolidation dependent copies (2026-10-30). */
+/** Hashes / tables recorded from the pre-consolidation dependent copies (2026-10-30); WANDER re-recorded 2026-12-02 (flip shape curve). */
 class RecoilGoldenTest {
     static final long SEED = 0x1234_5678_9ABCL;
     static final RecoilProfile M4 = new RecoilProfile(
             List.of(new CurveKey(0, 0, 0), new CurveKey(0.05F, 0.8F, 0.8F), new CurveKey(1, 3.95F, 3.95F)),
             List.of(new CurveKey(0, 0, 0), new CurveKey(1, -3.16F, 3.16F)), 0.04F, 8.68F, 1, 1,
-            RecoilProfile.Flip.NONE);
+            RecoilProfile.Flip.NONE, List.of());
     static final RecoilProfile WANDER = new RecoilProfile(M4.pitch(), M4.yaw(), 0.1F, 6, 8, 0.6F,
-            new RecoilProfile.Flip(3, 0.5F, 0.03F, 0.06F));
+            new RecoilProfile.Flip(3, 0.5F, List.of(new CurveKey(0, 0, 0), new CurveKey(0.03F, 1, 1), new CurveKey(0.09F, 0.37F, 0.37F), new CurveKey(0.3F, 0, 0))), List.of());
 
     /** Fixed 3-key station curve: rise / settle s; recovery 0.15 s, 5/s; factor = peak climb deg. */
     static final float RISE = 0.05F, SETTLE = 0.18F;
     static final RecoilProfile FIXED = new RecoilProfile(
             List.of(new CurveKey(0, 0, 0), new CurveKey(RISE, 0.7F, 1), new CurveKey(SETTLE, 0.15F, 0.25F)),
             List.of(new CurveKey(0, 0, 0), new CurveKey(RISE, -0.35F, 0.35F), new CurveKey(SETTLE, -0.14F, 0.14F)),
-            0.15F, 5, 1, 1, RecoilProfile.Flip.NONE);
+            0.15F, 5, 1, 1, RecoilProfile.Flip.NONE, List.of());
 
     private long h;
 
@@ -104,13 +104,13 @@ class RecoilGoldenTest {
     @Test
     void ringIsBitIdenticalToThePackCopy() {
         assertEquals(0x683e19f3408dbe3dL, ring(M4));
-        assertEquals(0x9c92408a28c22333L, ring(WANDER));
+        assertEquals(0xc6f2f72bb890fa2aL, ring(WANDER));
     }
 
     @Test
     void ledgerIsBitIdenticalToTheServerCopy() {
         assertEquals(0x60adfb10c9917aa2L, ledger(M4));
-        assertEquals(0x8d66343fb008fcdaL, ledger(WANDER));
+        assertEquals(0xd47aa1c58461954aL, ledger(WANDER));
     }
 
     @Test
@@ -147,7 +147,7 @@ class RecoilGoldenTest {
             for (float u = 0; u < 1; u += 0.0625F) {
                 float hiPitch = p * (0.7F + 0.3F * u), yaw = p * 0.35F * (2 * u - 1);
                 for (float t = -0.01F; t < 0.3F; t += 0.0025F) {
-                    RecoilCurves.kick(FIXED, u, u, t, p, p, out);
+                    RecoilCurves.kick(FIXED, 0, u, u, t, p, p, out);
                     assertEquals(fixedCurve(t, yaw, 0.4F * yaw), out[0], 1e-6F * p, "yaw t=" + t);
                     assertEquals(-fixedCurve(t, hiPitch, p * (0.15F + 0.1F * u)), out[1], 1e-6F * p, "pitch t=" + t);
                 }

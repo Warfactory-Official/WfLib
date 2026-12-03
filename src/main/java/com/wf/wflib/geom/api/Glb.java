@@ -59,8 +59,9 @@ public final class Glb {
         return JsonParser.parseString(new String(file, StandardCharsets.UTF_8)).getAsJsonObject();
     }
 
-    /** JSON + every buffer: GLB BIN chunk, {@code data:} URIs, else {@code buffers}. */
-    public static Glb read(byte[] file, Buffers buffers) throws IOException {
+    /** JSON + every buffer: GLB BIN chunk (meshopt-compressed views expanded, normalized-int normals / tangents / animation outputs as FLOAT), {@code data:} URIs, else {@code buffers}. */
+    public static Glb read(byte[] source, Buffers buffers) throws IOException {
+        byte[] file = MeshoptGlb.expand(source);
         JsonObject gltf = json(file);
         ByteBuffer data = ByteBuffer.wrap(file).order(ByteOrder.LITTLE_ENDIAN);
         ByteBuffer glbBinary = null;

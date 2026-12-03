@@ -210,6 +210,12 @@ public final class AmmoCatalogue {
                 .damagePerKJ(c556.dpk() * EXPANDING_DAMAGE));
         add(c556.kinetic("mk255", "Mk 255 Mod 0", 4f, 900, 0.30f, 0.5f, 4f, 930).tip(TIP_YELLOW)
                 .damagePerKJ(c556.dpk() * EXPANDING_DAMAGE));
+        // AAI SFF (ACR, 1980s): 0.66 g steel flechette in a discarding plastic sabot, 1402 m/s; 1.6 x 41 mm rod.
+        // blockPen = 31.58 (0.649 kJ / 1.6 mm)^0.8517. TODO Cd 0.40 (finned rod) assumed.
+        add(AmmoVariant.builder(rl("5.56x45/sff"), c556.c().id(), "AAI SFF flechette")
+                .flight(1402, 0.00066f, quadDrag(1.6f, 0.66f, 0.40f)).damagePerKJ(c556.dpk() * AP_DAMAGE).blockPen(14.5f)
+                .penetrator(Penetrator.APDS).tip(TIP_AMBER)
+                .look(ProjectileLook.Override.NONE.withShape(ProjectileLook.Shape.DART, 41f, 1.6f)));
         Cal c545 = cal("5.45x39", "5.45x39mm", r, 5.6f, 39.82f, 10f, 6.29f, 10f, 57f, 25.5f, st, 10.2f, 8.0f);
         smallArms(c545, "7N6", 3.4f, 880, 0.30f, "7T3M", GREEN, TIP_GREEN, "7N22", 3.7f, 890, "7U1", 5.2f, 303);
         // TODO 7N39 mass/ms estimated (cartridge 181 gr vs 173 gr 7N24, 7N39 ~1.8x 7N24 pen); 7N40 ms assumed 7N6's
