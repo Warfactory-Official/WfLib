@@ -99,12 +99,21 @@ public final class SweptHull {
         private final BoxBuffer nearby = new BoxBuffer();
         private final Matrix3f basisScratch = new Matrix3f();
         private SectionSource source;
+        @Nullable
+        private BoxBuffer fixed;
 
         /**
          * Points this broadphase at a section source; sections not held read as empty.
          */
         public void init(SectionSource source) {
             this.source = source;
+            this.fixed = null;
+        }
+
+        /** World given as boxes already in world coordinates; for callers with no sections. */
+        public void init(BoxBuffer world) {
+            this.source = null;
+            this.fixed = world;
         }
 
         /**
@@ -150,6 +159,14 @@ public final class SweptHull {
             nearby.clear();
             if (source != null) {
                 ChunkCollisionCache.collectBoxes(source, minX, minY, minZ, maxX, maxY, maxZ, nearby);
+            } else if (fixed != null) {
+                for (int i = 0, size = fixed.size(); i < size; i++) {
+                    if (fixed.maxX(i) > minX && fixed.minX(i) < maxX && fixed.maxY(i) > minY && fixed.minY(i) < maxY
+                            && fixed.maxZ(i) > minZ && fixed.minZ(i) < maxZ) {
+                        nearby.add(fixed.minX(i), fixed.minY(i), fixed.minZ(i),
+                                fixed.maxX(i), fixed.maxY(i), fixed.maxZ(i));
+                    }
+                }
             }
             return nearby;
         }
