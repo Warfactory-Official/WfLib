@@ -513,6 +513,69 @@ tasks.named('processResources', ProcessResources).configure {
     from(buildNatives)
 }
 
+// compress_png: jar PNGs -> lossless WebP bytes under the same .png path (tools/texpack.py, python3 + Pillow;
+// GemRender >= 0.1.25 decodes). Dev runs read the raw PNGs.
+def compressedPngDir = layout.buildDirectory.dir('generated/compressedPngs')
+def compressPngs = tasks.register('compressPngs', Exec) {
+    inputs.dir('src/main/resources')
+    inputs.file('tools/texpack.py')
+    outputs.dir(compressedPngDir)
+    commandLine 'python3', '-I', file('tools/texpack.py').absolutePath,
+            file('src/main/resources').absolutePath, compressedPngDir.get().asFile.absolutePath
+}
+// compress_ogg: tools/oggpack.py (ffmpeg): libvorbis q5 re-encode, kept iff smaller (jar only).
+def compressedOggDir = layout.buildDirectory.dir('generated/compressedOggs')
+def compressOggs = tasks.register('compressOggs', Exec) {
+    inputs.dir('src/main/resources')
+    inputs.file('tools/oggpack.py')
+    outputs.dir(compressedOggDir)
+    commandLine 'python3', '-I', file('tools/oggpack.py').absolutePath, file('src/main/resources').absolutePath,
+            compressedOggDir.get().asFile.absolutePath
+}
+if (compress_ogg.toBoolean()) {
+    tasks.named('jar', Jar).configure {
+        dependsOn compressOggs
+        from(compressedOggDir) { exclude 'removed.txt' }
+        filesMatching('**/*.ogg') {
+            if (compressedOggDir.get().file(it.relativePath.pathString).asFile.exists() && !it.file.toPath().startsWith(compressedOggDir.get().asFile.toPath())) it.exclude()
+        }
+    }
+}
+if (compress_png.toBoolean()) {
+    tasks.named('jar', Jar).configure {
+        dependsOn compressPngs
+        from(compressedPngDir)
+        filesMatching('**/*.png') {
+            if (compressedPngDir.get().file(it.relativePath.pathString).asFile.exists() && !it.file.toPath().startsWith(compressedPngDir.get().asFile.toPath())) it.exclude()
+        }
+    }
+}
+
+// slim: this jar minus slim/excluded.txt (tools/slim_manifest.py), classifier `slim`; standalone CA / MA nest it.
+def slimSounds = layout.buildDirectory.file('generated/slim/sounds.json')
+def slimSoundsTask = tasks.register('slimSounds', Exec) {
+    inputs.file('slim/excluded.txt')
+    inputs.file('src/main/resources/assets/wflib/sounds.json')
+    inputs.file('tools/slimpack.py')
+    outputs.file(slimSounds)
+    doFirst { slimSounds.get().asFile.parentFile.mkdirs() }
+    commandLine 'python3', '-I', file('tools/slimpack.py').absolutePath, file('slim/excluded.txt').absolutePath,
+            file('src/main/resources/assets/wflib/sounds.json').absolutePath, slimSounds.get().asFile.absolutePath
+}
+def slimJar = tasks.register('slimJar', Jar) {
+    archiveClassifier = 'slim'
+    dependsOn tasks.named('jar'), slimSoundsTask
+    from(zipTree(tasks.named('jar', Jar).flatMap { it.archiveFile })) {
+        exclude 'assets/wflib/sounds.json'
+    }
+    from(slimSounds) { into 'assets/wflib'; rename { 'sounds.json' } }
+    Set<String> excluded = null
+    eachFile { d ->
+        if (excluded == null) excluded = file('slim/excluded.txt').readLines().findAll { !it.isEmpty() } as Set
+        if (excluded.contains(d.relativePath.pathString)) d.exclude()
+    }
+}
+
 tasks.withType(JavaCompile).configureEach {
     options.encoding = 'UTF-8'
     // Radiation sweep vector kernels; runtime module load in radiation.VectorApi.
@@ -528,6 +591,7 @@ publishing {
     publications {
         register('mavenJava', MavenPublication) {
             from components.java
+            artifact slimJar
             artifactId = mod_id
             version = "${project.version}-SNAPSHOT"
         }

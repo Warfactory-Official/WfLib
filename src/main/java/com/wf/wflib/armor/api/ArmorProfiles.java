@@ -30,6 +30,8 @@ public final class ArmorProfiles {
 
     /** Authored specs by item id; reload-backed (a content reload re-authors), each rebased onto its item's own max-damage on first use. */
     private static final Map<ResourceLocation, ArmorSpec> AUTHORED = new ConcurrentHashMap<>();
+    /** Datapack specs; win over {@link #AUTHORED}; replaced whole per reload. */
+    private static volatile Map<ResourceLocation, ArmorSpec> data = Map.of();
     private static final Map<Item, Optional<ArmorSpec>> AUTHORED_MEMO = new ConcurrentHashMap<>();
     private static final Map<Item, ArmorSpec> DERIVED = new ConcurrentHashMap<>();
     /** Negative cache: non-armour items get derivation attempted once, not per hit. */
@@ -48,6 +50,13 @@ public final class ArmorProfiles {
         clearDerived();
     }
 
+    /** Replaces every datapack-authored spec; an item absent from {@code specs} falls back to code-authored, then derived. */
+    public static void replaceData(Map<ResourceLocation, ArmorSpec> specs) {
+        data = Map.copyOf(specs);
+        AUTHORED_MEMO.clear();
+        clearDerived();
+    }
+
     /** @return the spec for this stack, or null if it is not armour this system knows about */
     @Nullable
     public static ArmorSpec specFor(ItemStack stack) {
@@ -56,7 +65,7 @@ public final class ArmorProfiles {
         }
         Item item = stack.getItem();
         ArmorSpec authored = AUTHORED_MEMO.computeIfAbsent(item, i -> Optional.ofNullable(
-                AUTHORED.get(BuiltInRegistries.ITEM.getKey(i)))
+                lookup(BuiltInRegistries.ITEM.getKey(i)))
                 .map(s -> s.withMaxCondition(conditionScale(i, s.maxCondition())))).orElse(null);
         if (authored != null) {
             return rebase(authored, stack);
@@ -77,6 +86,12 @@ public final class ArmorProfiles {
             DERIVED.put(item, derived);
         }
         return rebase(derived, stack);
+    }
+
+    @Nullable
+    private static ArmorSpec lookup(ResourceLocation id) {
+        ArmorSpec fromData = data.get(id);
+        return fromData != null ? fromData : AUTHORED.get(id);
     }
 
     /** True => this system, not vanilla attributes, is authoritative; see {@code ArmorEvents#onAttributes}. */

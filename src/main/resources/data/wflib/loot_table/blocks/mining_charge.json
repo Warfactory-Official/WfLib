@@ -1,4 +1,10 @@
 {
+  "neoforge:conditions": [
+    {
+      "type": "wflib:system",
+      "system": "demolition"
+    }
+  ],
   "type": "minecraft:block",
   "pools": [
     {

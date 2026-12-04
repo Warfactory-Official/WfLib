@@ -1,1 +1,1 @@
-{"type":"wflib:nvg_dismount","category":"equipment"}
+{"neoforge:conditions": [{"type": "wflib:system", "system": "nvg"}], "type": "wflib:nvg_dismount", "category": "equipment"}

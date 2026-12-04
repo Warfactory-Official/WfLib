@@ -1,5 +1,8 @@
 {
   "values": [
-    "wflib:bolt"
+    {
+      "id": "wflib:bolt",
+      "required": false
+    }
   ]
 }

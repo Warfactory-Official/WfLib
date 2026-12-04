@@ -109,12 +109,18 @@ public final class RecoilCurves {
     /** Weapon ahead of the camera {@code t} s after the shot; 0 once the curve settles, plus {@link #flip}. */
     public static void lead(RecoilProfile p, int shot, float uPitch, float uYaw, float t, float fPitch, float fYaw,
                             float[] out) {
+        lead(p, shot, uPitch, uYaw, t, fPitch, fYaw, 1, out);
+    }
+
+    /** {@link #lead} with the flip's time axis stretched by {@code stretch} (> 1 => slower return). */
+    public static void lead(RecoilProfile p, int shot, float uPitch, float uYaw, float t, float fPitch, float fYaw,
+                            float stretch, float[] out) {
         float yaw = fYaw * (curve(p.yaw(), uYaw, Float.POSITIVE_INFINITY) + drift(p, shot));
         float pitch = -fPitch * curve(p.pitch(), uPitch, Float.POSITIVE_INFINITY);
         kick(p, shot, uPitch, uYaw, t, fPitch, fYaw, out);
         out[0] = yaw - out[0];
         out[1] = pitch - out[1];
-        flip(p, uPitch, uYaw, t, fPitch, fYaw, out);
+        flip(p, uPitch, uYaw, t / stretch, fPitch, fYaw, out);
     }
 
     /** Factor on the accumulated offset over {@code [since, since + dt]} s after the last shot. */

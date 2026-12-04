@@ -21,9 +21,10 @@ import java.util.Optional;
  * @param wear    permanent damage while hotter than {@link Wear#from}
  * @param swap    barrel change times
  * @param variants other barrels of {@code type} by id (spare {@link SpareBarrel#variant}); absent id = standard
+ * @param spareKg  spare barrel item mass, kg
  */
 public record BarrelSpec(Optional<ResourceLocation> type, float perShot, float tau, float max, Ramp spread, Jam jam,
-                         Ramp cookOff, Wear wear, Swap swap, Map<String, Variant> variants) {
+                         Ramp cookOff, Wear wear, Swap swap, Map<String, Variant> variants, float spareKg) {
     /** {@code length}: m, consumer's barrel length (muzzle); {@code velocity}: muzzle speed factor. */
     public record Variant(float length, float velocity) {
         public static final Codec<Variant> CODEC = RecordCodecBuilder.create(i -> i.group(
@@ -91,7 +92,7 @@ public record BarrelSpec(Optional<ResourceLocation> type, float perShot, float t
     static final Swap SWAP = new Swap(6, 2.5F);
 
     public static final BarrelSpec DEFAULT = new BarrelSpec(Optional.empty(), 2, 120, 800, DEFAULT_SPREAD, JAM,
-            DEFAULT_COOK_OFF, WEAR, SWAP, Map.of());
+            DEFAULT_COOK_OFF, WEAR, SWAP, Map.of(), 2);
 
     public static final Codec<BarrelSpec> CODEC = RecordCodecBuilder.<BarrelSpec>create(i -> i.group(
             ResourceLocation.CODEC.optionalFieldOf("type").forGetter(BarrelSpec::type),
@@ -104,7 +105,8 @@ public record BarrelSpec(Optional<ResourceLocation> type, float perShot, float t
             Wear.CODEC.optionalFieldOf("wear", WEAR).forGetter(BarrelSpec::wear),
             Swap.CODEC.optionalFieldOf("swap", SWAP).forGetter(BarrelSpec::swap),
             Codec.unboundedMap(Codec.STRING, Variant.CODEC).optionalFieldOf("variants", Map.of())
-                    .forGetter(BarrelSpec::variants)
+                    .forGetter(BarrelSpec::variants),
+            Codec.floatRange(0.01F, Float.MAX_VALUE).optionalFieldOf("spareKg", DEFAULT.spareKg).forGetter(BarrelSpec::spareKg)
     ).apply(i, BarrelSpec::new)).validate(BarrelSpec::check);
 
     private static DataResult<BarrelSpec> check(BarrelSpec s) {

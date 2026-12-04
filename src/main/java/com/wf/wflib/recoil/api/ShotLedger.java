@@ -1,5 +1,7 @@
 package com.wf.wflib.recoil.api;
 
+import java.util.Arrays;
+
 /**
  * Server copy of a shooter's last {@link RecoilRing#SHOTS} shots: time + {@code variants} factor pairs per shot
  * (e.g. both ends of an uncertain client state). Draws seeded per shot index as {@link RecoilRing#shot(RecoilProfile,
@@ -12,6 +14,8 @@ public final class ShotLedger {
     private final double[] at = new double[RecoilRing.SHOTS];
     /** {@code [pitch0, yaw0, pitch1, yaw1, ..]} per shot. */
     private final float[] factors;
+    /** Flip stretch per shot and variant ({@link RecoilCurves#lead}). */
+    private final float[] stretch;
     private final float[] tmp = new float[2];
     private int count;
 
@@ -19,6 +23,7 @@ public final class ShotLedger {
         this.variants = variants;
         this.unitsPerSecond = unitsPerSecond;
         factors = new float[RecoilRing.SHOTS * 2 * variants];
+        stretch = new float[RecoilRing.SHOTS * variants];
     }
 
     public void reset() {
@@ -36,11 +41,26 @@ public final class ShotLedger {
 
     /** {@code pitchYaw}: {@code 2 * variants} factors, laid out as {@link #factors}. */
     public void add(double t, float[] pitchYaw) {
+        int k = count % RecoilRing.SHOTS;
+        Arrays.fill(stretch, variants * k, variants * (k + 1), 1);
+        put(t, pitchYaw, k);
+    }
+
+    /** {@code stretch}: one per variant, as {@link RecoilRing#shot} {@code stretch}. */
+    public void add(double t, float[] pitchYaw, float[] stretch) {
+        if (stretch.length != variants) {
+            throw new IllegalArgumentException("expected " + variants + " stretches, got " + stretch.length);
+        }
+        int k = count % RecoilRing.SHOTS;
+        System.arraycopy(stretch, 0, this.stretch, variants * k, variants);
+        put(t, pitchYaw, k);
+    }
+
+    private void put(double t, float[] pitchYaw, int k) {
         int n = 2 * variants;
         if (pitchYaw.length != n) {
             throw new IllegalArgumentException("expected " + n + " factors, got " + pitchYaw.length);
         }
-        int k = count % RecoilRing.SHOTS;
         at[k] = t;
         System.arraycopy(pitchYaw, 0, factors, n * k, n);
         count++;
@@ -52,7 +72,7 @@ public final class ShotLedger {
         for (int i = Math.max(0, count - RecoilRing.SHOTS); i < count; i++) {
             int f = factor(i, variant);
             RecoilCurves.lead(p, i, RecoilCurves.uPitch(seed, i), RecoilCurves.uYaw(p, seed, i), since(t, i), factors[f],
-                    factors[f + 1], tmp);
+                    factors[f + 1], stretch[variants * (i % RecoilRing.SHOTS) + variant], tmp);
             out[0] += tmp[0];
             out[1] += tmp[1];
         }

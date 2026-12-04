@@ -27,6 +27,7 @@ Barrel heat, jams, cook-off, wear, quick-change spares (`barrel/`). Gun state + 
 | `wear` | from 450 degC, life 600 s, +0.3 deg, +0.02 jam |
 | `swap` | self 6 s, coop 2.5 s |
 | `variants` | none; `velocity` 1 |
+| `spareKg` | 2 kg (spare item mass; untyped spare same) |
 
 ## Rulings
 - Spare = physical item carrying its own heat + wear; swap exchanges in place (no free slot needed); coolest, then least worn picked.

@@ -9,6 +9,9 @@ import com.wf.wflib.ammo.api.Ammo;
 import com.wf.wflib.armor.api.ArmorPieceItem;
 import com.wf.wflib.armor.api.ArmorStacks;
 import com.wf.wflib.armor.api.exo.ExoStacks;
+import com.wf.wflib.barrel.api.BarrelTypes;
+import com.wf.wflib.barrel.api.Barrels;
+import com.wf.wflib.barrel.api.SpareBarrel;
 import com.wf.wflib.compat.ItemMasses;
 import com.wf.wflib.magazine.api.MagFill;
 import com.wf.wflib.magazine.api.MagazineItem;
@@ -19,7 +22,10 @@ import net.minecraft.world.item.ItemStack;
 
 import java.util.OptionalDouble;
 
-/** {@link ItemMasses} plus contents (rounds, pod tubes, armour inserts). Priority above wfweight nested (100). */
+/**
+ * {@link ItemMasses} (spare barrel: its type's {@code spareKg}) plus contents (rounds, pod tubes, armour inserts).
+ * Priority above wfweight nested (100).
+ */
 public final class ItemWeights implements IWeightCompatProvider {
     static final int PRIORITY = 150;
 
@@ -36,7 +42,8 @@ public final class ItemWeights implements IWeightCompatProvider {
             return OptionalDouble.empty();
         }
         int depth = WeightResolutionContext.currentDepth() + 1;
-        double kg = ItemMasses.unit(s.getItem());
+        SpareBarrel spare = WFSystems.enabled("barrel") ? Barrels.spareOf(s) : null;
+        double kg = spare != null ? BarrelTypes.spec(spare.type()).spareKg() : ItemMasses.unit(s.getItem());
         if (kg > 0) {
             kg += switch (s.getItem()) {
                 case MagazineItem m when WFSystems.enabled("magazine") -> rounds(m, s);

@@ -56,6 +56,18 @@ class BeltChainTest {
     }
 
     @Test
+    void boxOffTheFeedPlaneReachedByLinkPlay() {
+        BeltChain b = new BeltChain(PITCH);
+        Vector3f box = new Vector3f(-0.06F, -0.07F, 0.015F), down = new Vector3f(0, -1, 0);
+        for (int i = 0; i < 120; i++) b.update(FEED, LEFT, BACK, List.of(), box, down, 200, G, I, 1 / 60F);
+        int n = b.links();
+        assertTrue(b.position(n - 1).distance(box) < PITCH / 2, "end " + b.position(n - 1).distance(box) / PITCH);
+        Matrix4f m = new Matrix4f();
+        for (int k = 0; k < n; k++) assertEquals(0, b.link(k, m).getColumn(0, new Vector3f()).dot(m.getColumn(2,
+                new Vector3f())), E, "link frame orthonormal at " + k);
+    }
+
+    @Test
     void tooFewRoundsForTheBoxHang() {
         BeltChain b = new BeltChain(PITCH);
         b.update(FEED, LEFT, BACK, List.of(), new Vector3f(-0.058F, -0.035F, 0), new Vector3f(0, -1, 0), 3, G, I, 1 / 60F);

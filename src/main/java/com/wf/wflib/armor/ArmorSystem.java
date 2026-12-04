@@ -44,6 +44,7 @@ import net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent;
 import net.neoforged.neoforge.client.extensions.common.IClientItemExtensions;
 import net.neoforged.neoforge.client.extensions.common.RegisterClientExtensionsEvent;
 import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.AddReloadListenerEvent;
 import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 import net.neoforged.neoforge.registries.RegisterEvent;
 
@@ -97,6 +98,7 @@ public final class ArmorSystem implements WFSystem {
         LifeSupport.registerDefaults();
 
         ExoPopup.register();
+        NeoForge.EVENT_BUS.addListener(AddReloadListenerEvent.class, e -> e.addListener(new ArmorProfileLoader()));
         ArmorComponents.register(modBus);
         modBus.addListener(ArmorSystem::onRegister);
         modBus.addListener(FMLCommonSetupEvent.class, event -> event.enqueueWork(() -> ArmorPresets.live()

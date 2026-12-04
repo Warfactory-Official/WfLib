@@ -1,18 +1,60 @@
 {
   "values": [
-    "wflib:missile",
-    "wflib:rocket",
-    "wflib:bomblet",
-    "wflib:drone",
-    "wflib:drone_debris",
-    "wflib:crate",
-    "wflib:torex",
-    "wflib:flare",
-    "wflib:smoke_grenade",
-    "wflib:aps_grenade",
-    "wflib:thrown_charge",
-    "wflib:agent_orange",
-    "wflib:mist",
-    "wflib:fire_lingering"
+    {
+      "id": "wflib:missile",
+      "required": false
+    },
+    {
+      "id": "wflib:rocket",
+      "required": false
+    },
+    {
+      "id": "wflib:bomblet",
+      "required": false
+    },
+    {
+      "id": "wflib:drone",
+      "required": false
+    },
+    {
+      "id": "wflib:drone_debris",
+      "required": false
+    },
+    {
+      "id": "wflib:crate",
+      "required": false
+    },
+    {
+      "id": "wflib:torex",
+      "required": false
+    },
+    {
+      "id": "wflib:flare",
+      "required": false
+    },
+    {
+      "id": "wflib:smoke_grenade",
+      "required": false
+    },
+    {
+      "id": "wflib:aps_grenade",
+      "required": false
+    },
+    {
+      "id": "wflib:thrown_charge",
+      "required": false
+    },
+    {
+      "id": "wflib:agent_orange",
+      "required": false
+    },
+    {
+      "id": "wflib:mist",
+      "required": false
+    },
+    {
+      "id": "wflib:fire_lingering",
+      "required": false
+    }
   ]
 }

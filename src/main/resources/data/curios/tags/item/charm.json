@@ -1,1 +1,1 @@
-{"replace": false, "values": ["wflib:pda"]}
+{"replace": false, "values": [{"id": "wflib:pda", "required": false}]}

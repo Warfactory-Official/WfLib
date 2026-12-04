@@ -11,6 +11,8 @@ import java.util.Map;
 import com.wf.wflib.missile.api.MissileItem;
 import com.wf.wflib.mine.api.MineItem;
 import com.wf.wflib.core.api.WFLib;
+import com.wf.wflib.barrel.api.BarrelSpec;
+import com.wf.wflib.barrel.api.SpareBarrelItem;
 
 /**
  * Empty unit mass (kg) of wflib items. Presets carry their own mass (missile, mine, shell, calibre); the rest is
@@ -22,7 +24,6 @@ public final class ItemMasses {
             Map.entry("ammo_can_7_62x51", 1.9), Map.entry("ammo_can_12_7x99", 3.0),
             Map.entry("ammo_can_12_7x108", 3.0), Map.entry("ammo_can_40x53", 2.5), Map.entry("drum_20x102", 20.0),
             Map.entry("pod_gmlrs", 450.0), Map.entry("pod_atacms", 300.0),
-            Map.entry("spare_barrel", 11.0),
             Map.entry("smoke_grenade", 0.5), Map.entry("aps_grenade", 1.2), Map.entry("flare_cartridge", 0.3),
             Map.entry("decoy_launcher", 2.5), Map.entry("portable_jammer", 5.0), Map.entry("loudspeaker", 6.0),
             Map.entry("camera_linker", 0.3), Map.entry("detonator", 0.5), Map.entry("door_key", 0.05),
@@ -93,6 +94,7 @@ public final class ItemMasses {
             case KineticShellItem k -> k.preset().mass();
             case MissileItem m -> m.preset().massKg();
             case MineItem m when WFSystems.enabled("mine") -> m.preset().massKg();
+            case SpareBarrelItem b when WFSystems.enabled("barrel") -> BarrelSpec.DEFAULT.spareKg();
             default -> {
                 ResourceLocation id = BuiltInRegistries.ITEM.getKey(item);
                 yield id.getNamespace().equals(WFLib.MODID) ? TABLE.getOrDefault(id.getPath(), 0.0) : 0;

@@ -16,6 +16,7 @@ public final class RecoilRing {
     private final float[] fYaw = new float[SHOTS];
     private final float[] uPitch = new float[SHOTS];
     private final float[] uYaw = new float[SHOTS];
+    private final float[] stretch = new float[SHOTS];
     private final int[] index = new int[SHOTS];
     private final float[] applied = new float[SHOTS * 2];
     private final float[] total = new float[SHOTS * 2];
@@ -47,16 +48,28 @@ public final class RecoilRing {
      */
     public void shot(RecoilProfile p, long seed, double now, float fPitch, float fYaw, float visualGain,
                      float rollJitter) {
+        shot(p, seed, now, fPitch, fYaw, visualGain, rollJitter, 1);
+    }
+
+    /** {@code stretch}: flip time axis of this shot ({@link RecoilCurves#lead}), > 1 => slower return. */
+    public void shot(RecoilProfile p, long seed, double now, float fPitch, float fYaw, float visualGain,
+                     float rollJitter, float stretch) {
         float up = RecoilCurves.uPitch(seed, count), uy = RecoilCurves.uYaw(p, seed, count);
         float peak = RecoilCurves.peakPitch(p, up, fPitch) * visualGain;
         float roll = peak * (1 + rollJitter * (2 * RecoilCurves.uRoll(seed, count) - 1));
-        shot(p, now, up, uy, fPitch, fYaw, peak, 0, roll);
+        shot(p, now, up, uy, fPitch, fYaw, peak, 0, roll, stretch);
     }
 
     /** Caller-supplied draws and {@link #spring} weights. */
     public void shot(RecoilProfile p, double now, float uPitch, float uYaw, float fPitch, float fYaw, float wPitch,
                      float wYaw, float wRoll) {
+        shot(p, now, uPitch, uYaw, fPitch, fYaw, wPitch, wYaw, wRoll, 1);
+    }
+
+    public void shot(RecoilProfile p, double now, float uPitch, float uYaw, float fPitch, float fYaw, float wPitch,
+                     float wYaw, float wRoll, float stretch) {
         int k = count % SHOTS;
+        this.stretch[k] = stretch;
         shotAt[k] = now;
         this.fPitch[k] = fPitch;
         this.fYaw[k] = fYaw;
@@ -142,7 +155,7 @@ public final class RecoilRing {
     public void flipAt(RecoilProfile p, double now, float[] out) {
         for (int i = Math.max(0, count - SHOTS); i < count; i++) {
             int k = i % SHOTS;
-            RecoilCurves.flip(p, uPitch[k], uYaw[k], since(now, k), fPitch[k], fYaw[k], out);
+            RecoilCurves.flip(p, uPitch[k], uYaw[k], since(now, k) / stretch[k], fPitch[k], fYaw[k], out);
         }
     }
 
@@ -151,7 +164,7 @@ public final class RecoilRing {
         out[0] = out[1] = 0;
         for (int i = Math.max(0, count - SHOTS); i < count; i++) {
             int k = i % SHOTS;
-            RecoilCurves.lead(p, index[k], uPitch[k], uYaw[k], since(now, k), fPitch[k], fYaw[k], tmp);
+            RecoilCurves.lead(p, index[k], uPitch[k], uYaw[k], since(now, k), fPitch[k], fYaw[k], stretch[k], tmp);
             out[0] += tmp[0];
             out[1] += tmp[1];
         }

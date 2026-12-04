@@ -1,6 +1,12 @@
 {
   "values": [
-    "wflib:bolt",
-    "#c:bolts"
+    {
+      "id": "wflib:bolt",
+      "required": false
+    },
+    {
+      "id": "#c:bolts",
+      "required": false
+    }
   ]
 }

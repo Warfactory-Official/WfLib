@@ -106,16 +106,10 @@ public final class DetectorClient {
     }
 
     public static void onClientSetup(FMLClientSetupEvent event) {
-        ZoneArtifact.showWhen(a -> {
-            LocalPlayer p = Minecraft.getInstance().player;
-            return p != null && Detection.revealed(p, a);
-        });
-        event.enqueueWork(ZoneArtifactClient::registerLights);
         event.enqueueWork(DetectorHud::register);
     }
 
     public static void onRegisterRenderers(EntityRenderersEvent.RegisterRenderers event) {
-        event.registerEntityRenderer(ArtifactContent.ZONE_ARTIFACT.get(), ZoneArtifactRenderer::new);
         event.registerEntityRenderer(ArtifactContent.BOLT.get(), BoltRenderer::new);
     }
 

@@ -210,6 +210,34 @@ class RecoilCurvesTest {
     }
 
     @Test
+    void stretchSlowsTheFlipOnlyRingAndLedgerAlike() {
+        RecoilProfile flipped = with(M4, 0, 8, 1, 1, FLIP), plain = with(M4, 0, 8, 1, 1, RecoilProfile.Flip.NONE);
+        RecoilRing rc = new RecoilRing();
+        ShotLedger ledger = new ShotLedger(2, 1);
+        rc.shot(flipped, SEED, 1, 1, 1, 1, 0.4F, 1.5F);
+        ledger.add(1, new float[] {1, 1, 1, 1}, new float[] {1, 1.5F});
+        float[] viaRing = new float[2], viaLedger = new float[2], fast = new float[2], flipOnly = new float[2],
+                base = new float[2], expected = new float[2];
+        rc.leadAt(flipped, 1.045, viaRing);
+        ledger.lead(flipped, SEED, 1.045, 1, viaLedger);
+        assertArrayEquals(viaRing, viaLedger, 1e-5F);
+        ledger.lead(flipped, SEED, 1.045, 0, fast);
+        assertTrue(Math.abs(fast[1] - viaRing[1]) > 0.1F, "variant stretch differs");
+        lead(plain, 0, 0.045F, 1, 1, base);
+        flip(flipped, 0, 0.03F, flipOnly);
+        expected[0] = base[0] + flipOnly[0];
+        expected[1] = base[1] + flipOnly[1];
+        assertArrayEquals(expected, viaRing, 1e-4F, "flip at t / stretch, camera part at t");
+        RecoilRing a = new RecoilRing(), b = new RecoilRing();
+        a.shot(flipped, SEED, 1, 1, 1, 1, 0.4F);
+        b.shot(flipped, SEED, 1, 1, 1, 1, 0.4F, 1.5F);
+        float[] da = new float[2], db = new float[2];
+        a.step(flipped, 1.05, da);
+        b.step(flipped, 1.05, db);
+        assertArrayEquals(da, db, 0, "camera untouched");
+    }
+
+    @Test
     void leadAtShotTimeMatchesTheCurve() {
         RecoilRing rc = new RecoilRing();
         shot(rc, M4, 10, 0.8F, 0.6F, 1);

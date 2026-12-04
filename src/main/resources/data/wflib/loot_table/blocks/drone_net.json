@@ -1,4 +1,10 @@
 {
+  "neoforge:conditions": [
+    {
+      "type": "wflib:system",
+      "system": "drone"
+    }
+  ],
   "type": "minecraft:block",
   "pools": [
     {

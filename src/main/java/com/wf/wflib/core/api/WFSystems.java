@@ -25,6 +25,7 @@ public final class WFSystems {
     public static final String WFLIB = "wflib";
     private static final Logger LOGGER = LoggerFactory.getLogger(WFSystems.class);
     private static final Map<String, SystemSet> SETS = new LinkedHashMap<>();
+    private static final Map<String, Consumer<Set<String>>> REFLECT = new LinkedHashMap<>();
 
     private WFSystems() {}
 
@@ -34,11 +35,26 @@ public final class WFSystems {
      */
     public static SystemSet define(String modId, IEventBus modBus, ModContainer container,
                                    List<? extends WFSystem> systems) {
-        return define(modId, modBus, container, systems, SystemsConfig.register(modId, container, systems),
-                issue -> {
-                    ModLoader.addLoadingIssue(issue);
-                    LOGGER.warn(FMLTranslations.translateIssueEnglish(issue));
-                });
+        SystemsConfig.Loaded loaded = SystemsConfig.register(modId, container, systems);
+        Predicate<String> configured = loaded.configured();
+        if (loaded.nested()) {
+            Set<String> used = EmbeddedUse.systems(modId, systems);
+            LOGGER.info("{} nested; systems its dependents reference: {}", modId, used);
+            configured = configured.or(used::contains);
+        }
+        SystemSet set = define(modId, modBus, container, systems, configured,
+                loaded.nested()
+                        ? issue -> LOGGER.info(FMLTranslations.translateIssueEnglish(issue))
+                        : issue -> {
+                            ModLoader.addLoadingIssue(issue);
+                            LOGGER.warn(FMLTranslations.translateIssueEnglish(issue));
+                        });
+        if (loaded.nested()) {
+            synchronized (REFLECT) {
+                REFLECT.put(modId, loaded.reflect());
+            }
+        }
+        return set;
     }
 
     static SystemSet define(String modId, IEventBus modBus, ModContainer container, List<? extends WFSystem> systems,
@@ -117,12 +133,22 @@ public final class WFSystems {
     public static void close() {
         for (SystemSet set : snapshot()) {
             set.close();
+            Consumer<Set<String>> reflect;
+            synchronized (REFLECT) {
+                reflect = REFLECT.remove(set.modId());
+            }
+            if (reflect != null) {
+                reflect.accept(set.effective());
+            }
         }
     }
 
     static void reset() {
         synchronized (SETS) {
             SETS.clear();
+        }
+        synchronized (REFLECT) {
+            REFLECT.clear();
         }
     }
 

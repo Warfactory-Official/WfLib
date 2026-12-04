@@ -1,8 +1,17 @@
 {
   "replace": false,
   "values": [
-    "wflib:glyphid_nest_reinforced",
-    "wflib:mining_charge",
-    "wflib:deep_mining_charge"
+    {
+      "id": "wflib:glyphid_nest_reinforced",
+      "required": false
+    },
+    {
+      "id": "wflib:mining_charge",
+      "required": false
+    },
+    {
+      "id": "wflib:deep_mining_charge",
+      "required": false
+    }
   ]
 }

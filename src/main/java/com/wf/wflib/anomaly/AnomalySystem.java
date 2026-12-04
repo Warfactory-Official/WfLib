@@ -65,7 +65,7 @@ public final class AnomalySystem implements WFSystem {
 
     @Override
     public Set<String> requires() {
-        return Set.of("artifact", "xray");
+        return Set.of("artifact", "zone_artifacts", "xray");
     }
 
     @Override

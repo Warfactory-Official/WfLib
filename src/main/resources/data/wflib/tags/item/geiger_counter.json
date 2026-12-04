@@ -1,5 +1,8 @@
 {
   "values": [
-    "wflib:geiger_counter"
+    {
+      "id": "wflib:geiger_counter",
+      "required": false
+    }
   ]
 }

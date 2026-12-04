@@ -42,10 +42,12 @@ public final class BarrelTypes {
         Map<String, Map<ResourceLocation, Type>> next = new LinkedHashMap<>(SOURCES);
         next.put(source, Collections.unmodifiableMap(own));
         Map<ResourceLocation, Type> all = new HashMap<>();
+        Map<ResourceLocation, String> owner = new HashMap<>();
         next.forEach((s, m) -> m.forEach((id, t) -> {
             Type prev = all.putIfAbsent(id, t);
-            if (prev != null && !prev.spec().equals(t.spec())) {
-                throw new IllegalStateException("barrel type " + id + ": spec defined by " + source + " and by " + s);
+            if (prev == null) owner.put(id, s);
+            else if (!prev.spec().equals(t.spec())) {
+                throw new IllegalStateException("barrel type " + id + ": specs differ, " + owner.get(id) + " vs " + s);
             }
         }));
         SOURCES.clear();

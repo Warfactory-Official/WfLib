@@ -1,10 +1,25 @@
 {
+  "neoforge:conditions": [
+    {
+      "type": "wflib:system",
+      "system": "cam"
+    }
+  ],
   "type": "minecraft:block",
   "pools": [
     {
       "rolls": 1,
-      "entries": [ { "type": "minecraft:item", "name": "wflib:security_camera" } ],
-      "conditions": [ { "condition": "minecraft:survives_explosion" } ]
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "wflib:security_camera"
+        }
+      ],
+      "conditions": [
+        {
+          "condition": "minecraft:survives_explosion"
+        }
+      ]
     }
   ]
 }

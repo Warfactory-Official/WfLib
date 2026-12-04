@@ -27,6 +27,15 @@ public interface WFSystem {
         return Set.of();
     }
 
+    /**
+     * Class-name prefixes of this mod's classes whose mention in a dependent's bytecode turns the system on when this
+     * mod is nested: ending {@code /} = package, else one class (and its inner classes); longest match wins.
+     * Default: the system class's package.
+     */
+    default Set<String> embeddedMarkers() {
+        return Set.of(getClass().getPackageName().replace('.', '/') + "/");
+    }
+
     /** Effective on state in wflib's set (bare id); a system of another mod overrides with its qualified id. */
     default boolean enabled() {
         return WFSystems.enabled(id());

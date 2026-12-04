@@ -1,4 +1,9 @@
 {
   "replace": false,
-  "values": ["#curios:artifact"]
+  "values": [
+    {
+      "id": "#curios:artifact",
+      "required": false
+    }
+  ]
 }

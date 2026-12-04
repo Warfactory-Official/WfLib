@@ -156,6 +156,7 @@ public class WFLibMod {
             new MineSystem(),
             new DoorSystem(),
             new ArtifactSystem(),
+            new com.wf.wflib.artifact.ZoneArtifactSystem(),
             new AnomalySystem(),
             new ColonySystem(),
             new OrbitalSystem(),
