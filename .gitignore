@@ -30,4 +30,9 @@ forge*changelog.txt
 .claude
 
 # benchmark harnesses and asset generators -- tied to this dev setup, not to the mod
-tools
+tools/*
+!tools/voices/
+!tools/oggpack.py
+!tools/texpack.py
+!tools/slimpack.py
+!tools/slim_manifest.py

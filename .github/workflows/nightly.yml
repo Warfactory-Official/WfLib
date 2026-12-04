@@ -49,6 +49,9 @@ jobs:
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
 
+      - name: Set up asset tools
+        run: python3 -m pip install --user numpy pillow
+
       - name: Set up Zig
         run: |
           curl -fsSL -o zig.tar.xz https://ziglang.org/download/0.16.0/zig-x86_64-linux-0.16.0.tar.xz
