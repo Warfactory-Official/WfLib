@@ -1,6 +1,6 @@
 package com.wf.wflib.sway.client;
 
-import com.norwood.ahf.hook.AhfHooks;
+import com.wf.ahf.hook.AhfHooks;
 import com.wf.wflib.core.api.Seeded;
 import com.wf.wflib.sway.api.PainSway;
 import com.wf.wflib.sway.api.client.CameraSway;

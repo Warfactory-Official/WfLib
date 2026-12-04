@@ -1,6 +1,6 @@
 package com.wf.wflib.ragdoll.sim;
 
-import com.norwood.ahf.pose.PoseClip;
+import com.wf.ahf.pose.PoseClip;
 
 /**
  * Wire + draw state: torso centre + all rotations. Everything drawn comes from {@link #channels} (FK down the bones from

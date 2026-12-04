@@ -1,7 +1,7 @@
 package com.wf.wflib.backpack.api.client;
 
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.norwood.ahf.client.body.ArmorRenderer;
+import com.wf.ahf.client.body.ArmorRenderer;
 import com.wf.gemrender.asset.GemRenderModels;
 import com.wf.gemrender.asset.ModelCache;
 import com.wf.gemrender.direct.ArmorAppearance;

@@ -1,6 +1,6 @@
 package com.wf.wflib.sway.api;
 
-import com.norwood.ahf.hook.AhfHooks;
+import com.wf.ahf.hook.AhfHooks;
 import com.wf.wflib.core.api.Hook;
 import com.wf.wflib.core.api.OrderedRegistry;
 import com.wf.wflib.core.api.Seeded;

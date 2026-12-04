@@ -2,7 +2,7 @@ package com.wf.wflib.round.api;
 
 import com.mojang.authlib.GameProfile;
 import com.mojang.logging.LogUtils;
-import com.norwood.ahf.lagcomp.EntityHistory;
+import com.wf.ahf.lagcomp.EntityHistory;
 import com.wf.wflib.testkit.api.ForcedChunks;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;

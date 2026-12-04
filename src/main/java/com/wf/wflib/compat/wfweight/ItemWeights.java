@@ -1,10 +1,10 @@
 package com.wf.wflib.compat.wfweight;
 
 import com.wf.wflib.core.api.WFSystems;
-import com.warfactory.ultimateweight.api.IWeightCompatProvider;
-import com.warfactory.ultimateweight.api.WeightCompatRegistry;
-import com.warfactory.ultimateweight.core.WeightResolutionContext;
-import com.warfactory.ultimateweight.v1211.WeightViews1211;
+import com.wf.wfweight.api.IWeightCompatProvider;
+import com.wf.wfweight.api.WeightCompatRegistry;
+import com.wf.wfweight.core.WeightResolutionContext;
+import com.wf.wfweight.v1211.WeightViews1211;
 import com.wf.wflib.ammo.api.Ammo;
 import com.wf.wflib.armor.api.ArmorPieceItem;
 import com.wf.wflib.armor.api.ArmorStacks;

@@ -1,8 +1,8 @@
 package com.wf.wflib.grenade.api;
 
 import com.wf.wflib.core.api.HitRouter;
-import com.norwood.ahf.hit.HitRegistration;
-import com.norwood.ahf.part.HitboxPart;
+import com.wf.ahf.hit.HitRegistration;
+import com.wf.ahf.part.HitboxPart;
 import com.wf.wflib.geom.api.PreciseHitbox;
 import com.wf.wflib.damage.api.BlastDamageSource;
 import net.minecraft.world.damagesource.DamageSource;

@@ -1,6 +1,6 @@
 package com.wf.wflib.damage.api;
 
-import com.norwood.ahf.part.HitboxPart;
+import com.wf.ahf.part.HitboxPart;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.projectile.Projectile;

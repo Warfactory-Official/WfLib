@@ -1,8 +1,8 @@
 package com.wf.wflib.damage.api;
 
-import com.norwood.ahf.hit.AhfHitSource;
-import com.norwood.ahf.hit.HitboxApi;
-import com.norwood.ahf.part.HitboxPart;
+import com.wf.ahf.hit.AhfHitSource;
+import com.wf.ahf.hit.HitboxApi;
+import com.wf.ahf.part.HitboxPart;
 import com.wf.wflib.round.api.RoundDamageSource;
 import com.wf.wflib.round.api.Rounds;
 import net.minecraft.world.damagesource.DamageSource;

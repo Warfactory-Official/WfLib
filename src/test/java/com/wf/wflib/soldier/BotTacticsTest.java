@@ -1,6 +1,6 @@
 package com.wf.wflib.soldier;
 
-import com.norwood.ahf.stance.Posture;
+import com.wf.ahf.stance.Posture;
 import net.minecraft.world.phys.Vec3;
 import org.junit.jupiter.api.Test;
 

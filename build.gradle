@@ -93,13 +93,13 @@ repositories {
         url = 'https://repo.warfactory.co/releases'
         content { includeGroup 'com.flansmod.warforge' }
     }
-    mavenLocal { content { includeGroup 'com.flansmod.warforge'; includeGroup 'warfactory.ultimateweight' } }
+    mavenLocal { content { includeGroup 'com.flansmod.warforge'; includeGroup 'com.wf.wfweight' } }
 
     // --- GemRender + AHF + wfweight: Warfactory's self-hosted Maven, snapshots channel --------
     maven {
         name = 'Warfactory Snapshots'
         url = 'https://repo.warfactory.co/snapshots'
-        content { includeGroup 'com.wf.gemrender'; includeGroup 'com.norwood'; includeGroup 'warfactory.ultimateweight'; includeGroup 'com.flansmod.warforge' }
+        content { includeGroup 'com.wf.gemrender'; includeGroup 'com.wf.ahf'; includeGroup 'com.wf.wfweight'; includeGroup 'com.flansmod.warforge' }
         // Anonymous reads work on this server; only `publish` needs credentials. A present-but-null
         // credentials block makes Gradle refuse anonymous reads too, so omit it entirely when unset.
         def warfactoryUser = project.findProperty('warfactoryUser') ?: System.getenv('WARFACTORY_MAVEN_USER')
@@ -321,7 +321,7 @@ dependencies {
     }
 
     // --- AHF (humanoid hit parts, lag-comp history): required both sides ----------------------
-    implementation "com.norwood:ahf-1.21.1-neoforge:${ahf_version}-SNAPSHOT"
+    implementation "com.wf.ahf:ahf-1.21.1-neoforge:${ahf_version}-SNAPSHOT"
 
     // --- Flywheel (Engine-Room, NeoForge 1.21.1) ---------------------------------------------
     // Flywheel is declared a required dependency in neoforge.mods.toml, so it is NOT jar-in-jar'd
@@ -376,8 +376,8 @@ dependencies {
     compileOnly("maven.modrinth:xaeros-minimap:${xaero_minimap_version}") { transitive = false }
     compileOnly fileTree('libs') { include 'xaerolib-*.jar' }
     // wfweight (optional, ModList-gated): compat.wfweight bridges; on dev runs so they load.
-    compileOnly("warfactory.ultimateweight:wfweight-1.21.1-neoforge:1.0.0-SNAPSHOT") { transitive = false }
-    localRuntime "warfactory.ultimateweight:wfweight-1.21.1-neoforge:1.0.0-SNAPSHOT@jar" // shaded (snakeyaml); module runtime variant = -dev jar without it
+    compileOnly("com.wf.wfweight:wfweight-1.21.1-neoforge:1.0.0-SNAPSHOT") { transitive = false }
+    localRuntime "com.wf.wfweight:wfweight-1.21.1-neoforge:1.0.0-SNAPSHOT@jar" // shaded (snakeyaml); module runtime variant = -dev jar without it
     if (project.hasProperty('xaero')) {
         localRuntime("maven.modrinth:xaeros-world-map:${xaero_worldmap_version}") { transitive = false }
         localRuntime("maven.modrinth:xaeros-minimap:${xaero_minimap_version}") { transitive = false }

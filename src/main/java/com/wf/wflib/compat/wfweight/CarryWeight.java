@@ -1,6 +1,6 @@
 package com.wf.wflib.compat.wfweight;
 
-import com.warfactory.ultimateweight.v1211.WeightViews1211;
+import com.wf.wfweight.v1211.WeightViews1211;
 import com.wf.wflib.carry.api.Carry;
 import net.minecraft.world.item.ItemStack;
 

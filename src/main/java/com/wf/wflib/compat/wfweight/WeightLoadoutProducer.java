@@ -1,16 +1,16 @@
 package com.wf.wflib.compat.wfweight;
 
-import com.warfactory.ultimateweight.UltimateWeightCommon;
-import com.warfactory.ultimateweight.api.StaminaModifiers;
-import com.warfactory.ultimateweight.api.WeightPlayerView;
-import com.warfactory.ultimateweight.config.WeightConfig;
-import com.warfactory.ultimateweight.core.InventoryConstraintEvaluator;
-import com.warfactory.ultimateweight.core.OverweightDamageMath;
-import com.warfactory.ultimateweight.core.PlayerWeightTracker;
-import com.warfactory.ultimateweight.core.StaminaMath;
-import com.warfactory.ultimateweight.core.WeightSnapshot;
-import com.warfactory.ultimateweight.runtime.UltimateWeightServices;
-import com.warfactory.ultimateweight.v1211.WeightViews1211;
+import com.wf.wfweight.UltimateWeightCommon;
+import com.wf.wfweight.api.StaminaModifiers;
+import com.wf.wfweight.api.WeightPlayerView;
+import com.wf.wfweight.config.WeightConfig;
+import com.wf.wfweight.core.InventoryConstraintEvaluator;
+import com.wf.wfweight.core.OverweightDamageMath;
+import com.wf.wfweight.core.PlayerWeightTracker;
+import com.wf.wfweight.core.StaminaMath;
+import com.wf.wfweight.core.WeightSnapshot;
+import com.wf.wfweight.runtime.UltimateWeightServices;
+import com.wf.wfweight.v1211.WeightViews1211;
 import com.wf.wflib.ammo.api.Ammo;
 import com.wf.wflib.ammo.api.AmmoItems;
 import com.wf.wflib.armor.api.ArmorResolution;

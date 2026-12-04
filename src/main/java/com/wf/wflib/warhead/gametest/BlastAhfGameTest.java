@@ -1,10 +1,10 @@
 package com.wf.wflib.warhead.gametest;
 
 import com.mojang.authlib.GameProfile;
-import com.norwood.ahf.hit.AhfHitSource;
-import com.norwood.ahf.hit.HitCategory;
-import com.norwood.ahf.hit.HitboxApi;
-import com.norwood.ahf.part.HitboxPart;
+import com.wf.ahf.hit.AhfHitSource;
+import com.wf.ahf.hit.HitCategory;
+import com.wf.ahf.hit.HitboxApi;
+import com.wf.ahf.part.HitboxPart;
 import com.wf.wflib.grenade.api.FragRays;
 import com.wf.wflib.testkit.api.ForcedChunks;
 import com.wf.wflib.warhead.api.WarheadCarrier;

@@ -1,7 +1,7 @@
 package com.wf.wflib.compat.wfweight;
 
-import com.warfactory.ultimateweight.api.CarryModifiers;
-import com.warfactory.ultimateweight.api.StaminaModifiers;
+import com.wf.wfweight.api.CarryModifiers;
+import com.wf.wfweight.api.StaminaModifiers;
 import com.wf.wflib.artifact.api.Artifact;
 import com.wf.wflib.artifact.api.Artifacts;
 import net.minecraft.world.entity.player.Player;

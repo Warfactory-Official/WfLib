@@ -17,7 +17,7 @@ public final class WearerScope {
     static {
         MethodHandle begin = null, end = null;
         try {
-            Class<?> scope = Class.forName("com.norwood.ahf.client.body.ArmorRenderer");
+            Class<?> scope = Class.forName("com.wf.ahf.client.body.ArmorRenderer");
             MethodHandles.Lookup lookup = MethodHandles.publicLookup();
             begin = lookup.findStatic(scope, "begin", MethodType.methodType(void.class, EntityModel.class));
             end = lookup.findStatic(scope, "end", MethodType.methodType(void.class));

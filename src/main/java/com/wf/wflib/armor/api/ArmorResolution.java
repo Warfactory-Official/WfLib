@@ -1,6 +1,6 @@
 package com.wf.wflib.armor.api;
 
-import com.norwood.ahf.part.HitboxPart;
+import com.wf.ahf.part.HitboxPart;
 import com.wf.wflib.core.api.Hook;
 import com.wf.wflib.core.api.OrderedRegistry;
 import com.wf.wflib.damage.api.StrikeContext;

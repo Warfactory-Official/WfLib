@@ -1,9 +1,9 @@
 package com.wf.wflib.round.gametest;
 
 import com.mojang.authlib.GameProfile;
-import com.norwood.ahf.hit.AhfHitSource;
-import com.norwood.ahf.lagcomp.EntityHistory;
-import com.norwood.ahf.part.HitboxPart;
+import com.wf.ahf.hit.AhfHitSource;
+import com.wf.ahf.lagcomp.EntityHistory;
+import com.wf.ahf.part.HitboxPart;
 import com.wf.wflib.round.RoundConfig;
 import com.wf.wflib.damage.api.event.ProjectileStrikeEvent;
 import com.wf.wflib.damage.api.StrikeContext;

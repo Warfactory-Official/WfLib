@@ -1,6 +1,6 @@
 package com.wf.wflib.damage.api.event;
 
-import com.norwood.ahf.part.HitboxPart;
+import com.wf.ahf.part.HitboxPart;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.bus.api.Event;

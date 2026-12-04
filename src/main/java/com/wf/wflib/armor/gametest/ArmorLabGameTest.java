@@ -1,6 +1,6 @@
 package com.wf.wflib.armor.gametest;
 
-import com.norwood.ahf.part.HitboxPart;
+import com.wf.ahf.part.HitboxPart;
 import com.wf.wflib.armor.api.ArmorResolution;
 import com.wf.wflib.armor.api.ArmorSetups;
 import com.wf.wflib.armor.lab.ExplosiveProducer;

@@ -1,15 +1,15 @@
 package com.wf.wflib.ragdoll.gametest;
 
 import com.mojang.authlib.GameProfile;
-import com.norwood.ahf.geometry.Obb;
-import com.norwood.ahf.hit.HitRegistration;
-import com.norwood.ahf.hit.HitboxApi;
-import com.norwood.ahf.hit.RayHit;
-import com.norwood.ahf.part.HitboxPart;
-import com.norwood.ahf.rig.HumanoidRig;
-import com.norwood.ahf.rig.RigCache;
-import com.norwood.ahf.stance.AhfStance;
-import com.norwood.ahf.stance.Posture;
+import com.wf.ahf.geometry.Obb;
+import com.wf.ahf.hit.HitRegistration;
+import com.wf.ahf.hit.HitboxApi;
+import com.wf.ahf.hit.RayHit;
+import com.wf.ahf.part.HitboxPart;
+import com.wf.ahf.rig.HumanoidRig;
+import com.wf.ahf.rig.RigCache;
+import com.wf.ahf.stance.AhfStance;
+import com.wf.ahf.stance.Posture;
 import com.wf.wflib.core.api.WFLib;
 import com.wf.wflib.ragdoll.RagdollServer;
 import com.wf.wflib.ragdoll.api.Ragdolls;

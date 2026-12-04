@@ -1,7 +1,7 @@
 package com.wf.wflib.compat.wfweight;
 
-import com.warfactory.ultimateweight.api.CarryModifiers;
-import com.warfactory.ultimateweight.api.GroupLimitModifiers;
+import com.wf.wfweight.api.CarryModifiers;
+import com.wf.wfweight.api.GroupLimitModifiers;
 import com.wf.wflib.armor.api.exo.Exo;
 import net.minecraft.world.entity.player.Player;
 

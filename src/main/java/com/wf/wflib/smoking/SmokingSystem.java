@@ -1,6 +1,6 @@
 package com.wf.wflib.smoking;
 
-import com.norwood.ahf.hook.AhfHooks;
+import com.wf.ahf.hook.AhfHooks;
 import com.wf.wflib.core.api.CreativeTabs;
 import com.wf.wflib.core.api.WFSystem;
 import com.wf.wflib.smoking.api.SmokingContent;

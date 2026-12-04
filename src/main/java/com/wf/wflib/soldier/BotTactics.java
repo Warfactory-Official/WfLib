@@ -1,7 +1,7 @@
 package com.wf.wflib.soldier;
 
-import com.norwood.ahf.stance.Posture;
-import com.norwood.ahf.stance.StancePose;
+import com.wf.ahf.stance.Posture;
+import com.wf.ahf.stance.StancePose;
 import com.wf.wflib.grenade.api.SmokeScreens;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;

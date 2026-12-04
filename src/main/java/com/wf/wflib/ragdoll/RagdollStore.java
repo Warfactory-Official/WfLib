@@ -1,6 +1,6 @@
 package com.wf.wflib.ragdoll;
 
-import com.norwood.ahf.hook.AhfHooks;
+import com.wf.ahf.hook.AhfHooks;
 import com.wf.wflib.ragdoll.sim.RagdollPose;
 import net.minecraft.world.entity.LivingEntity;
 import org.jetbrains.annotations.Nullable;

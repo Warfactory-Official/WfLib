@@ -1,7 +1,7 @@
 package com.wf.wflib.ragdoll;
 
 import com.mojang.brigadier.arguments.DoubleArgumentType;
-import com.norwood.ahf.hook.AhfHooks;
+import com.wf.ahf.hook.AhfHooks;
 import com.wf.wflib.core.api.ServerTicks;
 import com.wf.wflib.core.api.TickOrder;
 import com.wf.wflib.core.api.WFLib;

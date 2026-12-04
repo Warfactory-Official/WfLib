@@ -1,6 +1,6 @@
 package com.wf.wflib.compat.wfweight;
 
-import com.warfactory.ultimateweight.UltimateWeightCommon;
+import com.wf.wfweight.UltimateWeightCommon;
 import com.wf.wflib.labs.api.LabContent;
 import com.wf.wflib.labs.api.LabContents;
 import com.wf.wflib.labs.api.LabProducers;

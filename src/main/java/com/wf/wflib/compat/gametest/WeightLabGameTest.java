@@ -1,11 +1,11 @@
 package com.wf.wflib.compat.gametest;
 
-import com.warfactory.ultimateweight.UltimateWeightCommon;
-import com.warfactory.ultimateweight.config.WeightConfig;
-import com.warfactory.ultimateweight.core.StaminaMath;
-import com.warfactory.ultimateweight.neoforge.attachment.WeightAttachments;
-import com.warfactory.ultimateweight.v1211.UltimateWeight1211;
-import com.warfactory.ultimateweight.v1211.WeightViews1211;
+import com.wf.wfweight.UltimateWeightCommon;
+import com.wf.wfweight.config.WeightConfig;
+import com.wf.wfweight.core.StaminaMath;
+import com.wf.wfweight.neoforge.attachment.WeightAttachments;
+import com.wf.wfweight.v1211.UltimateWeight1211;
+import com.wf.wfweight.v1211.WeightViews1211;
 import com.wf.wflib.armor.api.ArmorSetups;
 import com.wf.wflib.compat.wfweight.WeightLoadoutProducer;
 import com.wf.wflib.core.api.WFLib;

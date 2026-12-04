@@ -1,12 +1,12 @@
 package com.wf.wflib.ragdoll;
 
 import com.wf.wflib.core.api.RegionLease;
-import com.norwood.ahf.geometry.Obb;
-import com.norwood.ahf.hit.AhfHitSource;
-import com.norwood.ahf.lagcomp.EntityHistory;
-import com.norwood.ahf.lagcomp.Snapshot;
-import com.norwood.ahf.part.HitboxPart;
-import com.norwood.ahf.rig.HumanoidRig;
+import com.wf.ahf.geometry.Obb;
+import com.wf.ahf.hit.AhfHitSource;
+import com.wf.ahf.lagcomp.EntityHistory;
+import com.wf.ahf.lagcomp.Snapshot;
+import com.wf.ahf.part.HitboxPart;
+import com.wf.ahf.rig.HumanoidRig;
 import com.wf.wflib.physics.api.BoxBuffer;
 import com.wf.wflib.physics.api.ChunkCollisionCache;
 import com.wf.wflib.ragdoll.sim.Ragdoll;
