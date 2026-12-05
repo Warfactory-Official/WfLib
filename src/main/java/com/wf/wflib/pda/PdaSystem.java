@@ -75,7 +75,7 @@ public final class PdaSystem implements WFSystem {
     @Override
     public void register(IEventBus modBus, ModContainer container) {
         CreativeTabs.contribute("pda", 500, out -> out.accept(PdaContent.PDA.get()));
-        container.registerConfig(ModConfig.Type.CLIENT, PdaClientConfig.SPEC, "wflib-pda-client.toml");
+        container.registerConfig(ModConfig.Type.CLIENT, PdaClientConfig.SPEC, "wflib/pda-client.toml");
         active = true;
         ITEMS.register("pda", () -> new PdaItem(new Item.Properties().stacksTo(1)));
         ITEMS.register(modBus);

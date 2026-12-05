@@ -47,7 +47,7 @@ and unconsciousness restrictions still apply. Operator permission level 2 is req
 ## Server-only installation and delivery
 
 Install the same ZIPs and `teams.json` on the **server**, without requiring players to install them.
-In `config/wflib-voices.toml` set, for example:
+In `config/wflib/voices.toml` set, for example:
 
 ```toml
 resourceBaseUrl = "http://YOUR_SERVER_ADDRESS:25586"

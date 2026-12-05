@@ -27,7 +27,7 @@ public final class LabsSystem implements WFSystem {
 
     @Override
     public void register(IEventBus modBus, ModContainer container) {
-        container.registerConfig(ModConfig.Type.COMMON, LabsConfig.SPEC, "wflib-labs.toml");
+        container.registerConfig(ModConfig.Type.COMMON, LabsConfig.SPEC, "wflib/labs.toml");
         modBus.addListener(LabsConfig::onLoad);
         LabProducers.register(new ScenarioProducer());
         NeoForge.EVENT_BUS.addListener(RegisterCommandsEvent.class, LabsCommands::register);

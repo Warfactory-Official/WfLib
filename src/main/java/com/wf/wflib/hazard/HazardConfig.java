@@ -37,7 +37,7 @@ public final class HazardConfig {
 
     static {
         ModConfigSpec.Builder b = new ModConfigSpec.Builder();
-        b.comment("On/off: wflib-systems.toml, key 'hazard'.");
+        b.comment("On/off: wflib/systems.toml, key 'hazard'.");
         HAZARD_RATE_VALUE = b.comment("Ticks between item hazard applications.")
                 .defineInRange("hazardRate", 5, 1, Integer.MAX_VALUE);
         ITEM_HAZARD_DROP_TICKRATE_VALUE = b.comment("Ticks between dropped-item hazard updates.")

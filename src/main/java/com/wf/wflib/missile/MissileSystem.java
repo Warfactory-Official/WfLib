@@ -203,9 +203,9 @@ public final class MissileSystem implements WFSystem {
         SOUND_EVENTS.register(modBus);
 
         modBus.addListener(MissileConfig::onLoad);
-        container.registerConfig(ModConfig.Type.COMMON, MissileConfig.SPEC, "wflib-missile.toml");
+        container.registerConfig(ModConfig.Type.COMMON, MissileConfig.SPEC, "wflib/missile.toml");
         modBus.addListener(MissileClientConfig::onLoad);
-        container.registerConfig(ModConfig.Type.CLIENT, MissileClientConfig.SPEC, "wflib-missile-client.toml");
+        container.registerConfig(ModConfig.Type.CLIENT, MissileClientConfig.SPEC, "wflib/missile-client.toml");
 
         FlightStages.register(Phase.ASCEND, AscentStage.INSTANCE);
         FlightStages.register(Phase.ASCEND, AirLaunchStage.INSTANCE);

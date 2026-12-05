@@ -41,7 +41,7 @@ public final class RadiationSystem implements WFSystem {
     @Override
     public void register(IEventBus modBus, ModContainer container) {
         active = true;
-        container.registerConfig(ModConfig.Type.COMMON, RadiationConfig.SPEC, "wflib-radiation.toml");
+        container.registerConfig(ModConfig.Type.COMMON, RadiationConfig.SPEC, "wflib/radiation.toml");
         modBus.addListener(RadiationConfig::onLoad);
         modBus.addListener(DataPackRegistryEvent.NewRegistry.class, RadiationEvents::newRegistries);
         RadiationSink.SINK.set(WFLib.MODID, new ExplosionRadiation());

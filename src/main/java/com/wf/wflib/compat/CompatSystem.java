@@ -33,7 +33,7 @@ public final class CompatSystem implements WFSystem {
 
     @Override
     public void register(IEventBus modBus, ModContainer container) {
-        container.registerConfig(ModConfig.Type.COMMON, CompatConfig.SPEC, "wflib-compat.toml");
+        container.registerConfig(ModConfig.Type.COMMON, CompatConfig.SPEC, "wflib/compat.toml");
         modBus.addListener(CompatConfig::onLoad);
         if (ModList.get().isLoaded("wfweight") && WFSystems.enabled("labs") && WFSystems.enabled("armor")) {
             WeightLabs.register();

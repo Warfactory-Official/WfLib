@@ -5,7 +5,7 @@ as of 2026-10-29. Read this top to bottom before touching anything; the "Gotchas
 
 ## The goal (as the user put it)
 
-- STALKER (GAMMA) style anomalies in Warfactory. **Optional, off by default** (`wflib-systems.toml`
+- STALKER (GAMMA) style anomalies in Warfactory. **Optional, off by default** (`wflib/systems.toml`
   `anomaly = false`) until the user says otherwise.
 - **Anomaly sites**: STALKER-scale areas, not cluttered blobs. Few anomalies, lots of terrain and obstacles
   (craters, ravines, fissures, boulder mazes...), some with **ruins based on vanilla structures** (villages,

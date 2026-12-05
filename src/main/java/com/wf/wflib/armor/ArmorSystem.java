@@ -89,9 +89,9 @@ public final class ArmorSystem implements WFSystem {
         EnergyCellItem.ITEMS.register(modBus);
         modBus.addListener(RegisterCapabilitiesEvent.class, EnergyCellItem::registerCapabilities);
         active = true;
-        container.registerConfig(ModConfig.Type.COMMON, ArmorConfig.SPEC, "wflib-armor.toml");
+        container.registerConfig(ModConfig.Type.COMMON, ArmorConfig.SPEC, "wflib/armor.toml");
         modBus.addListener(ArmorConfig::onLoad);
-        container.registerConfig(ModConfig.Type.COMMON, ExoConfig.SPEC, "wflib-exo.toml");
+        container.registerConfig(ModConfig.Type.COMMON, ExoConfig.SPEC, "wflib/exo.toml");
         modBus.addListener(ExoConfig::onLoad);
         modBus.addListener(RegisterPayloadHandlersEvent.class, ExoPackets::register);
         NeoForge.EVENT_BUS.register(ExoEvents.class);

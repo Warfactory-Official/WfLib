@@ -29,7 +29,7 @@ public final class UiSystem implements WFSystem {
     @Override
     public void register(IEventBus modBus, ModContainer container) {
         active = true;
-        container.registerConfig(ModConfig.Type.CLIENT, UiClientConfig.SPEC, "wflib-ui-client.toml");
+        container.registerConfig(ModConfig.Type.CLIENT, UiClientConfig.SPEC, "wflib/ui-client.toml");
     }
 
     @Override

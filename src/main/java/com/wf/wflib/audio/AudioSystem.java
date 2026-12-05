@@ -27,7 +27,7 @@ public final class AudioSystem implements WFSystem {
 
     @Override
     public void register(IEventBus modBus, ModContainer container) {
-        container.registerConfig(ModConfig.Type.CLIENT, AudioClientConfig.SPEC, "wflib-audio-client.toml");
+        container.registerConfig(ModConfig.Type.CLIENT, AudioClientConfig.SPEC, "wflib/audio-client.toml");
         active = true;
         modBus.addListener(RegisterPayloadHandlersEvent.class, AudioSystem::registerPayloads);
     }

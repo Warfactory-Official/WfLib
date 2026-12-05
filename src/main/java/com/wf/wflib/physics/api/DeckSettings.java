@@ -4,7 +4,7 @@ import com.wf.wflib.physics.PhysicsConfig;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * Deck config snapshot ({@code wflib-physics.toml}); {@link #override} wins over the file.
+ * Deck config snapshot ({@code wflib/physics.toml}); {@link #override} wins over the file.
  *
  * @param parenting entities ride decks in the carrier frame
  * @param carrierDecks bodies rest on other bodies' landing pieces

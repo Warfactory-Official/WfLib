@@ -6,7 +6,7 @@ import net.neoforged.neoforge.common.ModConfigSpec;
 
 import java.util.Objects;
 
-/** {@code wflib-missile.toml}: immutable snapshot, rebuilt on every load. */
+/** {@code wflib/missile.toml}: immutable snapshot, rebuilt on every load. */
 public final class MissileConfig {
     public static final ModConfigSpec SPEC;
 

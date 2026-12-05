@@ -107,7 +107,7 @@ public final class ColonyConfig {
 
     static {
         ModConfigSpec.Builder b = new ModConfigSpec.Builder();
-        b.comment("On/off: wflib-systems.toml, key 'colony'.");
+        b.comment("On/off: wflib/systems.toml, key 'colony'.");
         b.comment("Colony simulation: nests grow, take offence and march whether or not chunks are loaded.",
                         "Strength scales with distance from world spawn, so the frontier is the dangerous part.")
                 .push("colonies");

@@ -36,7 +36,7 @@ Port of NTM NEXT `handler/radiation`, `hazard`, `extprop/HbmLivingProps`, `util/
 | MK5 fallout | `EntityFalloutRain`: terrain -> fallout / waste blocks | `Fallout` per-chunk ground source: `falloutRad*(1-d/R)^2`, `R = 2.5r`, `falloutHalfLifeSeconds`; loaded chunk surface pocket driven to it each second; no blocks, no force-load |
 | artefacts | none | worn artefacts' `radiation_immunity` soak dose after armour (`Artifacts.shieldDose`), skipped by `RAD_BYPASS` |
 | command | `/hbmrad` | `/wfrad` + `get <pos>`, `geiger` |
-| config | `ConfigSchema` | `wflib-radiation.toml`, `wflib-hazard.toml` |
+| config | `ConfigSchema` | `wflib/radiation.toml`, `wflib/hazard.toml` |
 
 ## Gaps
 

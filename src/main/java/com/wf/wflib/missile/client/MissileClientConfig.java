@@ -3,7 +3,7 @@ package com.wf.wflib.missile.client;
 import net.neoforged.fml.event.config.ModConfigEvent;
 import net.neoforged.neoforge.common.ModConfigSpec;
 
-/** {@code wflib-missile-client.toml}. */
+/** {@code wflib/missile-client.toml}. */
 public final class MissileClientConfig {
     public static final ModConfigSpec SPEC;
     private static final ModConfigSpec.BooleanValue SHOW_MISSILE_TARGETS;

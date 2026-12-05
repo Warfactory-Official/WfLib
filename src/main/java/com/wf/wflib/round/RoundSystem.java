@@ -71,7 +71,7 @@ public final class RoundSystem implements WFSystem {
                 .build("rocket"));
         ENTITY_TYPES.register(modBus);
         modBus.addListener(RoundConfig::onLoad);
-        container.registerConfig(ModConfig.Type.COMMON, RoundConfig.SPEC, "wflib-round.toml");
+        container.registerConfig(ModConfig.Type.COMMON, RoundConfig.SPEC, "wflib/round.toml");
         KineticCatalogue.define();
         BuiltinEffects.register();
         SimKinds.register(Rounds.KIND);

@@ -19,7 +19,7 @@ public final class ParticleSystem implements WFSystem {
 
     @Override
     public void register(IEventBus modBus, ModContainer container) {
-        container.registerConfig(ModConfig.Type.CLIENT, ParticleClientConfig.SPEC, "wflib-particle-client.toml");
+        container.registerConfig(ModConfig.Type.CLIENT, ParticleClientConfig.SPEC, "wflib/particle-client.toml");
         modBus.addListener(ParticleClientConfig::onLoad);
         WFParticles.register(modBus);
     }

@@ -46,7 +46,7 @@ System `physics`: switchable, default on, no `requires`; `geom` is bare mandator
 
 | item | value |
 |---|---|
-| file | `wflib-physics.toml`: `asyncStep` true, `nativeNarrowphase` true, `threads` 0 (cores/2), `deckParenting` true, `carrierDecks` true |
+| file | `wflib/physics.toml`: `asyncStep` true, `nativeNarrowphase` true, `threads` 0 (cores/2), `deckParenting` true, `carrierDecks` true |
 | registrar | `physics-3`: `wflib:deck_rejoin`, `wflib:prediction_state` (both play-to-client) |
 | threads | `wflib-physics-N` |
 | props | `wflib.physics.{debug,debugAll,substeps,iterations}` |

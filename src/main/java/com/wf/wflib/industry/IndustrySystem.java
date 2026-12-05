@@ -23,7 +23,7 @@ public final class IndustrySystem implements WFSystem {
     public void register(IEventBus modBus, ModContainer container) {
         ServerTicks.LEVEL_POST.register(ResourceLocation.fromNamespaceAndPath("wflib", "industry"), TickOrder.INDUSTRY, IndustryClusters::tick);
         ServerTicks.STOPPING.register(ResourceLocation.fromNamespaceAndPath("wflib", "industry"), TickOrder.INDUSTRY_STOP, server -> IndustryClusters.clear());
-        container.registerConfig(ModConfig.Type.COMMON, IndustryConfig.SPEC, "wflib-industry.toml");
+        container.registerConfig(ModConfig.Type.COMMON, IndustryConfig.SPEC, "wflib/industry.toml");
         modBus.addListener(IndustryConfig::onLoad);
         modBus.addListener(FMLLoadCompleteEvent.class, event -> event.enqueueWork(IndustryValues::rebuild));
         NeoForge.EVENT_BUS.register(IndustryTracker.class);

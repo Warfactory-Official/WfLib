@@ -58,7 +58,7 @@ Missing subject => NUM NaN, BOOL false, TEXT empty, list empty.
 |---|---|
 | `Stack` | children share the box |
 | `Flow` (`row`, `column`) | gap, cross-axis align; zero-size children take no gap |
-| `Ui.keyHint` (JSON `key_hint`: `if`, `label`, `key`, `key2`, `right`) | key cap(s) + label; `ui.key_hints && if`, else size 0. Toggle: `wflib-ui-client.toml`, PDA Settings, `key.wflib.key_hints` (unbound) |
+| `Ui.keyHint` (JSON `key_hint`: `if`, `label`, `key`, `key2`, `right`) | key cap(s) + label; `ui.key_hints && if`, else size 0. Toggle: `wflib/ui-client.toml`, PDA Settings, `key.wflib.key_hints` (unbound) |
 | `AmmoGlyph` (JSON `ammo_glyph`: `size`, `alpha`) | `repeat` child over `Signals.items(.., AmmoGlyph.VARIANT)`: `AmmoKind` glyph on tip-colour chip |
 | `Anchor` | 9-point pin + inward margin + offset exprs |
 | `Place` (`place`, `at`) | child pivot at (x, y) exprs; size 0 |
@@ -103,7 +103,7 @@ Native widget = any `WidgetDef`; read subjects through `binder.subject(..)` => `
 - Drag and drop (`UiInput.dnd()`): `DragSource` press => `begin` => `UiDnd.begin(payload)`; `Tile` with `drop` draws `offer(target, item, x, y)` (local, top-left) + `UiDrop.hover` every frame under the pointer; release => `UiDrop.drop` of the last published offer (1 frame stale like hits), then `UiDragSource.end(payload)`; capture cancel / `reset` => `end`, no drop. Insertion cues from `hover`: stamp `UiHud.frame()`, signal valid while `frame - stamp <= 1`.
 - Repeat skips zero-size children (never drawn) => overlapping stacks (`DragGhost` cards): size-1 children + gap `-1`.
 - JSON names handlers by id: `UiActions.register(id, UiAction|UiSetter|UiDrag)` at client setup; `"action"`, `"set"`, `"handler"`.
-- Radial menu host: `RadialScreen.open(layout, ctx, title, pick, holdKey, onSelect)`: `UiScreen`, no pause / dim; release `holdKey` selects hovered (centre = cancel); release < 0.25 s => stays open, click selects; Esc cancels; select closes first, then `onSelect(index)`. Cursor starts at centre (`setScreen` recentres). Host reads `holdKey` by `keyReleased` + physical poll per tick (screen eats `KeyMapping` state). MA: `MagSelect` (hold reload; tap reloads).
+- Radial menu host: `RadialScreen.open(layout, ctx, title, pick, holdKey, onSelect)`: `UiScreen`, no pause / dim; release `holdKey` selects hovered (centre = cancel); release < 0.25 s => stays open, click selects; Esc cancels; select closes first, then `onSelect(index)`. Cursor starts at centre (`setScreen` recentres). Host reads `holdKey` (key or mouse button) by `keyReleased` / `mouseReleased` + physical poll per tick (screen eats `KeyMapping` state). MA: `MagSelect` (hold reload; tap reloads), `LoadWheel` (hold use with a magazine).
 - Keyboard (no Screen hosts): `UiKeyboard.focus(Target)` => every key / char to it, none to key mappings (`MixinKeyboardHandler`; Esc included), held keys released. Any new primary press blurs; non-`UiScreen` screen open => blur. `UiScreen` forwards keys / chars to the focused target; closing blurs. `TextBoxField` width = expression (or float). `TextField` + `TextLine` model (edit keys, history, Ctrl+V); code-only.
 
 ## 94. Hosts

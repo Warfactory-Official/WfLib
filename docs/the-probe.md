@@ -13,7 +13,7 @@ model, a bar, a row, a column, or a lambda that draws whatever it likes**.
 | Elements | `ProbeElement` (a sealed set, plus `Custom` as the escape hatch |
 | Panel | `ProbeInfo`) a title and a column of elements, appended to by every provider |
 | Registration | `ProbeProviders` |
-| Settings | `wflib-probe.toml`: position, scale, whether models draw, refresh rate |
+| Settings | `wflib/probe.toml`: position, scale, whether models draw, refresh rate |
 
 ## 39. The elements
 

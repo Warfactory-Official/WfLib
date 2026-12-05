@@ -155,13 +155,13 @@ PDA UI audio consists only of bundled `wflib:pda.click` (hit) and `wflib:pda.hov
 - Server download: `MusicFetchPacket(transfer, name)` -> `MusicChunkPacket` x 60000 B, 4 chunks/tick/player, one transfer per player; `total == 0` = refused. Client holds the file in memory (2 server tracks cached), re-probes.
 - Metadata: Vorbis comment / OpusTags `TITLE ARTIST(ALBUMARTIST) ALBUM`; cover = `METADATA_BLOCK_PICTURE` (front cover preferred) or `COVERART`, PNG|JPEG magic, <= 8 MiB, <= 2048 px (STB), letterboxed square, texture `wflib:pda_music/cover`.
 - Opus = Concentus via `OggOpus` (shared with radio); Vorbis = LWJGL `STBVorbis` (`NativeBytes` refcount: source + readers).
-- Playlists + volume / shuffle / repeat: `config/wflib_pda_music.json`, entries `(src, file)`; missing files shown + skipped.
+- Playlists + volume / shuffle / repeat: `resources/wflib/pda_music.json`, entries `(src, file)`; missing files shown + skipped.
 - Seek: bar drag debounced 6 ticks then decoder restart. Position = samples read - 4 engine buffers (~0.3 s lead).
 - Gaps: mono|stereo only; no upload; no gapless; PDA grid 12 tiles (Music = 6th); server list refresh on tab / `R`.
 - Tests: `OggAudioTest` (fixtures `src/test/resources/pda_music`). Harness-verified: local + server tabs, Opus + Vorbis audio (wave backend: 330 / 440 Hz), cover, pause / resume / seek, playlist create + add + persist. Unverified: dedicated server serve (SP integrated only), shuffle ordering, JPEG cover.
 
 ## 107. Theme (`client/PdaTheme`, `SettingsApp`, `music/BackgroundImage`)
-- Settings app: accent / text / panel hex (`#RGB` | `#RRGGBB`, live), panel opacity (0.05-1), background. `config/wflib_pda.json`, saved 0.7 s after last change.
+- Settings app: accent / text / panel hex (`#RGB` | `#RRGGBB`, live), panel opacity (0.05-1), background. `resources/wflib/pda.json`, saved 0.7 s after last change.
 - `PdaShell.BACK|BAR_BACK|PANEL|HOVER|PRESS|EDGE|TEXT|DIM|ACCENT` = `pda.th_*` signals, not literals => every app themed. `PANEL` = opaque button fill; `panel()` = opacity-scaled fill. hover / press / edge / dim / back / bar = mixes of the three colours. `ALERT` fixed.
 - Merged with the gamma themes (`client/theme`): typing a colour selects the CUSTOM theme (built from accent / text / panel), any theme reads `pda_theme.*`; `pda.th_*` and `PdaTheme.accent()|text()|dim()` follow the active theme; opacity scales `pda.th_panel` / `pda.th_bar` in every theme; Reset = CLASSIC.
 - Canvas-drawn apps: `PdaTheme.accent()|text()|dim()`. Gap: `TextField` ints + already-logged terminal lines keep build-time colours.

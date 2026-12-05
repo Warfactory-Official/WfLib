@@ -46,7 +46,7 @@ public final class PhysicsSystem implements WFSystem {
     @Override
     public void register(IEventBus modBus, ModContainer container) {
         active = true;
-        container.registerConfig(ModConfig.Type.COMMON, PhysicsConfig.SPEC, "wflib-physics.toml");
+        container.registerConfig(ModConfig.Type.COMMON, PhysicsConfig.SPEC, "wflib/physics.toml");
         modBus.addListener(PhysicsConfig::onLoad);
         NeoForge.EVENT_BUS.register(ChunkCollisionCacheEvents.class);
         NeoForge.EVENT_BUS.register(RigidStep.class);

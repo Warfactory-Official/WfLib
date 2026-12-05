@@ -3,7 +3,7 @@ package com.wf.wflib.round;
 import net.neoforged.fml.event.config.ModConfigEvent;
 import net.neoforged.neoforge.common.ModConfigSpec;
 
-/** {@code wflib-round.toml}: immutable snapshot, rebuilt on every load. */
+/** {@code wflib/round.toml}: immutable snapshot, rebuilt on every load. */
 public final class RoundConfig {
     public static final ModConfigSpec SPEC;
 

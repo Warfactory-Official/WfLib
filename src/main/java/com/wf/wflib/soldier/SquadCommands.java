@@ -217,7 +217,7 @@ final class SquadCommands {
         })));
         root.then(barracks);
         root.then(Commands.literal("recruiting").requires(s -> s.hasPermission(2)).executes(c -> run(c.getSource(), () -> {
-            StringBuilder out = new StringBuilder("Ways to get soldiers (wflib-recruiting.toml, \"sources\"):");
+            StringBuilder out = new StringBuilder("Ways to get soldiers (wflib/recruiting.toml, \"sources\"):");
             for (var src : com.wf.wflib.soldier.api.Recruiting.sources())
                 out.append("\n  ").append(src.id()).append(" - ").append(src.title()).append(": ").append(RecruitConfig.enabled(src.id()) ? "on" : "off");
             out.append("\nEconomy: ").append(com.wf.wflib.soldier.api.Recruiting.pricing() == null ? "none" : "pricing installed (wallet: "

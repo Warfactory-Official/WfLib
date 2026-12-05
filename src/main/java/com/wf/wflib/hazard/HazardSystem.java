@@ -65,7 +65,7 @@ public final class HazardSystem implements WFSystem {
     public void register(IEventBus modBus, ModContainer container) {
         CreativeTabs.contribute("hazard", 390, out -> out.accept(HazardContent.GEIGER_COUNTER_ITEM.get()));
         active = true;
-        container.registerConfig(ModConfig.Type.COMMON, HazardConfig.SPEC, "wflib-hazard.toml");
+        container.registerConfig(ModConfig.Type.COMMON, HazardConfig.SPEC, "wflib/hazard.toml");
         modBus.addListener(HazardConfig::onLoad);
 
         DeferredRegister<DataComponentType<?>> components =

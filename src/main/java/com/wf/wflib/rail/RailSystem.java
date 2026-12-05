@@ -35,7 +35,7 @@ public final class RailSystem implements WFSystem {
     @Override
     public void register(IEventBus modBus, ModContainer container) {
         // Registered whatever else is installed: a config that is only present sometimes throws on read.
-        container.registerConfig(ModConfig.Type.COMMON, RailConfig.SPEC, "wflib-rail.toml");
+        container.registerConfig(ModConfig.Type.COMMON, RailConfig.SPEC, "wflib/rail.toml");
         if (!RailCompat.isActive()) {
             LOGGER.info("[wflib] Immersive Railroading is absent; surveying and tunnelling still work,"
                     + " laying track does not");

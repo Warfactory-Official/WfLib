@@ -27,7 +27,7 @@ public final class WorldStatsSystem implements WFSystem {
 
     @Override
     public void register(IEventBus modBus, ModContainer container) {
-        container.registerConfig(ModConfig.Type.CLIENT, StatsConfig.SPEC, "wflib-worldstats-client.toml");
+        container.registerConfig(ModConfig.Type.CLIENT, StatsConfig.SPEC, "wflib/worldstats-client.toml");
         modBus.addListener(RegisterPayloadHandlersEvent.class, e -> e.registrar("worldstats-1").optional().playToClient(WeatherPacket.TYPE,
                 WeatherPacket.CODEC, (pkt, ctx) -> ctx.enqueueWork(() -> com.wf.wflib.worldstats.client.StatsHud.weather(pkt))));
         // every second, each player's own level: the forecast is per dimension

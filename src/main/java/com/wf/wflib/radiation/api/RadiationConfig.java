@@ -47,7 +47,7 @@ public final class RadiationConfig {
 
     static {
         ModConfigSpec.Builder b = new ModConfigSpec.Builder();
-        b.comment("On/off: wflib-systems.toml, key 'radiation'.").push("radiation");
+        b.comment("On/off: wflib/systems.toml, key 'radiation'.").push("radiation");
         ENABLE_CHUNK_RADS_VALUE = b.comment("World (chunk) radiation field.").define("enableChunkRads", true);
         ENABLE_CONTAMINATION_VALUE = b.comment("Entity dose + radiation sickness.").define("enableContamination", true);
         ENABLE_CONTAMINATION_ON_GROUND_VALUE = b.comment("Dropped contaminating stacks seed the field.")

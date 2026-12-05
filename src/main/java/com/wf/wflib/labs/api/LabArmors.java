@@ -7,7 +7,7 @@ import com.wf.wflib.labs.LabsConfig;
 import java.util.List;
 import java.util.regex.Pattern;
 
-/** Armour sets of a lab run: {@link ArmorSetups#all()} minus {@code armorExclude} (wflib-labs.toml), then {@code armor=} globs and dev content per context. */
+/** Armour sets of a lab run: {@link ArmorSetups#all()} minus {@code armorExclude} (wflib/labs.toml), then {@code armor=} globs and dev content per context. */
 public final class LabArmors {
     private LabArmors() {
     }

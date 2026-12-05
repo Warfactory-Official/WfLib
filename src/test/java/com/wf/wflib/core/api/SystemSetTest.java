@@ -51,7 +51,7 @@ class SystemSetTest {
     private final List<ModLoadingIssue> issues = new ArrayList<>();
 
     private SystemSet set(Set<String> configuredOn) {
-        return new SystemSet("t", "t-systems.toml", List.of(
+        return new SystemSet("t", "t/systems.toml", List.of(
                 new Sys(registered, "base", true),
                 new Sys(registered, "a", false, "b"),
                 new Sys(registered, "b", false, "c"),

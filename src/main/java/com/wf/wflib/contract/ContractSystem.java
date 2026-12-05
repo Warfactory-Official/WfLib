@@ -53,7 +53,7 @@ public final class ContractSystem implements WFSystem {
             out.accept(PmcItems.CACHE_MANIFEST.get());
             out.accept(PmcItems.NARCOTICS_BRICK.get());
         });
-        container.registerConfig(ModConfig.Type.COMMON, com.wf.wflib.contract.difficulty.DifficultyConfig.SPEC, "wflib-contract.toml");
+        container.registerConfig(ModConfig.Type.COMMON, com.wf.wflib.contract.difficulty.DifficultyConfig.SPEC, "wflib/contract.toml");
         modBus.addListener(RegisterPayloadHandlersEvent.class,
                 e -> com.wf.wflib.contract.pda.PmcNet.register(e, snap -> com.wf.wflib.contract.client.PmcClient.accept(snap),
                         com.wf.wflib.contract.client.PmcClient::threat));
