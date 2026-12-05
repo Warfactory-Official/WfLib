@@ -55,6 +55,8 @@ public final class BeltChain {
     private static final int FIT_STEPS = 14;
     /** Extra links an anchored belt may take as slack toward {@link #FLEX}. */
     static final int SLACK = 12;
+    /** Last anchored count kept while its worst joint is within this of the new pick's (box wiggle => +-1 link pop). */
+    static final float KEEP_TURN = FLEX_BEND / 4;
     private static final int CURVE_STEPS = 48;
     /** |g in hinge plane| / |g|: hang bend 0 at {@code HANG_MIN}, full {@code FLEX_BEND} at {@code HANG_FULL}. */
     static final float HANG_MIN = 0.15F, HANG_FULL = 0.5F;
@@ -75,6 +77,8 @@ public final class BeltChain {
     private int links;
     /** Last pinned link = chain proper's feed. */
     private int base;
+    /** Last anchored curve count; 0 => none. */
+    private int fitted;
     private boolean started;
     private final Matrix4f last = new Matrix4f(), carry = new Matrix4f();
     private Vector3f[] path = new Vector3f[0], pathAxis = new Vector3f[0];
@@ -116,6 +120,7 @@ public final class BeltChain {
 
     public void reset() {
         started = false;
+        fitted = 0;
         if (probe != null) probe.restart();
     }
 
@@ -149,6 +154,7 @@ public final class BeltChain {
         last.set(frame);
         int on = guide(feed, out, cartridge, guides, count);
         base = Math.max(on - 1, 0);
+        if (end == null || on == count) fitted = 0;
         int need = end == null || on == count ? Integer.MAX_VALUE : base + curve(feed1, out1, end, into);
         BeltProbe.Mode mode = end == null ? BeltProbe.Mode.FREE
                 : need > count ? BeltProbe.Mode.ANCHOR_DROPPED : BeltProbe.Mode.ANCHORED;
@@ -303,19 +309,36 @@ public final class BeltChain {
     /**
      * Hermite feed -> end into {@link #curve} / {@link #arc}, length fitted to whole pitches; -> links. Links added
      * (<= {@link #SLACK} more) until no joint turns past {@link #FLEX_BEND}; none => base count (slack loops worse).
+     * Last count ({@link #fitted}) kept while reachable and within {@link #KEEP_TURN}.
      */
     private int curve(Vector3fc feed, Vector3fc out, Vector3fc end, Vector3fc into) {
         float chord = feed.distance(end);
         // rounded down under the shortest fit => rest spacing > pitch, end never reached
+        int shortest = (int) Math.ceil(hermite(feed, out, end, into, chord * HANDLE_MIN) / pitch) + 1;
         int first = Math.max(Math.max(2, Math.round(hermite(feed, out, end, into, chord * HANDLE) / pitch) + 1),
-                (int) Math.ceil(hermite(feed, out, end, into, chord * HANDLE_MIN) / pitch) + 1);
+                shortest);
+        int pick = first;
+        float worst = Float.NaN;
         for (int n = first; n <= first + SLACK; n++) {
             fit(feed, out, end, into, chord, n);
             float turn = turn(out, into, n);
-            if (turn <= FLEX_BEND) return n;
+            if (turn <= FLEX_BEND) {
+                pick = n;
+                worst = turn;
+                break;
+            }
         }
-        fit(feed, out, end, into, chord, first);
-        return first;
+        if (Float.isNaN(worst)) {
+            fit(feed, out, end, into, chord, first);
+            worst = turn(out, into, first);
+        }
+        int last = fitted;
+        if (last != pick && last >= Math.max(2, shortest) && last <= first + SLACK) {
+            fit(feed, out, end, into, chord, last);
+            if (turn(out, into, last) <= Math.max(worst, FLEX_BEND) + KEEP_TURN) return fitted;
+            fit(feed, out, end, into, chord, pick);
+        }
+        return fitted = pick;
     }
 
     /** Handle so the Hermite is {@code (n - 1)} pitches long. */
