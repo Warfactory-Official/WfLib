@@ -62,6 +62,8 @@ public final class PipLens {
     }
 
     private static final int SEGMENTS = 48;
+    private static final float DRIFT_MAX = 0.85F;
+
     /** Polygon offset (factor, units) over the coplanar ocular mesh; layers share it (equal depth, LEQUAL). */
     private static final float OFFSET_FACTOR = -1, OFFSET_UNITS = -8;
     /**
@@ -414,8 +416,7 @@ public final class PipLens {
         Float er = o.eyeRelief();
         float relief = er != null ? er : dF;
         fieldTan = r / relief;
-        driftX = (float) Math.tan(Math.toRadians(flexDeg[0])) / fieldTan;
-        driftY = (float) Math.tan(Math.toRadians(flexDeg[1])) / fieldTan;
+        drift(flexDeg, fieldTan);
         g.set(fToView);
         g.transformPosition(p.set(0, 0, relief - dF));
         g.transformPosition(c);
@@ -461,8 +462,7 @@ public final class PipLens {
         magnification += (wanted - magnification) * Math.min(1, dt * LEVEL_RATE);
         this.fieldTan = fieldTan;
         fieldScale = 1;
-        driftX = (float) Math.tan(Math.toRadians(flexDeg[0])) / fieldTan;
-        driftY = (float) Math.tan(Math.toRadians(flexDeg[1])) / fieldTan;
+        drift(flexDeg, fieldTan);
         lensPx[0] = cx;
         lensPx[1] = cy;
         lensPx[2] = rx;
@@ -508,6 +508,16 @@ public final class PipLens {
         mv.popMatrix();
         RenderSystem.applyModelViewMatrix();
         RenderSystem.setProjectionMatrix(savedProjection, savedSorting);
+    }
+
+    /** Reticle drift in lens radii, length capped at {@link #DRIFT_MAX}: reticle centre stays inside the picture. */
+    private void drift(float[] flexDeg, float fieldTan) {
+        float dx = (float) Math.tan(Math.toRadians(flexDeg[0])) / fieldTan;
+        float dy = (float) Math.tan(Math.toRadians(flexDeg[1])) / fieldTan;
+        float len = (float) Math.hypot(dx, dy);
+        float k = len > DRIFT_MAX ? DRIFT_MAX / len : 1;
+        driftX = dx * k;
+        driftY = dy * k;
     }
 
     /** Rectangle {@code (cx +- rx, cy +- ry)}, uv as {@link #lensPass} with lens coords = corners in {@code rx} radii. */

@@ -466,14 +466,14 @@ neoForge.ideSyncTask generateModMetadata
 
 // native/*.zig -> natives/<platform>/: `zig` (0.16) on PATH or -Pzig=<path>; -PnativeSymbols keeps symbols. x64: x86-64-v2 + AVX2 (v3), picked at load.
 def nativeTargets = [
-        ['linux-x64', 'x86_64-linux-gnu', 'x86_64_v2', 'libwfnarrow.so'],
-        ['linux-x64', 'x86_64-linux-gnu', 'x86_64_v3', 'libwfnarrow_v3.so'],
-        ['linux-arm64', 'aarch64-linux-gnu', 'baseline', 'libwfnarrow.so'],
-        ['windows-x64', 'x86_64-windows-gnu', 'x86_64_v2', 'wfnarrow.dll'],
-        ['windows-x64', 'x86_64-windows-gnu', 'x86_64_v3', 'wfnarrow_v3.dll'],
-        ['macos-x64', 'x86_64-macos', 'x86_64_v2', 'libwfnarrow.dylib'],
-        ['macos-x64', 'x86_64-macos', 'x86_64_v3', 'libwfnarrow_v3.dylib'],
-        ['macos-arm64', 'aarch64-macos', 'apple_m1', 'libwfnarrow.dylib'],
+        ['linux-x64', 'x86_64-linux-gnu', 'x86_64_v2', 'libwflib_physics_narrowphase.so'],
+        ['linux-x64', 'x86_64-linux-gnu', 'x86_64_v3', 'libwflib_physics_narrowphase_avx2.so'],
+        ['linux-arm64', 'aarch64-linux-gnu', 'baseline', 'libwflib_physics_narrowphase.so'],
+        ['windows-x64', 'x86_64-windows-gnu', 'x86_64_v2', 'wflib_physics_narrowphase.dll'],
+        ['windows-x64', 'x86_64-windows-gnu', 'x86_64_v3', 'wflib_physics_narrowphase_avx2.dll'],
+        ['macos-x64', 'x86_64-macos', 'x86_64_v2', 'libwflib_physics_narrowphase.dylib'],
+        ['macos-x64', 'x86_64-macos', 'x86_64_v3', 'libwflib_physics_narrowphase_avx2.dylib'],
+        ['macos-arm64', 'aarch64-macos', 'apple_m1', 'libwflib_physics_narrowphase.dylib'],
 ]
 def nativeOut = layout.buildDirectory.dir('natives')
 def buildNatives = tasks.register('buildNatives') {
