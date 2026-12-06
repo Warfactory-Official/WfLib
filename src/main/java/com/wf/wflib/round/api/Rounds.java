@@ -10,6 +10,8 @@ import com.wf.ahf.hit.RayHit;
 import com.wf.ahf.lagcomp.EntityHistory;
 import com.wf.ahf.lagcomp.Snapshot;
 import com.wf.ahf.part.HitboxPart;
+import com.wf.ahf.rig.HumanoidRig;
+import com.wf.ahf.rig.RigCache;
 import com.wf.wflib.round.RoundConfig;
 import com.wf.wflib.geom.api.PreciseHitbox;
 import com.wf.wflib.damage.api.event.ProjectileStrikeEvent;
@@ -1446,6 +1448,17 @@ public final class Rounds implements SimKind<RoundBatch> {
                 jetOwned(preset, eh.entity) ? threat.withPenetration(0.0f) : threat, from, velocity, key,
                 segmentEnd, eh.when, eh.parts);
         float damage = impactDamage(preset, velocity) * damageScale;
+        // passesThroughEntities: already flies on untouched.
+        if (answer == ProjectileStrikeEvent.Outcome.PROCEED && preset.detonateOnEntity() && !Double.isNaN(eh.depth)
+                && preset.blockPen() > 0.0f && INERT.equals(preset.warheadId()) && preset.payload() == null) {
+            LivingEntity living = eh.entity instanceof LivingEntity l ? l : null;
+            Vec3 out = BodyPen.through(preset, living, eh.depth, eh.crossed, source,
+                    living == null ? damage : damage * headshotFactor(preset, living, eh), velocity, tumbling,
+                    (long) key.hashCode() << 32 ^ eh.entity.getId());
+            if (out != null) {
+                strike.through(out);
+            }
+        }
         ImpactContext hit = ctx;
         List<ImpactEffect> rolled = effects;
         if (HitRouter.foreign(level, eh.entity)) {
@@ -1668,7 +1681,19 @@ public final class Rounds implements SimKind<RoundBatch> {
             for (int k = 0; k < parts.length; k++) {
                 parts[k] = rays.get(k).part();
             }
-            return new EntityHit(e, rays.get(0).point(from, to), from, List.of(parts), feetY, when);
+            Vec3 at = rays.get(0).point(from, to);
+            // Rig as classifyRay picked it: snapshot's, else live for players only.
+            HumanoidRig.LocalRig rig = s != null ? s.rig()
+                    : e instanceof Player && AhfConfig.riggedLimbBoxes() && HitboxApi.rigUsable(e)
+                    ? RigCache.resolve(e) : null;
+            if (rig == null) {
+                return new EntityHit(e, at, from, List.of(parts), feetY, when,
+                        BodyPen.boxDepth(box, at, to.subtract(from)), List.of(parts));
+            }
+            List<HitboxPart> crossed = new ArrayList<>(4);
+            double depth = BodyPen.rigDepth(rig, s != null ? s.pos() : e.position(),
+                    s != null ? s.bodyYaw() : e.yBodyRot, at, to.subtract(from), crossed);
+            return new EntityHit(e, at, from, List.of(parts), feetY, when, depth, crossed);
         }
         boolean rig = s != null ? s.rig() != null : AhfConfig.riggedLimbBoxes() && HitboxApi.rigUsable(e);
         if (e instanceof Player && rig) {
@@ -1692,7 +1717,8 @@ public final class Rounds implements SimKind<RoundBatch> {
     private static EntityHit boxHit(Entity e, AABB bounds, Vec3 from, Vec3 to, double feetY, long when) {
         AABB box = bounds.inflate(PICK_INFLATE);
         Vec3 at = box.contains(from) ? from : box.clip(from, to).orElse(null);
-        return at == null ? null : new EntityHit(e, at, from, null, feetY, when);
+        return at == null ? null : new EntityHit(e, at, from, null, feetY, when,
+                BodyPen.boxDepth(bounds, at, to.subtract(from)), null);
     }
 
     /** {@code Level.clip} (collider shapes, no fluid) reading loaded chunks only; unloaded = air. */
@@ -1834,8 +1860,18 @@ public final class Rounds implements SimKind<RoundBatch> {
         final double feetY;
         final long when;
         final double distanceSq;
+        /** Metres of body ahead of {@link #at} ({@link BodyPen}); NaN = not ours to pierce. */
+        final double depth;
+        /** Parts on that path, entry order; null = whole-body armour. */
+        @Nullable
+        final List<HitboxPart> crossed;
 
         EntityHit(Entity entity, Vec3 at, Vec3 from, @Nullable List<HitboxPart> parts, double feetY, long when) {
+            this(entity, at, from, parts, feetY, when, Double.NaN, null);
+        }
+
+        EntityHit(Entity entity, Vec3 at, Vec3 from, @Nullable List<HitboxPart> parts, double feetY, long when,
+                  double depth, @Nullable List<HitboxPart> crossed) {
             super(entity, at);
             this.entity = entity;
             this.at = at;
@@ -1843,6 +1879,8 @@ public final class Rounds implements SimKind<RoundBatch> {
             this.feetY = feetY;
             this.when = when;
             this.distanceSq = from.distanceToSqr(at);
+            this.depth = depth;
+            this.crossed = crossed;
         }
     }
 
