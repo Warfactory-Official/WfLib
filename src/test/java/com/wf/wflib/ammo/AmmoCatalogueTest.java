@@ -8,11 +8,14 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.stream.Collectors;
 import com.wf.wflib.ammo.api.Ammo;
 import com.wf.wflib.ammo.api.AmmoVariant;
 import com.wf.wflib.ammo.api.Calibre;
 import com.wf.wflib.ammo.api.CalibreKind;
+import com.wf.wflib.ammo.api.CartridgeLook;
+import com.wf.wflib.ammo.api.CaseMaterial;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -97,6 +100,58 @@ class AmmoCatalogueTest {
         for (AmmoVariant v : Ammo.catalogueVariants()) {
             assertTrue(v.id().getPath().startsWith(v.calibre().getPath() + "/"), v.id().toString());
             assertTrue(v.projectileMassKg() > 0 && v.speed() > 0, v.id().toString());
+        }
+    }
+
+    private static CartridgeLook look(AmmoVariant v) {
+        return CartridgeLook.resolve(Ammo.catalogueCalibre(v.calibre()), v);
+    }
+
+    @Test
+    void shotshellLoadsHaveTheirOwnHullColour() {
+        for (String c : List.of("12ga", "23x75r")) {
+            List<AmmoVariant> vs = byCalibre().get(rl(c));
+            assertEquals(vs.size(), vs.stream().map(v -> look(v).caseRgb()).distinct().count(), c);
+        }
+    }
+
+    /** Loads of one calibre look different, bar those that are marked alike in service. */
+    @Test
+    void loadsOfACalibreAreDistinct() {
+        Set<Set<String>> alike = Set.of(Set.of("5.45x39/ap_7n24", "5.45x39/ap_7n39"),
+                Set.of("7.62x51/ap", "7.62x51/m61"), Set.of("7.62x51/m118lr", "7.62x51/mk316"));
+        byCalibre().forEach((c, vs) -> {
+            if (Ammo.catalogueCalibre(c).kind() != CalibreKind.PISTOL && Ammo.catalogueCalibre(c).kind()
+                    != CalibreKind.RIFLE && Ammo.catalogueCalibre(c).kind() != CalibreKind.SHOTSHELL) {
+                return;
+            }
+            for (int i = 0; i < vs.size(); i++) {
+                for (int j = i + 1; j < vs.size(); j++) {
+                    Set<String> pair = Set.of(vs.get(i).id().getPath(), vs.get(j).id().getPath());
+                    assertEquals(alike.contains(pair), look(vs.get(i)).equals(look(vs.get(j))), pair.toString());
+                }
+            }
+        });
+    }
+
+    @Test
+    void casesColouredByTheirMaterial() {
+        for (String c : List.of("5.45x39", "7.62x39", "9x39", "5.8x42")) {
+            assertEquals(CaseMaterial.LACQUERED_STEEL, Ammo.catalogueCalibre(rl(c)).caseMaterial(), c);
+        }
+        for (String c : List.of("9x18", "7.62x25", "7.62x54r")) {
+            assertEquals(CaseMaterial.COPPER_WASHED_STEEL, Ammo.catalogueCalibre(rl(c)).caseMaterial(), c);
+        }
+        // Polte headstamp "67": 67 % copper brass
+        assertEquals(CaseMaterial.BRASS, Ammo.catalogueCalibre(rl("13.2x92sr")).caseMaterial());
+        for (AmmoVariant v : Ammo.catalogueVariants()) {
+            Calibre c = Ammo.catalogueCalibre(v.calibre());
+            if (c.kind() != CalibreKind.SHOTSHELL) {
+                assertEquals(c.caseMaterial().rgb, look(v).caseRgb(), v.id().toString());
+            }
+        }
+        for (CaseMaterial m : CaseMaterial.values()) {
+            assertEquals(m, CaseMaterial.byKey(m.key));
         }
     }
 

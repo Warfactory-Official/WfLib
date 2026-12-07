@@ -1,8 +1,9 @@
 package com.wf.wflib.ammo.api;
 
 /**
- * Spent case a gun ejects; model {@code wflib:models/casing/<key>.gltf} ({@code tools/casings.py}). {@code CANNON}:
- * 88x571R shape, drawn scaled by case length.
+ * Spent case a gun ejects, by size class. Per-load meshes: {@code AmmoModels.casing(variant)}. Generic class model
+ * (no variant at hand): {@code wflib:models/casing/<key>.gltf}; {@code CANNON}: 88x571R shape, drawn scaled by case
+ * length.
  */
 public enum Casing {
     NONE("none"), PISTOL("pistol"), RIFLE("rifle"), LARGE("large"), SHOTSHELL("shotshell"), CANNON("cannon");

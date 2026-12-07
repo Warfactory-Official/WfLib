@@ -18,8 +18,8 @@ import java.util.List;
  * {@code drag} fraction per tick, {@code blockPen} / {@code armorPenMm} mm. {@code tracer} / {@code tip} rgb, -1 =
  * none. {@code look} = override onto the per-shape defaults in {@link ProjectileLook#resolve}. {@code threat}: null =>
  * derived from the warhead / pen ({@code Rounds.threat}). {@code patternDeg}: pellet cone half-angle about the shot
- * line, 0 => every pellet draws the gun's cone. {@code penExponent}: armour pen x {@code (v / v0)^n}, {@link Penetrator}; {@code ricochetDeg} /
- * {@code slopeExp} / {@code overmatchTD}: NaN => {@link ThreatKind} default; {@code fillerKg}: APHE burst, 0 = none. {@code core}: {@link Core} class, scales armour ratings. {@code coneMul}: x gun cone, 1 = service ball. {@code light}: point light carried in flight, range blocks, 0 = none.
+ * line, 0 => every pellet draws the gun's cone. {@code cartridge}: override onto {@link CartridgeLook#resolve}. {@code core}: {@link Core} class, scales armour ratings. {@code penExponent}: armour pen x {@code (v / v0)^n}, {@link Penetrator}; {@code ricochetDeg} /
+ * {@code slopeExp} / {@code overmatchTD}: NaN => {@link ThreatKind} default; {@code fillerKg}: APHE burst, 0 = none. {@code coneMul}: x gun cone, 1 = service ball. {@code light}: point light carried in flight, range blocks, 0 = none.
  */
 public record AmmoVariant(ResourceLocation id, ResourceLocation calibre, String name, float speed,
                           float projectileMassKg, float drag, float quadraticDrag, float gravity, float damagePerKJ,
@@ -27,7 +27,7 @@ public record AmmoVariant(ResourceLocation id, ResourceLocation calibre, String 
                           @Nullable Explosive explosive, @Nullable Motor motor, float blockPen, float armorPenMm,
                           List<Effect> effects, ProjectileLook.Override look, @Nullable ThreatKind threat,
                           float penExponent, float ricochetDeg, float slopeExp, float overmatchTD, float fillerKg,
-                          Core core) {
+                          Core core, CartridgeLook.Override cartridge) {
 
     public static final int NONE = -1;
     public static final float MIN_CONE_MUL = 0.5f;
@@ -44,7 +44,27 @@ public record AmmoVariant(ResourceLocation id, ResourceLocation calibre, String 
                        @Nullable ThreatKind threat) {
         this(id, calibre, name, speed, projectileMassKg, drag, quadraticDrag, gravity, damagePerKJ, pellets,
                 patternDeg, coneMul, tracer, tip, light, pierce, explosive, motor, blockPen, armorPenMm, effects, look,
-                threat, Penetrator.SMALL_ARMS.penExponent, Float.NaN, Float.NaN, Float.NaN, 0, Core.SOFT);
+                threat, Penetrator.SMALL_ARMS.penExponent, Float.NaN, Float.NaN, Float.NaN, 0, Core.SOFT,
+                CartridgeLook.Override.NONE);
+    }
+
+    /** Default cartridge look. */
+    public AmmoVariant(ResourceLocation id, ResourceLocation calibre, String name, float speed,
+                       float projectileMassKg, float drag, float quadraticDrag, float gravity, float damagePerKJ,
+                       int pellets, float patternDeg, float coneMul, int tracer, int tip, float light,
+                       @Nullable Pierce pierce, @Nullable Explosive explosive, @Nullable Motor motor, float blockPen,
+                       float armorPenMm, List<Effect> effects, ProjectileLook.Override look,
+                       @Nullable ThreatKind threat, float penExponent, float ricochetDeg, float slopeExp,
+                       float overmatchTD, float fillerKg, Core core) {
+        this(id, calibre, name, speed, projectileMassKg, drag, quadraticDrag, gravity, damagePerKJ, pellets,
+                patternDeg, coneMul, tracer, tip, light, pierce, explosive, motor, blockPen, armorPenMm, effects, look,
+                threat, penExponent, ricochetDeg, slopeExp, overmatchTD, fillerKg, core, CartridgeLook.Override.NONE);
+    }
+
+    public AmmoVariant withCartridge(CartridgeLook.Override c) {
+        return new AmmoVariant(id, calibre, name, speed, projectileMassKg, drag, quadraticDrag, gravity, damagePerKJ,
+                pellets, patternDeg, coneMul, tracer, tip, light, pierce, explosive, motor, blockPen, armorPenMm,
+                effects, look, threat, penExponent, ricochetDeg, slopeExp, overmatchTD, fillerKg, core, c);
     }
 
     public AmmoVariant {
@@ -134,6 +154,7 @@ public record AmmoVariant(ResourceLocation id, ResourceLocation calibre, String 
         private float armorPenMm;
         private final List<Effect> effects = new ArrayList<>();
         private ProjectileLook.Override look = ProjectileLook.Override.NONE;
+        private CartridgeLook.Override cartridge = CartridgeLook.Override.NONE;
         @Nullable
         private ThreatKind threat;
         private float penExponent = Penetrator.SMALL_ARMS.penExponent;
@@ -244,6 +265,11 @@ public record AmmoVariant(ResourceLocation id, ResourceLocation calibre, String 
             return this;
         }
 
+        public Builder cartridge(CartridgeLook.Override cartridge) {
+            this.cartridge = cartridge;
+            return this;
+        }
+
         public Builder threat(ThreatKind threat) {
             this.threat = threat;
             return this;
@@ -279,7 +305,7 @@ public record AmmoVariant(ResourceLocation id, ResourceLocation calibre, String 
                     : Math.round(blockPen * RHA_PER_BLOCK_PEN * 2) / 2f;
             return new AmmoVariant(id, calibre, name, speed, mass, drag, quadraticDrag, gravity, damagePerKJ,
                     pellets, pattern, coneMul, tracer, tip, light, pierce, explosive, motor, blockPen, armor, effects, look,
-                    threat, penExponent, ricochetDeg, slopeExp, overmatchTD, fillerKg, core);
+                    threat, penExponent, ricochetDeg, slopeExp, overmatchTD, fillerKg, core, cartridge);
         }
     }
 }

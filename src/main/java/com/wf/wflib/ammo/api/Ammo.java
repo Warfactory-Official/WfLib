@@ -30,6 +30,7 @@ public final class Ammo {
     private static volatile Map<ResourceLocation, AmmoVariant> variants = Map.of();
     private static final Map<ResourceLocation, String> SOURCES = new LinkedHashMap<>();
     private static volatile Map<ResourceLocation, ProjectileLook> looks = Map.of();
+    private static volatile Map<ResourceLocation, CartridgeLook> cartridgeLooks = Map.of();
     private static volatile Map<ResourceLocation, List<AmmoVariant>> byCalibre = Map.of();
     private static volatile boolean frozen;
 
@@ -147,6 +148,16 @@ public final class Ammo {
         return looks.get(preset);
     }
 
+    /** Frozen only. */
+    public static CartridgeLook cartridgeLook(ResourceLocation variant) {
+        requireFrozen();
+        CartridgeLook l = cartridgeLooks.get(variant);
+        if (l == null) {
+            throw new IllegalArgumentException("variant " + variant + " unknown");
+        }
+        return l;
+    }
+
     private static void requireFrozen() {
         if (!frozen) {
             throw new IllegalStateException("ammo registry read before item registration");
@@ -182,6 +193,7 @@ public final class Ammo {
         List<String> problems = new ArrayList<>();
         Map<ResourceLocation, List<AmmoVariant>> by = new LinkedHashMap<>();
         Map<ResourceLocation, ProjectileLook> lk = new LinkedHashMap<>();
+        Map<ResourceLocation, CartridgeLook> cl = new LinkedHashMap<>();
         calibres.keySet().forEach(c -> by.put(c, new ArrayList<>()));
         List<KineticPreset> presets = new ArrayList<>();
         for (AmmoVariant v : variants.values()) {
@@ -194,6 +206,7 @@ public final class Ammo {
             by.get(c.id()).add(v);
             try {
                 lk.put(v.id(), ProjectileLook.resolve(c, v));
+                cl.put(v.id(), CartridgeLook.resolve(c, v));
                 presets.add(AmmoPresets.preset(c, v));
             } catch (IllegalArgumentException e) {
                 problems.add("variant " + v.id() + " (" + SOURCES.get(v.id()) + "): " + e.getMessage());
@@ -211,6 +224,7 @@ public final class Ammo {
         by.forEach((c, vs) -> frozenBy.put(c, List.copyOf(vs)));
         byCalibre = Collections.unmodifiableMap(frozenBy);
         looks = Collections.unmodifiableMap(lk);
+        cartridgeLooks = Collections.unmodifiableMap(cl);
         presets.forEach(KineticPresets::registerItemless);
         frozen = true;
     }
