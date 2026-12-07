@@ -76,8 +76,27 @@ class AimInputTest {
 
     @Test
     void holdZoomRange() {
-        assertEquals(1, AimInput.zoom(0));
-        assertEquals(AimInput.HOLD_ZOOM, AimInput.zoom(1), 1e-6);
+        float max = AimInput.holdMax(1, 0);
+        assertEquals(AimInput.HOLD_ZOOM, max, 1e-6, "hip");
+        assertEquals(1, AimInput.zoom(1, max, 0));
+        assertEquals(max, AimInput.zoom(1, max, 1), 1e-6);
         assertTrue(AimInput.HOLD_ZOOM >= 1.3F && AimInput.HOLD_ZOOM <= 1.5F);
+    }
+
+    @Test
+    void adsHoldReachesMaxThroughIrons() {
+        float irons = 1.33F;
+        assertEquals(AimInput.MAX_ZOOM, irons * AimInput.holdMax(irons, 1), 1e-5, "irons: 3x total");
+        assertEquals(AimInput.HOLD_ZOOM, AimInput.holdMax(8, 1), 1e-6, "magnified: hip hold only");
+    }
+
+    @Test
+    void scrollZoomHeldWithinRange() {
+        assertEquals(ScopeMath.ZOOM_STEP, AimInput.scroll(1, 1, 3), 1e-6);
+        assertEquals(1, AimInput.scroll(1.1F, -5, 3), "floor 1");
+        assertEquals(2.25F, AimInput.scroll(2, 5, 2.25F), 1e-6, "cap");
+        float max = 2.25F, s = 1.5F;
+        assertEquals(s, AimInput.zoom(s, max, 0), 1e-6, "kept without hold");
+        assertEquals(max, AimInput.zoom(s, max, 1), 1e-6, "hold still reaches the cap");
     }
 }
