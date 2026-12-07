@@ -24,6 +24,7 @@ import com.wf.wflib.ammo.api.CaseMaterial;
 import com.wf.wflib.ammo.api.ProjectileLook;
 import com.wf.wflib.core.api.WFLib;
 
+import static com.wf.wflib.round.api.ImpactEffects.DAMAGE;
 import static com.wf.wflib.round.api.ImpactEffects.EXPLODE;
 import static com.wf.wflib.round.api.ImpactEffects.IGNITE;
 import static com.wf.wflib.round.api.ImpactEffects.MOB_EFFECT;
@@ -370,12 +371,54 @@ public final class AmmoCatalogue {
 
         Cal ga = cal("12ga", "12 gauge", CalibreKind.SHOTSHELL, 18.5f, 65f, 20.2f, 20.2f, 22.8f, 65f, 18f,
                 CaseMaterial.POLYMER, 40f, 27.75f);
+        // Masses = sphere of lead (11.34 g/cm3); speeds from published loads (Federal / Remington / Winchester). Pellet
+        // counts scaled down from the real load (#9 ~590, #7.5 ~350, #2 ~90, #4 buck 27, 00 buck 9, 000 buck 8).
+        // Birdshot (greens), buckshot (reds), slugs (blues), specialty each their own hull: no repeats.
+        add(AmmoVariant.builder(rl("12ga/birdshot_fine"), ga.c().id(), "#9 birdshot")
+                .flight(400, 0.00005f, quadDrag(2.03f, 0.05f, 0.47f)).pellets(28).damagePerKJ(27.75f)
+                .blockPen(ballPen("12ga", 2.03f, 0.05f, 400)));
+        add(AmmoVariant.builder(rl("12ga/birdshot_small"), ga.c().id(), "#7.5 birdshot")
+                .flight(400, 0.00008f, quadDrag(2.41f, 0.08f, 0.47f)).pellets(24).damagePerKJ(27.75f)
+                .blockPen(ballPen("12ga", 2.41f, 0.08f, 400)));
+        add(AmmoVariant.builder(rl("12ga/birdshot_large"), ga.c().id(), "#2 birdshot")
+                .flight(395, 0.00033f, quadDrag(3.81f, 0.33f, 0.47f)).pellets(18).damagePerKJ(27.75f)
+                .blockPen(ballPen("12ga", 3.81f, 0.33f, 395)));
+        add(AmmoVariant.builder(rl("12ga/buck_small"), ga.c().id(), "#4 buck")
+                .flight(400, 0.00135f, quadDrag(6.1f, 1.35f, 0.47f)).pellets(14).damagePerKJ(27.75f)
+                .blockPen(ballPen("12ga", 6.1f, 1.35f, 400)));
         add(AmmoVariant.builder(rl("12ga/buck"), ga.c().id(), "00 buck")
                 .flight(400, 0.0035f, quadDrag(8.38f, 3.5f, 0.47f)).pellets(9).damagePerKJ(27.75f)
                 .blockPen(ballPen("12ga", 8.38f, 3.5f, 400)));
-        add(AmmoVariant.builder(rl("12ga/slug"), ga.c().id(), "Foster slug")
-                .flight(480, 0.028f, quadDrag(18.5f, 28f, 0.50f)).damagePerKJ(5.5f)
-                .blockPen(ballPen("12ga", 18.5f, 28f, 480)));
+        add(AmmoVariant.builder(rl("12ga/buck_large"), ga.c().id(), "000 buck")
+                .flight(380, 0.0045f, quadDrag(9.14f, 4.5f, 0.47f)).pellets(8).damagePerKJ(27.75f)
+                .blockPen(ballPen("12ga", 9.14f, 4.5f, 380)));
+        // Federal TruBall: 438 gr (28.35 g) at 1300 fps.
+        add(AmmoVariant.builder(rl("12ga/slug"), ga.c().id(), "Rifled slug")
+                .flight(396, 0.02835f, quadDrag(18.5f, 28.35f, 0.50f)).damagePerKJ(5.5f)
+                .blockPen(ballPen("12ga", 18.5f, 28.35f, 396)));
+        // Federal Trophy Copper: 300 gr (19.4 g) at 1900 fps, .50 cal bullet in a sabot.
+        add(AmmoVariant.builder(rl("12ga/sabot"), ga.c().id(), "Sabot slug")
+                .flight(579, 0.0194f, quadDrag(12.7f, 19.4f, 0.30f)).damagePerKJ(5.5f)
+                .blockPen(ballPen("12ga", 12.7f, 19.4f, 579)));
+        // DT-class bag: 40 g at ~90 m/s; energy far below a slug => high damagePerKJ, slows what it hits. Typical load, not a datasheet.
+        add(AmmoVariant.builder(rl("12ga/beanbag"), ga.c().id(), "Bean bag")
+                .flight(90, 0.04f, quadDrag(50f, 40f, 0.9f)).damagePerKJ(25f)
+                .effect(onHit(MOB_EFFECT, "{\"effect\": \"minecraft:slowness\", \"seconds\": 2, \"amplifier\": 1}")));
+        // Hornady TAP Entry: 3/4 oz (21.3 g) frangible sintered slug, 1434 fps (18.5 in). Frangible => blunt drag, ~no armour pen.
+        add(AmmoVariant.builder(rl("12ga/breaching"), ga.c().id(), "Breaching")
+                .flight(437, 0.0213f, quadDrag(18.5f, 21.3f, 0.80f)).damagePerKJ(5.5f).blockPen(1f));
+        // Orion 12 ga aerial: up to 500 ft, burns up to 7 s (Comet Twin Star: 61 m, 5.5 s); star mass / speed estimated.
+        add(AmmoVariant.builder(rl("12ga/signal"), ga.c().id(), "Signal flare")
+                .flight(75, 0.012f, quadDrag(18f, 12f, 0.80f)).damagePerKJ(5f).tracer(RED).light(32)
+                .effect(onHit(IGNITE, "{\"seconds\": 3}"))
+                .effect(new AmmoVariant.Effect(IGNITE, ImpactTrigger.BLOCK, 1f, json("{}"))));
+        // Burning zirconium shot, flame out to ~30 m (100 ft): pellet mass / speed estimated (no published loads);
+        // drag sized to burn out near 30 m. Sets alight + fire damage per pellet.
+        add(AmmoVariant.builder(rl("12ga/dragons_breath"), ga.c().id(), "Dragon's breath")
+                .flight(400, 0.0005f, quadDrag(6f, 0.5f, 0.60f)).pellets(10).damagePerKJ(12f).tracer(RED).light(8)
+                .look(ProjectileLook.Override.NONE.withSparks())
+                .effect(onHit(IGNITE, "{\"seconds\": 5}"))
+                .effect(onHit(DAMAGE, "{\"type\": \"minecraft:on_fire\", \"amount\": 2}")));
 
         // KS-23: pellet / slug / payload masses + speeds estimated (no published loads); Shrapnel-N = N deg pattern.
         Cal ks = cal("23x75r", "23x75mmR", CalibreKind.SHOTSHELL, 23f, 75f, 25.5f, 25.5f, 28f, 75f, 30f,
@@ -652,7 +695,20 @@ public final class AmmoCatalogue {
         look(o.withBand(TIP_RED), "12.7x108/tracer", "12.7x108/ap", "14.5x114/tracer");
         look(o.withTip(TIP_BLACK).withBand(TIP_RED), "14.5x114/ball");
 
-        // 12ga: defaults (red star crimp, green rolled slug). KS-23: no published hull colours.
+        // 12ga hulls, one colour each: greens birdshot, reds buckshot, blues slugs, specialty distinct.
+        look(o.withCase(0x9BD770), "12ga/birdshot_fine");
+        look(o.withCase(0x2E9A4A), "12ga/birdshot_small");
+        look(o.withCase(0x14532D), "12ga/birdshot_large");
+        look(o.withCase(0xE8837A), "12ga/buck_small");
+        look(o.withCase(0xC62828), "12ga/buck");
+        look(o.withCase(0x6D1414), "12ga/buck_large");
+        look(o.withCase(0x4FA3E8), "12ga/slug");
+        look(o.withNose(Nose.SABOT).withCase(0x1A2F7A), "12ga/sabot");
+        look(o.withClosure(Closure.CARD).withCase(0xE0C020), "12ga/beanbag");
+        look(o.withCase(0x2A2A2C), "12ga/breaching");
+        look(o.withClosure(Closure.CARD).withCase(0xF2F2EA), "12ga/signal");
+        look(o.withCase(0xE8751A), "12ga/dragons_breath");
+        // KS-23: no published hull colours.
         look(o.withCase(0xD8641E), "23x75r/shrapnel10");
         look(o.withCase(0x7A1F2B), "23x75r/shrapnel25");
         look(o.withCase(0x232428).withNose(Nose.PENETRATOR).withJacket(ProjectileLook.STEEL), "23x75r/barrikada");

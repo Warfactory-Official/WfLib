@@ -58,7 +58,7 @@ class ProjectileLookTest {
         assertFalse(look("40x46/he").flame());
         AmmoVariant v = AmmoVariant.builder(ResourceLocation.fromNamespaceAndPath("t", "y"),
                         ResourceLocation.fromNamespaceAndPath("wflib", "40x46"), "y").flight(76, 0.23f, 0)
-                .look(new ProjectileLook.Override(null, null, null, null, null, null, null, null, null, true)).build();
+                .look(new ProjectileLook.Override(null, null, null, null, null, null, null, null, null, true, null)).build();
         IllegalArgumentException e = assertThrows(IllegalArgumentException.class,
                 () -> ProjectileLook.resolve(Ammo.catalogueCalibre(v.calibre()), v));
         assertEquals("look flame without a motor", e.getMessage());
@@ -72,5 +72,15 @@ class ProjectileLookTest {
         ProjectileLook l = ProjectileLook.resolve(Ammo.catalogueCalibre(v.calibre()), v);
         assertTrue(l.visible());
         assertEquals(ProjectileLook.Shape.BULLET, l.shape());
+    }
+
+    @Test
+    void onlyDragonsBreathThrowsSparks() {
+        assertTrue(look("12ga/dragons_breath").sparks());
+        for (AmmoVariant v : Ammo.catalogueVariants()) {
+            if (!v.id().getPath().equals("12ga/dragons_breath")) {
+                assertFalse(look(v.id().getPath()).sparks(), v.id().toString());
+            }
+        }
     }
 }

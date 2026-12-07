@@ -7,11 +7,12 @@ import org.jetbrains.annotations.Nullable;
  * How a round in flight is drawn. {@code model} null => procedural {@code shape} from {@code lengthMm} x
  * {@code diameterMm}; else glTF, nose +Z, 1 unit = 1 block, drawn as authored. Colours rgb; {@code tip} -1 = body.
  * {@code spinRps}: drawn roll rate (not the rifling's). {@code trail}: smoke trail (GemRender particles);
- * {@code flame}: emissive cone at the nozzle while the motor burns (motor only).
+ * {@code flame}: emissive cone at the nozzle while the motor burns (motor only). {@code sparks}: dense glowing
+ * magnesium sparks along the flight and a burst where it ends (GemRender particles).
  */
 public record ProjectileLook(boolean visible, Shape shape, @Nullable ResourceLocation model, float lengthMm,
                              float diameterMm, int body, int tip, int band, float spinRps, boolean trail,
-                             boolean flame) {
+                             boolean flame, boolean sparks) {
 
     public static final int OLIVE = 0x4B5320;
     public static final int COPPER = 0xB87333;
@@ -54,24 +55,28 @@ public record ProjectileLook(boolean visible, Shape shape, @Nullable ResourceLoc
     public record Override(@Nullable Boolean visible, @Nullable Shape shape, @Nullable ResourceLocation model,
                            @Nullable Float lengthMm, @Nullable Float diameterMm, @Nullable Integer body,
                            @Nullable Integer band, @Nullable Float spinRps, @Nullable Boolean trail,
-                           @Nullable Boolean flame) {
-        public static final Override NONE = new Override(null, null, null, null, null, null, null, null, null, null);
+                           @Nullable Boolean flame, @Nullable Boolean sparks) {
+        public static final Override NONE = new Override(null, null, null, null, null, null, null, null, null, null, null);
 
         public static Override visible(boolean v) {
-            return new Override(v, null, null, null, null, null, null, null, null, null);
+            return new Override(v, null, null, null, null, null, null, null, null, null, null);
         }
 
         public Override withBody(int rgb) {
-            return new Override(visible, shape, model, lengthMm, diameterMm, rgb, band, spinRps, trail, flame);
+            return new Override(visible, shape, model, lengthMm, diameterMm, rgb, band, spinRps, trail, flame, sparks);
+        }
+
+        public Override withSparks() {
+            return new Override(visible, shape, model, lengthMm, diameterMm, body, band, spinRps, trail, flame, true);
         }
 
         public Override withShape(Shape s, @Nullable Float lengthMm, @Nullable Float diameterMm) {
-            return new Override(visible, s, model, lengthMm, diameterMm, body, band, spinRps, trail, flame);
+            return new Override(visible, s, model, lengthMm, diameterMm, body, band, spinRps, trail, flame, sparks);
         }
 
         /** glTF {@code model} (metres, base at the origin, nose +Z) of overall {@code lengthMm} x {@code diameterMm}. */
         public Override withModel(ResourceLocation model, float lengthMm, float diameterMm) {
-            return new Override(visible, shape, model, lengthMm, diameterMm, body, band, spinRps, trail, flame);
+            return new Override(visible, shape, model, lengthMm, diameterMm, body, band, spinRps, trail, flame, sparks);
         }
     }
 
@@ -114,6 +119,6 @@ public record ProjectileLook(boolean visible, Shape shape, @Nullable ResourceLoc
         }
         boolean flame = v.motor() != null && !Boolean.FALSE.equals(o.flame());
         return new ProjectileLook(visible, shape, o.model(), length, diameter, body, v.tip(), band, spin, trail,
-                flame);
+                flame, Boolean.TRUE.equals(o.sparks()));
     }
 }

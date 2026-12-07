@@ -187,4 +187,37 @@ class AmmoCatalogueTest {
         // converted-pack reference quad_drag(5.70, 4.0, 0.30) = 0.001172214
         assertEquals(0.001172214, AmmoCatalogue.quadDrag(5.70f, 4.0f, 0.30f), 1e-8);
     }
+
+    @Test
+    void twelveGaugeShellsHaveOneHullEach() {
+        Map<String, List<String>> families = Map.of(
+                "birdshot", List.of("birdshot_fine", "birdshot_small", "birdshot_large"),
+                "buck", List.of("buck_small", "buck", "buck_large"),
+                "slug", List.of("slug", "sabot"),
+                "specialty", List.of("beanbag", "breaching", "signal", "dragons_breath"));
+        Calibre ga = Ammo.catalogueCalibre(rl("12ga"));
+        Set<Integer> seen = new java.util.HashSet<>();
+        families.forEach((family, ids) -> {
+            for (String id : ids) {
+                int rgb = CartridgeLook.resolve(ga, Ammo.catalogueVariant(rl("12ga/" + id))).caseRgb();
+                assertTrue(seen.add(rgb), id + " repeats a hull colour");
+                int r = rgb >> 16 & 255, g = rgb >> 8 & 255, b = rgb & 255;
+                switch (family) {
+                    case "birdshot" -> assertTrue(g > r && g > b, id + " not green");
+                    case "buck" -> assertTrue(r > g * 2 && r > b * 2 || r > 200, id + " not red");
+                    case "slug" -> assertTrue(b > r && b > g - 20, id + " not blue");
+                    default -> {
+                    }
+                }
+            }
+        });
+    }
+
+    @Test
+    void dragonsBreathSetsAlightAndBurns() {
+        List<String> effects = Ammo.catalogueVariant(rl("12ga/dragons_breath")).effects().stream()
+                .map(e -> e.id().getPath()).toList();
+        assertTrue(effects.contains("ignite"), effects.toString());
+        assertTrue(effects.contains("damage"), effects.toString());
+    }
 }

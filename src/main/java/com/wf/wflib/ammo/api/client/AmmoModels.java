@@ -36,6 +36,7 @@ public final class AmmoModels {
     private static AmmoPalette palette;
     private static Material material;
     private static boolean anyTrail;
+    private static boolean anySparks;
     private static final Map<ResourceLocation, ModelCache.Handle<GemRenderGltfModel>> CARTRIDGES = new HashMap<>();
     private static final Map<ResourceLocation, ModelCache.Handle<GemRenderGltfModel>> LOOKS = new HashMap<>();
     private static final Map<ResourceLocation, ModelCache.Handle<GemRenderGltfModel>> FLAMES = new HashMap<>();
@@ -65,6 +66,7 @@ public final class AmmoModels {
             ProjectileLook look = Ammo.look(v.id());
             CartridgeLook cl = Ammo.cartridgeLook(v.id());
             anyTrail |= look.visible() && look.trail() && v.motor() == null;
+            anySparks |= look.sparks();
             CARTRIDGES.put(v.id(), look.model() != null && !c.hasCase() ? GemRenderModels.handle(look.model())
                     : GemRenderModels.built(id(v.id(), "cartridge"),
                     id -> rig(id, AmmoMeshes.cartridge(c, look, cl, palette))));
@@ -98,6 +100,11 @@ public final class AmmoModels {
     }
 
     /** Some entity-less (motorless) round draws a trail. */
+    /** Some round draws magnesium sparks. */
+    public static boolean anySparks() {
+        return anySparks;
+    }
+
     public static boolean anyTrail() {
         return anyTrail;
     }
