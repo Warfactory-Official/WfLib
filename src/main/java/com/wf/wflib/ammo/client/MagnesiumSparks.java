@@ -61,7 +61,7 @@ public final class MagnesiumSparks implements WFFlywheelEffect {
                     .tint(0xFFF2D0)
                     .cool(0.25F, 0.8F)
                     .streak(0.06F)
-                    .glow(2)
+                    .glow(1)
                     .bouncesOnContact(0.3F, 0.5F)
                     .build());
         }
