@@ -33,6 +33,10 @@ import static com.wf.wflib.round.api.ImpactEffects.MOB_EFFECT;
 public final class AmmoCatalogue {
     public static final String SOURCE = WFLib.MODID;
     static final double RHO = 1.225;
+    /** Ball with a steel tip / mild-steel core: RHA mm above {@code blockPen x} {@link AmmoVariant#RHA_PER_BLOCK_PEN}; M855, 57-N-231. Estimates. */
+    static final Map<String, Float> HARD_CORE_BALL_RHA = Map.of("5.56x45", 9f, "7.62x39", 8.5f);
+    /** AP above the {@code blockPen} figure: M995 tungsten core, BZ steel core. Estimates. */
+    static final Map<String, Float> HARD_CORE_AP_RHA = Map.of("5.56x45", 13f, "7.62x39", 10.5f);
     static final Map<String, Float> PEN_ANCHORS = Map.of("9x19", 3f, "5.56x45", 10f, "7.62x51", 16f, "12.7x99", 40f);
     static final int RED = 0xFF5020;
     static final int GREEN = 0x40FF40;
@@ -142,15 +146,19 @@ public final class AmmoCatalogue {
     private static void smallArms(Cal c, String ball, float g, float ms, float cd, String tracer, float tracerGrams,
                                   float tracerMs, int tracerRgb, int tracerTip, String ap, float apGrams, float apMs,
                                   String sub, float subGrams, float subMs) {
-        add(c.kinetic("ball", ball, g, ms, cd, 1f, g, ms).tip(c.key().equals("5.56x45") ? TIP_GREEN
-                : AmmoVariant.NONE));
+        AmmoVariant.Builder ballLoad = c.kinetic("ball", ball, g, ms, cd, 1f, g, ms)
+                .tip(c.key().equals("5.56x45") ? TIP_GREEN : AmmoVariant.NONE);
+        Float hardCore = HARD_CORE_BALL_RHA.get(c.key());
+        add(hardCore == null ? ballLoad : ballLoad.armorPen(hardCore));
         if (tracer != null) {
             add(c.kinetic("tracer", tracer, tracerGrams, tracerMs, cd, 1f, g, ms).tracer(tracerRgb).tip(tracerTip)
                     .coneMul(TRACER_CONE));
         }
         if (ap != null) {
-            add(c.kinetic("ap", ap, apGrams, apMs, cd, 1.5f, g, ms).tip(TIP_BLACK).coneMul(AP_CONE)
-                    .damagePerKJ(c.dpk() * AP_DAMAGE));
+            AmmoVariant.Builder apLoad = c.kinetic("ap", ap, apGrams, apMs, cd, 1.5f, g, ms).tip(TIP_BLACK)
+                    .coneMul(AP_CONE).damagePerKJ(c.dpk() * AP_DAMAGE);
+            Float apRha = HARD_CORE_AP_RHA.get(c.key());
+            add(apRha == null ? apLoad : apLoad.armorPen(apRha));
         }
         if (sub != null) {
             add(c.kinetic("subsonic", sub, subGrams, subMs, cd, 1f, g, ms).tip(c.key().equals("9x19")
@@ -212,7 +220,7 @@ public final class AmmoCatalogue {
         // M193/M855A1/Mk 262 mass + 20 in velocity: Wikipedia. TODO Mk 318 / Mk 255 mass + velocity assumed
         // (62 gr, ~2950 fps / reduced); Mk 255 pen factor guessed.
         add(c556.kinetic("m193", "M193", 3.56f, 993, 0.30f, 1f, 4f, 930));
-        add(c556.kinetic("m855a1", "M855A1 EPR", 4f, 961, 0.30f, 1.3f, 4f, 930).tip(TIP_STEEL)
+        add(c556.kinetic("m855a1", "M855A1 EPR", 4f, 961, 0.30f, 1.3f, 4f, 930).tip(TIP_STEEL).armorPen(10.5f)
                 .look(ProjectileLook.Override.NONE.withBody(ProjectileLook.STEEL))
                 .damagePerKJ(c556.dpk() * AP_DAMAGE));
         add(c556.kinetic("mk262", "Mk 262 Mod 1", 5f, 838, 0.25f, 1f, 4f, 930).coneMul(MATCH_CONE)

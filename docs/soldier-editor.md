@@ -73,7 +73,7 @@ server's installed choices. `none` removes an armor slot.
 /soldiers unit create monolith_rifle monolith rifle ma_rifles:akm
 /soldiers unit rename monolith_rifle Monolith Rifleman
 /soldiers unit equip monolith_rifle head mwarchive:pack/armor/helmet
-/soldiers unit equip monolith_rifle chest wflib:plate_carrier+wflib:steel_platex2
+/soldiers unit equip monolith_rifle chest wflib:plate_carrier+ma_plates:rf1_steelx2
 /soldiers unit equip monolith_rifle feet none
 /soldiers unit egg monolith_rifle
 /soldiers unit spawn monolith_rifle 4

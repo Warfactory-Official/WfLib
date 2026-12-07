@@ -94,7 +94,7 @@ class ArmorResolverTest {
         @Test
         void armourPiercingIgnoresTheThreshold() {
             ArmorResult plain = ArmorResolver.resolve(plate(), ProtectionType.KINETIC, 30.0D);
-            ArmorResult ap = ArmorResolver.resolve(plate(), ProtectionType.KINETIC, 30.0D, 20.0D, 0.0D);
+            ArmorResult ap = ArmorResolver.resolve(plate(), ProtectionType.KINETIC, 30.0D, 20.0D, 0.0D, 0.0D);
             assertEquals(5.0D, plain.through(), EPS);
             assertEquals(15.0D, ap.through(), EPS, "the whole DT is pierced, so only DR is left");
         }
@@ -378,6 +378,74 @@ class ArmorResolverTest {
             assertEquals(120_000, rebased.maxCondition());
             assertEquals(steelInsert().row(ProtectionType.KINETIC), rebased.row(ProtectionType.KINETIC));
             assertEquals(steelInsert().covers(), rebased.covers());
+        }
+    }
+
+    @Nested
+    @DisplayName("blunt conversion")
+    class BluntConversion {
+
+        private List<ArmorLayer> padded() {
+            return List.of(ArmorLayer.pristine(ArmorSpec.builder("padded", 300_000)
+                    .row(ProtectionType.KINETIC, 20.0D, 0.5D, 15.0D, 0.0D, 0.25D)
+                    .row(ProtectionType.IMPACT, 0.0D, 0.5D, 0.0D, 0.0D)
+                    .build()));
+        }
+
+        @Test
+        void stoppedHitReachesTheWearerAsReducedImpact() {
+            ArmorResult r = ArmorResolver.resolve(padded(), ProtectionType.KINETIC, 15.0D);
+            assertEquals(0.0D, r.through(), EPS);
+            assertEquals(15.0D * 0.25D * 0.5D, r.blunt(), EPS);
+            assertEquals(r.blunt(), r.reaching(), EPS);
+        }
+
+        @Test
+        void penetratingHitAddsBackfaceToWhatGotThrough() {
+            ArmorResult r = ArmorResolver.resolve(padded(), ProtectionType.KINETIC, 30.0D);
+            assertEquals(5.0D, r.through(), EPS);
+            assertEquals(25.0D * 0.25D * 0.5D, r.blunt(), EPS);
+        }
+
+        @Test
+        void impactHitsAndRowsWithoutBluntConvertNothing() {
+            assertEquals(0.0D, ArmorResolver.resolve(padded(), ProtectionType.IMPACT, 10.0D).blunt(), EPS);
+            assertEquals(0.0D, ArmorResolver.resolve(plate(), ProtectionType.KINETIC, 15.0D).blunt(), EPS);
+        }
+    }
+
+    @Nested
+    @DisplayName("penetration rating")
+    class Rating {
+
+        private List<ArmorLayer> rated() {
+            return List.of(ArmorLayer.pristine(ArmorSpec.builder("rated", 300_000)
+                    .row(ProtectionType.KINETIC, new com.wf.wflib.armor.api.ProtectionRow(40.0D, 0.0D, 0.0D, 0.0D, 0.0D, 8.0D))
+                    .build()));
+        }
+
+        @Test
+        void withinRatingHoldsFully() {
+            assertTrue(ArmorResolver.resolve(rated(), ProtectionType.KINETIC, 30.0D, 0.0D, 0.0D, 8.0D).stopped());
+        }
+
+        @Test
+        void aboveRatingFadesToNothingAtTheDefeatRatio() {
+            double mid = ArmorResolver.resolve(rated(), ProtectionType.KINETIC, 30.0D, 0.0D, 0.0D, 9.0D).through();
+            double gone = ArmorResolver.resolve(rated(), ProtectionType.KINETIC, 30.0D, 0.0D, 0.0D, 10.0D).through();
+            assertTrue(mid > 0.0D && mid < 30.0D);
+            assertEquals(30.0D, gone, EPS);
+        }
+
+        @Test
+        void ungatedWithoutPenetrationOrForOtherTypes() {
+            assertTrue(ArmorResolver.resolve(rated(), ProtectionType.KINETIC, 30.0D).stopped());
+        }
+
+        @Test
+        void bluntIsCapped() {
+            org.junit.jupiter.api.Assertions.assertThrows(IllegalArgumentException.class,
+                    () -> new com.wf.wflib.armor.api.ProtectionRow(1, 0, 0, 0, 0.36D, 0));
         }
     }
 

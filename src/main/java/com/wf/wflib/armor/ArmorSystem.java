@@ -1,5 +1,6 @@
 package com.wf.wflib.armor;
 
+import com.wf.wflib.armor.api.ArmorInsertItem;
 import com.wf.wflib.armor.api.ArmorContent;
 import com.wf.wflib.armor.api.ArmorExposure;
 import com.wf.wflib.armor.api.ArmorMaterials;

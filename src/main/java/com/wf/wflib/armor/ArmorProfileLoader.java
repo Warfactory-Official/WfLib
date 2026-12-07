@@ -23,7 +23,7 @@ import java.util.Map;
 
 /**
  * {@code data/<ns>/wflib/armor_profiles/<path>.json}: file id = item id, so {@code minecraft/wflib/armor_profiles/diamond_chestplate.json}
- * profiles vanilla armour. Fields as an MA armour def: {@code protection{type:{dt,dr,hardness,tier}}},
+ * profiles vanilla armour. Fields as an MA armour def: {@code protection{type:{dt,dr,hardness,tier,blunt,rating}}},
  * {@code wornFloor}, {@code inserts{slots,accepts[]}}. Condition scale comes from the item's own durability.
  * Bad file or unknown item => skipped, rest load. Server-side: clients on a remote server keep derived specs.
  */
@@ -62,7 +62,8 @@ public final class ArmorProfileLoader extends SimpleJsonResourceReloadListener {
                     throw new IllegalArgumentException("protection." + e.getKey() + ".dr above " + ArmorUnits.MAX_RESISTANCE);
                 }
                 b.row(type(e.getKey()), new ProtectionRow(GsonHelper.getAsDouble(r, "dt", 0.0D), dr,
-                        GsonHelper.getAsDouble(r, "hardness", 0.0D), GsonHelper.getAsDouble(r, "tier", 0.0D)));
+                        GsonHelper.getAsDouble(r, "hardness", 0.0D), GsonHelper.getAsDouble(r, "tier", 0.0D), GsonHelper.getAsDouble(r, "blunt", 0.0D),
+                        GsonHelper.getAsDouble(r, "rating", 0.0D)));
             }
         }
         b.wornFloor(GsonHelper.getAsDouble(o, "wornFloor", 0.0D));

@@ -18,26 +18,12 @@ public final class ArmorCatalogue {
     static {
         // Vest: weave+padding -> sharp/impact; weak vs kinetic alone by design, pockets exist for plates.
         add(ArmorPreset.piece("plate_carrier", ArmorItem.Type.CHESTPLATE, 600)
-                .row(ProtectionType.SHARP, 4.0D, 0.45D, 3.0D, 0.0D)
+                .row(ProtectionType.SHARP, 4.0D, 0.45D, 3.0D, 0.0D, 0.25D)
                 .row(ProtectionType.IMPACT, 2.0D, 0.35D, 2.0D, 0.0D)
-                .row(ProtectionType.KINETIC, 2.0D, 0.10D, 1.0D, 0.0D)
+                .row(ProtectionType.KINETIC, 2.0D, 0.10D, 1.0D, 0.0D, 0.30D)
                 .row(ProtectionType.BLAST, 1.0D, 0.15D, 1.0D, 0.0D)
                 .inserts(2, ProtectionType.KINETIC, ProtectionType.BLAST)
                 .wornFloor(0.10D)
-                .build());
-
-        // Steel: high hardness threshold (buckshot marks, doesn't grind); high wornFloor, still steel once spent.
-        add(ArmorPreset.insert("steel_plate", 3000)
-                .row(ProtectionType.KINETIC, 20.0D, 0.50D, 15.0D, 0.0D)
-                .row(ProtectionType.BLAST, 6.0D, 0.25D, 8.0D, 0.0D)
-                .wornFloor(0.60D)
-                .build());
-
-        // Ceramic: higher DT/DR than steel, wornFloor 0 (shatters).
-        add(ArmorPreset.insert("ceramic_plate", 1200)
-                .row(ProtectionType.KINETIC, 28.0D, 0.55D, 12.0D, 0.0D)
-                .row(ProtectionType.BLAST, 4.0D, 0.20D, 6.0D, 0.0D)
-                .wornFloor(0.0D)
                 .build());
 
         // Sealed suit: value is tier, not DT/DR (near-zero vs bullets). tier=200 chemical -> shrugs a
