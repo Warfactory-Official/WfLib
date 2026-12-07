@@ -1,6 +1,7 @@
 package com.wf.wflib.ammo.api;
 
 import com.google.gson.JsonObject;
+import com.wf.wflib.damage.api.Core;
 import com.wf.wflib.damage.api.Penetrator;
 import com.wf.wflib.damage.api.ThreatKind;
 import com.wf.wflib.explosion.api.BlastPayload;
@@ -18,14 +19,15 @@ import java.util.List;
  * none. {@code look} = override onto the per-shape defaults in {@link ProjectileLook#resolve}. {@code threat}: null =>
  * derived from the warhead / pen ({@code Rounds.threat}). {@code patternDeg}: pellet cone half-angle about the shot
  * line, 0 => every pellet draws the gun's cone. {@code penExponent}: armour pen x {@code (v / v0)^n}, {@link Penetrator}; {@code ricochetDeg} /
- * {@code slopeExp} / {@code overmatchTD}: NaN => {@link ThreatKind} default; {@code fillerKg}: APHE burst, 0 = none. {@code coneMul}: x gun cone, 1 = service ball. {@code light}: point light carried in flight, range blocks, 0 = none.
+ * {@code slopeExp} / {@code overmatchTD}: NaN => {@link ThreatKind} default; {@code fillerKg}: APHE burst, 0 = none. {@code core}: {@link Core} class, scales armour ratings. {@code coneMul}: x gun cone, 1 = service ball. {@code light}: point light carried in flight, range blocks, 0 = none.
  */
 public record AmmoVariant(ResourceLocation id, ResourceLocation calibre, String name, float speed,
                           float projectileMassKg, float drag, float quadraticDrag, float gravity, float damagePerKJ,
                           int pellets, float patternDeg, float coneMul, int tracer, int tip, float light, @Nullable Pierce pierce,
                           @Nullable Explosive explosive, @Nullable Motor motor, float blockPen, float armorPenMm,
                           List<Effect> effects, ProjectileLook.Override look, @Nullable ThreatKind threat,
-                          float penExponent, float ricochetDeg, float slopeExp, float overmatchTD, float fillerKg) {
+                          float penExponent, float ricochetDeg, float slopeExp, float overmatchTD, float fillerKg,
+                          Core core) {
 
     public static final int NONE = -1;
     public static final float MIN_CONE_MUL = 0.5f;
@@ -42,7 +44,7 @@ public record AmmoVariant(ResourceLocation id, ResourceLocation calibre, String 
                        @Nullable ThreatKind threat) {
         this(id, calibre, name, speed, projectileMassKg, drag, quadraticDrag, gravity, damagePerKJ, pellets,
                 patternDeg, coneMul, tracer, tip, light, pierce, explosive, motor, blockPen, armorPenMm, effects, look,
-                threat, Penetrator.SMALL_ARMS.penExponent, Float.NaN, Float.NaN, Float.NaN, 0);
+                threat, Penetrator.SMALL_ARMS.penExponent, Float.NaN, Float.NaN, Float.NaN, 0, Core.SOFT);
     }
 
     public AmmoVariant {
@@ -67,6 +69,9 @@ public record AmmoVariant(ResourceLocation id, ResourceLocation calibre, String 
                 || !(fillerKg >= 0)) {
             throw new IllegalArgumentException(id + ": penExponent " + penExponent + " / ricochetDeg " + ricochetDeg
                     + " / slopeExp " + slopeExp + " / overmatchTD " + overmatchTD + " / fillerKg " + fillerKg);
+        }
+        if (core == null) {
+            throw new IllegalArgumentException(id + ": core");
         }
         if (tracer == 0) {
             throw new IllegalArgumentException(id + ": tracer 0 (WFLib none); use -1");
@@ -136,6 +141,7 @@ public record AmmoVariant(ResourceLocation id, ResourceLocation calibre, String 
         private float slopeExp = Float.NaN;
         private float overmatchTD = Float.NaN;
         private float fillerKg;
+        private Core core = Core.SOFT;
         @Nullable
         private BlastPayload payload;
 
@@ -248,6 +254,12 @@ public record AmmoVariant(ResourceLocation id, ResourceLocation calibre, String 
             this.ricochetDeg = p.ricochetDeg;
             this.slopeExp = p.slopeExp;
             this.overmatchTD = p.overmatchTD;
+            this.core = p.core;
+            return this;
+        }
+
+        public Builder core(Core core) {
+            this.core = core;
             return this;
         }
 
@@ -267,7 +279,7 @@ public record AmmoVariant(ResourceLocation id, ResourceLocation calibre, String 
                     : Math.round(blockPen * RHA_PER_BLOCK_PEN * 2) / 2f;
             return new AmmoVariant(id, calibre, name, speed, mass, drag, quadraticDrag, gravity, damagePerKJ,
                     pellets, pattern, coneMul, tracer, tip, light, pierce, explosive, motor, blockPen, armor, effects, look,
-                    threat, penExponent, ricochetDeg, slopeExp, overmatchTD, fillerKg);
+                    threat, penExponent, ricochetDeg, slopeExp, overmatchTD, fillerKg, core);
         }
     }
 }

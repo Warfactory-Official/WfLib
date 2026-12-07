@@ -67,6 +67,7 @@ public final class AmmoPresets {
         if (!Float.isNaN(v.overmatchTD())) {
             b.overmatchTD(v.overmatchTD());
         }
+        b.core(v.core());
         if (v.fillerKg() > 0) {
             b.postPen();
         }

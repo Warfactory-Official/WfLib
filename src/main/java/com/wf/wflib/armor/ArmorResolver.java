@@ -7,6 +7,7 @@ import com.wf.wflib.armor.api.ArmorOutcome;
 import com.wf.wflib.armor.api.ArmorResult;
 import com.wf.wflib.armor.api.ArmorUnits;
 import com.wf.wflib.armor.api.ProtectionRow;
+import com.wf.wflib.damage.api.Core;
 import com.wf.wflib.armor.api.ProtectionType;
 
 /**
@@ -37,6 +38,12 @@ public final class ArmorResolver {
      */
     public static ArmorResult resolve(List<ArmorLayer> layers, ProtectionType type, double amount,
                                       double pierceDt, double pierceDr, double penMm) {
+        return resolve(layers, type, amount, pierceDt, pierceDr, penMm, Core.SOFT);
+    }
+
+    /** @param core core class of the hit, scaling each gated layer's rating by its {@link ProtectionRow#cores()} */
+    public static ArmorResult resolve(List<ArmorLayer> layers, ProtectionType type, double amount,
+                                      double pierceDt, double pierceDr, double penMm, Core core) {
         if (type == null) {
             throw new IllegalArgumentException("a hit must resolve as some protection type");
         }
@@ -52,7 +59,7 @@ public final class ArmorResolver {
         for (int i = 0; i < n; i++) {
             ArmorLayer layer = layers.get(i);
             ProtectionRow row = layer.spec().row(type);
-            double eff = layer.effectiveness() * layer.coverage() * gate(row, layer.effectiveness(), type, penMm);
+            double eff = layer.effectiveness() * layer.coverage() * gate(row, layer.effectiveness(), type, penMm, core);
             dt[i] = row.dt() * eff;
             dr[i] = row.dr() * eff;
             dtTotal += dt[i];
@@ -177,11 +184,12 @@ public final class ArmorResolver {
     }
 
     /** 1 while {@code penMm} is within the layer's rating, fading to 0 at {@link ProtectionRow#DEFEAT_RATIO} x it. */
-    private static double gate(ProtectionRow row, double effectiveness, ProtectionType type, double penMm) {
+    private static double gate(ProtectionRow row, double effectiveness, ProtectionType type, double penMm,
+                                Core core) {
         if (type != ProtectionType.KINETIC || row.rating() <= 0.0D || penMm <= 0.0D) {
             return 1.0D;
         }
-        double rating = row.rating() * effectiveness;
+        double rating = row.rating() * effectiveness * row.cores().of(core);
         if (penMm <= rating) {
             return 1.0D;
         }

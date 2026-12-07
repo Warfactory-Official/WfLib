@@ -1809,7 +1809,8 @@ public final class Rounds implements SimKind<RoundBatch> {
         float ricochet = Float.isNaN(preset.ricochetDeg()) ? kind.ricochetDeg : preset.ricochetDeg();
         float slope = Float.isNaN(preset.slopeExp()) ? kind.slopeExp : preset.slopeExp();
         float overmatch = Float.isNaN(preset.overmatchTD()) ? kind.overmatchTD : preset.overmatchTD();
-        return new Threat(kind, preset.caliberMm(), pen, 1.0f, ricochet, slope, overmatch, preset.fillerKg());
+        return new Threat(kind, preset.caliberMm(), pen, 1.0f, ricochet, slope, overmatch, preset.fillerKg(),
+                preset.core());
     }
 
     private static ThreatKind kind(KineticPreset preset) {

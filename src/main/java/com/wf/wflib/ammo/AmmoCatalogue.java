@@ -2,6 +2,7 @@ package com.wf.wflib.ammo;
 
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
+import com.wf.wflib.damage.api.Core;
 import com.wf.wflib.damage.api.Penetrator;
 import com.wf.wflib.explosion.api.BlastPayload;
 import com.wf.wflib.damage.api.ThreatKind;
@@ -35,8 +36,9 @@ public final class AmmoCatalogue {
     static final double RHO = 1.225;
     /** Ball with a steel tip / mild-steel core: RHA mm above {@code blockPen x} {@link AmmoVariant#RHA_PER_BLOCK_PEN}; M855, 57-N-231. Estimates. */
     static final Map<String, Float> HARD_CORE_BALL_RHA = Map.of("5.56x45", 9f, "7.62x39", 8.5f);
-    /** AP above the {@code blockPen} figure: M995 tungsten core, BZ steel core. Estimates. */
-    static final Map<String, Float> HARD_CORE_AP_RHA = Map.of("5.56x45", 13f, "7.62x39", 10.5f);
+    /** AP above the {@code blockPen} figure: M995 tungsten core, BZ steel core, Lapua AP485 (>12 mm HB400 at 550 m => ~20 mm muzzle), 7N25 (5 mm St3 at 10 m). Estimates. */
+    static final Map<String, Float> HARD_CORE_AP_RHA = Map.of("5.56x45", 13f, "7.62x39", 10.5f, "8.6x70", 20f,
+            "9x18", 3f);
     static final Map<String, Float> PEN_ANCHORS = Map.of("9x19", 3f, "5.56x45", 10f, "7.62x51", 16f, "12.7x99", 40f);
     static final int RED = 0xFF5020;
     static final int GREEN = 0x40FF40;
@@ -149,7 +151,7 @@ public final class AmmoCatalogue {
         AmmoVariant.Builder ballLoad = c.kinetic("ball", ball, g, ms, cd, 1f, g, ms)
                 .tip(c.key().equals("5.56x45") ? TIP_GREEN : AmmoVariant.NONE);
         Float hardCore = HARD_CORE_BALL_RHA.get(c.key());
-        add(hardCore == null ? ballLoad : ballLoad.armorPen(hardCore));
+        add(hardCore == null ? ballLoad : ballLoad.armorPen(hardCore).core(Core.TIP));
         if (tracer != null) {
             add(c.kinetic("tracer", tracer, tracerGrams, tracerMs, cd, 1f, g, ms).tracer(tracerRgb).tip(tracerTip)
                     .coneMul(TRACER_CONE));
@@ -158,6 +160,7 @@ public final class AmmoCatalogue {
             AmmoVariant.Builder apLoad = c.kinetic("ap", ap, apGrams, apMs, cd, 1.5f, g, ms).tip(TIP_BLACK)
                     .coneMul(AP_CONE).damagePerKJ(c.dpk() * AP_DAMAGE);
             Float apRha = HARD_CORE_AP_RHA.get(c.key());
+            apLoad.core(c.key().equals("5.56x45") ? Core.TUNGSTEN : Core.HARD);
             add(apRha == null ? apLoad : apLoad.armorPen(apRha));
         }
         if (sub != null) {
@@ -188,7 +191,7 @@ public final class AmmoCatalogue {
         smallArms(cal("9x19", "9x19mm Parabellum", p, 9.02f, 19.15f, 9.93f, 9.65f, 9.96f, 29.69f, 15.6f, br, 12f,
                 15.4f), "FMJ", 8f, 370, 0.25f, null, 0, 0, "7N21", 5.2f, 460, "147 gr subsonic", 9.5f, 300);
         smallArms(cal("9x18", "9x18mm Makarov", p, 9.27f, 18f, 9.95f, 9.91f, 9.95f, 25f, 12f, st, 10f, 30.5f),
-                "57-N-181S", 6.1f, 315, 0.25f, null, 0, 0, null, 0, 0, null, 0, 0);
+                "57-N-181S", 6.1f, 315, 0.25f, null, 0, 0, "7N25", 3.55f, 500, null, 0, 0);
         smallArms(cal("9x21", "9x21mm IMI", p, 9.02f, 21.15f, 9.96f, 9.65f, 9.96f, 33f, 15f, br, 12.5f, 10.45f),
                 "FMJ", 7.45f, 390, 0.25f, null, 0, 0, null, 0, 0, null, 0, 0);
         // SR-1 Vektor velocities (modernfirearms / weaponsystems). TODO projectile length, case material, cartridge
@@ -220,13 +223,13 @@ public final class AmmoCatalogue {
         // M193/M855A1/Mk 262 mass + 20 in velocity: Wikipedia. TODO Mk 318 / Mk 255 mass + velocity assumed
         // (62 gr, ~2950 fps / reduced); Mk 255 pen factor guessed.
         add(c556.kinetic("m193", "M193", 3.56f, 993, 0.30f, 1f, 4f, 930));
-        add(c556.kinetic("m855a1", "M855A1 EPR", 4f, 961, 0.30f, 1.3f, 4f, 930).tip(TIP_STEEL).armorPen(10.5f)
+        add(c556.kinetic("m855a1", "M855A1 EPR", 4f, 961, 0.30f, 1.3f, 4f, 930).tip(TIP_STEEL).armorPen(10.5f).core(Core.TIP)
                 .look(ProjectileLook.Override.NONE.withBody(ProjectileLook.STEEL))
                 .damagePerKJ(c556.dpk() * AP_DAMAGE));
         add(c556.kinetic("mk262", "Mk 262 Mod 1", 5f, 838, 0.25f, 1f, 4f, 930).coneMul(MATCH_CONE)
                 .look(ProjectileLook.Override.NONE.withShape(ProjectileLook.Shape.BULLET, 26f, null))
                 .damagePerKJ(c556.dpk() * EXPANDING_DAMAGE));
-        add(c556.kinetic("mk318", "Mk 318 SOST", 4f, 900, 0.28f, 1.2f, 4f, 930).tip(TIP_BLUE)
+        add(c556.kinetic("mk318", "Mk 318 SOST", 4f, 900, 0.28f, 1.2f, 4f, 930).tip(TIP_BLUE).core(Core.TIP)
                 .damagePerKJ(c556.dpk() * EXPANDING_DAMAGE));
         add(c556.kinetic("mk255", "Mk 255 Mod 0", 4f, 900, 0.30f, 0.5f, 4f, 930).tip(TIP_YELLOW)
                 .damagePerKJ(c556.dpk() * EXPANDING_DAMAGE));
@@ -234,16 +237,16 @@ public final class AmmoCatalogue {
         // blockPen = 31.58 (0.649 kJ / 1.6 mm)^0.8517. TODO Cd 0.40 (finned rod) assumed.
         add(AmmoVariant.builder(rl("5.56x45/sff"), c556.c().id(), "AAI SFF flechette")
                 .flight(1402, 0.00066f, quadDrag(1.6f, 0.66f, 0.40f)).damagePerKJ(c556.dpk() * AP_DAMAGE).blockPen(14.5f)
-                .penetrator(Penetrator.APDS).tip(TIP_AMBER)
+                .penetrator(Penetrator.APDS).core(Core.HARD).tip(TIP_AMBER)
                 .look(ProjectileLook.Override.NONE.withShape(ProjectileLook.Shape.DART, 41f, 1.6f)));
         Cal c545 = cal("5.45x39", "5.45x39mm", r, 5.6f, 39.82f, 10f, 6.29f, 10f, 57f, 25.5f, st, 10.2f, 8.0f);
         smallArms(c545, "7N6", 3.4f, 880, 0.30f, "7T3M", GREEN, TIP_GREEN, "7N22", 3.7f, 890, "7U1", 5.2f, 303);
         // TODO 7N40 ms assumed 7N6's
-        add(c545.kinetic("ap_7n24", "7N24", 4.15f, 840, 0.30f, 2f, 3.4f, 880).tip(TIP_BLACK).coneMul(AP_CONE)
+        add(c545.kinetic("ap_7n24", "7N24", 4.15f, 840, 0.30f, 2f, 3.4f, 880).tip(TIP_BLACK).core(Core.HARD).coneMul(AP_CONE)
                 .damagePerKJ(c545.dpk() * AP_DAMAGE));
-        add(c545.kinetic("ap_7n39", "7N39", 4.1f, 850, 0.30f, 3f, 3.4f, 880).tip(TIP_BLACK).coneMul(AP_CONE)
+        add(c545.kinetic("ap_7n39", "7N39", 4.1f, 850, 0.30f, 3f, 3.4f, 880).tip(TIP_BLACK).core(Core.HARD).coneMul(AP_CONE)
                 .damagePerKJ(c545.dpk() * AP_DAMAGE));
-        add(c545.kinetic("ap_7n40", "7N40", 4.2f, 880, 0.30f, 1.5f, 3.4f, 880).tip(TIP_BLACK).coneMul(AP_CONE)
+        add(c545.kinetic("ap_7n40", "7N40", 4.2f, 880, 0.30f, 1.5f, 3.4f, 880).tip(TIP_BLACK).core(Core.HARD).coneMul(AP_CONE)
                 .damagePerKJ(c545.dpk() * AP_DAMAGE));
         smallArms(cal("5.8x42", "5.8x42mm DBP10", r, 6f, 42f, 10.4f, 6.6f, 10.4f, 58f, 24f, st, 12.9f, 12.9f),
                 "DBP10", 4.6f, 915, 0.30f, null, 0, 0, null, 0, 0, null, 0, 0);
@@ -259,10 +262,10 @@ public final class AmmoCatalogue {
         smallArms(c762, "M80", 9.5f, 840, 0.30f, "M62", RED, TIP_ORANGE, "M993", 8.2f, 910, null, 0, 0);
         // M80A1/M61/M118LR/Mk 316/Mk 319 mass: Wikipedia; M61 + M118LR velocity too. TODO Mk 316 velocity = M118LR's,
         // Mk 319 velocity assumed, M80A1 / Mk 319 pen factor guessed.
-        add(c762.kinetic("m80a1", "M80A1 EPR", 8.4f, 930, 0.30f, 1.2f, 9.5f, 840).tip(TIP_STEEL)
+        add(c762.kinetic("m80a1", "M80A1 EPR", 8.4f, 930, 0.30f, 1.2f, 9.5f, 840).tip(TIP_STEEL).core(Core.TIP)
                 .look(ProjectileLook.Override.NONE.withBody(ProjectileLook.STEEL))
                 .damagePerKJ(c762.dpk() * AP_DAMAGE));
-        add(c762.kinetic("m61", "M61 AP", 9.8f, 855, 0.30f, 1.5f, 9.5f, 840).tip(TIP_BLACK).coneMul(AP_CONE)
+        add(c762.kinetic("m61", "M61 AP", 9.8f, 855, 0.30f, 1.5f, 9.5f, 840).tip(TIP_BLACK).core(Core.HARD).coneMul(AP_CONE)
                 .look(ProjectileLook.Override.NONE.withBody(ProjectileLook.STEEL))
                 .damagePerKJ(c762.dpk() * AP_DAMAGE));
         add(c762.kinetic("m118lr", "M118LR", 11.3f, 792, 0.25f, 1f, 9.5f, 840).coneMul(MATCH_CONE)
@@ -271,7 +274,7 @@ public final class AmmoCatalogue {
         add(c762.kinetic("mk316", "Mk 316 Mod 0", 11.3f, 792, 0.25f, 1f, 9.5f, 840).coneMul(MATCH_CONE)
                 .look(ProjectileLook.Override.NONE.withShape(ProjectileLook.Shape.BULLET, 33f, null))
                 .damagePerKJ(c762.dpk() * EXPANDING_DAMAGE));
-        add(c762.kinetic("mk319", "Mk 319 Mod 0", 8.4f, 900, 0.28f, 1.2f, 9.5f, 840).tip(TIP_BLUE)
+        add(c762.kinetic("mk319", "Mk 319 Mod 0", 8.4f, 900, 0.28f, 1.2f, 9.5f, 840).tip(TIP_BLUE).core(Core.TIP)
                 .damagePerKJ(c762.dpk() * EXPANDING_DAMAGE));
         smallArms(cal("7.62x54r", "7.62x54mmR", r, 7.92f, 53.72f, 12.37f, 8.53f, 14.48f, 77.16f, 32f, st, 22f,
                 4.83f), "57-N-323S", 9.6f, 825, 0.30f, "T-46", GREEN, TIP_GREEN, "7N13", 9.4f, 830, null, 0, 0);
@@ -284,7 +287,7 @@ public final class AmmoCatalogue {
         smallArms(cal("7.92x57", "7.92x57mm Mauser", r, 8.2f, 57f, 11.95f, 9f, 11.95f, 82f, 28f, br, 26f, 6.34f),
                 "sS", 12.8f, 760, 0.30f, null, 0, 0, "SmK", 11.85f, 785, null, 0, 0);
         smallArms(cal("8.6x70", ".338 Lapua Magnum", r, 8.61f, 69.2f, 14.9f, 9.46f, 14.93f, 93.5f, 40f, br, 46f,
-                3.88f), "Lock Base", 16.2f, 900, 0.25f, null, 0, 0, null, 0, 0, null, 0, 0);
+                3.88f), "Lock Base", 16.2f, 900, 0.25f, null, 0, 0, "AP485", 16.1f, 900, null, 0, 0);
         smallArms(cal("9x39", "9x39mm", r, 9.25f, 38.7f, 11.35f, 10f, 11.35f, 56f, 34f, st, 23f, 14f),
                 "SP-5", 16f, 295, 0.25f, null, 0, 0, "SP-6", 16f, 310, null, 0, 0);
         smallArms(cal("11.6x53r", ".45-70 Government", r, 11.63f, 53.5f, 12.7f, 12.3f, 15.2f, 64.8f, 25f, br, 39f,

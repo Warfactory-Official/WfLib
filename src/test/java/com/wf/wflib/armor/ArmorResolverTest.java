@@ -442,6 +442,34 @@ class ArmorResolverTest {
             assertTrue(ArmorResolver.resolve(rated(), ProtectionType.KINETIC, 30.0D).stopped());
         }
 
+        private List<ArmorLayer> cored() {
+            return List.of(ArmorLayer.pristine(ArmorSpec.builder("cored", 300_000)
+                    .row(ProtectionType.KINETIC, 40.0D, 0.0D, 0.0D, 0.0D, 0.0D, 8.0D,
+                            new com.wf.wflib.armor.api.CoreFactors(1.0D, 0.75D, 0.5D))
+                    .build()));
+        }
+
+        @Test
+        void coreScalesTheRating() {
+            double pen = 6.6D;
+            assertTrue(ArmorResolver.resolve(cored(), ProtectionType.KINETIC, 30.0D, 0.0D, 0.0D, pen,
+                    com.wf.wflib.damage.api.Core.SOFT).stopped());
+            assertTrue(ArmorResolver.resolve(cored(), ProtectionType.KINETIC, 30.0D, 0.0D, 0.0D, pen,
+                    com.wf.wflib.damage.api.Core.TIP).stopped());
+            double hard = ArmorResolver.resolve(cored(), ProtectionType.KINETIC, 30.0D, 0.0D, 0.0D, pen,
+                    com.wf.wflib.damage.api.Core.HARD).through();
+            double tungsten = ArmorResolver.resolve(cored(), ProtectionType.KINETIC, 30.0D, 0.0D, 0.0D, pen,
+                    com.wf.wflib.damage.api.Core.TUNGSTEN).through();
+            assertTrue(hard > 0.0D && hard < tungsten);
+            assertEquals(30.0D, tungsten, EPS);
+        }
+
+        @Test
+        void coreFactorOutsideRangeThrows() {
+            org.junit.jupiter.api.Assertions.assertThrows(IllegalArgumentException.class,
+                    () -> new com.wf.wflib.armor.api.CoreFactors(1.0D, 0.0D, 1.0D));
+        }
+
         @Test
         void bluntIsCapped() {
             org.junit.jupiter.api.Assertions.assertThrows(IllegalArgumentException.class,

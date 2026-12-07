@@ -2,6 +2,7 @@ package com.wf.wflib.round.api;
 
 import com.wf.wflib.missile.api.MissileModels;
 import com.google.gson.JsonObject;
+import com.wf.wflib.damage.api.Core;
 import com.wf.wflib.damage.api.Penetrator;
 import com.wf.wflib.damage.api.ThreatKind;
 import com.wf.wflib.explosion.api.BlastPayload;
@@ -44,6 +45,7 @@ public final class KineticPreset {
     private final float slopeExp;
     private final float overmatchTD;
     private final float fillerKg;
+    private final Core core;
 
     private final int fragmentCount;
     private final double airburstHeight;
@@ -101,6 +103,7 @@ public final class KineticPreset {
         this.slopeExp = b.slopeExp;
         this.overmatchTD = b.overmatchTD;
         this.fillerKg = b.fillerKg;
+        this.core = b.core;
         this.fragmentCount = b.fragmentCount;
         this.airburstHeight = b.airburstHeight;
         this.proximityRadius = b.proximityRadius;
@@ -255,6 +258,10 @@ public final class KineticPreset {
     /** 0 = no overmatch. */
     public float overmatchTD() {
         return overmatchTD;
+    }
+
+    public Core core() {
+        return core;
     }
 
     /** Post-penetration burst (APHE); 0 = none. */
@@ -435,6 +442,7 @@ public final class KineticPreset {
         private float slopeExp = Float.NaN;
         private float overmatchTD = Float.NaN;
         private float fillerKg = 0.0f;
+        private Core core = Core.SOFT;
 
         private int fragmentCount = 0;
         private double airburstHeight = 0.0;
@@ -549,6 +557,12 @@ public final class KineticPreset {
             this.ricochetDeg = p.ricochetDeg;
             this.slopeExp = p.slopeExp;
             this.overmatchTD = p.overmatchTD;
+            this.core = p.core;
+            return this;
+        }
+
+        public Builder core(Core core) {
+            this.core = core;
             return this;
         }
 

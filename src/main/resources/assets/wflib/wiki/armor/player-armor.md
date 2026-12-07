@@ -52,7 +52,20 @@ A plate carrier has **insert slots**. Each plate keeps its **own** condition. A 
 
 ### Penetration rating
 
-Plates are rated in **mm of steel (RHA) they can stop**, against the round's penetration at the moment it hits. Under the rating the plate holds. Over it, the plate fades to nothing at 25% above. Distance matters: a round slows, so its penetration falls.
+Plates are rated in **mm of steel (RHA) they can stop**, against the round's penetration at the moment it hits. Under the rating the plate holds. Over it, the plate fades to nothing at 15% above. Distance matters: a round slows, so its penetration falls.
+
+### Cores
+
+A round's penetrating core scales the rating. Each plate lists a multiplier per core: `tip`, `hard`, `tungsten` (`soft` is always 1).
+
+| core | rounds | steel | ceramic | UHMWPE | aramid |
+|---|---|---|---|---|---|
+| soft | lead ball, pistol | 1 | 1 | 1 | 1 |
+| tip | M855, M855A1, 7.62x39 PS | 1 | 1 | 1 | 0.9 |
+| hard | AP (M61, 7N24, B32) | 0.75 | 1 | 0.6 | 0.5 |
+| tungsten | M995, SLAP | 0.6 | 0.9 | 0.5 | 0.4 |
+
+Soft armour stops lead; hard steel cores punch through polyethylene and aramid, so those need more rating to hold AP.
 
 ### Tiers
 
@@ -106,7 +119,7 @@ Rows are written in a pack's armour definition:
 
 ```
 "protection": {
-  "kinetic": {"dt": 20, "dr": 0.5, "hardness": 15, "blunt": 0.2, "rating": 8.2},
+  "kinetic": {"dt": 20, "dr": 0.5, "hardness": 15, "blunt": 0.2, "rating": 8.2, "cores": {"hard": 0.75, "tungsten": 0.6}},
   "impact":  {"dr": 0.4}
 }
 ```

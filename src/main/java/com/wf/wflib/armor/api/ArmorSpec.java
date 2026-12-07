@@ -145,6 +145,11 @@ public final class ArmorSpec {
             return row(type, new ProtectionRow(dt, dr, hardness, tier, blunt, 0.0D));
         }
 
+        public Builder row(ProtectionType type, double dt, double dr, double hardness, double tier, double blunt,
+                           double rating, CoreFactors cores) {
+            return row(type, new ProtectionRow(dt, dr, hardness, tier, blunt, rating, cores));
+        }
+
         public Builder wornFloor(double floor) {
             if (floor < 0.0D || floor > 1.0D) {
                 throw new IllegalArgumentException("worn floor is a fraction: " + floor);

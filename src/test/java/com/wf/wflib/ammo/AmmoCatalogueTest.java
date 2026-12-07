@@ -37,6 +37,17 @@ class AmmoCatalogueTest {
     }
 
     @Test
+    void coreClasses() {
+        Map<String, com.wf.wflib.damage.api.Core> expected = Map.of(
+                "5.56x45/ball", com.wf.wflib.damage.api.Core.TIP, "5.56x45/m855a1", com.wf.wflib.damage.api.Core.TIP,
+                "5.56x45/ap", com.wf.wflib.damage.api.Core.TUNGSTEN, "7.62x39/ap", com.wf.wflib.damage.api.Core.HARD,
+                "7.62x51/ap", com.wf.wflib.damage.api.Core.HARD, "7.62x51/m61", com.wf.wflib.damage.api.Core.HARD,
+                "7.62x51/ball", com.wf.wflib.damage.api.Core.SOFT, "9x19/ball", com.wf.wflib.damage.api.Core.SOFT,
+                "12.7x99/slap", com.wf.wflib.damage.api.Core.TUNGSTEN, "5.56x45/sff", com.wf.wflib.damage.api.Core.HARD);
+        expected.forEach((id, core) -> assertEquals(core, AmmoCatalogue.variant(rl(id)).core(), id));
+    }
+
+    @Test
     void specCalibresWithTheirVariants() {
         Map<ResourceLocation, List<AmmoVariant>> by = byCalibre();
         for (String c : List.of("9x19", "11.43x23", "5.56x45", "5.45x39", "7.62x39", "7.62x51", "7.62x54r",
