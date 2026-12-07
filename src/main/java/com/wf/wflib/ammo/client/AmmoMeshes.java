@@ -3,20 +3,31 @@ package com.wf.wflib.ammo.client;
 import com.wf.gemrender.rig.RigGeometry;
 import com.wf.wflib.ammo.api.Calibre;
 import com.wf.wflib.ammo.api.CalibreKind;
+import com.wf.wflib.ammo.api.CartridgeLook;
+import com.wf.wflib.ammo.api.CartridgeLook.Closure;
+import com.wf.wflib.ammo.api.CartridgeLook.Nose;
 import com.wf.wflib.ammo.api.CaseMaterial;
 import com.wf.wflib.ammo.api.ProjectileLook;
+import com.wf.wflib.core.api.WFLib;
 import it.unimi.dsi.fastutil.floats.FloatArrayList;
 import it.unimi.dsi.fastutil.ints.IntArrayList;
+import net.minecraft.resources.ResourceLocation;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
+import java.util.Locale;
+import java.util.stream.IntStream;
 
 /**
- * Procedural cartridge + projectile meshes: surfaces of revolution about +Z (base z = 0, nose +Z), fins as boxes.
- * Units blocks. Colours rgb -> texture coordinate via {@code uv} (palette cell centre).
+ * Procedural cartridge, spent case + projectile meshes: surfaces of revolution about +Z (base z = 0, nose / mouth +Z),
+ * fins as boxes. Units blocks (= metres, real size). Colours rgb -> texture coordinate via {@code uv} (palette cell centre).
  */
 public final class AmmoMeshes {
-    static final int CARTRIDGE_SIDES = 12;
+    static final int CARTRIDGE_SIDES = 16;
+    /** Star crimp folds: one per two sides, so opened petals land on vertices. */
+    private static final int STAR_FOLDS = CARTRIDGE_SIDES / 2;
+    private static final float SHELL_OPENED = 1.075f;
     static final int PROJECTILE_SIDES = 16;
     private static final float MM = 0.001f;
     public static final float FLAME_LENGTH = 25;
@@ -297,80 +308,262 @@ public final class AmmoMeshes {
         return Math.min(look.diameterMm() * MM / 2, 20 * MM) * 0.8f;
     }
 
-    /** Cartridge: case (none for rockets) + the exposed projectile of {@code look} (bullet: ogive). */
+    /** Material-coloured round with a {@code bulletRgb} bullet, no variant detail. */
     public static RigGeometry cartridge(Calibre c, ProjectileLook look, int bulletRgb, Uv uv) {
+        boolean shell = c.kind() == CalibreKind.SHOTSHELL;
+        boolean small = c.kind() == CalibreKind.PISTOL || c.kind() == CalibreKind.RIFLE;
+        CaseMaterial mat = c.caseMaterial();
+        return cartridge(c, look, new CartridgeLook(mat.rgb, shell ? CaseMaterial.BRASS.rgb : mat.rgb,
+                mat.steel() ? ProjectileLook.COPPER : CartridgeLook.PRIMER_BRASS, CartridgeLook.NONE,
+                CartridgeLook.NONE, Nose.FMJ, small ? bulletRgb : look.body(),
+                look.tip() >= 0 ? look.tip() : look.visible() ? look.body() : CartridgeLook.NONE,
+                small ? CartridgeLook.NONE : look.band(), shell ? Closure.ROLL_CRIMP : Closure.BULLET, false), uv);
+    }
+
+    /** Live round: case (none for caseless) + the exposed projectile; base z 0, z max = overall length. */
+    public static RigGeometry cartridge(Calibre c, ProjectileLook look, CartridgeLook cl, Uv uv) {
         if (!c.hasCase()) {
             return projectile(look, uv);
         }
         Mesh m = new Mesh();
         List<Ring> rs = new ArrayList<>();
-        int caseRgb = c.caseMaterial().rgb;
-        float len = c.caseLengthMm() * MM, oal = c.overallMm() * MM;
-        float rim = c.rimMm() * MM / 2, head = c.caseMm() * MM / 2, neck = c.neckMm() * MM / 2;
-        float b = c.bulletMm() * MM / 2;
         if (c.kind() == CalibreKind.SHOTSHELL) {
-            float brass = len * 0.22f;
-            int brassRgb = CaseMaterial.BRASS.rgb;
-            rs.add(new Ring(0, rim, brassRgb));
-            rs.add(new Ring(len * 0.03f, rim, brassRgb));
-            rs.add(new Ring(len * 0.03f, head, brassRgb));
-            rs.add(new Ring(brass, head, brassRgb));
-            rs.add(new Ring(brass, head * 0.99f, caseRgb));
-            rs.add(new Ring(len * 0.97f, head * 0.99f, caseRgb));
-            rs.add(new Ring(len, head * 0.8f, caseRgb));
+            shell(rs, m, c, cl, false, uv);
+        } else {
+            metalCase(rs, c, cl, false);
+            float len = c.caseLengthMm() * MM, oal = c.overallMm() * MM;
+            float neck = c.neckMm() * MM / 2, b = c.bulletMm() * MM / 2;
+            if (oal > len + 1e-6f) {
+                rs.add(new Ring(len, b, cl.sealantRgb() >= 0 ? cl.sealantRgb() : dim(cl.caseRgb())));
+                nose(rs, c, look, cl, len, oal, b, neck);
+            } else {
+                rs.add(new Ring(len, b, cl.caseRgb()));
+            }
             lathe(m, rs, CARTRIDGE_SIDES, uv);
-            return m.build();
         }
-        float rimLen = c.caseMm() * MM * 0.07f;
-        rs.add(new Ring(0, rim, caseRgb));
-        rs.add(new Ring(rimLen, rim, caseRgb));
-        boolean rimless = rim < head * 1.05f;
-        float z = rimLen;
-        if (rimless) {
-            float g = rimLen;
-            rs.add(new Ring(z, head * 0.82f, caseRgb));
-            rs.add(new Ring(z + g, head * 0.82f, caseRgb));
-            z += g * 1.6f;
-            rs.add(new Ring(z, head, caseRgb));
-        } else {
-            rs.add(new Ring(z, head, caseRgb));
-        }
-        boolean bottleneck = neck < head * 0.93f;
-        if (bottleneck) {
-            float neckLen = Math.min(c.bulletMm() * MM * 1.0f, len * 0.2f);
-            float shoulderLen = (head - neck) * 1.3f;
-            rs.add(new Ring(len - neckLen - shoulderLen, head * 0.97f, caseRgb));
-            rs.add(new Ring(len - neckLen, neck, caseRgb));
-        }
-        rs.add(new Ring(len, neck, caseRgb));
-        if (oal > len + 1e-6f) {
-            nose(rs, m, c, look, len, oal, b, bulletRgb, uv);
-        } else {
-            rs.add(new Ring(len, b, caseRgb));
-        }
-        lathe(m, rs, CARTRIDGE_SIDES, uv);
         return m.build();
     }
 
+    /**
+     * Spent case, frame of {@link #cartridge}: struck primer, open mouth; shotshell: crimp opened, hull
+     * {@link #casingLengthMm} long. Calibres with a {@code Casing} only.
+     */
+    public static RigGeometry casing(Calibre c, CartridgeLook cl, Uv uv) {
+        Mesh m = new Mesh();
+        List<Ring> rs = new ArrayList<>();
+        if (c.kind() == CalibreKind.SHOTSHELL) {
+            shell(rs, m, c, cl, true, uv);
+        } else {
+            metalCase(rs, c, cl, true);
+            float len = c.caseLengthMm() * MM, neck = c.neckMm() * MM / 2, b = c.bulletMm() * MM / 2;
+            float inner = Math.min(Math.max(0.98f * b, 0.85f * neck), 0.94f * neck);
+            rs.add(new Ring(len, inner, dim(cl.caseRgb())));
+            rs.add(new Ring(0.3f * len, inner, deep(cl.caseRgb())));
+            rs.add(new Ring(0.3f * len, 0, deep(cl.caseRgb())));
+            lathe(m, rs, CARTRIDGE_SIDES, uv);
+        }
+        return m.build();
+    }
+
+    /** Spent length: a fired shotshell's crimp unrolls (65 -> 70 mm). */
+    public static float casingLengthMm(Calibre c) {
+        return c.kind() == CalibreKind.SHOTSHELL ? c.caseLengthMm() * SHELL_OPENED : c.caseLengthMm();
+    }
+
+    /** One per distinct {@link #casing} mesh: variants differing only in the projectile share it. */
+    public static ResourceLocation casingKey(Calibre c, CartridgeLook cl) {
+        return ResourceLocation.fromNamespaceAndPath(WFLib.MODID, String.format(Locale.ROOT,
+                "ammo/casing/%s/%s/%06x_%06x_%06x_%06x_%s%s", c.id().getNamespace(), c.id().getPath(), cl.caseRgb(),
+                cl.headRgb(), cl.primerRgb(), cl.annulusRgb(), cl.closure().name().toLowerCase(Locale.ROOT),
+                cl.rimfire() ? "_rimfire" : ""));
+    }
+
+    /** Colours any mesh may use. */
+    public static IntStream colours() {
+        return IntStream.of(ProjectileLook.OLIVE, ProjectileLook.COPPER, ProjectileLook.STEEL, ProjectileLook.DARK,
+                ProjectileLook.ALUMINIUM, CartridgeLook.LEAD, FLAME_CORE, FLAME, FLAME_TIP);
+    }
+
+    /** Colours one variant's meshes use besides {@link #colours()}. */
+    public static IntStream colours(ProjectileLook look, CartridgeLook cl) {
+        return IntStream.concat(IntStream.of(look.body(), look.band(), look.tip(), dim(cl.caseRgb()),
+                deep(cl.caseRgb()), dim(cl.headRgb()), deep(cl.headRgb())), cl.colours()).filter(rgb -> rgb >= 0);
+    }
+
+    private static int dim(int rgb) {
+        return shade(rgb, 0.7f);
+    }
+
+    private static int deep(int rgb) {
+        return shade(rgb, 0.4f);
+    }
+
+    private static int shade(int rgb, float f) {
+        return (int) ((rgb >> 16 & 0xFF) * f) << 16 | (int) ((rgb >> 8 & 0xFF) * f) << 8 | (int) ((rgb & 0xFF) * f);
+    }
+
+    /** Base face out to the rim: primer in its pocket (fired: struck); rimfire: none (fired: rim dent). */
+    private static void base(List<Ring> rs, Calibre c, CartridgeLook cl, boolean fired, float rim) {
+        int head = cl.headRgb();
+        if (cl.rimfire()) {
+            rs.add(new Ring(0, 0, head));
+            if (fired) {
+                rs.add(new Ring(0, rim * 0.55f, head));
+                rs.add(new Ring(0, rim * 0.85f, deep(head)));
+            }
+        } else {
+            float p = c.caseMm() * MM / 2 * switch (c.kind()) {
+                case PISTOL, RIFLE -> 0.44f;
+                case AUTOCANNON -> 0.35f;
+                case SHOTSHELL -> 0.3f;
+                case GRENADE, TANK, ROCKET -> 0.25f;
+            };
+            if (fired) {
+                float dent = Math.max(0.35f * MM, 0.15f * p);
+                rs.add(new Ring(dent, 0, ProjectileLook.DARK));
+                rs.add(new Ring(dent, 0.42f * p, ProjectileLook.DARK));
+                rs.add(new Ring(0, 0.42f * p, ProjectileLook.DARK));
+            } else {
+                rs.add(new Ring(0, 0, cl.primerRgb()));
+            }
+            int pocket = cl.annulusRgb() >= 0 ? cl.annulusRgb() : deep(head);
+            rs.add(new Ring(0, p, cl.primerRgb()));
+            rs.add(new Ring(0.15f * p, 1.14f * p, pocket));
+            rs.add(new Ring(0, 1.3f * p, pocket));
+        }
+        rs.add(new Ring(0, rim * 0.94f, head));
+    }
+
+    /** Metal case up to the outer edge of the mouth; fired: sooted neck. */
+    private static void metalCase(List<Ring> rs, Calibre c, CartridgeLook cl, boolean fired) {
+        int body = cl.caseRgb(), head = cl.headRgb();
+        float len = c.caseLengthMm() * MM;
+        float rim = c.rimMm() * MM / 2, h = c.caseMm() * MM / 2, neck = c.neckMm() * MM / 2;
+        float rimLen = c.caseMm() * MM * 0.08f;
+        base(rs, c, cl, fired, rim);
+        rs.add(new Ring(rimLen * 0.3f, rim, head));
+        rs.add(new Ring(rimLen, rim, head));
+        float z = rimLen;
+        if (rim < h * 1.05f) {
+            rs.add(new Ring(z, h * 0.82f, dim(head)));
+            z += rimLen;
+            rs.add(new Ring(z, h * 0.82f, dim(head)));
+            z += rimLen * 0.6f;
+        }
+        rs.add(new Ring(z, h, head));
+        boolean bottleneck = neck < h * 0.93f;
+        float neckLen = bottleneck ? Math.min(c.bulletMm() * MM, len * 0.2f) : len * 0.14f;
+        float wall = len - neckLen - (bottleneck ? (h - neck) * 1.3f : 0);
+        float wallR = bottleneck ? h * 0.97f : h + (neck - h) * (wall - z) / (len - z);
+        if (head != body) {
+            float split = Math.max(z, 0.18f * len);
+            rs.add(new Ring(split, h + (wallR - h) * (split - z) / (wall - z), head));
+        }
+        rs.add(new Ring(wall, wallR, body));
+        if (bottleneck) {
+            rs.add(new Ring(len - neckLen, neck, body));
+        }
+        rs.add(new Ring(len, neck, fired ? dim(body) : body));
+    }
+
+    /** Whole shotshell, lathed here (crimp folds and petals are added around it). */
+    private static void shell(List<Ring> rs, Mesh m, Calibre c, CartridgeLook cl, boolean fired, Uv uv) {
+        float len = (fired ? casingLengthMm(c) : c.caseLengthMm()) * MM;
+        float rim = c.rimMm() * MM / 2, h = c.caseMm() * MM / 2, r = h * 0.97f;
+        float rimLen = c.caseLengthMm() * MM * 0.025f, brass = c.caseLengthMm() * MM * 0.22f;
+        int hull = cl.caseRgb(), head = cl.headRgb();
+        base(rs, c, cl, fired, rim);
+        rs.add(new Ring(rimLen * 0.3f, rim, head));
+        rs.add(new Ring(rimLen, rim, head));
+        rs.add(new Ring(rimLen, h, head));
+        rs.add(new Ring(brass, h, head));
+        rs.add(new Ring(brass, r, hull));
+        if (fired) {
+            switch (cl.closure()) {
+                case STAR_CRIMP -> {
+                    rs.add(new Ring(len - 7 * MM, r, hull));
+                    rs.add(new Ring(len, r * 0.95f, dim(hull)));
+                }
+                case ROLL_CRIMP -> {
+                    rs.add(new Ring(len - 3 * MM, r, hull));
+                    rs.add(new Ring(len - 1.5f * MM, h, dim(hull)));
+                    rs.add(new Ring(len, r, dim(hull)));
+                }
+                case BULLET, CARD -> rs.add(new Ring(len, r, hull));
+            }
+            rs.add(new Ring(len, r * 0.87f, dim(hull)));
+            rs.add(new Ring(brass, r * 0.87f, deep(hull)));
+            rs.add(new Ring(brass, 0, deep(hull)));
+            lathe(m, rs, CARTRIDGE_SIDES, uv);
+            if (cl.closure() == Closure.STAR_CRIMP) {
+                petals(m, len, 3 * MM);
+            }
+            return;
+        }
+        rs.add(new Ring(len - 1.2f * MM, r, hull));
+        rs.add(new Ring(len, r * 0.93f, hull));
+        rs.add(new Ring(len, r * 0.84f, hull));
+        switch (cl.closure()) {
+            case STAR_CRIMP -> {
+                float z = len - 1.2f * MM;
+                rs.add(new Ring(z, r * 0.82f, dim(hull)));
+                rs.add(new Ring(z, r * 0.14f, hull));
+                rs.add(new Ring(z - 1.5f * MM, r * 0.09f, deep(hull)));
+                rs.add(new Ring(z - 1.5f * MM, 0, deep(hull)));
+                fins(m, STAR_FOLDS, r * 0.1f, r * 0.82f, z, z + 0.5f * MM, 0.9f * MM, deep(hull), uv);
+            }
+            case ROLL_CRIMP, BULLET -> {
+                int slug = cl.jacketRgb();
+                boolean pointed = cl.nose() == Nose.PENETRATOR;
+                float z = len - (pointed ? 9 : 3.5f) * MM;
+                rs.add(new Ring(z, r * 0.82f, dim(hull)));
+                rs.add(new Ring(z, r * 0.76f, deep(hull)));
+                if (pointed) {
+                    rs.add(new Ring(z + 2 * MM, r * 0.68f, slug));
+                    rs.add(new Ring(len - 0.4f * MM, r * 0.1f, slug));
+                    rs.add(new Ring(len - 0.4f * MM, 0, slug));
+                } else {
+                    rs.add(new Ring(z + 1.6f * MM, r * 0.7f, slug));
+                    rs.add(new Ring(z + 2.6f * MM, r * 0.52f, slug));
+                    rs.add(new Ring(z + 3.1f * MM, r * 0.28f, slug));
+                    rs.add(new Ring(z + 3.2f * MM, 0, slug));
+                }
+            }
+            case CARD -> {
+                float z = len - 2.5f * MM;
+                rs.add(new Ring(z, r * 0.84f, dim(hull)));
+                rs.add(new Ring(z, 0, cl.jacketRgb()));
+            }
+        }
+        lathe(m, rs, CARTRIDGE_SIDES, uv);
+    }
+
+    /** Opened star crimp: every other side of the mouth ring drops {@code depth}. */
+    private static void petals(Mesh m, float mouth, float depth) {
+        for (int i = 0; i < m.pos.size(); i += 3) {
+            if (m.pos.getFloat(i + 2) == mouth) {
+                double side = Math.atan2(m.pos.getFloat(i + 1), m.pos.getFloat(i)) * CARTRIDGE_SIDES / (2 * Math.PI);
+                if ((Math.round(side) & 1) != 0) {
+                    m.pos.set(i + 2, mouth - depth);
+                }
+            }
+        }
+    }
+
     /** Exposed projectile from the case mouth. */
-    private static void nose(List<Ring> rs, Mesh m, Calibre c, ProjectileLook look, float z0, float z1, float b,
-                             int bulletRgb, Uv uv) {
-        int tip = look.tip() < 0 ? (look.visible() ? look.body() : bulletRgb) : look.tip();
+    private static void nose(List<Ring> rs, Calibre c, ProjectileLook look, CartridgeLook cl, float z0, float z1,
+                             float b, float neck) {
         float e = z1 - z0;
         switch (c.kind()) {
-            case PISTOL, RIFLE, SHOTSHELL -> {
-                boolean pistol = c.kind() == CalibreKind.PISTOL;
-                rs.add(new Ring(z0, b, bulletRgb));
-                rs.add(new Ring(z0 + e * (pistol ? 0.15f : 0.25f), b, bulletRgb));
-                ogive(rs, z0 + e * (pistol ? 0.15f : 0.25f), z1, b, pistol ? 0.55f : 0.9f, pistol ? 0.12f : 0.02f,
-                        bulletRgb, tip, 0.3f);
-            }
+            case PISTOL, RIFLE, SHOTSHELL -> bullet(rs, c.kind() == CalibreKind.PISTOL, cl, z0, z1, b, neck);
             default -> {
-                int body = look.body();
+                int body = cl.jacketRgb();
+                int band = cl.bandRgb() < 0 ? body : cl.bandRgb();
+                int tip = cl.tipRgb() < 0 ? body : cl.tipRgb();
                 if (look.shape() == ProjectileLook.Shape.DART) {
                     float rod = look.diameterMm() * MM / 2;
-                    rs.add(new Ring(z0, b, look.band()));
-                    rs.add(new Ring(z0 + e * 0.35f, b, look.band()));
+                    rs.add(new Ring(z0, b, band));
+                    rs.add(new Ring(z0 + e * 0.35f, b, band));
                     rs.add(new Ring(z0 + e * 0.35f, rod, body));
                     rs.add(new Ring(z0 + e * 0.9f, rod, body));
                     rs.add(new Ring(z1, rod * 0.15f, tip));
@@ -381,14 +574,84 @@ public final class AmmoMeshes {
                     rs.add(new Ring(z0 + e * 0.75f, b * 0.13f, tip));
                     rs.add(new Ring(z1, b * 0.13f, tip));
                 } else {
-                    rs.add(new Ring(z0, b * 1.03f, look.band()));
-                    rs.add(new Ring(z0 + e * 0.08f, b * 1.03f, look.band()));
+                    rs.add(new Ring(z0, b * 1.03f, band));
+                    rs.add(new Ring(z0 + e * 0.08f, b * 1.03f, band));
                     rs.add(new Ring(z0 + e * 0.08f, b, body));
                     rs.add(new Ring(z0 + e * 0.35f, b, body));
                     ogive(rs, z0 + e * 0.35f, z1, b, look.shape() == ProjectileLook.Shape.GRENADE ? 0.55f : 0.8f,
                             0.05f, body, tip, 0.2f);
                 }
             }
+        }
+    }
+
+    /** Small-arms bullet: sealant ring, jacket, band, tip. Fractions of the exposed length. */
+    private static void bullet(List<Ring> rs, boolean pistol, CartridgeLook cl, float z0, float z1, float b,
+                               float neck) {
+        float e = z1 - z0;
+        Nose n = cl.nose();
+        int jacket = cl.jacketRgb();
+        float from = 0;
+        if (cl.sealantRgb() >= 0) {
+            from = Math.min(0.14f, b * 0.4f / e);
+            float r = Math.min(b * 1.04f, neck);
+            rs.add(new Ring(z0, r, cl.sealantRgb()));
+            rs.add(new Ring(z0 + from * e, r, cl.sealantRgb()));
+            rs.add(new Ring(z0 + from * e, b, cl.sealantRgb()));
+        }
+        if (n == Nose.SABOT) {
+            int sabot = cl.tipRgb() >= 0 ? cl.tipRgb() : ProjectileLook.DARK;
+            rs.add(new Ring(z0 + e * 0.42f, b, sabot));
+            rs.add(new Ring(z0 + e * 0.55f, b * 0.65f, sabot));
+            rs.add(new Ring(z0 + e * 0.55f, b * 0.34f, sabot));
+            rs.add(new Ring(z0 + e * 0.78f, b * 0.34f, jacket));
+            rs.add(new Ring(z1, b * 0.04f, jacket));
+            return;
+        }
+        float shank = n == Nose.LEAD ? 0.3f : pistol ? 0.15f : 0.25f;
+        float p = n == Nose.LEAD ? 0.5f : pistol ? 0.55f : 0.9f;
+        float meplat = switch (n) {
+            case HOLLOW_POINT -> 0.45f;
+            case OPEN_TIP -> 0.22f;
+            case SOFT_POINT -> pistol ? 0.3f : 0.15f;
+            case LEAD -> 0.22f;
+            case FMJ, PENETRATOR, SABOT -> pistol ? 0.12f : 0.02f;
+        };
+        int tip = cl.tipRgb() >= 0 ? cl.tipRgb() : switch (n) {
+            case SOFT_POINT -> CartridgeLook.LEAD;
+            case PENETRATOR -> ProjectileLook.STEEL;
+            default -> jacket;
+        };
+        float tipFrom = 0.6f;
+        float bandFrom = cl.bandRgb() >= 0 ? tipFrom - 0.2f : tipFrom;
+        float[] at = new float[11];
+        at[0] = shank;
+        for (int i = 1; i <= 8; i++) {
+            at[i] = shank + (1 - shank) * i / 8;
+        }
+        at[9] = bandFrom;
+        at[10] = tipFrom;
+        Arrays.sort(at);
+        float core = radius(b, p, (tipFrom - shank) / (1 - shank) * (1 - meplat));
+        for (float f : at) {
+            if (f <= from + 1e-3f) {
+                continue;
+            }
+            float mid = (from + f) / 2;
+            float r = f <= shank ? b : radius(b, p, (f - shank) / (1 - shank) * (1 - meplat));
+            if (n == Nose.PENETRATOR && f > tipFrom) {
+                r = core + (b * 0.08f - core) * (f - tipFrom) / (1 - tipFrom);
+            }
+            rs.add(new Ring(f == 1 ? z1 : z0 + e * f, Math.max(r, b * 0.04f),
+                    mid > tipFrom ? tip : mid > bandFrom ? cl.bandRgb() : jacket));
+            from = f;
+        }
+        if (n == Nose.HOLLOW_POINT || n == Nose.OPEN_TIP) {
+            float r = rs.getLast().r();
+            float depth = (n == Nose.HOLLOW_POINT ? 0.2f : 0.12f) * e;
+            rs.add(new Ring(z1, r * 0.65f, tip));
+            rs.add(new Ring(z1 - depth, r * 0.45f, ProjectileLook.DARK));
+            rs.add(new Ring(z1 - depth, 0, ProjectileLook.DARK));
         }
     }
 }
