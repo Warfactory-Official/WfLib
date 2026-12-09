@@ -6,6 +6,7 @@ import com.wf.gemrender.asset.GemRenderModels;
 import com.wf.gemrender.asset.ModelCache;
 import com.wf.gemrender.direct.DirectPass;
 import com.wf.gemrender.direct.DirectRenderer;
+import com.wf.gemrender.direct.DrawLook;
 import com.wf.gemrender.direct.GemRenderItemRenderer;
 import com.wf.gemrender.direct.ItemAppearance;
 import com.wf.gemrender.direct.TextureSlots;
@@ -274,17 +275,17 @@ public final class ArtifactRenderer {
                     face(m, context, core);
                     core.rotateZ(t * 0.5F).scale(unit * artifact.core() * CORE_BLOOM);
                     DirectRenderer.submit(quad, null, 0, core, light, overlay, bloomTint(t, artifact, 1.0F), pass,
-                            VariantUv.NONE, bloomOnly(artifact));
+                            VariantUv.NONE, bloomOnly(artifact), DrawLook.BODY);
                 }
                 face(m, context, core);
                 core.rotateZ(t * 0.5F).scale(unit * artifact.core());
                 DirectRenderer.submit(quad, null, 0, core, light, overlay, glowTint(t, artifact), pass,
-                        VariantUv.NONE, glowOnly(artifact));
+                        VariantUv.NONE, glowOnly(artifact), DrawLook.BODY);
             } else if (bloom) {
                 GemRenderGltfModel model = model(artifact);
                 if (model != null) {
                     DirectRenderer.submit(model, null, 0, m, light, overlay, bloomTint(t, artifact, 1.0F), pass,
-                            VariantUv.NONE, bloomOnly(artifact));
+                            VariantUv.NONE, bloomOnly(artifact), DrawLook.BODY);
                 }
             }
             pose.popPose();
@@ -403,7 +404,7 @@ public final class ArtifactRenderer {
                     .scale(HeldArtifactPose.SCALE * item.artifact().displayScale());
             Artifact artifact = item.artifact();
             DirectRenderer.submit(model, null, 0, POSE, light, OverlayTexture.NO_OVERLAY, 0xFFFFFFFF,
-                    DirectPass.HAND, VariantUv.NONE, bodyOnly(artifact));
+                    DirectPass.HAND, VariantUv.NONE, bodyOnly(artifact), DrawLook.BODY);
             // The glowing parts, bloom first then sharp (blended layers write no depth: back to front).
             int bloom = bloomTint(t, artifact, shownLift);
             GemRenderGltfModel quad = artifact.core() > 0.0F ? coreModel() : null;
@@ -412,17 +413,17 @@ public final class ArtifactRenderer {
                 CORE_POSE.set(VIEW).translate(pose.artifact).rotateZ(t * 0.5F)
                         .scale(HeldArtifactPose.SCALE * artifact.displayScale() * artifact.core() * CORE_BLOOM);
                 DirectRenderer.submit(quad, null, 0, CORE_POSE, light, OverlayTexture.NO_OVERLAY, bloom,
-                        DirectPass.HAND, VariantUv.NONE, bloomOnly(artifact));
+                        DirectPass.HAND, VariantUv.NONE, bloomOnly(artifact), DrawLook.BODY);
                 CORE_POSE.set(VIEW).translate(pose.artifact).rotateZ(t * 0.5F)
                         .scale(HeldArtifactPose.SCALE * artifact.displayScale() * artifact.core());
                 DirectRenderer.submit(quad, null, 0, CORE_POSE, light, OverlayTexture.NO_OVERLAY, glowTint(t, artifact),
-                        DirectPass.HAND, VariantUv.NONE, glowOnly(artifact));
+                        DirectPass.HAND, VariantUv.NONE, glowOnly(artifact), DrawLook.BODY);
             } else {
                 VariantUv uv = artifact.arcs() ? arcs(t) : VariantUv.NONE;
                 DirectRenderer.submit(model, null, 0, POSE, light, OverlayTexture.NO_OVERLAY, bloom, DirectPass.HAND,
-                        uv, bloomOnly(artifact));
+                        uv, bloomOnly(artifact), DrawLook.BODY);
                 DirectRenderer.submit(model, null, 0, POSE, light, OverlayTexture.NO_OVERLAY, glowTint(t, artifact),
-                        DirectPass.HAND, uv, glowOnly(artifact));
+                        DirectPass.HAND, uv, glowOnly(artifact), DrawLook.BODY);
             }
         }
         for (int side = 0; side < 2; side++) {

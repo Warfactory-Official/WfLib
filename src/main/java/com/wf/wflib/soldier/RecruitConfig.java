@@ -9,7 +9,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Supplier;
 
-/** {@code wflib-recruiting.toml} (per world): which ways of getting soldiers are on, what they cost, and the wage soldiers draw. */
+/** {@code wflib/recruiting.toml} (per world): which ways of getting soldiers are on, what they cost, and the wage soldiers draw. */
 public final class RecruitConfig {
     static final ModConfigSpec SPEC;
     static final List<String> DEFAULT_SOURCES = List.of("rescue", "pda", "barracks");

@@ -36,20 +36,20 @@ public class LabServeGameTest {
 
     @GameTest(templateNamespace = WFLib.MODID, template = TEMPLATE, batch = "wflib_labs")
     public static void configOverridesApplyAndRestore(GameTestHelper helper) throws Exception {
-        Path toml = FMLPaths.CONFIGDIR.get().resolve("wflib-labs.toml");
+        Path toml = FMLPaths.CONFIGDIR.get().resolve("wflib/labs.toml");
         String before = sha(toml);
         int samples = LabsConfig.snapshot().samples();
-        JsonObject req = JsonParser.parseString("{\"wflib-labs.toml\":{\"samples\":7}}").getAsJsonObject();
+        JsonObject req = JsonParser.parseString("{\"wflib/labs.toml\":{\"samples\":7}}").getAsJsonObject();
         try (ConfigOverrides o = ConfigOverrides.apply(req)) {
             helper.assertTrue(LabsConfig.snapshot().samples() == 7, "snapshot not refreshed: " + LabsConfig.snapshot());
             helper.assertTrue(o.effective().equals(req), "effective " + o.effective());
         }
         helper.assertTrue(LabsConfig.snapshot().samples() == samples, "samples not restored");
         helper.assertTrue(before.equals(sha(toml)), "toml changed on disk");
-        for (String bad : new String[]{"{\"wflib-labs.toml\":{\"nope\":1}}", "{\"nope.toml\":{\"samples\":1}}",
-                "{\"wflib-labs.toml\":{\"samples\":0}}", "{\"wflib-labs.toml\":{\"samples\":1.5}}",
-                "{\"wflib-labs.toml\":{\"samples\":\"x\"}}",
-                "{\"wflib-labs.toml\":{\"threads\":1,\"samples\":0}}"}) {
+        for (String bad : new String[]{"{\"wflib/labs.toml\":{\"nope\":1}}", "{\"nope.toml\":{\"samples\":1}}",
+                "{\"wflib/labs.toml\":{\"samples\":0}}", "{\"wflib/labs.toml\":{\"samples\":1.5}}",
+                "{\"wflib/labs.toml\":{\"samples\":\"x\"}}",
+                "{\"wflib/labs.toml\":{\"threads\":1,\"samples\":0}}"}) {
             boolean threw = false;
             try (ConfigOverrides ignored = ConfigOverrides.apply(JsonParser.parseString(bad).getAsJsonObject())) {
                 // unreachable
@@ -66,17 +66,17 @@ public class LabServeGameTest {
     @GameTest(templateNamespace = WFLib.MODID, template = TEMPLATE, batch = "wflib_labs", timeoutTicks = 2400)
     public static void streamedRowsEqualWrittenRows(GameTestHelper helper) throws Exception {
         MinecraftServer server = helper.getLevel().getServer();
-        Path toml = FMLPaths.CONFIGDIR.get().resolve("wflib-labs.toml");
+        Path toml = FMLPaths.CONFIGDIR.get().resolve("wflib/labs.toml");
         String before = sha(toml);
         try (LabServe serve = LabServe.open(0, LabServe.DEFAULT_QUEUE_BYTES)) {
             List<JsonObject> frames = converse(helper, server, serve,
-                    RUN + ",\"config\":{\"wflib-labs.toml\":{\"samples\":5}}}", "done", "error");
+                    RUN + ",\"config\":{\"wflib/labs.toml\":{\"samples\":5}}}", "done", "error");
             JsonObject last = frames.get(frames.size() - 1);
             helper.assertTrue("done".equals(last.get("type").getAsString()), "run failed: " + last);
             Path dir = Path.of(last.get("dir").getAsString());
             try {
                 JsonObject manifest = last.getAsJsonObject("manifest");
-                helper.assertTrue(manifest.getAsJsonObject("overrides").getAsJsonObject("wflib-labs.toml").get("samples").getAsInt() == 5,
+                helper.assertTrue(manifest.getAsJsonObject("overrides").getAsJsonObject("wflib/labs.toml").get("samples").getAsInt() == 5,
                         "overrides not recorded");
                 helper.assertTrue(LabsConfig.snapshot().samples() != 5, "override leaked past the run");
                 helper.assertTrue(before.equals(sha(toml)), "toml changed on disk");

@@ -2,6 +2,7 @@ package com.wf.wflib.view.api;
 
 import com.wf.gemrender.direct.DirectPass;
 import com.wf.gemrender.direct.DirectRenderer;
+import com.wf.gemrender.direct.DrawLook;
 import com.wf.gemrender.direct.TextureSlots;
 import com.wf.gemrender.gltf.GemRenderGltfModel;
 import com.wf.gemrender.gltf.GltfPaletteLayout;
@@ -240,8 +241,8 @@ public final class PlayerArms {
                     case "player_sleeve_left" -> leftSleeve ? texture : null;
                     default -> throw new IllegalStateException(MODEL + ": unknown texture slot " + slot);
                 };
-        DirectRenderer.submit(model, palette, null, base, light, OverlayTexture.NO_OVERLAY, argb, pass,
-                VariantUv.NONE, Paint.NONE, 0, rest, slots);
+        DirectRenderer.submitPalette(model, palette, null, base, light, OverlayTexture.NO_OVERLAY, argb, pass,
+                VariantUv.NONE, slots, DrawLook.BODY, Paint.NONE, 0, rest);
     }
 
     /**
@@ -281,8 +282,8 @@ public final class PlayerArms {
             }
         }
         if (any) {
-            DirectRenderer.submit(armour, out, null, base, light, OverlayTexture.NO_OVERLAY, argb, pass,
-                    VariantUv.NONE, Paint.NONE, 0, out);
+            DirectRenderer.submitPalette(armour, out, null, base, light, OverlayTexture.NO_OVERLAY, argb, pass,
+                    VariantUv.NONE, TextureSlots.NONE, DrawLook.BODY, Paint.NONE, 0, out);
         }
     }
 }

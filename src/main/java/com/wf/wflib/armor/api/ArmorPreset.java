@@ -88,6 +88,16 @@ public record ArmorPreset(ResourceLocation id, @Nullable ArmorItem.Type type, in
             return this;
         }
 
+        public Builder row(ProtectionType protection, ProtectionRow row) {
+            spec.row(protection, row);
+            return this;
+        }
+
+        public Builder row(ProtectionType protection, double dt, double dr, double hardness, double tier, double blunt) {
+            spec.row(protection, dt, dr, hardness, tier, blunt);
+            return this;
+        }
+
         public Builder wornFloor(double floor) {
             spec.wornFloor(floor);
             return this;

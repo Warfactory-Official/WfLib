@@ -2,6 +2,8 @@ package com.wf.wflib.belt.api.client;
 
 import com.wf.gemrender.direct.DirectPass;
 import com.wf.gemrender.direct.DirectRenderer;
+import com.wf.gemrender.direct.TextureSlots;
+import com.wf.gemrender.direct.DrawLook;
 import com.wf.gemrender.gltf.GemRenderGltfModel;
 import com.wf.gemrender.texture.VariantUv;
 import com.wf.wflib.belt.api.BeltChain;
@@ -35,7 +37,7 @@ public final class BeltRenderer {
         for (int k = first; k < n; k++) {
             chain.link(k, shift, LINK);
             POSE.set(frame).mul(LINK);
-            DirectRenderer.submit(link, null, 0, POSE, light, overlay, argb, pass, VariantUv.NONE);
+            DirectRenderer.submit(link, null, 0, POSE, light, overlay, argb, pass, VariantUv.NONE, TextureSlots.NONE, DrawLook.BODY);
             if (clip != null) {
                 clip.transform(CLIP.set(LINK.m30(), LINK.m31(), LINK.m32(), 1));
                 if (CLIP.w > 0 && CLIP.y / CLIP.w < OFF_SCREEN) return k - first + 1;

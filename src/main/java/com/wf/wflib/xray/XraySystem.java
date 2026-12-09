@@ -24,7 +24,7 @@ public final class XraySystem implements WFSystem {
     @Override
     public void register(IEventBus modBus, ModContainer container) {
         active = true;
-        container.registerConfig(ModConfig.Type.CLIENT, XrClientConfig.SPEC, "wflib-xray-client.toml");
+        container.registerConfig(ModConfig.Type.CLIENT, XrClientConfig.SPEC, "wflib/xray-client.toml");
     }
 
     @Override

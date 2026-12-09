@@ -136,7 +136,7 @@ public final class RecoilRing {
      * {@code e^(-zeta omega t) sin(omega_d t)}, first peak 1. Closed form => frame-rate independent. Past
      * {@code 8 / (zeta omega)} (< 4e-4) skipped.
      */
-    public float spring(double now, int channel, float omega, float zeta) {
+    float spring(double now, int channel, float omega, float zeta) {
         float a = zeta * omega, b = omega * (float) Math.sqrt(1 - zeta * zeta);
         float tPeak = (float) Math.atan2(b, a) / b;
         float norm = 1 / ((float) Math.exp(-a * tPeak) * (float) Math.sin(b * tPeak));
@@ -146,6 +146,24 @@ public final class RecoilRing {
             float t = since(now, k);
             if (a * t < 8) {
                 sum += weight[3 * k + channel] * (float) Math.exp(-a * t) * (float) Math.sin(b * t);
+            }
+        }
+        return sum * norm;
+    }
+
+    /**
+     * {@code channel} weights through {@code e^(-t/decay) - e^(-t/attack)} ({@code attack < decay}), peak 1: no
+     * overshoot => a burst holds back instead of {@link #spring}'s cancelling. Past {@code 8 decay} skipped.
+     */
+    float pulse(double now, int channel, float attack, float decay) {
+        float tPeak = (float) Math.log(decay / attack) * attack * decay / (decay - attack);
+        float norm = 1 / ((float) Math.exp(-tPeak / decay) - (float) Math.exp(-tPeak / attack));
+        float sum = 0;
+        for (int i = Math.max(0, count - SHOTS); i < count; i++) {
+            int k = i % SHOTS;
+            float t = since(now, k);
+            if (t < 8 * decay) {
+                sum += weight[3 * k + channel] * ((float) Math.exp(-t / decay) - (float) Math.exp(-t / attack));
             }
         }
         return sum * norm;

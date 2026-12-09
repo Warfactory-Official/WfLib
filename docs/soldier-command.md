@@ -105,7 +105,7 @@ territory exists. The channel is optional: without WFLib's UI a client commands 
 
 ## Getting soldiers (recruiting)
 
-Interchangeable **sources**, switched on in `wflib-recruiting.toml` (`sources = [...]`; default `rescue`, `pda`, `barracks`), any mix at once:
+Interchangeable **sources**, switched on in `wflib/recruiting.toml` (`sources = [...]`; default `rescue`, `pda`, `barracks`), any mix at once:
 
 | Source | How |
 |---|---|

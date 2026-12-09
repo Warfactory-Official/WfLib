@@ -3,8 +3,10 @@ package com.wf.wflib.armor.api;
 import com.wf.ahf.part.HitboxPart;
 import com.wf.wflib.core.api.Hook;
 import com.wf.wflib.core.api.OrderedRegistry;
+import com.wf.wflib.damage.api.Core;
 import com.wf.wflib.damage.api.StrikeContext;
 import com.wf.wflib.damage.api.DamageResistanceHandler;
+import com.wf.wflib.damage.api.ThreatKind;
 import com.wf.wflib.round.api.RoundDamageSource;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.EquipmentSlot;
@@ -149,6 +151,20 @@ public final class ArmorResolution {
         return source instanceof RoundDamageSource round ? round.pierceDT() : DamageResistanceHandler.currentPierceDT();
     }
 
+    /** mm RHA a kinetic round carries at impact; 0 for anything else (ungated). */
+    public static float penMm(@Nullable DamageSource source) {
+        if (!(source instanceof RoundDamageSource round)) {
+            return 0.0F;
+        }
+        ThreatKind kind = round.threat().kind();
+        return kind == ThreatKind.SMALL_ARMS || kind == ThreatKind.KINETIC ? round.threat().penetrationMm() : 0.0F;
+    }
+
+    /** Core class of a kinetic round; {@link Core#SOFT} for anything else. */
+    public static Core coreOf(@Nullable DamageSource source) {
+        return penMm(source) > 0.0F ? ((RoundDamageSource) source).threat().core() : Core.SOFT;
+    }
+
     public static float pierceDR(@Nullable DamageSource source) {
         return source instanceof RoundDamageSource round ? round.pierceDR() : DamageResistanceHandler.currentPierceDR();
     }
@@ -188,7 +204,8 @@ public final class ArmorResolution {
             return ArmorResult.untouched(type, amount);
         }
 
-        ArmorResult result = ArmorResolver.resolve(layers, type, amount, pierceDT(source), pierceDR(source));
+        ArmorResult result = ArmorResolver.resolve(layers, type, amount, pierceDT(source), pierceDR(source), penMm(source),
+                coreOf(source));
         if (applyWear && !result.wear().isEmpty()) {
             StrikeContext strike = source == null ? null : StrikeContext.of(source);
             applyWear(result, owners, within, strike == null ? 1.0f : strike.threat().wearFactor());
@@ -280,7 +297,7 @@ public final class ArmorResolution {
         if (result.absorbed() <= 0.0D) {
             return;
         }
-        if (result.through() <= 0.0D) {
+        if (result.reaching() <= 0.0D) {
             // Cancelled rather than zeroed on purpose. A zero-damage hit still opens the invulnerability
             // window, so armour that stopped a shot would also be protecting the target from the next
             // one, and a stopped burst would arrive as a single hit. The buckshot-wears-the-plate
@@ -288,7 +305,7 @@ public final class ArmorResolution {
             event.setCanceled(true);
             return;
         }
-        event.setAmount((float) result.through());
+        event.setAmount((float) result.reaching());
     }
 
     // --- exposure -----------------------------------------------------------------------------

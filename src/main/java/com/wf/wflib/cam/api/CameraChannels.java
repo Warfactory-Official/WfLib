@@ -20,7 +20,7 @@ public record CameraChannels(List<FeedTarget> targets, int selected) {
 
     public static final CameraChannels EMPTY = new CameraChannels(List.of(), 0);
 
-    /** Cameras one panel may have bound ({@code wflib-cam.toml}). */
+    /** Cameras one panel may have bound ({@code wflib/cam.toml}). */
     public static int maxBound() {
         return CamConfig.get().maxBound();
     }

@@ -5,7 +5,7 @@ import net.neoforged.neoforge.common.ModConfigSpec;
 
 import java.util.List;
 
-/** {@code wflib-stream.toml}: immutable snapshot, rebuilt on every load. */
+/** {@code wflib/stream.toml}: immutable snapshot, rebuilt on every load. */
 public final class StreamConfig {
     public static final ModConfigSpec SPEC;
 

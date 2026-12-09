@@ -68,7 +68,7 @@ public final class OrbitalSystem implements WFSystem {
         });
         ServerTicks.LEVEL_POST.register(ResourceLocation.fromNamespaceAndPath("wflib", "orbital"), TickOrder.ORBITAL, OrbitalNet::tick);
         ServerTicks.STOPPING.register(ResourceLocation.fromNamespaceAndPath("wflib", "orbital"), TickOrder.ORBITAL_STOP, server -> OrbitalNet.shutdown());
-        container.registerConfig(ModConfig.Type.COMMON, OrbitalConfig.SPEC, "wflib-orbital.toml");
+        container.registerConfig(ModConfig.Type.COMMON, OrbitalConfig.SPEC, "wflib/orbital.toml");
         modBus.addListener(OrbitalConfig::onLoad);
 
         DeferredRegister<Block> blocks = DeferredRegister.create(Registries.BLOCK, WFLib.MODID);

@@ -70,7 +70,7 @@ public final class SoldierSystem implements WFSystem {
         SoldierEditorEgg.register(modBus);
         modBus.addListener(RegisterPayloadHandlersEvent.class,
                 e -> SoldierEditorPackets.register(e.registrar("soldier-editor-1").optional()));
-        container.registerConfig(ModConfig.Type.COMMON, VoiceDelivery.SPEC, "wflib-voices.toml");
+        container.registerConfig(ModConfig.Type.COMMON, VoiceDelivery.SPEC, "wflib/voices.toml");
         try { SoldierVoices.reload(); }
         catch (IOException e) { LogUtils.getLogger().error("NPC voice packs failed to load", e); }
         modBus.addListener(VoiceResources::add);
@@ -80,7 +80,7 @@ public final class SoldierSystem implements WFSystem {
                 e -> SoldierLights.register(e.registrar("soldier-lights-1").optional()));
         modBus.addListener(RegisterPayloadHandlersEvent.class,
                 e -> SquadPackets.register(e.registrar("soldier-squad-1").optional()));
-        container.registerConfig(net.neoforged.fml.config.ModConfig.Type.SERVER, RecruitConfig.SPEC, "wflib-recruiting.toml");
+        container.registerConfig(net.neoforged.fml.config.ModConfig.Type.SERVER, RecruitConfig.SPEC, "wflib/recruiting.toml");
         Recruits.register();
         modBus.addListener(net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent.class,
                 e -> RecruitPackets.register(e.registrar("soldier-recruit-1").optional()));

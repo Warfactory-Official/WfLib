@@ -101,7 +101,7 @@ public final class PlateWalk {
     }
 
     public PlateWalk solid(float mm, PlateMaterial material, float thicknessScale, float cos) {
-        return rhae(mm * material.ke(), mm * material.ce(), material.spall(), material.hesh(), thicknessScale, cos);
+        return rhae(mm * material.ke() * (float) material.cores().of(threat.core()), mm * material.ce(), material.spall(), material.hesh(), thicknessScale, cos);
     }
 
     /**

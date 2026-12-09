@@ -138,7 +138,16 @@ public final class ArmorSpec {
         }
 
         public Builder row(ProtectionType type, double dt, double dr, double hardness, double tier) {
-            return row(type, new ProtectionRow(dt, dr, hardness, tier));
+            return row(type, new ProtectionRow(dt, dr, hardness, tier, 0.0D, 0.0D));
+        }
+
+        public Builder row(ProtectionType type, double dt, double dr, double hardness, double tier, double blunt) {
+            return row(type, new ProtectionRow(dt, dr, hardness, tier, blunt, 0.0D));
+        }
+
+        public Builder row(ProtectionType type, double dt, double dr, double hardness, double tier, double blunt,
+                           double rating, CoreFactors cores) {
+            return row(type, new ProtectionRow(dt, dr, hardness, tier, blunt, rating, cores));
         }
 
         public Builder wornFloor(double floor) {

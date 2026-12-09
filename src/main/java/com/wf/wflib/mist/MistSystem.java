@@ -63,7 +63,7 @@ public final class MistSystem implements WFSystem {
     @Override
     public void register(IEventBus modBus, ModContainer container) {
         CreativeTabs.contribute("mist", 650, out -> { out.accept(WFFluids.KEROSENE_BUCKET.get()); out.accept(WFFluids.AGENT_ORANGE_BUCKET.get()); });
-        container.registerConfig(ModConfig.Type.CLIENT, MistClientConfig.SPEC, "wflib-mist-client.toml");
+        container.registerConfig(ModConfig.Type.CLIENT, MistClientConfig.SPEC, "wflib/mist-client.toml");
         ENTITY_TYPES.register(modBus);
         WFFluids.register(modBus);
         MistEffects.register(WFFluids.PHOSGENE.getId(), new PhosgeneMistEffect());

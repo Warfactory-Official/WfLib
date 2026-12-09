@@ -94,7 +94,7 @@ public final class NarrowNative {
             ints.put(loopCount).put(hull.faceVertices(), 0, loopCount).put(edgeFaces);
             long handle = createHull(address(buffer));
             if (handle == 0) {
-                throw new OutOfMemoryError("wfnarrow hull");
+                throw new OutOfMemoryError("native narrowphase hull");
             }
             CLEANER.register(hull, () -> destroyHull(handle));
             HULLS.put(hull, handle);
@@ -193,14 +193,14 @@ public final class NarrowNative {
                     case "aarch64", "arm64" -> "arm64";
                     default -> null;
                 };
-        String name = System.mapLibraryName(platform.endsWith("x64") && avx2() ? "wfnarrow_v3" : "wfnarrow");
+        String name = System.mapLibraryName(platform.endsWith("x64") && avx2() ? "wflib_physics_narrowphase_avx2" : "wflib_physics_narrowphase");
         String resource = "/natives/" + platform + "/" + name;
         try (InputStream stream = NarrowNative.class.getResourceAsStream(resource)) {
             if (stream == null) {
                 LOGGER.warn("No native narrowphase for {} ({}): Java path", platform, resource);
                 return false;
             }
-            Path file = Files.createTempFile("wfnarrow-", "-" + name);
+            Path file = Files.createTempFile("wflib-physics-", "-" + name);
             file.toFile().deleteOnExit();
             Files.copy(stream, file, StandardCopyOption.REPLACE_EXISTING);
             System.load(file.toAbsolutePath().toString());
@@ -209,7 +209,7 @@ public final class NarrowNative {
             return false;
         }
         if (version() != VERSION) {
-            throw new IllegalStateException("wfnarrow version " + version() + " != " + VERSION);
+            throw new IllegalStateException("native narrowphase version " + version() + " != " + VERSION);
         }
         ByteBuffer edgeFaces = ByteBuffer.allocateDirect(36 * 4).order(ByteOrder.nativeOrder());
         edgeFaces.asIntBuffer().put(Polytope.boxEdgeFaces());

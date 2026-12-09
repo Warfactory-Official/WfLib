@@ -374,7 +374,7 @@ public class ImpactEffectGameTest {
             Villager v = helper.spawnWithNoFreeWill(EntityType.VILLAGER, new BlockPos(1, 2, 1));
             v.setNoGravity(true);
             ItemStack carrier = armour("plate_carrier");
-            ArmorStacks.setInserts(carrier, List.of(armour("steel_plate")));
+            ArmorStacks.setInserts(carrier, List.of(armour("test_steel_plate")));
             v.setItemSlot(EquipmentSlot.CHEST, carrier);
             int before = plate(v);
             long key = Rounds.launch(level, KineticPresets.get(ids[k]),

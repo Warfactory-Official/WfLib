@@ -270,11 +270,11 @@ public class ArmorGameTest {
     public static void theInsertWearsRatherThanTheCarrier(GameTestHelper helper) {
         LivingEntity victim = victim(helper, 1);
         ItemStack carrier = stack("plate_carrier");
-        if (!ArmorStacks.canInsert(carrier, stack("steel_plate"))) {
+        if (!ArmorStacks.canInsert(carrier, stack("test_steel_plate"))) {
             helper.fail("a plate carrier would not take a steel plate");
             return;
         }
-        ArmorStacks.setInserts(carrier, List.of(stack("steel_plate")));
+        ArmorStacks.setInserts(carrier, List.of(stack("test_steel_plate")));
         victim.setItemSlot(EquipmentSlot.CHEST, carrier);
 
         ArmorResult result = ArmorResolution.resolveSlot(victim, EquipmentSlot.CHEST,
@@ -303,7 +303,7 @@ public class ArmorGameTest {
     public static void hardnessStopsVolumeFireGrindingDownPlate(GameTestHelper helper) {
         LivingEntity victim = victim(helper, 1);
         ItemStack carrier = stack("plate_carrier");
-        ArmorStacks.setInserts(carrier, List.of(stack("steel_plate")));
+        ArmorStacks.setInserts(carrier, List.of(stack("test_steel_plate")));
         victim.setItemSlot(EquipmentSlot.CHEST, carrier);
         DamageSource kinetic = source(helper, WFDamageTypes.PHYSICAL);
 
@@ -319,7 +319,7 @@ public class ArmorGameTest {
 
         // One 30 round: less total incoming, far more wear than the volley.
         ItemStack fresh = stack("plate_carrier");
-        ArmorStacks.setInserts(fresh, List.of(stack("steel_plate")));
+        ArmorStacks.setInserts(fresh, List.of(stack("test_steel_plate")));
         victim.setItemSlot(EquipmentSlot.CHEST, fresh);
         ArmorResolution.resolveSlot(victim, EquipmentSlot.CHEST, kinetic, 30.0F, true);
         int plateFromRifle = STEEL_MAX - condition(ArmorStacks.inserts(fresh).get(0));
@@ -346,7 +346,7 @@ public class ArmorGameTest {
     public static void aDeadCeramicPlateStopsWorkingAndStaysIn(GameTestHelper helper) {
         LivingEntity victim = victim(helper, 1);
         ItemStack carrier = stack("plate_carrier");
-        ItemStack ceramic = stack("ceramic_plate");
+        ItemStack ceramic = stack("test_ceramic_plate");
         ArmorStacks.setCondition(ceramic, ArmorProfiles.specFor(ceramic), 0);
         ArmorStacks.setInserts(carrier, List.of(ceramic));
         victim.setItemSlot(EquipmentSlot.CHEST, carrier);
@@ -369,7 +369,7 @@ public class ArmorGameTest {
 
     @GameTest(templateNamespace = WFLib.MODID, template = TEMPLATE)
     public static void conditionSurvivesTheRoundTripThroughDurability(GameTestHelper helper) {
-        ItemStack plate = stack("steel_plate");
+        ItemStack plate = stack("test_steel_plate");
         ArmorSpec spec = ArmorProfiles.specFor(plate);
         for (int target : new int[]{STEEL_MAX, STEEL_MAX - 1, STEEL_MAX - 99, STEEL_MAX - 100,
                 STEEL_MAX / 3, 1, 0}) {
@@ -381,8 +381,8 @@ public class ArmorGameTest {
             }
         }
         // 37 small wears == one big wear: no rounding drift.
-        ItemStack a = stack("steel_plate");
-        ItemStack b = stack("steel_plate");
+        ItemStack a = stack("test_steel_plate");
+        ItemStack b = stack("test_steel_plate");
         for (int i = 0; i < 37; i++) {
             ArmorStacks.wear(a, 13);
         }
@@ -400,7 +400,7 @@ public class ArmorGameTest {
     public static void armourResolvesBeforeAnyoneReadsTheAmount(GameTestHelper helper) {
         LivingEntity victim = victim(helper, 1);
         ItemStack carrier = stack("plate_carrier");
-        ArmorStacks.setInserts(carrier, List.of(stack("steel_plate")));
+        ArmorStacks.setInserts(carrier, List.of(stack("test_steel_plate")));
         victim.setItemSlot(EquipmentSlot.CHEST, carrier);
 
         List<Float> seen = new ArrayList<>();
@@ -470,7 +470,7 @@ public class ArmorGameTest {
     public static void aSpentPlateStopsStoppingThings(GameTestHelper helper) {
         LivingEntity victim = victim(helper, 1);
         ItemStack carrier = stack("plate_carrier");
-        ItemStack plate = stack("steel_plate");
+        ItemStack plate = stack("test_steel_plate");
         ArmorStacks.setInserts(carrier, List.of(plate));
         victim.setItemSlot(EquipmentSlot.CHEST, carrier);
         DamageSource kinetic = source(helper, WFDamageTypes.PHYSICAL);
@@ -481,7 +481,7 @@ public class ArmorGameTest {
             return;
         }
 
-        ItemStack spentPlate = stack("steel_plate");
+        ItemStack spentPlate = stack("test_steel_plate");
         ArmorStacks.setCondition(spentPlate, ArmorProfiles.specFor(spentPlate), 0);
         ItemStack spentCarrier = stack("plate_carrier");
         ArmorStacks.setCondition(spentCarrier, ArmorProfiles.specFor(spentCarrier), 0);

@@ -1,6 +1,6 @@
 {
   "parent": "minecraft:item/generated",
   "textures": {
-    "layer0": "wflib:item/ceramic_plate"
+    "layer0": "wflib:item/test_ceramic_plate"
   }
 }

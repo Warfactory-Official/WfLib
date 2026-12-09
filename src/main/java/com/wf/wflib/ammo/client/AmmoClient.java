@@ -29,6 +29,7 @@ import com.wf.wflib.ammo.api.client.AmmoModels;
 import com.wf.wflib.core.api.WFLib;
 import java.util.Collections;
 import java.util.IdentityHashMap;
+import java.util.Map;
 import java.util.Set;
 import net.minecraft.client.renderer.BlockEntityWithoutLevelRenderer;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -47,6 +48,9 @@ public final class AmmoClient {
     private static final Set<ClientRounds.Round> TRAILED =
             Collections.newSetFromMap(new IdentityHashMap<>());
     private static Set<ClientRounds.Round> liveNow = Set.of();
+    /** Sparking rounds -> last flight (position, direction) for the burst where they end. */
+    private static final Map<ClientRounds.Round, Vec3[]> SPARKED = new IdentityHashMap<>();
+    private static MagnesiumSparks sparks;
 
     private AmmoClient() {
     }
@@ -112,9 +116,43 @@ public final class AmmoClient {
         }
     }
 
+    private static void sparkTick(net.minecraft.client.multiplayer.ClientLevel level) {
+        Set<ClientRounds.Round> now = Collections.newSetFromMap(new IdentityHashMap<>());
+        for (ClientRounds.Round r : ClientRounds.live()) {
+            ProjectileLook look = Ammo.lookOrNull(r.preset().id());
+            if (look == null || !look.sparks() || r.ended()) {
+                continue;
+            }
+            now.add(r);
+            if (sparks == null || sparks.isExpired()) {
+                sparks = new MagnesiumSparks(level, r.position());
+                FlywheelEffectManager.spawn(sparks);
+            }
+            if (!r.resting()) {
+                sparks.lay(r.previous(), r.position(), r.velocity(), level.random);
+            }
+            SPARKED.put(r, new Vec3[]{r.position(), r.velocity()});
+        }
+        SPARKED.entrySet().removeIf(e -> {
+            if (now.contains(e.getKey())) {
+                return false;
+            }
+            sparks.burst(e.getValue()[0], e.getValue()[1], level.random);
+            return true;
+        });
+    }
+
     private static void onClientTick(ClientTickEvent.Post event) {
         var level = Minecraft.getInstance().level;
-        if (level == null || !AmmoModels.anyTrail() || !FlywheelEffectManager.isAvailable(level)) {
+        if (level == null || !FlywheelEffectManager.isAvailable(level)) {
+            TRAILED.clear();
+            SPARKED.clear();
+            return;
+        }
+        if (AmmoModels.anySparks()) {
+            sparkTick(level);
+        }
+        if (!AmmoModels.anyTrail()) {
             TRAILED.clear();
             return;
         }

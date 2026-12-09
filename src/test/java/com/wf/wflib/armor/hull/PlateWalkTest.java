@@ -52,6 +52,16 @@ class PlateWalkTest {
     }
 
     @Test
+    void coreScalesKineticCostOnly() {
+        PlateMaterial hardened = new PlateMaterial("t_hardened", 1.0F, 1.0F, 1.0F, 1.0F, false,
+                new com.wf.wflib.armor.api.CoreFactors(1.0, 0.8, 0.5));
+        Threat hard = new Threat(ThreatKind.KINETIC, 30, 100, 1.0F, 70, 1.3F, 1.0F, 0, com.wf.wflib.damage.api.Core.HARD);
+        Threat soft = new Threat(ThreatKind.KINETIC, 30, 100, 1.0F, 70, 1.3F, 1.0F, 0);
+        assertEquals(40, new PlateWalk(hard).solid(50, hardened, 1, 1).result().needed(), EPS);
+        assertEquals(50, new PlateWalk(soft).solid(50, hardened, 1, 1).result().needed(), EPS);
+    }
+
+    @Test
     void thicknessScaleThinsTheLayer() {
         assertEquals(30, walk(ThreatKind.KINETIC, 100).solid(50, RHA, 0.6F, 1).result().needed(), EPS);
     }

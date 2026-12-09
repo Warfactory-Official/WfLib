@@ -2,7 +2,7 @@ package com.wf.wflib.photo;
 
 import net.neoforged.neoforge.common.ModConfigSpec;
 
-/** {@code wflib-photo.toml}. */
+/** {@code wflib/photo.toml}. */
 public final class PhotoConfig {
     public static final ModConfigSpec SPEC;
     public static final ModConfigSpec.IntValue MAX_PER_PLAYER;

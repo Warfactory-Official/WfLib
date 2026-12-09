@@ -7,14 +7,15 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
 import org.jetbrains.annotations.Nullable;
+import org.lwjgl.glfw.GLFW;
 
 import java.util.function.IntConsumer;
 
 /**
  * Radial menu host: a {@link UiScreen} over the whole GUI, no pause, no dimming. Layout holds one
- * {@link com.wf.wflib.ui.api.widget.Radial} writing {@code pick}. Hold-to-use: releasing {@code hold} selects the hovered
- * segment (centre / nothing = cancel); a release inside {@link #TAP_S} keeps it open for a click instead. Left click
- * selects, Esc cancels. Selection closes first, then {@code onSelect(index)}.
+ * {@link com.wf.wflib.ui.api.widget.Radial} writing {@code pick}. Hold-to-use: releasing {@code hold} (key or mouse
+ * button) selects the hovered segment (centre / nothing = cancel); a release inside {@link #TAP_S} keeps it open for a
+ * click instead. Left click selects, Esc cancels. Selection closes first, then {@code onSelect(index)}.
  */
 public final class RadialScreen extends UiScreen {
     public static final float TAP_S = 0.25F;
@@ -72,10 +73,16 @@ public final class RadialScreen extends UiScreen {
     @Override
     public void tick() {
         super.tick();
-        if (hold != null && !released && !tapped && !InputConstants.isKeyDown(
-                Minecraft.getInstance().getWindow().getWindow(), hold.getKey().getValue())) {
+        if (hold != null && !released && !tapped && !down(hold.getKey())) {
             keyUp();
         }
+    }
+
+    private static boolean down(InputConstants.Key key) {
+        long window = Minecraft.getInstance().getWindow().getWindow();
+        return key.getType() == InputConstants.Type.MOUSE
+                ? GLFW.glfwGetMouseButton(window, key.getValue()) == GLFW.GLFW_PRESS
+                : InputConstants.isKeyDown(window, key.getValue());
     }
 
     @Override
@@ -85,6 +92,15 @@ public final class RadialScreen extends UiScreen {
             return true;
         }
         return super.keyReleased(key, scan, modifiers);
+    }
+
+    @Override
+    public boolean mouseReleased(double mouseX, double mouseY, int button) {
+        if (hold != null && !released && !tapped && hold.matchesMouse(button)) {
+            keyUp();
+            return true;
+        }
+        return super.mouseReleased(mouseX, mouseY, button);
     }
 
     @Override

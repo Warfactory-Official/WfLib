@@ -18,6 +18,6 @@ public final class ViewSystem implements WFSystem {
 
     @Override
     public void register(IEventBus modBus, ModContainer container) {
-        container.registerConfig(ModConfig.Type.CLIENT, ViewClientConfig.SPEC, "wflib-view-client.toml");
+        container.registerConfig(ModConfig.Type.CLIENT, ViewClientConfig.SPEC, "wflib/view-client.toml");
     }
 }

@@ -2,7 +2,7 @@ package com.wf.wflib.pda;
 
 import net.neoforged.neoforge.common.ModConfigSpec;
 
-/** {@code wflib-pda-client.toml}. Also changed from the gear in the PDA's top bar. */
+/** {@code wflib/pda-client.toml}. Also changed from the gear in the PDA's top bar. */
 public final class PdaClientConfig {
     public static final ModConfigSpec SPEC;
     public static final ModConfigSpec.ConfigValue<String> THEME;

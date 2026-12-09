@@ -50,7 +50,7 @@ public final class CorpseSystem implements WFSystem {
         menus.register(modBus);
         modBus.addListener(EntityAttributeCreationEvent.class,
                 e -> e.put(Corpses.ENTITY.get(), LivingEntity.createLivingAttributes().build()));
-        container.registerConfig(ModConfig.Type.COMMON, CorpseConfig.SPEC, "wflib-corpse.toml");
+        container.registerConfig(ModConfig.Type.COMMON, CorpseConfig.SPEC, "wflib/corpse.toml");
 
         Corpses.slot(CorpseSlots.INVENTORY);
         if (WFSystems.enabled("backpack")) {

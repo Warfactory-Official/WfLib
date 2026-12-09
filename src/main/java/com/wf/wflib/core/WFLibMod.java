@@ -232,6 +232,6 @@ public class WFLibMod {
                     Hook.freezeAll();
                 }));
         modEventBus.addListener(ViewRange::onLoad);
-        modContainer.registerConfig(ModConfig.Type.COMMON, ViewRange.SPEC, "wflib-core.toml");
+        modContainer.registerConfig(ModConfig.Type.COMMON, ViewRange.SPEC, "wflib/core.toml");
     }
 }

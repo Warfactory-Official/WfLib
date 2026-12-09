@@ -52,6 +52,19 @@ final class MwTestArmor {
                 .exo(testExo())
                 .build();
         presets.put(exo.id(), exo);
+        // Fixtures for the armour gametests; shipped plates are content packs.
+        ArmorPreset steel = ArmorPreset.insert("test_steel_plate", 3000)
+                .row(ProtectionType.KINETIC, 20.0D, 0.50D, 15.0D, 0.0D, 0.20D)
+                .row(ProtectionType.BLAST, 6.0D, 0.25D, 8.0D, 0.0D)
+                .wornFloor(0.60D)
+                .build();
+        ArmorPreset ceramic = ArmorPreset.insert("test_ceramic_plate", 1200)
+                .row(ProtectionType.KINETIC, 28.0D, 0.55D, 12.0D, 0.0D, 0.12D)
+                .row(ProtectionType.BLAST, 4.0D, 0.20D, 6.0D, 0.0D)
+                .wornFloor(0.0D)
+                .build();
+        presets.put(steel.id(), steel);
+        presets.put(ceramic.id(), ceramic);
     }
 
     /** Repairs with logs; every feature on one piece. */

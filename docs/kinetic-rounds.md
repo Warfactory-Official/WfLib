@@ -378,6 +378,33 @@ Calibre + variant registry; startup only (code, mod construction), no datapack.
   others energy-scaled from ball.
 - `armorPenMm` unset, no explosive (catalogue + pack variants) => `blockPen x RHA_PER_BLOCK_PEN` (estimate).
 
+### Ammo visuals (>= 1.8.40)
+
+- Meshes (`ammo/client/AmmoMeshes`): real size, blocks = metres, base z 0, nose / mouth +Z. `cartridge` = live round
+  (primer, rim + extractor groove, shoulder, sealant ring, bullet by nose type; shotshell: brass head, hull, star / rolled
+  crimp or card); `casing` = spent (struck primer, open sooted mouth; shotshell: opened, `caseLength x 1.075`).
+- `AmmoModels`: `cartridge(variant)`, `casing(variant)`, `casingKey(variant)` (one model per calibre x case / head /
+  primer / annulus / closure), `casingCentred(variant, matrix)` (-> centred, axis +Y, mouth up), `casingRadius(variant)`.
+  `casing` / `casingKey` null for `Casing.NONE`. The five `models/casing/*.gltf` remain for callers with only a size class.
+- `CartridgeLook` per variant (`Ammo.cartridgeLook`), mesh only (`AmmoVariant.tip` stays the HUD chip). Override:
+  `AmmoVariant.Builder.cartridge(CartridgeLook.Override)`. Defaults: case = `CaseMaterial` colour (`brass`, `steel`,
+  `lacquered_steel`, `copper_washed_steel`, `aluminium`, ...), copper primer on steel, bullet = look body else copper,
+  tip = `AmmoVariant.tip`; polymer shotshell red with a star crimp (pellets) or green rolled over a slug.
+- Case materials: lacquered steel 5.45x39, 7.62x39, 9x39, 5.8x42; copper-washed 9x18, 7.62x25, 7.62x54r.
+- Markings with a source (Wikipedia cartridge articles unless noted; rgb values are ours): 5.45x39 brown lacquer, red
+  primer lacquer, red ring (7N6M, 7N22), black ring (7N24, 7N39), green tip (7T3M), black tip (7N22), black + green
+  (7U1); 7.62x39 plain ball, green tracer, black 7N23, black + green band US; 5.56 green M855, orange M856, black M995,
+  unpainted penetrator M855A1, open tip Mk 262 / Mk 318; .50 M2 AP black, M17 red (text says brown), M8 silver, M20 red +
+  aluminium ring, Mk 211 green + grey ring, M1 light blue, amber / red SLAP sabots; 7.62x54r green T-46, silver light
+  ball (collector lists; current LPS is often unpainted); 12.7x108 B-32 black + red band. Shotshell: no colour standard,
+  yellow reserved for 20 gauge (SAAMI).
+- Convention from general knowledge, unchecked: soft / hollow / lead noses of the revolver and old rifle rounds,
+  copper-washed cases, 7.62x39 neck + primer lacquer, 7.62x54r lacquer, 7.62x51 / .30-06 tracer + AP tips, 7.92x57 and
+  .303 annuli, 14.5x114 and 12.7x108 tracer (sources disagree: violet vs dark red).
+- Design picks: every shotshell hull colour (all KS-23 loads: no data), Mk 318 / 319 blue, Mk 255 yellow, M80A1 by
+  analogy with M855A1, SFF, 9x19 AP + subsonic, 7N40.
+- Marked alike in service, so drawn alike: 7N24 / 7N39, M993 / M61, M118LR / Mk 316.
+
 ## 31a2. Vehicle ordnance (`ordnance/VehicleOrdnance`, >= 1.8.27)
 
 Ported from CombinedAssault weapon JSON; registered from the kinetic / missile preset bootstraps (items at static init).

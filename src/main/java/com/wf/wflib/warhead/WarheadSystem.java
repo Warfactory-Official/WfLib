@@ -54,7 +54,7 @@ public final class WarheadSystem implements WFSystem {
     public void register(IEventBus modBus, ModContainer container) {
         ENTITY_TYPES.register(modBus);
         modBus.addListener(WarheadConfig::onLoad);
-        container.registerConfig(ModConfig.Type.COMMON, WarheadConfig.SPEC, "wflib-warhead.toml");
+        container.registerConfig(ModConfig.Type.COMMON, WarheadConfig.SPEC, "wflib/warhead.toml");
         defineCatalogue();
     }
 

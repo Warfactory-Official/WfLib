@@ -6,6 +6,7 @@ import com.google.gson.JsonObject;
 import com.wf.wflib.armor.api.ArmorProfiles;
 import com.wf.wflib.armor.api.ArmorSpec;
 import com.wf.wflib.armor.api.ArmorUnits;
+import com.wf.wflib.armor.api.CoreFactors;
 import com.wf.wflib.armor.api.ProtectionRow;
 import com.wf.wflib.armor.api.ProtectionType;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -23,7 +24,7 @@ import java.util.Map;
 
 /**
  * {@code data/<ns>/wflib/armor_profiles/<path>.json}: file id = item id, so {@code minecraft/wflib/armor_profiles/diamond_chestplate.json}
- * profiles vanilla armour. Fields as an MA armour def: {@code protection{type:{dt,dr,hardness,tier}}},
+ * profiles vanilla armour. Fields as an MA armour def: {@code protection{type:{dt,dr,hardness,tier,blunt,rating}}},
  * {@code wornFloor}, {@code inserts{slots,accepts[]}}. Condition scale comes from the item's own durability.
  * Bad file or unknown item => skipped, rest load. Server-side: clients on a remote server keep derived specs.
  */
@@ -62,7 +63,8 @@ public final class ArmorProfileLoader extends SimpleJsonResourceReloadListener {
                     throw new IllegalArgumentException("protection." + e.getKey() + ".dr above " + ArmorUnits.MAX_RESISTANCE);
                 }
                 b.row(type(e.getKey()), new ProtectionRow(GsonHelper.getAsDouble(r, "dt", 0.0D), dr,
-                        GsonHelper.getAsDouble(r, "hardness", 0.0D), GsonHelper.getAsDouble(r, "tier", 0.0D)));
+                        GsonHelper.getAsDouble(r, "hardness", 0.0D), GsonHelper.getAsDouble(r, "tier", 0.0D), GsonHelper.getAsDouble(r, "blunt", 0.0D),
+                        GsonHelper.getAsDouble(r, "rating", 0.0D), cores(r)));
             }
         }
         b.wornFloor(GsonHelper.getAsDouble(o, "wornFloor", 0.0D));
@@ -74,6 +76,15 @@ public final class ArmorProfileLoader extends SimpleJsonResourceReloadListener {
                     : new ProtectionType[0]);
         }
         return b.build();
+    }
+
+    private static CoreFactors cores(JsonObject row) {
+        if (!row.has("cores")) {
+            return CoreFactors.NONE;
+        }
+        JsonObject c = GsonHelper.getAsJsonObject(row, "cores");
+        return new CoreFactors(GsonHelper.getAsDouble(c, "tip", 1.0D), GsonHelper.getAsDouble(c, "hard", 1.0D),
+                GsonHelper.getAsDouble(c, "tungsten", 1.0D));
     }
 
     private static ProtectionType type(String key) {

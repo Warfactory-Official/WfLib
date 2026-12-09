@@ -3,6 +3,7 @@ package com.wf.wflib.recoil;
 import com.wf.wflib.recoil.api.RecoilCurves;
 import com.wf.wflib.recoil.api.RecoilProfile;
 import com.wf.wflib.recoil.api.RecoilProfile.CurveKey;
+import com.wf.wflib.recoil.api.RecoilResponse;
 import com.wf.wflib.recoil.api.RecoilRing;
 import com.wf.wflib.recoil.api.ShotLedger;
 import org.junit.jupiter.api.Test;
@@ -115,13 +116,44 @@ class RecoilCurvesTest {
         float peak = RecoilCurves.peakPitch(M4, RecoilCurves.uPitch(SEED, 0), 0.8F);
         float omega = 35, zeta = 0.45F, b = omega * (float) Math.sqrt(1 - zeta * zeta);
         float tPeak = (float) Math.atan2(b, zeta * omega) / b;
-        assertEquals(peak, rc.spring(10 + tPeak, RecoilRing.PITCH, omega, zeta), 1e-4F);
-        assertTrue(rc.spring(10 + tPeak + (float) Math.PI / b, RecoilRing.PITCH, omega, zeta) < -0.1F * peak,
+        assertEquals(peak, spring(rc, 10 + tPeak, RecoilRing.PITCH, omega, zeta), 1e-4F);
+        assertTrue(spring(rc, 10 + tPeak + (float) Math.PI / b, RecoilRing.PITCH, omega, zeta) < -0.1F * peak,
                 "overshoot");
-        assertEquals(0, rc.spring(11, RecoilRing.PITCH, omega, zeta), 1e-3F * peak);
-        float roll = rc.spring(10 + tPeak, RecoilRing.ROLL, omega, zeta);
+        assertEquals(0, spring(rc, 11, RecoilRing.PITCH, omega, zeta), 1e-3F * peak);
+        float roll = spring(rc, 10 + tPeak, RecoilRing.ROLL, omega, zeta);
         assertTrue(roll >= 0.6F * peak - 1e-4F && roll <= 1.4F * peak + 1e-4F, "roll " + roll);
-        assertEquals(0, rc.spring(10 + tPeak, RecoilRing.YAW, omega, zeta));
+        assertEquals(0, spring(rc, 10 + tPeak, RecoilRing.YAW, omega, zeta));
+    }
+
+    @Test
+    void pulsePeaksWithoutOvershootAndHoldsInBursts() {
+        RecoilRing one = new RecoilRing(), burst = new RecoilRing();
+        shot(one, M4, 10, 0.8F, 0.6F, 1);
+        float peak = RecoilCurves.peakPitch(M4, RecoilCurves.uPitch(SEED, 0), 0.8F);
+        float attack = 0.006F, decay = 0.08F;
+        float tPeak = (float) Math.log(decay / attack) * attack * decay / (decay - attack);
+        assertEquals(peak, pulse(one, 10 + tPeak, RecoilRing.PITCH, attack, decay), 1e-4F);
+        for (int ms = 0; ms < 1000; ms++) {
+            assertTrue(pulse(one, 10 + ms / 1000.0, RecoilRing.PITCH, attack, decay) >= 0, "ms " + ms);
+        }
+        for (int i = 0; i < 10; i++) {
+            shot(burst, M4, 10 + i * 0.1, 0.8F, 0.6F, 1);
+        }
+        for (int ms = 900; ms < 1000; ms += 5) {
+            assertTrue(pulse(burst, 10 + ms / 1000.0, RecoilRing.PITCH, attack, decay) > 0.4F * peak, "ms " + ms);
+        }
+    }
+
+    @Test
+    void responseScalesClampsAndPicksKernel() {
+        RecoilRing rc = new RecoilRing();
+        shot(rc, M4, 10, 0.8F, 0.6F, 1);
+        double t = 10.02;
+        RecoilResponse s = new RecoilResponse(2, new RecoilResponse.Spring(35, 0.45F), 100);
+        assertEquals(2 * spring(rc, t, RecoilRing.PITCH, 35, 0.45F), s.at(rc, t, RecoilRing.PITCH), 1e-6F);
+        RecoilResponse p = new RecoilResponse(2, new RecoilResponse.Pulse(0.006F, 0.08F), 100);
+        assertEquals(2 * pulse(rc, t, RecoilRing.PITCH, 0.006F, 0.08F), p.at(rc, t, RecoilRing.PITCH), 1e-6F);
+        assertEquals(1e-3F, p.withGain(2, 1e-3F).at(rc, t, RecoilRing.PITCH));
     }
 
     @Test
@@ -129,8 +161,8 @@ class RecoilCurvesTest {
         RecoilRing a = new RecoilRing(), b = new RecoilRing();
         shot(a, M4, 10, 0.8F, 0.6F, 1);
         shot(b, M4, 10, 0.8F, 0.6F, 2.5F);
-        assertEquals(2.5F * a.spring(10.04F, RecoilRing.PITCH, 35, 0.45F), b.spring(10.04F, RecoilRing.PITCH, 35, 0.45F), 1e-5F);
-        assertEquals(2.5F * a.spring(10.04F, RecoilRing.ROLL, 22, 0.35F), b.spring(10.04F, RecoilRing.ROLL, 22, 0.35F), 1e-5F);
+        assertEquals(2.5F * spring(a, 10.04F, RecoilRing.PITCH, 35, 0.45F), spring(b, 10.04F, RecoilRing.PITCH, 35, 0.45F), 1e-5F);
+        assertEquals(2.5F * spring(a, 10.04F, RecoilRing.ROLL, 22, 0.35F), spring(b, 10.04F, RecoilRing.ROLL, 22, 0.35F), 1e-5F);
         float[] la = new float[2], lb = new float[2];
         a.leadAt(M4, 10.05F, la);
         b.leadAt(M4, 10.05F, lb);
@@ -313,6 +345,14 @@ class RecoilCurvesTest {
             sum[1] += d[1];
         }
         assertArrayEquals(new float[] {0, 0}, sum, 0);
-        assertTrue(rc.spring(0.03, RecoilRing.YAW, 28, 0.35F) > 0);
+        assertTrue(spring(rc, 0.03, RecoilRing.YAW, 28, 0.35F) > 0);
+    }
+
+    private static float spring(RecoilRing ring, double now, int channel, float omega, float zeta) {
+        return new RecoilResponse(1, new RecoilResponse.Spring(omega, zeta), Float.MAX_VALUE).at(ring, now, channel);
+    }
+
+    private static float pulse(RecoilRing ring, double now, int channel, float attack, float decay) {
+        return new RecoilResponse(1, new RecoilResponse.Pulse(attack, decay), Float.MAX_VALUE).at(ring, now, channel);
     }
 }

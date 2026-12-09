@@ -55,7 +55,7 @@ public final class ItemMasses {
             Map.entry("detector_veles", 0.29), Map.entry("bolt", 0.05), Map.entry("cigarette", 0.001), Map.entry("kerosene_bucket", 4.2), Map.entry("agent_orange_bucket", 4.5),
             Map.entry("nvg_gen1", 2.0), Map.entry("nvg_pvs7", 0.68), Map.entry("nvg_pvs14", 0.4),
             Map.entry("nvg_pvs31", 0.85), Map.entry("nvg_gpnvg18", 0.5),
-            Map.entry("plate_carrier", 2.0), Map.entry("ceramic_plate", 2.0), Map.entry("steel_plate", 3.2),
+            Map.entry("plate_carrier", 2.0), Map.entry("test_ceramic_plate", 2.0), Map.entry("test_steel_plate", 3.2),
             Map.entry("combat_helmet", 1.4), Map.entry("hazmat_suit", 4.0),
             Map.entry("mw_6b47", 1.5), Map.entry("mw_bearsuit", 3.0), Map.entry("mw_bearpants", 1.5),
             Map.entry("mw_uniform", 1.5), Map.entry("mw_exo", 12.0), Map.entry("exo_test", 12.0), Map.entry("exo_cell", 1.5), Map.entry("exo_cell_large", 4.0), Map.entry("mw_ghillie", 3.0),

@@ -115,8 +115,8 @@ public final class CamSystem implements WFSystem {
             out.accept(CAMERA_LINKER.get());
         });
         ServerTicks.LEVEL_POST.register(ResourceLocation.fromNamespaceAndPath("wflib", "cam"), TickOrder.CAM, CameraNet::tick);
-        container.registerConfig(ModConfig.Type.COMMON, CamConfig.SPEC, "wflib-cam.toml");
-        container.registerConfig(ModConfig.Type.CLIENT, CamClientConfig.SPEC, "wflib-cam-client.toml");
+        container.registerConfig(ModConfig.Type.COMMON, CamConfig.SPEC, "wflib/cam.toml");
+        container.registerConfig(ModConfig.Type.CLIENT, CamClientConfig.SPEC, "wflib/cam-client.toml");
         modBus.addListener(CamConfig::onLoad);
         modBus.addListener(CamClientConfig::onLoad);
         BLOCKS.register(modBus);

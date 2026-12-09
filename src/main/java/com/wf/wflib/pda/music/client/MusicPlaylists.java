@@ -16,7 +16,7 @@ import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
 import java.util.List;
 
-/** {@code config/wflib_pda_music.json}: playlists + player settings. Entries are (source, file name) refs. */
+/** {@code resources/wflib/pda_music.json}: playlists + player settings. Entries are (source, file name) refs. */
 final class MusicPlaylists {
     static final int MAX_LISTS = 64;
     static final int MAX_TRACKS = 1000;
@@ -61,7 +61,7 @@ final class MusicPlaylists {
     }
 
     private static Path file() {
-        return FMLPaths.CONFIGDIR.get().resolve("wflib_pda_music.json");
+        return FMLPaths.GAMEDIR.get().resolve("resources/wflib/pda_music.json");
     }
 
     private static Data data() {
@@ -114,6 +114,7 @@ final class MusicPlaylists {
         Util.ioPool().execute(() -> {
             try {
                 Path f = file();
+                Files.createDirectories(f.getParent());
                 Path tmp = f.resolveSibling(f.getFileName() + ".tmp");
                 Files.writeString(tmp, json, StandardCharsets.UTF_8);
                 Files.move(tmp, f, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);

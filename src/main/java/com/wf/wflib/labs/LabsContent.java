@@ -68,10 +68,10 @@ final class LabsContent {
         JsonObject configs = new JsonObject();
         Map<String, String> files = new TreeMap<>();
         Path dir = FMLPaths.CONFIGDIR.get();
-        try (var list = Files.list(dir)) {
-            for (Path p : (Iterable<Path>) list::iterator) {
-                String name = p.getFileName().toString();
-                if (Files.isRegularFile(p) && (name.startsWith("wflib-") || configFiles.contains(name))) {
+        try (var walk = Files.walk(dir, 2)) {
+            for (Path p : (Iterable<Path>) walk::iterator) {
+                String name = dir.relativize(p).toString().replace('\\', '/');
+                if (Files.isRegularFile(p) && (name.startsWith("wflib/") || configFiles.contains(name))) {
                     files.put(name, Files.readString(p));
                 }
             }

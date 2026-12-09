@@ -29,7 +29,7 @@ public final class ProbeSystem implements WFSystem {
 
     @Override
     public void register(IEventBus modBus, ModContainer container) {
-        container.registerConfig(ModConfig.Type.CLIENT, ProbeConfig.SPEC, "wflib-probe-client.toml");
+        container.registerConfig(ModConfig.Type.CLIENT, ProbeConfig.SPEC, "wflib/probe-client.toml");
         modBus.addListener(RegisterPayloadHandlersEvent.class, ProbeNetwork::register);
         NeoForge.EVENT_BUS.addListener(PlayerEvent.PlayerLoggedOutEvent.class, ProbeNetwork::onLogout);
         NeoForge.EVENT_BUS.register(ProbeJobs.class);

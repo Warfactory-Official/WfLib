@@ -4,7 +4,7 @@ import com.wf.wflib.physics.PhysicsConfig;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * Engine config snapshot ({@code wflib-physics.toml}). A step captures {@link #current()} once; workers read only that
+ * Engine config snapshot ({@code wflib/physics.toml}). A step captures {@link #current()} once; workers read only that
  * instance. {@link #override} wins over the file (benches, gametests).
  *
  * @param threads    step pool size; 0 = cores / 2

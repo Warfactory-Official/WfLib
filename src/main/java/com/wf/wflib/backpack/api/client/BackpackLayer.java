@@ -5,7 +5,7 @@ import com.wf.ahf.client.body.ArmorRenderer;
 import com.wf.gemrender.asset.GemRenderModels;
 import com.wf.gemrender.asset.ModelCache;
 import com.wf.gemrender.direct.ArmorAppearance;
-import com.wf.gemrender.direct.GemRenderArmorModel;
+import com.wf.gemrender.direct.ArmorAppearances;
 import com.wf.gemrender.gltf.GemRenderGltfModel;
 import com.wf.wflib.backpack.api.BackpackItem;
 import net.minecraft.client.Minecraft;
@@ -32,14 +32,10 @@ public final class BackpackLayer<T extends LivingEntity, M extends HumanoidModel
     /** Pack centre, vanilla body-part space (px / 16, +Z = back). */
     private static final Vector3f PACK = new Vector3f(0, 0.4F, 0.32F);
     private static final Map<ResourceLocation, ModelCache.Handle<GemRenderGltfModel>> MODELS = new HashMap<>();
-    private final GemRenderArmorModel model = new GemRenderArmorModel(new ArmorAppearance() {
-        @Nullable
-        @Override
-        public GemRenderGltfModel model(@Nullable LivingEntity entity, ItemStack stack, EquipmentSlot slot) {
-            ResourceLocation id = ((BackpackItem) stack.getItem()).model();
-            return id == null ? null : MODELS.computeIfAbsent(id, GemRenderModels::armor).get();
-        }
-    });
+    private static final ArmorAppearance APPEARANCE = (entity, stack, slot) -> {
+        ResourceLocation id = ((BackpackItem) stack.getItem()).model();
+        return id == null ? null : MODELS.computeIfAbsent(id, GemRenderModels::armor).get();
+    };
     private final Function<T, ItemStack> worn;
     private final @Nullable BiConsumer<T, Vec3> drawn;
 
@@ -52,7 +48,6 @@ public final class BackpackLayer<T extends LivingEntity, M extends HumanoidModel
     }
 
     @Override
-    @SuppressWarnings({"unchecked", "rawtypes"})
     public void render(PoseStack pose, MultiBufferSource buffers, int light, T entity, float limbSwing,
                        float limbSwingAmount, float partialTick, float age, float headYaw, float headPitch) {
         ItemStack stack = worn.apply(entity);
@@ -67,13 +62,12 @@ public final class BackpackLayer<T extends LivingEntity, M extends HumanoidModel
             Vec3 cam = Minecraft.getInstance().gameRenderer.getMainCamera().getPosition();
             drawn.accept(entity, cam.add(p.x, p.y, p.z));
         }
-        HumanoidModel m = model.prepare(entity, stack, EquipmentSlot.CHEST);
-        getParentModel().copyPropertiesTo(m);
-        // AHF armour scope: GemRender nodes follow the jointed body; outside it only part rotations copy (ragdoll: pack
-        // left at the standing body's height).
+        // AHF armour scope: GemRender nodes follow the jointed body; outside it only part poses (ragdoll: pack left at
+        // the standing body's height).
         ArmorRenderer.begin(getParentModel());
         try {
-            m.renderToBuffer(pose, null, light, OverlayTexture.NO_OVERLAY, -1);
+            ArmorAppearances.draw(entity, getParentModel(), stack, EquipmentSlot.CHEST, APPEARANCE, pose, light,
+                    OverlayTexture.NO_OVERLAY);
         } finally {
             ArmorRenderer.end();
         }

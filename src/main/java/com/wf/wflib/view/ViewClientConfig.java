@@ -2,7 +2,7 @@ package com.wf.wflib.view;
 
 import net.neoforged.neoforge.common.ModConfigSpec;
 
-/** {@code wflib-view-client.toml}. */
+/** {@code wflib/view-client.toml}. */
 public final class ViewClientConfig {
     public static final ModConfigSpec SPEC;
     private static final ModConfigSpec.BooleanValue ARM_TEST_SKIN;

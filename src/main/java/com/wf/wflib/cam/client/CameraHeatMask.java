@@ -1,5 +1,8 @@
 package com.wf.wflib.cam.client;
 
+import com.mojang.blaze3d.vertex.VertexBuffer;
+import com.wf.gemrender.direct.DirectScope;
+import org.jetbrains.annotations.Nullable;
 import com.mojang.blaze3d.pipeline.RenderTarget;
 import com.mojang.blaze3d.platform.GlStateManager;
 import com.mojang.blaze3d.systems.RenderSystem;
@@ -55,6 +58,10 @@ public final class CameraHeatMask {
     private static final List<AABB> OCCLUDERS = new ArrayList<>();
     private static long occludersAtSection = Long.MIN_VALUE;
     private static long occludersAtTick = Long.MIN_VALUE;
+    /** {@link #OCCLUDERS} as quads relative to {@link #anchor}; uploaded once per gather. */
+    @Nullable
+    private static VertexBuffer occluderMesh;
+    private static final BlockPos.MutableBlockPos anchor = new BlockPos.MutableBlockPos();
 
     private CameraHeatMask() {
     }
@@ -101,7 +108,7 @@ public final class CameraHeatMask {
         occlude(mc, pose, eye);
 
         mc.getEntityRenderDispatcher().setRenderShadow(false);
-        try {
+        try (DirectScope scope = DirectScope.open(false)) {
             for (Entity entity : mc.level.entitiesForRendering()) {
                 if (entity == camera.getEntity() && !camera.isDetached()
                         || !mc.getEntityRenderDispatcher().shouldRender(entity, frustum, eye.x, eye.y, eye.z)
@@ -117,6 +124,7 @@ public final class CameraHeatMask {
                         yaw, partialTick, pose, buffers, LightTexture.FULL_BRIGHT);
             }
             buffers.endBatch();
+            scope.flush();
             obscure(mc, camera, frustum, frustumMatrix, partialTick);
         } finally {
             mc.getEntityRenderDispatcher().setRenderShadow(true);
@@ -181,21 +189,39 @@ public final class CameraHeatMask {
     /** Write the thermal occluders around the lens into the depth buffer, as depth only. */
     private static void occlude(Minecraft mc, PoseStack pose, Vec3 eye) {
         gather(mc, eye);
-        if (OCCLUDERS.isEmpty()) {
+        if (occluderMesh == null) {
             return;
         }
         RenderSystem.colorMask(false, false, false, false);
         RenderSystem.depthMask(true);
-        RenderSystem.setShader(GameRenderer::getPositionShader);
-        BufferBuilder builder = Tesselator.getInstance()
-                .begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION);
-        Matrix4f matrix = pose.last().pose();
-        for (int i = 0; i < OCCLUDERS.size(); i++) {
-            box(builder, matrix, OCCLUDERS.get(i), eye);
-        }
-        BufferUploader.drawWithShader(builder.buildOrThrow());
+        Matrix4f modelView = new Matrix4f(RenderSystem.getModelViewMatrix()).mul(pose.last().pose())
+                .translate((float) (anchor.getX() - eye.x), (float) (anchor.getY() - eye.y),
+                        (float) (anchor.getZ() - eye.z));
+        occluderMesh.bind();
+        occluderMesh.drawWithShader(modelView, RenderSystem.getProjectionMatrix(), GameRenderer.getPositionShader());
+        VertexBuffer.unbind();
         RenderSystem.colorMask(true, true, true, true);
         RenderSystem.depthMask(false);
+    }
+
+    /** {@link #OCCLUDERS} -> {@link #occluderMesh}; none => no mesh. */
+    private static void upload() {
+        if (occluderMesh != null) {
+            occluderMesh.close();
+            occluderMesh = null;
+        }
+        if (OCCLUDERS.isEmpty()) {
+            return;
+        }
+        BufferBuilder builder = Tesselator.getInstance()
+                .begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION);
+        for (AABB b : OCCLUDERS) {
+            box(builder, b);
+        }
+        occluderMesh = new VertexBuffer(VertexBuffer.Usage.STATIC);
+        occluderMesh.bind();
+        occluderMesh.upload(builder.buildOrThrow());
+        VertexBuffer.unbind();
     }
 
     /** Collect the occluders near the lens, reusing the last set while it is still fresh. */
@@ -211,6 +237,7 @@ public final class CameraHeatMask {
         occludersAtSection = here;
         occludersAtTick = now;
         OCCLUDERS.clear();
+        anchor.set(sx << 4, sy << 4, sz << 4);
 
         BlockPos.MutableBlockPos at = new BlockPos.MutableBlockPos();
         for (int dx = -OCCLUDER_SECTIONS; dx <= OCCLUDER_SECTIONS; dx++) {
@@ -252,29 +279,30 @@ public final class CameraHeatMask {
                 }
             }
         }
+        upload();
     }
 
-    private static void box(BufferBuilder builder, Matrix4f matrix, AABB b, Vec3 eye) {
-        float x0 = (float) (b.minX - eye.x);
-        float y0 = (float) (b.minY - eye.y);
-        float z0 = (float) (b.minZ - eye.z);
-        float x1 = (float) (b.maxX - eye.x);
-        float y1 = (float) (b.maxY - eye.y);
-        float z1 = (float) (b.maxZ - eye.z);
-        quad(builder, matrix, x0, y0, z0, x0, y1, z0, x1, y1, z0, x1, y0, z0);
-        quad(builder, matrix, x1, y0, z1, x1, y1, z1, x0, y1, z1, x0, y0, z1);
-        quad(builder, matrix, x0, y0, z1, x0, y1, z1, x0, y1, z0, x0, y0, z0);
-        quad(builder, matrix, x1, y0, z0, x1, y1, z0, x1, y1, z1, x1, y0, z1);
-        quad(builder, matrix, x0, y0, z1, x0, y0, z0, x1, y0, z0, x1, y0, z1);
-        quad(builder, matrix, x0, y1, z0, x0, y1, z1, x1, y1, z1, x1, y1, z0);
+    private static void box(BufferBuilder builder, AABB b) {
+        float x0 = (float) (b.minX - anchor.getX());
+        float y0 = (float) (b.minY - anchor.getY());
+        float z0 = (float) (b.minZ - anchor.getZ());
+        float x1 = (float) (b.maxX - anchor.getX());
+        float y1 = (float) (b.maxY - anchor.getY());
+        float z1 = (float) (b.maxZ - anchor.getZ());
+        quad(builder, x0, y0, z0, x0, y1, z0, x1, y1, z0, x1, y0, z0);
+        quad(builder, x1, y0, z1, x1, y1, z1, x0, y1, z1, x0, y0, z1);
+        quad(builder, x0, y0, z1, x0, y1, z1, x0, y1, z0, x0, y0, z0);
+        quad(builder, x1, y0, z0, x1, y1, z0, x1, y1, z1, x1, y0, z1);
+        quad(builder, x0, y0, z1, x0, y0, z0, x1, y0, z0, x1, y0, z1);
+        quad(builder, x0, y1, z0, x0, y1, z1, x1, y1, z1, x1, y1, z0);
     }
 
-    private static void quad(BufferBuilder b, Matrix4f m, float ax, float ay, float az, float bx, float by,
+    private static void quad(BufferBuilder b, float ax, float ay, float az, float bx, float by,
                              float bz, float cx, float cy, float cz, float dx, float dy, float dz) {
-        b.addVertex(m, ax, ay, az);
-        b.addVertex(m, bx, by, bz);
-        b.addVertex(m, cx, cy, cz);
-        b.addVertex(m, dx, dy, dz);
+        b.addVertex(ax, ay, az);
+        b.addVertex(bx, by, bz);
+        b.addVertex(cx, cy, cz);
+        b.addVertex(dx, dy, dz);
     }
 
     /**

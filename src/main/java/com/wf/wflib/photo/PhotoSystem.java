@@ -56,7 +56,7 @@ public final class PhotoSystem implements WFSystem {
     @Override
     public void register(IEventBus modBus, ModContainer container) {
         CreativeTabs.contribute("photo", 450, out -> out.accept(CAMERA_ITEM.get()));
-        container.registerConfig(ModConfig.Type.COMMON, PhotoConfig.SPEC, "wflib-photo.toml");
+        container.registerConfig(ModConfig.Type.COMMON, PhotoConfig.SPEC, "wflib/photo.toml");
         ITEMS.register(modBus);
         COMPONENTS.register(modBus);
         modBus.addListener(RegisterPayloadHandlersEvent.class, PhotoSystem::registerPayloads);

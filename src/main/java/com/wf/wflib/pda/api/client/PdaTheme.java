@@ -30,7 +30,7 @@ import com.wf.wflib.pda.client.PdaBackground;
 /**
  * PDA-wide look: accent / text / panel colours ({@code #RGB} / {@code #RRGGBB}, typed live), panel opacity and a
  * server background image. Everything else derives from the three colours. Persisted in
- * {@code config/wflib_pda.json}. The three colours make the gamma CUSTOM theme ({@link #custom()}); typing one selects
+ * {@code resources/wflib/pda.json}. The three colours make the gamma CUSTOM theme ({@link #custom()}); typing one selects
  * it. Signals {@code pda.th_*} and the accessors follow the active theme; opacity applies to every theme.
  */
 public final class PdaTheme {
@@ -150,7 +150,7 @@ public final class PdaTheme {
     }
 
     private static Path file() {
-        return FMLPaths.CONFIGDIR.get().resolve("wflib_pda.json");
+        return FMLPaths.GAMEDIR.get().resolve("resources/wflib/pda.json");
     }
 
     private static Data data() {
@@ -252,6 +252,7 @@ public final class PdaTheme {
         Util.ioPool().execute(() -> {
             try {
                 Path f = file();
+                Files.createDirectories(f.getParent());
                 Path tmp = f.resolveSibling(f.getFileName() + ".tmp");
                 Files.writeString(tmp, json, StandardCharsets.UTF_8);
                 Files.move(tmp, f, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);

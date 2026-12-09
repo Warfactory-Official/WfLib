@@ -1,5 +1,6 @@
 package com.wf.wflib.armor;
 
+import com.wf.wflib.armor.api.ArmorInsertItem;
 import com.wf.wflib.armor.api.ArmorContent;
 import com.wf.wflib.armor.api.ArmorExposure;
 import com.wf.wflib.armor.api.ArmorMaterials;
@@ -38,11 +39,10 @@ import net.minecraft.world.item.crafting.Ingredient;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModContainer;
 import net.neoforged.fml.config.ModConfig;
+import net.neoforged.fml.event.lifecycle.FMLClientSetupEvent;
 import net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent;
 import net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent;
 import net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent;
-import net.neoforged.neoforge.client.extensions.common.IClientItemExtensions;
-import net.neoforged.neoforge.client.extensions.common.RegisterClientExtensionsEvent;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.AddReloadListenerEvent;
 import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
@@ -89,9 +89,9 @@ public final class ArmorSystem implements WFSystem {
         EnergyCellItem.ITEMS.register(modBus);
         modBus.addListener(RegisterCapabilitiesEvent.class, EnergyCellItem::registerCapabilities);
         active = true;
-        container.registerConfig(ModConfig.Type.COMMON, ArmorConfig.SPEC, "wflib-armor.toml");
+        container.registerConfig(ModConfig.Type.COMMON, ArmorConfig.SPEC, "wflib/armor.toml");
         modBus.addListener(ArmorConfig::onLoad);
-        container.registerConfig(ModConfig.Type.COMMON, ExoConfig.SPEC, "wflib-exo.toml");
+        container.registerConfig(ModConfig.Type.COMMON, ExoConfig.SPEC, "wflib/exo.toml");
         modBus.addListener(ExoConfig::onLoad);
         modBus.addListener(RegisterPayloadHandlersEvent.class, ExoPackets::register);
         NeoForge.EVENT_BUS.register(ExoEvents.class);
@@ -143,15 +143,7 @@ public final class ArmorSystem implements WFSystem {
         NeoForge.EVENT_BUS.register(ExoClient.class);
         NeoForge.EVENT_BUS.register(ExoPopupClient.class);
         modBus.addListener(RegisterKeyMappingsEvent.class, ExoPopupClient::keys);
-        modBus.addListener(RegisterClientExtensionsEvent.class, event -> {
-            for (Item item : BuiltInRegistries.ITEM) {
-                if (item instanceof ArmorPieceItem armor && armor.getClass() == ArmorPieceItem.class
-                        && !event.isItemRegistered(item)) {
-                    IClientItemExtensions extensions = ArmorPieceClient.of(armor.preset());
-                    event.registerItem(extensions, item);
-                }
-            }
-        });
+        modBus.addListener(FMLClientSetupEvent.class, event -> ArmorPieceClient.registerAppearances());
     }
 
     private static void onRegister(RegisterEvent event) {

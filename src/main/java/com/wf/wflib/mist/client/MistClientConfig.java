@@ -2,7 +2,7 @@ package com.wf.wflib.mist.client;
 
 import net.neoforged.neoforge.common.ModConfigSpec;
 
-/** {@code wflib-mist-client.toml}. */
+/** {@code wflib/mist-client.toml}. */
 public final class MistClientConfig {
     public static final ModConfigSpec SPEC;
     private static final ModConfigSpec.BooleanValue VOLUMETRIC;

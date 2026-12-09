@@ -128,6 +128,42 @@ public class RoundThroughGameTest {
     }
 
 
+    /** Default answer (BodyPen, AABB fallback): 7.62x51 ball through two husks 2 apart, both hurt, flies on. */
+    @GameTest(templateNamespace = WFLib.MODID, template = TEMPLATE, batch = BATCH)
+    public static void aRifleBallOverPenetratesTwoBodies(GameTestHelper helper) {
+        lineUp(helper, "wflib:7.62x51/ball", true);
+    }
+
+    /** 9x19 ball: 0.6 m husk box costs 4.8 of its 3 mm => stops in the first. */
+    @GameTest(templateNamespace = WFLib.MODID, template = TEMPLATE, batch = BATCH)
+    public static void aPistolBallStopsInTheFirstBody(GameTestHelper helper) {
+        lineUp(helper, "wflib:9x19/ball", false);
+    }
+
+    private static void lineUp(GameTestHelper helper, String preset, boolean through) {
+        ServerLevel level = helper.getLevel();
+        Husk near = husk(helper);
+        Husk far = husk(helper);
+        far.moveTo(near.getX(), near.getY(), near.getZ() - 2.0, 0.0F, 0.0F);
+        KineticPreset p = KineticPresets.get(ResourceLocation.parse(preset));
+        Vec3 at = near.position();
+        long key = Rounds.launch(level, p, at.add(0.0, 1.0, 3.0), new Vec3(0.0, 0.0, -p.muzzleSpeed()), null, null);
+        try {
+            boolean alive = Rounds.step(level, key);
+            Vec3 pos = Rounds.position(level, key);
+            String state = preset + " alive=" + alive + " at " + pos + " near " + near.getHealth() + " far "
+                    + far.getHealth();
+            helper.assertTrue(near.getHealth() < near.getMaxHealth(), "near untouched: " + state);
+            helper.assertTrue(far.getHealth() < far.getMaxHealth() == through, "far: " + state);
+            helper.assertTrue(!through || alive && pos.z < far.getZ() - 1.0, "did not fly on: " + state);
+        } finally {
+            Rounds.destroy(level, key);
+            near.discard();
+            far.discard();
+        }
+        helper.succeed();
+    }
+
     /** A husk at the spot, round 3 blocks in front along -z at torso height. */
     private static Husk husk(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();

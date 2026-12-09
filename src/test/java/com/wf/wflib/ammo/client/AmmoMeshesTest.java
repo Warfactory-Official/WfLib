@@ -5,12 +5,21 @@ import com.wf.wflib.ammo.AmmoCatalogue;
 import com.wf.wflib.ammo.api.Ammo;
 import com.wf.wflib.ammo.api.AmmoVariant;
 import com.wf.wflib.ammo.api.Calibre;
+import com.wf.wflib.ammo.api.CalibreKind;
+import com.wf.wflib.ammo.api.CartridgeLook;
+import com.wf.wflib.ammo.api.CaseMaterial;
+import com.wf.wflib.ammo.api.Casing;
 import com.wf.wflib.ammo.api.ProjectileLook;
 import net.minecraft.resources.ResourceLocation;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
+import java.util.ArrayList;
+import java.util.List;
+
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class AmmoMeshesTest {
@@ -119,5 +128,137 @@ class AmmoMeshesTest {
             found |= t[i] == tipU && t[i + 1] == tipV;
         }
         assertTrue(found, "M855 green tip drawn");
+    }
+
+    /** The palette {@code AmmoModels.init} builds: a mesh colour missing from it throws. */
+    private static AmmoPalette palette() {
+        List<Integer> rgbs = new ArrayList<>();
+        AmmoMeshes.colours().forEach(rgbs::add);
+        for (CaseMaterial m : CaseMaterial.values()) {
+            rgbs.add(m.rgb);
+        }
+        for (AmmoVariant v : Ammo.catalogueVariants()) {
+            Calibre c = Ammo.catalogueCalibre(v.calibre());
+            AmmoMeshes.colours(ProjectileLook.resolve(c, v), CartridgeLook.resolve(c, v)).forEach(rgbs::add);
+        }
+        return new AmmoPalette(rgbs);
+    }
+
+    private static boolean uses(RigGeometry g, AmmoPalette p, int rgb) {
+        float[] t = g.texCoords();
+        for (int i = 0; i < t.length; i += 2) {
+            if (t[i] == p.u(rgb) && t[i + 1] == p.v(rgb)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** Every triangle wound to face the way its vertex normals point. */
+    private static void assertOutward(RigGeometry g, String name) {
+        float[] p = g.positions(), n = g.normals();
+        int[] ix = g.indices();
+        for (int t = 0; t < ix.length; t += 3) {
+            int a = ix[t] * 3, b = ix[t + 1] * 3, c = ix[t + 2] * 3;
+            float ux = p[b] - p[a], uy = p[b + 1] - p[a + 1], uz = p[b + 2] - p[a + 2];
+            float vx = p[c] - p[a], vy = p[c + 1] - p[a + 1], vz = p[c + 2] - p[a + 2];
+            float nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx;
+            double area = Math.sqrt(nx * nx + ny * ny + nz * nz);
+            if (area > 1e-12) {
+                double dot = (nx * (n[a] + n[b] + n[c]) + ny * (n[a + 1] + n[b + 1] + n[c + 1])
+                        + nz * (n[a + 2] + n[b + 2] + n[c + 2])) / area;
+                assertTrue(dot > 0, name + " triangle " + t / 3 + " faces inward");
+            }
+        }
+    }
+
+    @Test
+    void liveRoundsDrawWithThePaletteAndTheirMarkings() {
+        AmmoPalette p = palette();
+        for (AmmoVariant v : Ammo.catalogueVariants()) {
+            Calibre c = Ammo.catalogueCalibre(v.calibre());
+            ProjectileLook look = ProjectileLook.resolve(c, v);
+            CartridgeLook cl = CartridgeLook.resolve(c, v);
+            RigGeometry g = AmmoMeshes.cartridge(c, look, cl, p);
+            AmmoMeshes.projectile(look, p);
+            String name = v.id().toString();
+            double[] s = stats(g);
+            assertEquals(0, s[0], 1e-6, name);
+            assertEquals((c.hasCase() ? c.overallMm() : look.lengthMm()) / 1000, s[1], 1e-5, name);
+            assertTrue(s[3] > 0, name + " inside out");
+            assertOutward(g, name);
+            if (!c.hasCase()) {
+                continue;
+            }
+            assertTrue(s[2] <= Math.max(Math.max(c.rimMm(), c.caseMm()), c.bulletMm() * 1.04) / 2000 + 1e-6, name);
+            assertTrue(uses(g, p, cl.caseRgb()), name + " case colour");
+            assertTrue(cl.rimfire() || uses(g, p, cl.primerRgb()), name + " primer");
+            boolean small = c.kind() == CalibreKind.PISTOL || c.kind() == CalibreKind.RIFLE;
+            if (small) {
+                for (int rgb : new int[]{cl.tipRgb(), cl.bandRgb(), cl.sealantRgb(), cl.annulusRgb()}) {
+                    assertTrue(rgb < 0 || uses(g, p, rgb), name + " marking #" + Integer.toHexString(rgb));
+                }
+            }
+        }
+    }
+
+    @Test
+    void spentCasesAreOpenStruckAndBulletless() {
+        AmmoPalette p = palette();
+        int n = 0;
+        for (AmmoVariant v : Ammo.catalogueVariants()) {
+            Calibre c = Ammo.catalogueCalibre(v.calibre());
+            if (c.casing() == Casing.NONE) {
+                continue;
+            }
+            n++;
+            CartridgeLook cl = CartridgeLook.resolve(c, v);
+            RigGeometry g = AmmoMeshes.casing(c, cl, p);
+            String name = v.id().toString();
+            double[] s = stats(g);
+            assertEquals(0, s[0], 1e-6, name);
+            assertEquals(AmmoMeshes.casingLengthMm(c) / 1000, s[1], 1e-5, name);
+            assertTrue(s[2] <= Math.max(c.rimMm(), c.caseMm()) / 2000 + 1e-6, name + " radius " + s[2]);
+            assertTrue(s[3] > 0, name + " inside out");
+            assertOutward(g, name);
+            assertTrue(cl.rimfire() || uses(g, p, ProjectileLook.DARK), name + " struck primer");
+            int tip = cl.tipRgb();
+            if (tip >= 0 && cl.colours().filter(rgb -> rgb == tip).count() == 1) {
+                assertFalse(uses(g, p, tip), name + " bullet tip on a spent case");
+            }
+            // open mouth: nothing near the axis in the top half
+            float[] pos = g.positions();
+            for (int i = 0; i < pos.length; i += 3) {
+                if (Math.hypot(pos[i], pos[i + 1]) < c.bulletMm() / 8000) {
+                    assertTrue(pos[i + 2] < s[1] / 2, name + " mouth closed at z " + pos[i + 2]);
+                }
+            }
+        }
+        assertTrue(n > 100, "cased variants " + n);
+    }
+
+    @Test
+    void firedShotshellOpensLonger() {
+        Calibre ga = Ammo.catalogueCalibre(rl("12ga"));
+        assertEquals(69.9f, AmmoMeshes.casingLengthMm(ga), 0.05f);
+        Calibre nato = Ammo.catalogueCalibre(rl("5.56x45"));
+        assertEquals(nato.caseLengthMm(), AmmoMeshes.casingLengthMm(nato));
+    }
+
+    @Test
+    void casingKeySharedByLoadsWithTheSameCase() {
+        assertEquals(key("5.56x45/ball"), key("5.56x45/tracer"));
+        assertNotEquals(key("12ga/buck"), key("12ga/slug"));
+        assertNotEquals(key("5.56x45/ball"), key("7.62x51/ball"));
+    }
+
+    private static ResourceLocation rl(String path) {
+        return ResourceLocation.fromNamespaceAndPath("wflib", path);
+    }
+
+    private static ResourceLocation key(String variant) {
+        AmmoVariant v = Ammo.catalogueVariant(rl(variant));
+        Calibre c = Ammo.catalogueCalibre(v.calibre());
+        return AmmoMeshes.casingKey(c, CartridgeLook.resolve(c, v));
     }
 }

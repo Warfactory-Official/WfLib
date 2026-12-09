@@ -3,7 +3,6 @@ package com.wf.wflib.core.client;
 import com.wf.gemrender.ui.SharpTextScreen;
 import com.mojang.blaze3d.platform.Lighting;
 import com.mojang.blaze3d.systems.RenderSystem;
-import com.wf.gemrender.direct.DirectPass;
 import com.wf.gemrender.direct.DirectRenderer;
 import com.wf.wflib.core.api.client.GalleryEntry;
 import net.minecraft.Util;
@@ -189,7 +188,7 @@ public class ModelGalleryScreen extends Screen implements SharpTextScreen {
             drawInspect(gg, buffers);
         }
 
-        DirectRenderer.flush(DirectPass.GUI);
+        DirectRenderer.flushGui();
         buffers.endBatch();
         Lighting.setupForFlatItems();
 

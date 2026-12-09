@@ -2,7 +2,7 @@ package com.wf.wflib.ui.api;
 
 import net.neoforged.neoforge.common.ModConfigSpec;
 
-/** {@code wflib-ui-client.toml}. */
+/** {@code wflib/ui-client.toml}. */
 public final class UiClientConfig {
     public static final ModConfigSpec SPEC;
     private static final ModConfigSpec.BooleanValue KEY_HINTS;

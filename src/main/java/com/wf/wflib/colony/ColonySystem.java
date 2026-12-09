@@ -109,7 +109,7 @@ public final class ColonySystem implements WFSystem {
         ServerTicks.STOPPING.register(ResourceLocation.fromNamespaceAndPath("wflib", "colony_bench"), TickOrder.BENCH_STOP, server -> BenchPlayer.clear());
         NeoForge.EVENT_BUS.addListener(ServerTickEvent.Post.class, event -> SwarmBench.tick(event.getServer()));
         active = true;
-        container.registerConfig(ModConfig.Type.COMMON, ColonyConfig.SPEC, "wflib-colony.toml");
+        container.registerConfig(ModConfig.Type.COMMON, ColonyConfig.SPEC, "wflib/colony.toml");
         modBus.addListener(ColonyConfig::onLoad);
 
         DeferredRegister<EntityType<?>> entities = DeferredRegister.create(Registries.ENTITY_TYPE, WFLib.MODID);

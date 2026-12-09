@@ -21,7 +21,7 @@ public final class PhysicsConfig {
 
     static {
         ModConfigSpec.Builder b = new ModConfigSpec.Builder();
-        b.comment("On/off: wflib-systems.toml, key 'physics'.");
+        b.comment("On/off: wflib/systems.toml, key 'physics'.");
         ASYNC_STEP = b.comment("Islands solve on worker threads; results apply in tick order (deterministic).")
                 .define("asyncStep", true);
         NATIVE_NARROWPHASE = b.comment("Body-vs-terrain contacts in the native library (bit-equal to the Java path;"

@@ -20,7 +20,7 @@ final class SystemsConfig {
     private SystemsConfig() {}
 
     static String file(String modId) {
-        return modId + "-systems.toml";
+        return modId + "/systems.toml";
     }
 
     static boolean nested(ModContainer container) {

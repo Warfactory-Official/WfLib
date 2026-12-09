@@ -4,7 +4,7 @@ import com.wf.gemrender.water.Absorbance;
 import net.neoforged.fml.event.config.ModConfigEvent;
 import net.neoforged.neoforge.common.ModConfigSpec;
 
-/** {@code wflib-particle-client.toml}. */
+/** {@code wflib/particle-client.toml}. */
 public final class ParticleClientConfig {
     public static final ModConfigSpec SPEC;
     private static final ModConfigSpec.EnumValue<Resolution> RESOLUTION;

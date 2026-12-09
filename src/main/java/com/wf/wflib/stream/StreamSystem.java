@@ -26,7 +26,7 @@ public final class StreamSystem implements WFSystem {
 
     @Override
     public void register(IEventBus modBus, ModContainer container) {
-        container.registerConfig(ModConfig.Type.COMMON, StreamConfig.SPEC, "wflib-stream.toml");
+        container.registerConfig(ModConfig.Type.COMMON, StreamConfig.SPEC, "wflib/stream.toml");
         modBus.addListener(StreamConfig::onLoad);
         NeoForge.EVENT_BUS.addListener(RegisterCommandsEvent.class, StreamCommands::onRegisterCommands);
         NeoForge.EVENT_BUS.addListener(PlayerEvent.PlayerLoggedOutEvent.class, event -> {

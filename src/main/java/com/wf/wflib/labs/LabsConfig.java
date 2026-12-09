@@ -18,7 +18,7 @@ public final class LabsConfig {
 
     static {
         ModConfigSpec.Builder b = new ModConfigSpec.Builder();
-        b.comment("On/off: wflib-systems.toml, key 'labs'.");
+        b.comment("On/off: wflib/systems.toml, key 'labs'.");
         THREADS = b.comment("Worker threads of a run; 0 = cores - 1.").defineInRange("threads", 0, 0, 256);
         SAMPLES = b.comment("Seeded samples per dice-rolled grid cell (ricochet, fragment rolls).")
                 .defineInRange("samples", 128, 1, 1 << 20);

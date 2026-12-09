@@ -3,7 +3,7 @@ package com.wf.wflib.audio;
 import com.wf.wflib.audio.api.AudioCategory;
 import net.neoforged.neoforge.common.ModConfigSpec;
 
-/** {@code wflib-audio-client.toml}. Volumes also sliders in Options > Music & Sounds; vanilla category sliders do not reach them. */
+/** {@code wflib/audio-client.toml}. Volumes also sliders in Options > Music & Sounds; vanilla category sliders do not reach them. */
 public final class AudioClientConfig {
     public static final ModConfigSpec SPEC;
     /** Per {@link AudioCategory} ordinal. */

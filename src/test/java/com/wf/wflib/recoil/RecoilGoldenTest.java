@@ -4,6 +4,7 @@ import com.wf.wflib.core.api.Seeded;
 import com.wf.wflib.recoil.api.RecoilCurves;
 import com.wf.wflib.recoil.api.RecoilProfile;
 import com.wf.wflib.recoil.api.RecoilProfile.CurveKey;
+import com.wf.wflib.recoil.api.RecoilResponse;
 import com.wf.wflib.recoil.api.RecoilRing;
 import com.wf.wflib.recoil.api.ShotLedger;
 import org.junit.jupiter.api.Test;
@@ -65,8 +66,8 @@ class RecoilGoldenTest {
             rc.flipAt(p, now, o);
             f(o[0]);
             f(o[1]);
-            f(rc.spring(now, RecoilRing.PITCH, 35, 0.45F));
-            f(rc.spring(now, RecoilRing.ROLL, 22, 0.35F));
+            f(spring(rc, now, RecoilRing.PITCH, 35, 0.45F));
+            f(spring(rc, now, RecoilRing.ROLL, 22, 0.35F));
             f(rc.gap(now));
         }
         return h;
@@ -212,10 +213,14 @@ class RecoilGoldenTest {
                 float[] g = STATION[fr / 25];
                 assertEquals(g[0], cy, 1e-6F, "yaw at " + now);
                 assertEquals(g[1], cp, 1e-6F, "pitch at " + now);
-                assertEquals(g[2], ring.spring(now, RecoilRing.PITCH, 30, 0.45F), 0, "spring pitch at " + now);
-                assertEquals(g[3], ring.spring(now, RecoilRing.YAW, 28, 0.35F), 0, "spring yaw at " + now);
-                assertEquals(g[4], ring.spring(now, RecoilRing.ROLL, 22, 0.35F), 0, "spring roll at " + now);
+                assertEquals(g[2], spring(ring, now, RecoilRing.PITCH, 30, 0.45F), 0, "spring pitch at " + now);
+                assertEquals(g[3], spring(ring, now, RecoilRing.YAW, 28, 0.35F), 0, "spring yaw at " + now);
+                assertEquals(g[4], spring(ring, now, RecoilRing.ROLL, 22, 0.35F), 0, "spring roll at " + now);
             }
         }
+    }
+
+    private static float spring(RecoilRing ring, double now, int channel, float omega, float zeta) {
+        return new RecoilResponse(1, new RecoilResponse.Spring(omega, zeta), Float.MAX_VALUE).at(ring, now, channel);
     }
 }

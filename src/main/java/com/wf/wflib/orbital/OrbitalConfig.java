@@ -14,7 +14,7 @@ public final class OrbitalConfig {
 
     static {
         ModConfigSpec.Builder b = new ModConfigSpec.Builder();
-        b.comment("On/off: wflib-systems.toml, key 'orbital'.");
+        b.comment("On/off: wflib/systems.toml, key 'orbital'.");
         REQUIRE_WAR = b
                 .comment("Whether destroying another faction's satellite needs a declared war.",
                         "Off by default: anything overhead is fair game, which is the harsher setting and what",

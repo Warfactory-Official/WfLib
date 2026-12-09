@@ -2,7 +2,7 @@ package com.wf.wflib.xray;
 
 import net.neoforged.neoforge.common.ModConfigSpec;
 
-/** {@code wflib-xray-client.toml}: STALKER (GAMMA) screen and camera effects (anomalies near, hits, psy, healing). */
+/** {@code wflib/xray-client.toml}: STALKER (GAMMA) screen and camera effects (anomalies near, hits, psy, healing). */
 public final class XrClientConfig {
     public static final ModConfigSpec SPEC;
 

@@ -4,6 +4,7 @@ import com.wf.gemrender.asset.GemRenderModels;
 import com.wf.gemrender.asset.ModelCache;
 import com.wf.gemrender.direct.DirectPass;
 import com.wf.gemrender.direct.DirectRenderer;
+import com.wf.gemrender.direct.DrawLook;
 import com.wf.gemrender.gltf.GemRenderGltfModel;
 import com.wf.gemrender.texture.VariantUv;
 import net.minecraft.client.Minecraft;
@@ -82,7 +83,7 @@ public final class HandClipView {
             clip.sample(track, seconds, AT, HAND);
             POSE.set(VIEW).translate(AT).rotate(HAND).scale(scale);
             DirectRenderer.submit(model, null, 0, POSE, light, OverlayTexture.NO_OVERLAY, 0xFFFFFFFF, DirectPass.HAND,
-                    VariantUv.NONE, slot -> null);
+                    VariantUv.NONE, slot -> null, DrawLook.BODY);
         }
     }
 

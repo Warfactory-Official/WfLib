@@ -42,7 +42,7 @@ public final class ArmorConfig {
     static {
         ModConfigSpec.Builder builder = new ModConfigSpec.Builder();
         builder.comment("Warfactory armour: one DT/DR resolver for every hit, per protection type.",
-                "On/off: wflib-systems.toml, key 'armor'.").push("armor");
+                "On/off: wflib/systems.toml, key 'armor'.").push("armor");
         MANAGE_VANILLA_VALUE = builder
                 .comment("Give armour with no authored profile one derived from its own vanilla defense",
                         "and toughness, and strip those attributes so it is not counted twice.",

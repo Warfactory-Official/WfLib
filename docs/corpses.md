@@ -1,6 +1,6 @@
 # Corpses
 
-System `corpse`, requires `ragdoll`. API `corpse.api.Corpses`. Replaces Corpse (henkelmax 1.1.13); both installed => both cancel drops, drop `corpse` from the pack. Config `wflib-corpse.toml`.
+System `corpse`, requires `ragdoll`. API `corpse.api.Corpses`. Replaces Corpse (henkelmax 1.1.13); both installed => both cancel drops, drop `corpse` from the pack. Config `wflib/corpse.toml`.
 
 ## Divergences from Corpse
 - Body = death ragdoll: player's running sim handed off, else started from the rig at death (killing hit still throws it). Persisted `Body` = 11 x (pos, quat).

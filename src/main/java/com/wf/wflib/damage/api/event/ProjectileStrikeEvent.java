@@ -18,7 +18,7 @@ import com.wf.wflib.damage.api.Threat;
 public class ProjectileStrikeEvent extends Event {
 
     public enum Outcome {
-        /** Hurt the target and detonate as usual. */
+        /** Hurt the target and detonate as usual. Inert kinetic round: may leave as {@link #THROUGH} ({@code BodyPen}). */
         PROCEED,
         /** Fuze failed: no damage, no detonation. A missile drops as a dud; a shell is lost. */
         DUD,

@@ -1,6 +1,6 @@
 # Photos
 
-System `photo` (`photo/`, client `photo/client/`). Requires `pda` (gallery app) and `cam` (the shot is an `OffscreenView`). Items `wflib:camera`, `wflib:photo`. Config `wflib-photo.toml` (COMMON).
+System `photo` (`photo/`, client `photo/client/`). Requires `pda` (gallery app) and `cam` (the shot is an `OffscreenView`). Items `wflib:camera`, `wflib:photo`. Config `wflib/photo.toml` (COMMON).
 
 ## Flow
 
