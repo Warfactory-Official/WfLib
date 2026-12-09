@@ -7,14 +7,15 @@ import com.wf.wfweight.v1211.WeightViews1211;
 import com.wf.wflib.backpack.api.BackpackItem;
 import com.wf.wflib.backpack.api.BackpackSpec;
 import com.wf.wflib.backpack.api.Backpacks;
+import com.wf.wflib.backpack.api.WornGear;
 import com.wf.wflib.core.api.WFLib;
 import net.minecraft.world.item.ItemStack;
 
 import java.util.OptionalDouble;
 
 /**
- * Backpack unit weight = {@code emptyKg + contentWeight * sum(contents)}; priority above wfweight's nested provider
- * (100) and item providers (200). Worn slot counted as an inventory source.
+ * Worn-gear unit weight = {@code emptyKg + contentWeight * sum(contents)}; priority above wfweight's nested provider
+ * (100) and item providers (200). Worn slots counted as inventory sources.
  */
 public final class BackpackWeight implements IWeightCompatProvider {
     static final int PRIORITY = 300;
@@ -25,9 +26,11 @@ public final class BackpackWeight implements IWeightCompatProvider {
     public static void register() {
         WeightCompatRegistry.register(new BackpackWeight());
         WeightViews1211.registerInventorySource((player, out) -> {
-            ItemStack worn = Backpacks.worn(player);
-            if (!worn.isEmpty()) {
-                out.add(worn);
+            for (WornGear gear : WornGear.values()) {
+                ItemStack worn = gear.worn(player);
+                if (!worn.isEmpty()) {
+                    out.add(worn);
+                }
             }
         });
         Backpacks.WEIGHER.set(WFLib.MODID, WeightViews1211::weightOf);

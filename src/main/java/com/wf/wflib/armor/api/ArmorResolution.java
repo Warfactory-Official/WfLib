@@ -40,6 +40,8 @@ public final class ArmorResolution {
     public static final EquipmentSlot[] SLOTS = {
             EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET};
     private static final double[] COVERAGE = {0.15D, 0.40D, 0.30D, 0.15D};
+    /** Carrier: torso share of {@link EquipmentSlot#CHEST}'s coverage (arms not behind it). */
+    private static final double CARRIER_COVERAGE = 0.25D;
 
     /** Innate DT/DR is a handful of distinct values per mob, so the specs behind them are cached. */
     private static final Map<InnateKey, ArmorSpec> INNATE = new ConcurrentHashMap<>();
@@ -107,7 +109,12 @@ public final class ArmorResolution {
         if (type == null) {
             return ArmorResult.untouched(ProtectionType.IMPACT, amount);
         }
-        List<WornArmor> worn = new ArrayList<>(1);
+        List<WornArmor> worn = new ArrayList<>(2);
+        WornArmor carrier = slot == EquipmentSlot.CHEST && (limb == null || limb.equals("torso"))
+                ? ArmorStacks.carrier(entity, 1.0D) : null;
+        if (carrier != null) {
+            worn.add(carrier);
+        }
         WornArmor piece = ArmorStacks.worn(entity, ArmorStacks.coveringSlot(entity, slot), 1.0D);
         if (piece != null) {
             worn.add(piece);
@@ -130,7 +137,11 @@ public final class ArmorResolution {
     /** As above, for a caller that has already projected the source and would rather not do it twice. */
     public static ArmorResult resolveWhole(LivingEntity entity, DamageSource source, ProtectionType type,
                                            float amount, boolean applyWear) {
-        List<WornArmor> worn = new ArrayList<>(SLOTS.length);
+        List<WornArmor> worn = new ArrayList<>(SLOTS.length + 1);
+        WornArmor carrier = ArmorStacks.carrier(entity, CARRIER_COVERAGE);
+        if (carrier != null) {
+            worn.add(carrier);
+        }
         for (int i = 0; i < SLOTS.length; i++) {
             double coverage = 0.0D;
             for (int j = 0; j < SLOTS.length; j++) {
@@ -229,7 +240,8 @@ public final class ArmorResolution {
             int slotIndex = within.get(entry.index());
             ItemStack stack = owner.stackFor(slotIndex);
             int points = factor == 1.0f ? entry.points() : (int) Math.ceil(entry.points() * (double) factor);
-            if (ArmorStacks.wear(stack, points) > 0 && owner.layerToInsert()[slotIndex] >= 0) {
+            if (ArmorStacks.wear(stack, points) > 0 && (owner.layerToInsert()[slotIndex] >= 0
+                    || owner.carrierOwner() != null)) {
                 if (dirty == null) {
                     dirty = new ArrayList<>(2);
                 }
@@ -240,9 +252,7 @@ public final class ArmorResolution {
         }
         if (dirty != null) {
             // Inserts are copies, so a worn insert is only real once the whole component is rebuilt.
-            for (WornArmor owner : dirty) {
-                ArmorStacks.setInserts(owner.garment(), owner.inserts());
-            }
+            dirty.forEach(WornArmor::writeBack);
         }
     }
 
@@ -320,8 +330,12 @@ public final class ArmorResolution {
             return 0;
         }
         int spent = 0;
+        List<WornArmor> pieces = new ArrayList<>(SLOTS.length + 1);
+        pieces.add(ArmorStacks.carrier(entity, 1.0D));
         for (EquipmentSlot slot : SLOTS) {
-            WornArmor piece = ArmorStacks.worn(entity, slot, 1.0D);
+            pieces.add(ArmorStacks.worn(entity, slot, 1.0D));
+        }
+        for (WornArmor piece : pieces) {
             if (piece == null) {
                 continue;
             }
@@ -333,10 +347,10 @@ public final class ArmorResolution {
                 }
                 int done = ArmorStacks.wear(piece.stackFor(i), points);
                 spent += done;
-                insertsChanged |= done > 0 && piece.layerToInsert()[i] >= 0;
+                insertsChanged |= done > 0 && (piece.layerToInsert()[i] >= 0 || piece.carrierOwner() != null);
             }
             if (insertsChanged) {
-                ArmorStacks.setInserts(piece.garment(), piece.inserts());
+                piece.writeBack();
             }
         }
         return spent;

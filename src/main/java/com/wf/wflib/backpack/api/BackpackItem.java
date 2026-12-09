@@ -11,7 +11,7 @@ import java.util.List;
 import java.util.Locale;
 
 /**
- * Worn in {@link Backpacks#WORN} (key {@code key.wflib.backpack}); contents in {@link Backpacks#CONTENTS}.
+ * Worn in {@link #gear}'s slot (key {@code key.wflib.<gear>}); contents in {@link Backpacks#CONTENTS}.
  * {@link #model}: glTF drawn on the wearer's body bone (armour frame); null => not drawn.
  */
 public abstract class BackpackItem extends Item {
@@ -21,6 +21,10 @@ public abstract class BackpackItem extends Item {
     }
 
     public abstract BackpackSpec spec();
+
+    public WornGear gear() {
+        return WornGear.BACKPACK;
+    }
 
     @Nullable
     public abstract ResourceLocation model();
@@ -33,5 +37,6 @@ public abstract class BackpackItem extends Item {
                 s.maxLoadKg() > 0 ? String.format(Locale.ROOT, "%.0f", s.maxLoadKg()) : "-",
                 Math.round(s.contentWeight() * 100)));
         s.limits().forEach(l -> tooltip.add(Component.translatable("wflib.backpack.limit", l.max(), l.name())));
+        s.pouches().forEach(p -> tooltip.add(Component.translatable("wflib.backpack.pouch", p.count(), p.name())));
     }
 }

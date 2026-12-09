@@ -12,7 +12,7 @@ import org.jetbrains.annotations.Nullable;
 import com.wf.wflib.backpack.BackpackSlot;
 
 /**
- * Another player's worn backpack: slots 0..{@link Backpacks#MAX_SLOTS} = backpack (screen places the visible window),
+ * Another player's worn {@link WornGear}: slots 0..{@link Backpacks#MAX_SLOTS} = backpack (screen places the visible window),
  * then viewer inventory 27 + hotbar 9. Client copy: plain container (contents from slot sync only).
  */
 public class BackpackMenu extends AbstractContainerMenu {
@@ -20,25 +20,29 @@ public class BackpackMenu extends AbstractContainerMenu {
 
     @Nullable
     private final Player owner;
+    private final WornGear gear;
     private final ItemStack opened;
     private final int size;
     private final int ownerId;
 
-    public BackpackMenu(int id, Inventory viewer, Player owner, ItemStack opened, int slots) {
-        this(id, viewer, Backpacks.container(owner), owner, opened, slots, owner.getId());
+    public BackpackMenu(int id, Inventory viewer, Player owner, WornGear gear, ItemStack opened, int slots) {
+        this(id, viewer, gear.container(owner), owner, gear, opened, slots, owner.getId());
     }
 
+    /** Buf: owner id, gear ordinal, slots. */
     public static BackpackMenu client(int id, Inventory viewer, RegistryFriendlyByteBuf buf) {
         int ownerId = buf.readVarInt();
+        WornGear gear = WornGear.values()[buf.readVarInt()];
         int slots = buf.readVarInt();
-        return new BackpackMenu(id, viewer, new SimpleContainer(Backpacks.MAX_SLOTS), null, ItemStack.EMPTY, slots,
-                ownerId);
+        return new BackpackMenu(id, viewer, new SimpleContainer(Backpacks.MAX_SLOTS), null, gear, ItemStack.EMPTY,
+                slots, ownerId);
     }
 
-    private BackpackMenu(int id, Inventory viewer, Container backpack, @Nullable Player owner, ItemStack opened,
-                         int slots, int ownerId) {
+    private BackpackMenu(int id, Inventory viewer, Container backpack, @Nullable Player owner, WornGear gear,
+                         ItemStack opened, int slots, int ownerId) {
         super(Backpacks.MENU.get(), id);
         this.owner = owner;
+        this.gear = gear;
         this.opened = opened;
         this.size = slots;
         this.ownerId = ownerId;
@@ -65,6 +69,10 @@ public class BackpackMenu extends AbstractContainerMenu {
         return size;
     }
 
+    public WornGear gear() {
+        return gear;
+    }
+
     public int ownerId() {
         return ownerId;
     }
@@ -72,7 +80,7 @@ public class BackpackMenu extends AbstractContainerMenu {
     @Override
     public boolean stillValid(Player viewer) {
         return owner == null || owner.isAlive() && owner.level() == viewer.level()
-                && owner.distanceTo(viewer) <= Backpacks.VIEW_RANGE && Backpacks.worn(owner) == opened
+                && owner.distanceTo(viewer) <= Backpacks.VIEW_RANGE && gear.worn(owner) == opened
                 && !Backpacks.locked(opened);
     }
 

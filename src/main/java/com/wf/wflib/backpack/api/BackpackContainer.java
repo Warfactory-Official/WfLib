@@ -7,18 +7,24 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.ItemContainerContents;
 
-/** Live view of {@code owner}'s worn backpack; reloads when the worn stack is replaced, writes back on change. */
+/** Live view of {@code owner}'s worn {@link WornGear}; reloads when the worn stack is replaced, writes back on change. */
 public final class BackpackContainer implements Container {
     private final Player owner;
+    private final WornGear gear;
     private ItemStack bound = ItemStack.EMPTY;
     private NonNullList<ItemStack> items = NonNullList.withSize(Backpacks.MAX_SLOTS, ItemStack.EMPTY);
 
-    BackpackContainer(Player owner) {
+    BackpackContainer(Player owner, WornGear gear) {
         this.owner = owner;
+        this.gear = gear;
     }
 
     public Player owner() {
         return owner;
+    }
+
+    public WornGear gear() {
+        return gear;
     }
 
     /** Worn stack, or EMPTY. */
@@ -27,13 +33,13 @@ public final class BackpackContainer implements Container {
         return bound;
     }
 
-    /** Slots of the worn backpack; 0 if none. */
+    /** Slots of the worn gear; 0 if none. */
     public int slots() {
-        return bound().getItem() instanceof BackpackItem b ? b.spec().slots() : 0;
+        return gear.fits(bound()) ? ((BackpackItem) bound.getItem()).spec().slots() : 0;
     }
 
     private void bind() {
-        ItemStack worn = Backpacks.worn(owner);
+        ItemStack worn = gear.worn(owner);
         if (worn != bound) {
             bound = worn;
             items = Backpacks.contents(worn);
@@ -87,12 +93,16 @@ public final class BackpackContainer implements Container {
         }
     }
 
-    /** No nested backpacks; {@link BackpackSpec.Limit}s; load cap leaves room for at least one. */
+    /** No nested gear; {@link BackpackSpec.Pouch} filter; {@link BackpackSpec.Limit}s; load cap leaves room for at least one. */
     public boolean canPlace(int slot, ItemStack stack) {
         if (slot >= slots() || stack.getItem() instanceof BackpackItem) {
             return false;
         }
         BackpackSpec spec = ((BackpackItem) bound.getItem()).spec();
+        BackpackSpec.Pouch pouch = spec.pouchAt(slot);
+        if (pouch != null && !pouch.accepts().test(stack)) {
+            return false;
+        }
         for (BackpackSpec.Limit limit : spec.limits()) {
             if (limit.matches().test(stack)) {
                 int held = 0;

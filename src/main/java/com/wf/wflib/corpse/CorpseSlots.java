@@ -1,7 +1,6 @@
 package com.wf.wflib.corpse;
 
-import com.wf.wflib.backpack.api.BackpackItem;
-import com.wf.wflib.backpack.api.Backpacks;
+import com.wf.wflib.backpack.api.WornGear;
 import com.wf.wflib.carry.api.Carry;
 import com.wf.wflib.carry.api.Shoulder;
 import com.wf.wflib.corpse.api.CorpseSlot;
@@ -16,7 +15,7 @@ import net.neoforged.fml.ModList;
 import java.util.function.BiConsumer;
 import top.theillusivec4.curios.api.CuriosApi;
 
-/** Built-in kinds: vanilla inventory (index key), worn backpack, carried kit, Curios ({@code id/index}). */
+/** Built-in kinds: vanilla inventory (index key), worn backpack / carrier, carried kit, Curios ({@code id/index}). */
 final class CorpseSlots {
     private CorpseSlots() {
     }
@@ -53,35 +52,40 @@ final class CorpseSlots {
         }
     };
 
-    static final CorpseSlot BACKPACK = new CorpseSlot() {
-        @Override
-        public ResourceLocation id() {
-            return Corpses.BACKPACK;
-        }
+    static final CorpseSlot BACKPACK = gear(Corpses.BACKPACK, WornGear.BACKPACK);
+    static final CorpseSlot CARRIER = gear(Corpses.CARRIER, WornGear.CARRIER);
 
-        @Override
-        public void each(Player player, BiConsumer<String, ItemStack> out) {
-            if (!Backpacks.worn(player).isEmpty()) {
-                out.accept("", Backpacks.worn(player));
+    private static CorpseSlot gear(ResourceLocation id, WornGear gear) {
+        return new CorpseSlot() {
+            @Override
+            public ResourceLocation id() {
+                return id;
             }
-        }
 
-        @Override
-        public ItemStack take(Player player, String key) {
-            ItemStack worn = Backpacks.worn(player);
-            player.setData(Backpacks.WORN, ItemStack.EMPTY);
-            return worn;
-        }
-
-        @Override
-        public boolean put(ServerPlayer player, String key, ItemStack stack) {
-            if (!Backpacks.worn(player).isEmpty() || !(stack.getItem() instanceof BackpackItem)) {
-                return false;
+            @Override
+            public void each(Player player, BiConsumer<String, ItemStack> out) {
+                if (!gear.worn(player).isEmpty()) {
+                    out.accept("", gear.worn(player));
+                }
             }
-            Backpacks.setWorn(player, stack);
-            return true;
-        }
-    };
+
+            @Override
+            public ItemStack take(Player player, String key) {
+                ItemStack worn = gear.worn(player);
+                player.setData(gear.worn, ItemStack.EMPTY);
+                return worn;
+            }
+
+            @Override
+            public boolean put(ServerPlayer player, String key, ItemStack stack) {
+                if (!gear.worn(player).isEmpty() || !gear.fits(stack)) {
+                    return false;
+                }
+                gear.setWorn(player, stack);
+                return true;
+            }
+        };
+    }
 
     /** The kit carries the shouldered gun ({@link Shoulder#stash}). */
     static final CorpseSlot CARRY = new CorpseSlot() {

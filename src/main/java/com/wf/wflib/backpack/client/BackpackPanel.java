@@ -3,7 +3,9 @@ package com.wf.wflib.backpack.client;
 import com.wf.gemrender.ui.SharpText;
 import com.wf.wflib.backpack.api.BackpackItem;
 import com.wf.wflib.backpack.BackpackPackets;
+import com.wf.wflib.backpack.api.BackpackSpec;
 import com.wf.wflib.backpack.api.Backpacks;
+import com.wf.wflib.backpack.api.WornGear;
 import com.wf.wflib.core.api.MenuSlots;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
@@ -20,9 +22,14 @@ import net.neoforged.neoforge.client.event.ScreenEvent;
 import net.neoforged.neoforge.network.PacketDistributor;
 import org.jetbrains.annotations.Nullable;
 
+import java.util.Arrays;
+import java.util.List;
 import java.util.Locale;
 
-/** Owner's worn backpack left of the survival inventory (hidden under the recipe book) / creative inventory tab. */
+/**
+ * Owner's worn gear beside the survival inventory (hidden under the recipe book) / creative inventory tab: backpack
+ * left, carrier right.
+ */
 final class BackpackPanel {
     static final int PAD = 4;
     static final int HEAD = 14;
@@ -38,14 +45,22 @@ final class BackpackPanel {
     static final int MUTED = 0xFF9DA0A4;
     static final int LOCKED = 0xFFE0B040;
 
-    private static final BackpackGrid GRID = new BackpackGrid();
+    static final List<BackpackPanel> PANELS = Arrays.stream(WornGear.values()).map(BackpackPanel::new).toList();
 
-    private BackpackPanel() {
+    private final WornGear gear;
+    private final BackpackGrid grid = new BackpackGrid();
+
+    private BackpackPanel(WornGear gear) {
+        this.gear = gear;
     }
 
-    static boolean shown() {
+    static boolean shown(WornGear gear) {
+        return PANELS.get(gear.ordinal()).shown();
+    }
+
+    private boolean shown() {
         Minecraft mc = Minecraft.getInstance();
-        return host(mc.screen) != null && mc.player != null && Backpacks.worn(mc.player).getItem() instanceof BackpackItem;
+        return host(mc.screen) != null && mc.player != null && gear.container(mc.player).slots() > 0;
     }
 
     @Nullable
@@ -59,37 +74,40 @@ final class BackpackPanel {
 
     /** Panel host while shown, else null. */
     @Nullable
-    private static AbstractContainerScreen<?> shownOn(Screen screen) {
+    private AbstractContainerScreen<?> shownOn(Screen screen) {
         return screen == Minecraft.getInstance().screen && shown() ? (AbstractContainerScreen<?>) screen : null;
     }
 
-    private static int x0() {
-        return -WIDTH - GAP;
+    private int x0(AbstractContainerScreen<?> screen) {
+        return gear == WornGear.BACKPACK ? -WIDTH - GAP : screen.getXSize() + GAP;
     }
 
     static void background(ContainerScreenEvent.Render.Background e) {
-        AbstractContainerScreen<?> screen = shownOn(e.getContainerScreen());
-        if (screen == null) {
-            return;
-        }
-        SharpText.begin();
-        try {
-            draw(e, screen);
-        } finally {
-            SharpText.end();
+        for (BackpackPanel p : PANELS) {
+            AbstractContainerScreen<?> screen = p.shownOn(e.getContainerScreen());
+            if (screen != null) {
+                SharpText.begin();
+                try {
+                    p.draw(e, screen);
+                } finally {
+                    SharpText.end();
+                }
+            }
         }
     }
 
-    private static void draw(ContainerScreenEvent.Render.Background e, AbstractContainerScreen<?> screen) {
+    private void draw(ContainerScreenEvent.Render.Background e, AbstractContainerScreen<?> screen) {
         Player player = Minecraft.getInstance().player;
-        ItemStack worn = Backpacks.worn(player);
-        int size = ((BackpackItem) worn.getItem()).spec().slots();
-        GRID.layout(screen.getMenu().slots, MenuSlots.range(player, Backpacks.SLOTS).first(), size, x0() + PAD, HEAD);
+        ItemStack worn = gear.worn(player);
+        BackpackSpec spec = ((BackpackItem) worn.getItem()).spec();
+        int size = spec.slots();
+        int x0 = x0(screen);
+        grid.layout(screen.getMenu().slots, MenuSlots.range(player, gear.slots).first(), size, x0 + PAD, HEAD, spec);
         GuiGraphics g = e.getGuiGraphics();
         int ox = screen.getGuiLeft();
         int oy = screen.getGuiTop();
-        int x = ox + x0();
-        int h = HEAD + GRID.height() + FOOT;
+        int x = ox + x0;
+        int h = HEAD + grid.height() + FOOT;
         g.fill(x, oy, x + WIDTH, oy + h, SURFACE);
         g.fill(x, oy, x + WIDTH, oy + HEAD, HEADER);
         g.fill(x, oy + h - FOOT, x + WIDTH, oy + h, FOOTER);
@@ -97,9 +115,8 @@ final class BackpackPanel {
         Font font = Minecraft.getInstance().font;
         g.drawString(font, clip(font, worn.getHoverName(), WIDTH - PAD * 3 - LOCK), x + PAD, oy + 3,
                 BackpackGrid.TEXT, false);
-        lock(g, lockX(ox), oy + 2, Backpacks.locked(worn));
-        GRID.render(g, ox, oy, e.getMouseX(), e.getMouseY());
-        var spec = ((BackpackItem) worn.getItem()).spec();
+        lock(g, lockX(screen), oy + 2, Backpacks.locked(worn));
+        grid.render(g, ox, oy, e.getMouseX(), e.getMouseY());
         String load = String.format(Locale.ROOT, "%d/%d", Backpacks.used(worn), size)
                 + (spec.maxLoadKg() > 0 ? String.format(Locale.ROOT, "  %.1f/%.0f kg", Backpacks.loadKg(worn), spec.maxLoadKg())
                 : String.format(Locale.ROOT, "  %.1f kg", Backpacks.loadKg(worn)));
@@ -107,56 +124,73 @@ final class BackpackPanel {
     }
 
     static void foreground(ScreenEvent.Render.Post e) {
-        AbstractContainerScreen<?> screen = shownOn(e.getScreen());
-        if (screen == null || !onLock(screen, e.getMouseX(), e.getMouseY())) {
-            return;
+        for (BackpackPanel p : PANELS) {
+            AbstractContainerScreen<?> screen = p.shownOn(e.getScreen());
+            if (screen == null) {
+                continue;
+            }
+            Component tip = p.onLock(screen, e.getMouseX(), e.getMouseY())
+                    ? Component.translatable(Backpacks.locked(p.gear.worn(Minecraft.getInstance().player))
+                    ? "wflib.backpack.lock.on" : "wflib.backpack.lock.off")
+                    : p.grid.pouchTip(e.getMouseX() - screen.getGuiLeft(), e.getMouseY() - screen.getGuiTop());
+            if (tip != null) {
+                e.getGuiGraphics().renderTooltip(Minecraft.getInstance().font, tip, e.getMouseX(), e.getMouseY());
+            }
         }
-        boolean locked = Backpacks.locked(Backpacks.worn(Minecraft.getInstance().player));
-        e.getGuiGraphics().renderTooltip(Minecraft.getInstance().font,
-                Component.translatable(locked ? "wflib.backpack.lock.on" : "wflib.backpack.lock.off"),
-                e.getMouseX(), e.getMouseY());
     }
 
-    private static int lockX(int ox) {
-        return ox + x0() + WIDTH - PAD - LOCK;
+    private int lockX(AbstractContainerScreen<?> screen) {
+        return screen.getGuiLeft() + x0(screen) + WIDTH - PAD - LOCK;
     }
 
-    private static boolean onLock(AbstractContainerScreen<?> screen, double mx, double my) {
-        int x = lockX(screen.getGuiLeft());
+    private boolean onLock(AbstractContainerScreen<?> screen, double mx, double my) {
+        int x = lockX(screen);
         int y = screen.getGuiTop() + 2;
         return mx >= x && mx < x + LOCK && my >= y && my < y + LOCK + 1;
     }
 
     static void scrolled(ScreenEvent.MouseScrolled.Pre e) {
-        AbstractContainerScreen<?> s = shownOn(e.getScreen());
-        if (s != null && GRID.scrolled(e.getMouseX() - s.getGuiLeft(),
-                e.getMouseY() - s.getGuiTop(), e.getScrollDeltaY(), Screen.hasShiftDown())) {
-            e.setCanceled(true);
+        for (BackpackPanel p : PANELS) {
+            AbstractContainerScreen<?> s = p.shownOn(e.getScreen());
+            if (s != null && p.grid.scrolled(e.getMouseX() - s.getGuiLeft(),
+                    e.getMouseY() - s.getGuiTop(), e.getScrollDeltaY(), Screen.hasShiftDown())) {
+                e.setCanceled(true);
+                return;
+            }
         }
     }
 
     static void pressed(ScreenEvent.MouseButtonPressed.Pre e) {
-        AbstractContainerScreen<?> s = shownOn(e.getScreen());
-        if (s == null || e.getButton() != 0) {
-            return;
-        }
-        if (onLock(s, e.getMouseX(), e.getMouseY())) {
-            PacketDistributor.sendToServer(new BackpackPackets.Action(BackpackPackets.Action.Kind.TOGGLE_LOCK));
-            e.setCanceled(true);
-        } else if (GRID.pressed(e.getMouseX() - s.getGuiLeft(), e.getMouseY() - s.getGuiTop())) {
-            e.setCanceled(true);
+        for (BackpackPanel p : PANELS) {
+            AbstractContainerScreen<?> s = p.shownOn(e.getScreen());
+            if (s == null || e.getButton() != 0) {
+                continue;
+            }
+            if (p.onLock(s, e.getMouseX(), e.getMouseY())) {
+                PacketDistributor.sendToServer(new BackpackPackets.Action(BackpackPackets.Action.Kind.TOGGLE_LOCK, p.gear));
+                e.setCanceled(true);
+                return;
+            }
+            if (p.grid.pressed(e.getMouseX() - s.getGuiLeft(), e.getMouseY() - s.getGuiTop())) {
+                e.setCanceled(true);
+                return;
+            }
         }
     }
 
     static void dragged(ScreenEvent.MouseDragged.Pre e) {
-        if (e.getScreen() instanceof AbstractContainerScreen<?> s && GRID.dragged(e.getMouseY() - s.getGuiTop())) {
-            e.setCanceled(true);
+        for (BackpackPanel p : PANELS) {
+            if (e.getScreen() instanceof AbstractContainerScreen<?> s && p.grid.dragged(e.getMouseY() - s.getGuiTop())) {
+                e.setCanceled(true);
+            }
         }
     }
 
     static void released(ScreenEvent.MouseButtonReleased.Pre e) {
-        if (e.getScreen() instanceof AbstractContainerScreen<?> && GRID.released()) {
-            e.setCanceled(true);
+        for (BackpackPanel p : PANELS) {
+            if (e.getScreen() instanceof AbstractContainerScreen<?> && p.grid.released()) {
+                e.setCanceled(true);
+            }
         }
     }
 

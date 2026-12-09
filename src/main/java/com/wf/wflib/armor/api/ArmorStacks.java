@@ -10,6 +10,12 @@ import java.util.ArrayList;
 import java.util.List;
 import com.wf.wflib.armor.ArmorComponents;
 import java.util.Arrays;
+import com.wf.wflib.backpack.BackpackSystem;
+import com.wf.wflib.backpack.api.BackpackContainer;
+import com.wf.wflib.backpack.api.BackpackSpec;
+import com.wf.wflib.backpack.api.CarrierItem;
+import com.wf.wflib.backpack.api.WornGear;
+import net.minecraft.world.entity.player.Player;
 
 /**
  * The one place that knows how a stack stores its condition, and the only place allowed to change it.
@@ -209,6 +215,47 @@ public final class ArmorStacks {
             }
         }
         return new WornArmor(slot, garment, inserts, layers,
-                Arrays.copyOf(owners, layers.size()));
+                Arrays.copyOf(owners, layers.size()), null, null);
+    }
+
+    /**
+     * Worn {@link CarrierItem} (on {@link EquipmentSlot#CHEST}, torso only): garment, then armour-pouch contents with a
+     * spec. Null when none, not armour, or worn gear is off.
+     */
+    @Nullable
+    public static WornArmor carrier(LivingEntity entity, double coverage) {
+        if (!(entity instanceof Player player) || !BackpackSystem.active()
+                || !(WornGear.CARRIER.worn(player).getItem() instanceof CarrierItem item)) {
+            return null;
+        }
+        ItemStack garment = WornGear.CARRIER.worn(player);
+        ArmorLayer garmentLayer = layer(garment, coverage);
+        if (garmentLayer == null) {
+            return null;
+        }
+        BackpackSpec spec = item.spec();
+        BackpackContainer pouches = WornGear.CARRIER.container(player);
+        List<ItemStack> inserts = new ArrayList<>();
+        List<ArmorLayer> layers = new ArrayList<>();
+        int[] owners = new int[1 + spec.slots()];
+        int[] slots = new int[spec.slots()];
+        layers.add(garmentLayer);
+        owners[0] = -1;
+        for (int i = 0; i < spec.slots(); i++) {
+            BackpackSpec.Pouch pouch = spec.pouchAt(i);
+            if (pouch == null) {
+                break;
+            }
+            ItemStack plate = pouch.armor() ? pouches.getItem(i) : ItemStack.EMPTY;
+            ArmorLayer plateLayer = plate.isEmpty() ? null : layer(plate, coverage);
+            if (plateLayer != null) {
+                owners[layers.size()] = inserts.size();
+                slots[inserts.size()] = i;
+                layers.add(plateLayer);
+                inserts.add(plate.copy());
+            }
+        }
+        return new WornArmor(EquipmentSlot.CHEST, garment, inserts, layers, Arrays.copyOf(owners, layers.size()),
+                player, Arrays.copyOf(slots, inserts.size()));
     }
 }

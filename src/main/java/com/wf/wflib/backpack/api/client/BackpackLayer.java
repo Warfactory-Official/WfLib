@@ -27,23 +27,26 @@ import java.util.Map;
 import java.util.function.BiConsumer;
 import java.util.function.Function;
 
-/** Worn backpack on the body bone (armour frame, chest slot); bends with the wearer rig. */
+/** Worn gear on the body bone (armour frame, chest slot); bends with the wearer rig. */
 public final class BackpackLayer<T extends LivingEntity, M extends HumanoidModel<T>> extends RenderLayer<T, M> {
-    /** Pack centre, vanilla body-part space (px / 16, +Z = back). */
-    private static final Vector3f PACK = new Vector3f(0, 0.4F, 0.32F);
+    /** Gear centre, vanilla body-part space (px / 16, +Z = back). */
+    public static final Vector3f BACK = new Vector3f(0, 0.4F, 0.32F);
+    public static final Vector3f FRONT = new Vector3f(0, 0.4F, -0.2F);
     private static final Map<ResourceLocation, ModelCache.Handle<GemRenderGltfModel>> MODELS = new HashMap<>();
     private static final ArmorAppearance APPEARANCE = (entity, stack, slot) -> {
         ResourceLocation id = ((BackpackItem) stack.getItem()).model();
         return id == null ? null : MODELS.computeIfAbsent(id, GemRenderModels::armor).get();
     };
     private final Function<T, ItemStack> worn;
+    private final Vector3f anchor;
     private final @Nullable BiConsumer<T, Vec3> drawn;
 
-    /** {@code drawn}: world pack centre each draw. */
-    public BackpackLayer(RenderLayerParent<T, M> parent, Function<T, ItemStack> worn,
+    /** {@code drawn}: world {@code anchor} each draw. */
+    public BackpackLayer(RenderLayerParent<T, M> parent, Function<T, ItemStack> worn, Vector3f anchor,
                          @Nullable BiConsumer<T, Vec3> drawn) {
         super(parent);
         this.worn = worn;
+        this.anchor = anchor;
         this.drawn = drawn;
     }
 
@@ -57,7 +60,7 @@ public final class BackpackLayer<T extends LivingEntity, M extends HumanoidModel
         if (drawn != null) {
             pose.pushPose();
             getParentModel().body.translateAndRotate(pose);
-            Vector3f p = pose.last().pose().transformPosition(PACK, new Vector3f());
+            Vector3f p = pose.last().pose().transformPosition(anchor, new Vector3f());
             pose.popPose();
             Vec3 cam = Minecraft.getInstance().gameRenderer.getMainCamera().getPosition();
             drawn.accept(entity, cam.add(p.x, p.y, p.z));

@@ -25,6 +25,7 @@ import java.util.Map;
 public final class Corpses {
     public static final ResourceLocation INVENTORY = id("inventory");
     public static final ResourceLocation BACKPACK = id("backpack");
+    public static final ResourceLocation CARRIER = id("carrier");
     public static final ResourceLocation CARRY = id("carry");
     public static final ResourceLocation CURIOS = id("curios");
 

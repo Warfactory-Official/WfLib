@@ -10,22 +10,25 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
-import com.wf.wflib.backpack.api.Backpacks;
+import com.wf.wflib.backpack.api.WornGear;
 import com.wf.wflib.core.api.WFLib;
 
 public final class BackpackPackets {
     private BackpackPackets() {
     }
 
-    /** C2S: key {@code key.wflib.backpack} / inventory lock button. */
-    public record Action(Kind kind) implements CustomPacketPayload {
+    static final StreamCodec<ByteBuf, WornGear> GEAR = ByteBufCodecs.idMapper(i -> WornGear.values()[i], WornGear::ordinal);
+
+    /** C2S: key {@code key.wflib.<gear>} / inventory lock button. */
+    public record Action(Kind kind, WornGear gear) implements CustomPacketPayload {
         public enum Kind {
             TOGGLE_WORN, TOGGLE_LOCK
         }
 
         public static final Type<Action> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(WFLib.MODID, "backpack_action"));
-        public static final StreamCodec<ByteBuf, Action> STREAM_CODEC = ByteBufCodecs.idMapper(
-                i -> Kind.values()[i], Kind::ordinal).map(Action::new, Action::kind);
+        public static final StreamCodec<ByteBuf, Action> STREAM_CODEC = StreamCodec.composite(
+                ByteBufCodecs.idMapper(i -> Kind.values()[i], Kind::ordinal), Action::kind, GEAR, Action::gear,
+                Action::new);
 
         @Override
         public Type<Action> type() {
@@ -36,19 +39,20 @@ public final class BackpackPackets {
             ctx.enqueueWork(() -> {
                 if (ctx.player() instanceof ServerPlayer p) {
                     switch (kind) {
-                        case TOGGLE_WORN -> BackpackServer.toggleWorn(p);
-                        case TOGGLE_LOCK -> BackpackServer.toggleLock(p);
+                        case TOGGLE_WORN -> BackpackServer.toggleWorn(p, gear);
+                        case TOGGLE_LOCK -> BackpackServer.toggleLock(p, gear);
                     }
                 }
             });
         }
     }
 
-    /** S2C: entity's worn backpack (trackers: without contents). */
-    public record Worn(int entity, ItemStack stack) implements CustomPacketPayload {
+    /** S2C: entity's worn gear (trackers: without contents). */
+    public record Worn(int entity, WornGear gear, ItemStack stack) implements CustomPacketPayload {
         public static final Type<Worn> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(WFLib.MODID, "backpack_worn"));
         public static final StreamCodec<RegistryFriendlyByteBuf, Worn> STREAM_CODEC = StreamCodec.composite(
-                ByteBufCodecs.VAR_INT, Worn::entity, ItemStack.OPTIONAL_STREAM_CODEC, Worn::stack, Worn::new);
+                ByteBufCodecs.VAR_INT, Worn::entity, GEAR.cast(), Worn::gear, ItemStack.OPTIONAL_STREAM_CODEC,
+                Worn::stack, Worn::new);
 
         @Override
         public Type<Worn> type() {
@@ -58,7 +62,7 @@ public final class BackpackPackets {
         void handle(IPayloadContext ctx) {
             ctx.enqueueWork(() -> {
                 if (ctx.player().level().getEntity(entity) instanceof Player p) {
-                    p.setData(Backpacks.WORN, stack);
+                    p.setData(gear.worn, stack);
                 }
             });
         }

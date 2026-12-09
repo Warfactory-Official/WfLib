@@ -3,6 +3,11 @@ package com.wf.wflib.armor.api;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.item.ItemStack;
 
+import com.wf.wflib.backpack.api.BackpackContainer;
+import com.wf.wflib.backpack.api.WornGear;
+import net.minecraft.world.entity.player.Player;
+import org.jetbrains.annotations.Nullable;
+
 import java.util.List;
 
 /**
@@ -16,11 +21,28 @@ import java.util.List;
  * component is rebuilt.
  */
 public record WornArmor(EquipmentSlot slot, ItemStack garment, List<ItemStack> inserts,
-                        List<ArmorLayer> layers, int[] layerToInsert) {
+                        List<ArmorLayer> layers, int[] layerToInsert, @Nullable Player carrierOwner,
+                        int @Nullable [] pouchSlots) {
 
     public ItemStack stackFor(int index) {
         int insert = layerToInsert[index];
         return insert < 0 ? garment : inserts.get(insert);
+    }
+
+    /**
+     * After wear: insert copies -> storage (garment component, or {@code carrierOwner}'s carrier pouch
+     * {@code pouchSlots[i]}); worn carrier resynced (attachment stack, no equipment sync).
+     */
+    public void writeBack() {
+        if (carrierOwner == null) {
+            ArmorStacks.setInserts(garment, inserts);
+            return;
+        }
+        BackpackContainer pouches = WornGear.CARRIER.container(carrierOwner);
+        for (int i = 0; i < inserts.size(); i++) {
+            pouches.setItem(pouchSlots[i], inserts.get(i));
+        }
+        WornGear.CARRIER.sync(carrierOwner);
     }
 
     public boolean isEmpty() {

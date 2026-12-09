@@ -1,10 +1,13 @@
 package com.wf.wflib.backpack.client;
 
+import com.wf.wflib.backpack.api.BackpackSpec;
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.network.chat.Component;
 import net.minecraft.util.Mth;
 import net.minecraft.world.inventory.Slot;
 
 import java.util.List;
+import org.jetbrains.annotations.Nullable;
 
 /** Scrolling backpack slot window (menu-relative coords); slots outside the window are moved, {@code isActive} hides them. */
 final class BackpackGrid {
@@ -16,6 +19,8 @@ final class BackpackGrid {
 
     static final int WELL_EDGE = 0x30000000;
     static final int WELL = 0x50000000;
+    /** Pouch wells, alternating per pouch. */
+    private static final int[] POUCH = {0x5038506A, 0x50586A38};
     static final int LIGHT = 0xD6E6E8EB;
     static final int TEXT = 0xFFE6E8EB;
     private static final int MIN_KNOB = 12;
@@ -25,6 +30,10 @@ final class BackpackGrid {
     private int size;
     private int scrollRow;
     private boolean dragging;
+    private List<Slot> slots = List.of();
+    private int first;
+    @Nullable
+    private BackpackSpec spec;
 
     int rows() {
         return (size + COLS - 1) / COLS;
@@ -42,8 +51,11 @@ final class BackpackGrid {
         return rows() - windowRows();
     }
 
-    /** {@code slots.get(first + i)} = backpack index {@code i}. */
-    void layout(List<Slot> slots, int first, int size, int left, int top) {
+    /** {@code slots.get(first + i)} = backpack index {@code i}; {@code spec} null = pouches unknown. */
+    void layout(List<Slot> slots, int first, int size, int left, int top, @Nullable BackpackSpec spec) {
+        this.slots = slots;
+        this.first = first;
+        this.spec = spec;
         this.size = size;
         this.left = left;
         this.top = top;
@@ -62,9 +74,11 @@ final class BackpackGrid {
             for (int c = 0; c < COLS; c++) {
                 int x = ox + left + c * SLOT;
                 int y = oy + top + r * SLOT;
-                if ((scrollRow + r) * COLS + c < size) {
+                int i = (scrollRow + r) * COLS + c;
+                if (i < size) {
+                    int pouch = pouchIndex(i);
                     g.fill(x, y, x + SLOT, y + SLOT, WELL_EDGE);
-                    g.fill(x + 1, y + 1, x + SLOT - 1, y + SLOT - 1, WELL);
+                    g.fill(x + 1, y + 1, x + SLOT - 1, y + SLOT - 1, pouch < 0 ? WELL : POUCH[pouch % POUCH.length]);
                 }
             }
         }
@@ -76,6 +90,27 @@ final class BackpackGrid {
             int at = Math.round((float) (height() - knob) * scrollRow / maxScroll());
             g.fill(x, y + at, x + BAR, y + at + knob, dragging || onBar(mouseX - ox, mouseY - oy) ? TEXT : LIGHT);
         }
+    }
+
+    /** Index into {@link BackpackSpec#pouches} holding slot {@code i}; -1 = general. */
+    private int pouchIndex(int i) {
+        if (spec == null) {
+            return -1;
+        }
+        BackpackSpec.Pouch p = spec.pouchAt(i);
+        return p == null ? -1 : spec.pouches().indexOf(p);
+    }
+
+    /** Menu-relative mouse over an empty pouch slot => its name. */
+    @Nullable
+    Component pouchTip(double x, double y) {
+        if (!contains(x, y) || spec == null) {
+            return null;
+        }
+        int col = (int) (x - left) / SLOT;
+        int i = ((int) (y - top) / SLOT + scrollRow) * COLS + col;
+        BackpackSpec.Pouch p = col < COLS && i < size ? spec.pouchAt(i) : null;
+        return p == null || slots.get(first + i).hasItem() ? null : p.name();
     }
 
     private int knob() {

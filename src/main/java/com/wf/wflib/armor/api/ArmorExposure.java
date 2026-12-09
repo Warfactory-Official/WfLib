@@ -167,6 +167,7 @@ public final class ArmorExposure {
         contact.idle = active.isEmpty() ? contact.idle + 1 : 0;
     }
 
+    // TODO: carrier (ArmorStacks.carrier) takes no sustained wear; pending keyed by EquipmentSlot collides with CHEST.
     private static void sustain(LivingEntity entity, Contact contact, ProtectionType type, double tier) {
         for (EquipmentSlot slot : ArmorResolution.SLOTS) {
             WornArmor piece = ArmorStacks.worn(entity, slot, 1.0D);
@@ -221,7 +222,7 @@ public final class ArmorExposure {
                             && piece.layerToInsert()[i] >= 0;
                 }
                 if (insertsChanged) {
-                    ArmorStacks.setInserts(piece.garment(), piece.inserts());
+                    piece.writeBack();
                 }
             }
         }

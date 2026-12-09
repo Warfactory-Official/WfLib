@@ -2,7 +2,7 @@ package com.wf.wflib.armor.api.exo;
 
 import com.wf.wflib.core.api.OrderedRegistry;
 import com.wf.wflib.armor.api.ArmorPreset;
-import com.wf.wflib.backpack.api.Backpacks;
+import com.wf.wflib.backpack.api.WornGear;
 import com.wf.wflib.core.api.WFSystems;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.server.level.ServerPlayer;
@@ -58,12 +58,13 @@ public final class LifeSupport {
         return false;
     }
 
-    /** Inventories healing items may come from: main inventory, then the worn backpack when that system is on. */
+    /** Inventories healing items may come from: main inventory, then worn carrier, then backpack when that system is on. */
     public static List<Container> sources(ServerPlayer player) {
-        List<Container> out = new ArrayList<>(2);
+        List<Container> out = new ArrayList<>(3);
         out.add(player.getInventory());
         if (WFSystems.enabled("backpack")) {
-            out.add(Backpacks.container(player));
+            out.add(WornGear.CARRIER.container(player));
+            out.add(WornGear.BACKPACK.container(player));
         }
         return out;
     }

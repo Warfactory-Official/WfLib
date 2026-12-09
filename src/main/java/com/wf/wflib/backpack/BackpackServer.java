@@ -5,6 +5,8 @@ import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.wf.wflib.backpack.api.BackpackItem;
 import com.wf.wflib.backpack.api.BackpackMenu;
 import com.wf.wflib.backpack.api.Backpacks;
+import com.wf.wflib.backpack.api.WornGear;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.commands.arguments.EntityArgument;
@@ -24,47 +26,55 @@ import net.neoforged.neoforge.network.PacketDistributor;
 
 import java.util.function.Consumer;
 
-/** Server behaviour around the worn backpack: wear/lock toggles, open, drops, tracking sync, {@code /wflib backpack}. */
+/** Server behaviour around worn gear: wear/lock toggles, open, drops, tracking sync, {@code /wflib <gear>}. */
 final class BackpackServer {
     private BackpackServer() {
     }
 
-    /** Key {@code key.wflib.backpack}: held backpack -> worn; worn -> inventory (full => refused). */
-    static void toggleWorn(ServerPlayer player) {
-        ItemStack worn = Backpacks.worn(player);
+    /** Key {@code key.wflib.<gear>}: held gear -> worn; worn -> inventory (full => refused). */
+    static void toggleWorn(ServerPlayer player, WornGear gear) {
+        ItemStack worn = gear.worn(player);
         if (worn.isEmpty()) {
             ItemStack held = player.getMainHandItem();
-            if (!(held.getItem() instanceof BackpackItem)) {
-                player.displayClientMessage(Component.translatable("wflib.backpack.none_held"), true);
+            if (!gear.fits(held)) {
+                player.displayClientMessage(Component.translatable("wflib." + gear.key + ".none_held"), true);
                 return;
             }
             player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
-            Backpacks.setWorn(player, held);
+            gear.setWorn(player, held);
             return;
         }
         if (!player.getInventory().add(worn.copy())) {
-            player.displayClientMessage(Component.translatable("wflib.backpack.no_room"), true);
+            player.displayClientMessage(Component.translatable("wflib." + gear.key + ".no_room"), true);
             return;
         }
-        Backpacks.setWorn(player, ItemStack.EMPTY);
+        gear.setWorn(player, ItemStack.EMPTY);
     }
 
-    static void toggleLock(ServerPlayer player) {
-        ItemStack worn = Backpacks.worn(player);
+    static void toggleLock(ServerPlayer player, WornGear gear) {
+        ItemStack worn = gear.worn(player);
         if (!worn.isEmpty()) {
             worn.set(Backpacks.LOCKED.get(), !Backpacks.locked(worn));
-            Backpacks.sync(player);
+            gear.sync(player);
         }
     }
 
-    /** Op: {@code /wflib backpack wear|lock <players>} = the key / lock button for them. */
+    /** Op: {@code /wflib <gear> wear|lock <players>} = the key / lock button for them. */
     static void onCommands(RegisterCommandsEvent e) {
-        e.getDispatcher().register(Commands.literal("wflib").then(Commands.literal("backpack")
-                .requires(s -> s.hasPermission(2))
-                .then(Commands.literal("wear").then(Commands.argument("players", EntityArgument.players())
-                        .executes(c -> each(c, BackpackServer::toggleWorn))))
-                .then(Commands.literal("lock").then(Commands.argument("players", EntityArgument.players())
-                        .executes(c -> each(c, BackpackServer::toggleLock))))));
+        for (WornGear gear : WornGear.values()) {
+            e.getDispatcher().register(Commands.literal("wflib").then(Commands.literal(gear.key)
+                    .requires(s -> s.hasPermission(2))
+                    .then(Commands.literal("wear").then(Commands.argument("players", EntityArgument.players())
+                            .executes(c -> each(c, p -> toggleWorn(p, gear)))))
+                    .then(Commands.literal("lock").then(Commands.argument("players", EntityArgument.players())
+                            .executes(c -> each(c, p -> toggleLock(p, gear)))))));
+        }
+    }
+
+    static void syncAll(Player player) {
+        for (WornGear gear : WornGear.values()) {
+            gear.sync(player);
+        }
     }
 
     private static int each(CommandContext<CommandSourceStack> c, Consumer<ServerPlayer> action)
@@ -76,8 +86,10 @@ final class BackpackServer {
 
     static void onStartTracking(PlayerEvent.StartTracking e) {
         if (e.getTarget() instanceof ServerPlayer target && e.getEntity() instanceof ServerPlayer viewer) {
-            CustomPacketPayload p = new BackpackPackets.Worn(target.getId(), Backpacks.shown(Backpacks.worn(target)));
-            PacketDistributor.sendToPlayer(viewer, p);
+            for (WornGear gear : WornGear.values()) {
+                CustomPacketPayload p = new BackpackPackets.Worn(target.getId(), gear, Backpacks.shown(gear.worn(target)));
+                PacketDistributor.sendToPlayer(viewer, p);
+            }
         }
     }
 
@@ -86,32 +98,35 @@ final class BackpackServer {
                 || player.level().getGameRules().getBoolean(GameRules.RULE_KEEPINVENTORY)) {
             return;
         }
-        ItemStack worn = Backpacks.worn(player);
-        if (!worn.isEmpty()) {
-            e.getDrops().add(new ItemEntity(player.level(), player.getX(), player.getEyeY() - 0.3, player.getZ(),
-                    worn.copy()));
-            player.setData(Backpacks.WORN, ItemStack.EMPTY);
+        for (WornGear gear : WornGear.values()) {
+            ItemStack worn = gear.worn(player);
+            if (!worn.isEmpty()) {
+                e.getDrops().add(new ItemEntity(player.level(), player.getX(), player.getEyeY() - 0.3, player.getZ(),
+                        worn.copy()));
+                player.setData(gear.worn, ItemStack.EMPTY);
+            }
         }
     }
 
-    /** Probe action: {@code viewer} opens {@code target}'s worn backpack. */
-    static boolean open(ServerPlayer viewer, Entity target) {
+    /** Probe action: {@code viewer} opens {@code target}'s worn {@code gear}. */
+    static boolean open(ServerPlayer viewer, Entity target, WornGear gear) {
         if (!(target instanceof ServerPlayer owner) || owner == viewer
                 || owner.distanceTo(viewer) > Backpacks.VIEW_RANGE) {
             return false;
         }
-        ItemStack worn = Backpacks.worn(owner);
-        if (worn.isEmpty() || !(worn.getItem() instanceof BackpackItem item)) {
+        ItemStack worn = gear.worn(owner);
+        if (gear.container(owner).slots() == 0) {
             return false;
         }
         if (Backpacks.locked(worn)) {
-            viewer.displayClientMessage(Component.translatable("wflib.backpack.locked"), true);
+            viewer.displayClientMessage(Component.translatable("wflib." + gear.key + ".locked"), true);
             return false;
         }
-        int slots = item.spec().slots();
-        viewer.openMenu(new SimpleMenuProvider((id, inv, p) -> new BackpackMenu(id, inv, owner, worn, slots),
+        int slots = ((BackpackItem) worn.getItem()).spec().slots();
+        viewer.openMenu(new SimpleMenuProvider((id, inv, p) -> new BackpackMenu(id, inv, owner, gear, worn, slots),
                 Component.translatable("wflib.backpack.of", owner.getDisplayName(), worn.getHoverName())), buf -> {
             buf.writeVarInt(owner.getId());
+            buf.writeVarInt(gear.ordinal());
             buf.writeVarInt(slots);
         });
         return true;

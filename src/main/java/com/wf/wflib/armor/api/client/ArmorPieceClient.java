@@ -47,6 +47,11 @@ public final class ArmorPieceClient {
 
     private static final Map<ResourceLocation, GemRenderArmor> BY_MODEL = new ConcurrentHashMap<>();
     private static final Map<List<Object>, GemRenderArmor> BY_SKINS = new ConcurrentHashMap<>();
+    /** Per-draw path: {@link #BY_SKINS} key = deep skin-list hash per call; valid while preset + skin list identical. */
+    private static final Map<ArmorPieceItem, Resolved> BY_ITEM = new ConcurrentHashMap<>();
+
+    private record Resolved(ArmorPreset preset, List<Skinnable.Skin> skins, @Nullable ArmorAppearance appearance) {
+    }
 
     private ArmorPieceClient() {
     }
@@ -76,6 +81,16 @@ public final class ArmorPieceClient {
     public static ArmorAppearance of(ArmorPieceItem piece) {
         ArmorPreset preset = piece.preset();
         List<Skinnable.Skin> skins = SKIN && piece instanceof Skinnable s ? s.skins() : List.of();
+        Resolved r = BY_ITEM.get(piece);
+        if (r == null || r.preset != preset || r.skins != skins) {
+            r = new Resolved(preset, skins, resolve(preset, skins));
+            BY_ITEM.put(piece, r);
+        }
+        return r.appearance;
+    }
+
+    @Nullable
+    private static ArmorAppearance resolve(ArmorPreset preset, List<Skinnable.Skin> skins) {
         if (preset.model() == null || skins.isEmpty()) {
             return of(preset);
         }

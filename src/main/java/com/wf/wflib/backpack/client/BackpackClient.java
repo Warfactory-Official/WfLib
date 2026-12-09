@@ -3,6 +3,7 @@ package com.wf.wflib.backpack.client;
 import com.mojang.blaze3d.platform.InputConstants;
 import com.wf.wflib.backpack.BackpackPackets;
 import com.wf.wflib.backpack.api.Backpacks;
+import com.wf.wflib.backpack.api.WornGear;
 import com.wf.wflib.backpack.api.client.BackpackLayer;
 import com.wf.wflib.probe.api.ProbeAction;
 import com.wf.wflib.probe.api.ProbeContext;
@@ -28,7 +29,9 @@ import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.network.PacketDistributor;
 import org.lwjgl.glfw.GLFW;
 
+import java.util.Arrays;
 import java.util.List;
+import org.joml.Vector3f;
 import java.util.Map;
 import java.util.WeakHashMap;
 import com.wf.wflib.core.api.WFLib;
@@ -37,17 +40,23 @@ import com.wf.wflib.core.api.WFSystems;
 public final class BackpackClient {
     private static final int NODE = 0xFF9ACD60;
     private static final int LOCKED = 0xFFE0B040;
-    private static final Map<Entity, Drawn> BACKS = new WeakHashMap<>();
+    /** Per {@link WornGear}: last drawn gear centre. */
+    private static final List<Map<Entity, Drawn>> DRAWN = Arrays.stream(WornGear.values())
+            .map(g -> (Map<Entity, Drawn>) new WeakHashMap<Entity, Drawn>()).toList();
 
-    public static final KeyMapping WEAR = new KeyMapping("key.wflib.backpack", KeyConflictContext.IN_GAME,
-            InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_B, "key.categories.wflib");
+    /** Per {@link WornGear}. */
+    public static final List<KeyMapping> WEAR = List.of(
+            new KeyMapping("key.wflib.backpack", KeyConflictContext.IN_GAME, InputConstants.Type.KEYSYM,
+                    GLFW.GLFW_KEY_B, "key.categories.wflib"),
+            new KeyMapping("key.wflib.carrier", KeyConflictContext.IN_GAME, InputConstants.Type.KEYSYM,
+                    GLFW.GLFW_KEY_N, "key.categories.wflib"));
 
     private BackpackClient() {
     }
 
     @SubscribeEvent
     public static void keys(RegisterKeyMappingsEvent e) {
-        e.register(WEAR);
+        WEAR.forEach(e::register);
     }
 
     @SubscribeEvent
@@ -66,16 +75,25 @@ public final class BackpackClient {
 
     @SuppressWarnings({"unchecked", "rawtypes"})
     private static void addLayer(LivingEntityRenderer r) {
-        r.addLayer(new BackpackLayer<>(r, p -> Backpacks.worn((Player) p),
-                (p, at) -> BACKS.put((Entity) p, new Drawn((Vec3) at, ((Entity) p).level().getGameTime()))));
+        for (WornGear gear : WornGear.values()) {
+            Map<Entity, Drawn> drawn = DRAWN.get(gear.ordinal());
+            r.addLayer(new BackpackLayer<>(r, p -> gear.worn((Player) p), anchor(gear),
+                    (p, at) -> drawn.put((Entity) p, new Drawn((Vec3) at, ((Entity) p).level().getGameTime()))));
+        }
+    }
+
+    public static Vector3f anchor(WornGear gear) {
+        return gear == WornGear.BACKPACK ? BackpackLayer.BACK : BackpackLayer.FRONT;
     }
 
     @SubscribeEvent
     public static void setup(FMLClientSetupEvent e) {
         Backpacks.PANEL_SHOWN.set(WFLib.MODID, BackpackPanel::shown);
         NeoForge.EVENT_BUS.addListener((ClientTickEvent.Post t) -> {
-            while (WEAR.consumeClick()) {
-                PacketDistributor.sendToServer(new BackpackPackets.Action(BackpackPackets.Action.Kind.TOGGLE_WORN));
+            for (WornGear gear : WornGear.values()) {
+                while (WEAR.get(gear.ordinal()).consumeClick()) {
+                    PacketDistributor.sendToServer(new BackpackPackets.Action(BackpackPackets.Action.Kind.TOGGLE_WORN, gear));
+                }
             }
         });
         NeoForge.EVENT_BUS.addListener(BackpackPanel::background);
@@ -85,24 +103,27 @@ public final class BackpackClient {
         NeoForge.EVENT_BUS.addListener(BackpackPanel::dragged);
         NeoForge.EVENT_BUS.addListener(BackpackPanel::released);
         if (WFSystems.enabled("probe")) {
-            ProbeProviders.addEntityNodes(ResourceLocation.fromNamespaceAndPath(WFLib.MODID, "backpack"),
-                    entity -> entity instanceof Player p && !Backpacks.worn(p).isEmpty(),
-                    BackpackClient::node, ProbeProviders.CAPABILITY_PRIORITY);
+            for (WornGear gear : WornGear.values()) {
+                ProbeProviders.addEntityNodes(ResourceLocation.fromNamespaceAndPath(WFLib.MODID, gear.key),
+                        entity -> entity instanceof Player p && gear.container(p).slots() > 0,
+                        (out, ctx, entity) -> node(out, ctx, entity, gear), ProbeProviders.CAPABILITY_PRIORITY);
+            }
         }
     }
 
-    /** Node on the drawn pack (last {@link BackpackLayer} draw); not drawn lately => none. */
-    private static void node(List<ProbeNode> out, ProbeContext ctx, Entity entity) {
-        Drawn at = BACKS.get(entity);
+    /** Node on the drawn gear (last {@link BackpackLayer} draw); not drawn lately => none. */
+    private static void node(List<ProbeNode> out, ProbeContext ctx, Entity entity, WornGear gear) {
+        Drawn at = DRAWN.get(gear.ordinal()).get(entity);
         if (entity == ctx.player() || at == null || ctx.level().getGameTime() - at.tick > 2) {
             return;
         }
-        ItemStack worn = Backpacks.worn((Player) entity);
-        out.add(new ProbeNode("backpack", at.pos, info -> {
+        ItemStack worn = gear.worn((Player) entity);
+        out.add(new ProbeNode(gear.key, at.pos, info -> {
             info.title(worn.getHoverName());
-            ProbeAction open = ProbeAction.of(Backpacks.OPEN,
+            ProbeAction open = ProbeAction.of(gear.open,
                     Component.translatable("wflib.backpack.open", worn.getHoverName()));
-            info.action(Backpacks.locked(worn) ? open.unavailable(Component.translatable("wflib.backpack.locked")) : open);
+            info.action(Backpacks.locked(worn)
+                    ? open.unavailable(Component.translatable("wflib." + gear.key + ".locked")) : open);
         }).colour(Backpacks.locked(worn) ? LOCKED : NODE).reach(Backpacks.VIEW_RANGE + 1).radius(0.25));
     }
 

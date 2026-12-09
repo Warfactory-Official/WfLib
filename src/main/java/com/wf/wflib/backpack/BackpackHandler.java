@@ -4,7 +4,7 @@ import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.items.IItemHandlerModifiable;
 import com.wf.wflib.backpack.api.BackpackContainer;
 
-/** {@link Backpacks#HANDLER} over a worn backpack; same rules as its slots. */
+/** {@link com.wf.wflib.backpack.api.WornGear#handler} over worn gear; same rules as its slots. */
 final class BackpackHandler implements IItemHandlerModifiable {
     private final BackpackContainer backpack;
 

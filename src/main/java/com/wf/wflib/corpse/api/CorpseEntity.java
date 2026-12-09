@@ -62,8 +62,10 @@ public class CorpseEntity extends LivingEntity implements Leashable {
             SynchedEntityData.defineId(CorpseEntity.class, EntityDataSerializers.STRING);
     private static final EntityDataAccessor<Byte> PARTS =
             SynchedEntityData.defineId(CorpseEntity.class, EntityDataSerializers.BYTE);
-    /** Worn backpack, contents stripped. */
+    /** Worn backpack / carrier, contents stripped. */
     private static final EntityDataAccessor<ItemStack> BACKPACK =
+            SynchedEntityData.defineId(CorpseEntity.class, EntityDataSerializers.ITEM_STACK);
+    private static final EntityDataAccessor<ItemStack> CARRIER =
             SynchedEntityData.defineId(CorpseEntity.class, EntityDataSerializers.ITEM_STACK);
 
     /** Lit with flint and steel: burns for {@link CorpseConfig#BURN_TICKS}, then is destroyed. */
@@ -135,6 +137,7 @@ public class CorpseEntity extends LivingEntity implements Leashable {
         builder.define(SKIN_SIGNATURE, "");
         builder.define(PARTS, (byte) 0);
         builder.define(BACKPACK, ItemStack.EMPTY);
+        builder.define(CARRIER, ItemStack.EMPTY);
         builder.define(BURNING, false);
     }
 
@@ -175,6 +178,10 @@ public class CorpseEntity extends LivingEntity implements Leashable {
         return entityData.get(BACKPACK);
     }
 
+    public ItemStack carrier() {
+        return entityData.get(CARRIER);
+    }
+
     public List<Entry> entries() {
         return entries;
     }
@@ -200,7 +207,7 @@ public class CorpseEntity extends LivingEntity implements Leashable {
         return out;
     }
 
-    /** After any entry edit: empties pruned, drawn equipment and backpack refreshed. */
+    /** After any entry edit: empties pruned, drawn equipment, backpack and carrier refreshed. */
     public void changed() {
         entries.removeIf(e -> e.stack.isEmpty());
         for (EquipmentSlot slot : EquipmentSlot.values()) {
@@ -215,6 +222,9 @@ public class CorpseEntity extends LivingEntity implements Leashable {
         Entry pack = at(Corpses.BACKPACK, "");
         entityData.set(BACKPACK, pack == null || !WFSystems.enabled("backpack") ? ItemStack.EMPTY
                 : Backpacks.shown(pack.stack));
+        Entry carrier = at(Corpses.CARRIER, "");
+        entityData.set(CARRIER, carrier == null || !WFSystems.enabled("backpack") ? ItemStack.EMPTY
+                : Backpacks.shown(carrier.stack));
     }
 
     /** Every entry back into its slot when free, else the inventory; the rest stays. */

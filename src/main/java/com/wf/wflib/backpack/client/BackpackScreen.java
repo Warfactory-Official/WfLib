@@ -1,7 +1,11 @@
 package com.wf.wflib.backpack.client;
 
 import com.wf.gemrender.ui.SharpTextScreen;
+import com.wf.wflib.backpack.api.BackpackItem;
 import com.wf.wflib.backpack.api.BackpackMenu;
+import com.wf.wflib.backpack.api.BackpackSpec;
+import net.minecraft.world.entity.player.Player;
+import org.jetbrains.annotations.Nullable;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.network.chat.Component;
@@ -9,7 +13,7 @@ import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.Slot;
 import org.jetbrains.annotations.NotNull;
 
-/** Another player's backpack: scrolling grid over the viewer's inventory. */
+/** Another player's worn gear: scrolling grid over the viewer's inventory. */
 public class BackpackScreen extends AbstractContainerScreen<BackpackMenu> implements SharpTextScreen {
     private static final int SLOT = BackpackGrid.SLOT;
     private static final int INV_W = 9 * SLOT;
@@ -25,7 +29,7 @@ public class BackpackScreen extends AbstractContainerScreen<BackpackMenu> implem
 
     @Override
     protected void init() {
-        grid.layout(menu.slots, 0, menu.size(), 0, 0);
+        grid.layout(menu.slots, 0, menu.size(), 0, 0, spec());
         imageWidth = INV_W + PAD * 2;
         invTop = BackpackPanel.HEAD + grid.height() + 14;
         imageHeight = invTop + 3 * SLOT + 4 + SLOT + PAD;
@@ -53,7 +57,7 @@ public class BackpackScreen extends AbstractContainerScreen<BackpackMenu> implem
 
     @Override
     protected void renderBg(@NotNull GuiGraphics g, float partialTick, int mouseX, int mouseY) {
-        grid.layout(menu.slots, 0, menu.size(), (imageWidth - BackpackGrid.WIDTH) / 2, BackpackPanel.HEAD);
+        grid.layout(menu.slots, 0, menu.size(), (imageWidth - BackpackGrid.WIDTH) / 2, BackpackPanel.HEAD, spec());
         int l = leftPos;
         int t = topPos;
         g.fill(l, t, l + imageWidth, t + imageHeight, BackpackPanel.SURFACE);
@@ -79,10 +83,21 @@ public class BackpackScreen extends AbstractContainerScreen<BackpackMenu> implem
         g.drawString(font, playerInventoryTitle, inventoryLabelX, inventoryLabelY, BackpackGrid.TEXT, false);
     }
 
+    /** Trackers hold the owner's gear without contents: enough for its pouches. */
+    @Nullable
+    private BackpackSpec spec() {
+        return minecraft != null && minecraft.level != null && minecraft.level.getEntity(menu.ownerId()) instanceof Player p
+                && menu.gear().worn(p).getItem() instanceof BackpackItem item ? item.spec() : null;
+    }
+
     @Override
     public void render(@NotNull GuiGraphics g, int mouseX, int mouseY, float partialTick) {
         super.render(g, mouseX, mouseY, partialTick);
         renderTooltip(g, mouseX, mouseY);
+        Component tip = grid.pouchTip(mouseX - leftPos, mouseY - topPos);
+        if (tip != null) {
+            g.renderTooltip(font, tip, mouseX, mouseY);
+        }
     }
 
     @Override

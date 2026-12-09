@@ -3,6 +3,7 @@ package com.wf.wflib.backpack;
 import com.mojang.serialization.Codec;
 import com.wf.wflib.backpack.api.BackpackMenu;
 import com.wf.wflib.backpack.api.Backpacks;
+import com.wf.wflib.backpack.api.WornGear;
 import com.wf.wflib.backpack.client.BackpackClient;
 import com.wf.wflib.core.api.MenuSlots;
 import com.wf.wflib.core.api.WFSystem;
@@ -26,7 +27,7 @@ import net.neoforged.neoforge.registries.NeoForgeRegistries;
 import com.wf.wflib.core.api.WFLib;
 import com.wf.wflib.core.api.WFSystems;
 
-/** Worn backpack: slots in the player inventory menu, probe-opened by others. Packs come from dependents ({@code BackpackItem}). */
+/** Worn gear ({@link WornGear}): slots in the player inventory menu, probe-opened by others. Items come from dependents ({@code BackpackItem}). */
 public final class BackpackSystem implements WFSystem {
     private static volatile boolean active;
 
@@ -43,16 +44,20 @@ public final class BackpackSystem implements WFSystem {
     @Override
     public void register(IEventBus modBus, ModContainer container) {
         active = true;
-        MenuSlots.register(Backpacks.SLOTS, 0, Backpacks.MAX_SLOTS, () -> true,
-                (owner, i) -> new BackpackSlot(Backpacks.container(owner), i, true),
-                (player, source, stack) -> Backpacks.container(player).slots());
+        for (WornGear gear : WornGear.values()) {
+            MenuSlots.register(gear.slots, -gear.ordinal(), Backpacks.MAX_SLOTS, () -> true,
+                    (owner, i) -> new BackpackSlot(gear.container(owner), i, true),
+                    (player, source, stack) -> gear.container(player).slots());
+        }
         DeferredRegister<AttachmentType<?>> attachments =
                 DeferredRegister.create(NeoForgeRegistries.Keys.ATTACHMENT_TYPES, WFLib.MODID);
         DeferredRegister.DataComponents components =
                 DeferredRegister.createDataComponents(Registries.DATA_COMPONENT_TYPE, WFLib.MODID);
         DeferredRegister<MenuType<?>> menus = DeferredRegister.create(Registries.MENU, WFLib.MODID);
-        attachments.register("worn_backpack", () -> AttachmentType.builder(() -> ItemStack.EMPTY)
-                .serialize(ItemStack.OPTIONAL_CODEC).copyOnDeath().build());
+        for (WornGear gear : WornGear.values()) {
+            attachments.register(gear.worn.getId().getPath(), () -> AttachmentType.builder(() -> ItemStack.EMPTY)
+                    .serialize(ItemStack.OPTIONAL_CODEC).copyOnDeath().build());
+        }
         components.<ItemContainerContents>registerComponentType("backpack_contents", b -> b.persistent(ItemContainerContents.CODEC)
                 .networkSynchronized(ItemContainerContents.STREAM_CODEC));
         components.<Boolean>registerComponentType("backpack_locked", b -> b.persistent(Codec.BOOL)
@@ -67,14 +72,18 @@ public final class BackpackSystem implements WFSystem {
             r.playToServer(BackpackPackets.Action.TYPE, BackpackPackets.Action.STREAM_CODEC, BackpackPackets.Action::handle);
             r.playToClient(BackpackPackets.Worn.TYPE, BackpackPackets.Worn.STREAM_CODEC, BackpackPackets.Worn::handle);
         });
-        modBus.addListener((RegisterCapabilitiesEvent e) -> e.registerEntity(Backpacks.HANDLER, EntityType.PLAYER,
-                (player, ctx) -> Backpacks.worn(player).isEmpty() ? null : new BackpackHandler(Backpacks.container(player))));
+        modBus.addListener((RegisterCapabilitiesEvent e) -> {
+            for (WornGear gear : WornGear.values()) {
+                e.registerEntity(gear.handler, EntityType.PLAYER,
+                        (player, ctx) -> gear.worn(player).isEmpty() ? null : new BackpackHandler(gear.container(player)));
+            }
+        });
         NeoForge.EVENT_BUS.addListener(BackpackServer::onDrops);
         NeoForge.EVENT_BUS.addListener(BackpackServer::onStartTracking);
         NeoForge.EVENT_BUS.addListener(BackpackServer::onCommands);
-        NeoForge.EVENT_BUS.addListener((PlayerEvent.PlayerLoggedInEvent e) -> Backpacks.sync(e.getEntity()));
-        NeoForge.EVENT_BUS.addListener((PlayerEvent.PlayerRespawnEvent e) -> Backpacks.sync(e.getEntity()));
-        NeoForge.EVENT_BUS.addListener((PlayerEvent.PlayerChangedDimensionEvent e) -> Backpacks.sync(e.getEntity()));
+        NeoForge.EVENT_BUS.addListener((PlayerEvent.PlayerLoggedInEvent e) -> BackpackServer.syncAll(e.getEntity()));
+        NeoForge.EVENT_BUS.addListener((PlayerEvent.PlayerRespawnEvent e) -> BackpackServer.syncAll(e.getEntity()));
+        NeoForge.EVENT_BUS.addListener((PlayerEvent.PlayerChangedDimensionEvent e) -> BackpackServer.syncAll(e.getEntity()));
         if (WFSystems.enabled("probe")) {
             BackpackProbe.registerServer();
         }
