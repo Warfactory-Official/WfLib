@@ -3,7 +3,9 @@ package com.wf.wflib.armor.api.client;
 import com.wf.gemrender.asset.GemRenderModels;
 import com.wf.gemrender.asset.ModelCache;
 import com.wf.gemrender.direct.ArmorAppearance;
-import com.wf.gemrender.direct.GemRenderArmorModel;
+import com.wf.gemrender.direct.ArmorAppearances;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.world.item.Item;
 import com.wf.gemrender.gltf.GemRenderGltfModel;
 import com.wf.gemrender.gltf.NodeTable;
 import com.wf.wflib.core.api.WFSystems;
@@ -12,14 +14,12 @@ import com.wf.wflib.armor.api.ArmorPreset;
 import com.wf.wflib.nvg.api.NvgWorn;
 import com.wf.wflib.nvg.api.client.NvgItemClient;
 import net.minecraft.client.model.PlayerModel;
-import net.minecraft.client.model.HumanoidModel;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.neoforge.client.event.RenderPlayerEvent;
-import net.neoforged.neoforge.client.extensions.common.IClientItemExtensions;
 
 import com.wf.wflib.skin.api.Skinnable;
 import com.wf.wflib.skin.api.Skins;
@@ -31,16 +31,9 @@ import java.util.concurrent.ConcurrentHashMap;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * No {@code model} on a preset => vanilla's humanoid armour model, untouched by GemRender. A rigged
- * glTF routes through GemRender's {@code getHumanoidArmorModel}, the same hook vanilla's armour uses,
- * so trims, glint and dyed leather still work.
- *
- * <p>{@code HumanoidArmorLayer.renderArmorPiece} calls {@code renderToBuffer} once per material layer
- * plus once each for trim and glint; a self-drawn model must draw once per {@code prepare} instead, or
- * enchanted armour costs multiples and composites blended geometry on itself. GemRender's prepare/
- * render split exists for this.
- *
- * <p>GemRender missing from the client's mod list => a glTF piece draws nothing and says so once.
+ * No {@code model} on a preset => vanilla's humanoid armour model, untouched by GemRender. A rigged glTF piece is a
+ * GemRender {@link ArmorAppearance} (registered with {@code ArmorAppearances}): vanilla's layers, trim and glint are
+ * replaced; glint is GemRender's.
  */
 public final class ArmorPieceClient {
 
@@ -52,25 +45,35 @@ public final class ArmorPieceClient {
     private static final boolean SKIN = WFSystems.enabled("skin");
     private static final boolean NVG = WFSystems.enabled("nvg");
 
-    private static final IClientItemExtensions VANILLA = new IClientItemExtensions() {
-    };
-
-    private static final Map<ResourceLocation, IClientItemExtensions> BY_MODEL = new ConcurrentHashMap<>();
-    private static final Map<List<Object>, IClientItemExtensions> BY_SKINS = new ConcurrentHashMap<>();
+    private static final Map<ResourceLocation, GemRenderArmor> BY_MODEL = new ConcurrentHashMap<>();
+    private static final Map<List<Object>, GemRenderArmor> BY_SKINS = new ConcurrentHashMap<>();
 
     private ArmorPieceClient() {
     }
 
-    public static IClientItemExtensions of(ArmorPreset preset) {
+    /** Client setup: every plain {@link ArmorPieceItem} with a glTF model; subclasses (pack armour) register their own. */
+    public static void registerAppearances() {
+        for (Item item : BuiltInRegistries.ITEM) {
+            if (item instanceof ArmorPieceItem armor && armor.getClass() == ArmorPieceItem.class) {
+                ArmorAppearance appearance = of(armor.preset());
+                if (appearance != null) {
+                    ArmorAppearances.register(item, appearance);
+                }
+            }
+        }
+    }
+
+    /** Null => no glTF model: vanilla armour. */
+    @Nullable
+    public static ArmorAppearance of(ArmorPreset preset) {
         ResourceLocation model = preset.model();
-        // Null check first: GemRenderArmor only classloads on first use, so a mod with no glTF
-        // armour never touches GemRender's model types at all.
-        return model == null ? VANILLA : BY_MODEL.computeIfAbsent(model, m -> new GemRenderArmor(
+        return model == null ? null : BY_MODEL.computeIfAbsent(model, m -> new GemRenderArmor(
                 List.of(GemRenderModels.armor(m)), preset.nvgMount()));
     }
 
     /** {@link #of(ArmorPreset)}, wearing the stack's skin when {@code piece} is {@link Skinnable}. */
-    public static IClientItemExtensions of(ArmorPieceItem piece) {
+    @Nullable
+    public static ArmorAppearance of(ArmorPieceItem piece) {
         ArmorPreset preset = piece.preset();
         List<Skinnable.Skin> skins = SKIN && piece instanceof Skinnable s ? s.skins() : List.of();
         if (preset.model() == null || skins.isEmpty()) {
@@ -106,12 +109,11 @@ public final class ArmorPieceClient {
         m.rightPants.visible &= (covered & RIGHT_PANTS) == 0;
     }
 
-    private static final class GemRenderArmor implements IClientItemExtensions {
+    private static final class GemRenderArmor implements ArmorAppearance {
 
         /** Model i = {@link Skinnable} skin i; one when not skinned. */
         private final List<ModelCache.Handle<GemRenderGltfModel>> models;
         private final boolean nvgMount;
-        private GemRenderArmorModel armorModel;
         /** {@link #NODES} bits; -1 = model not loaded yet. */
         private int covers = -1;
 
@@ -121,14 +123,21 @@ public final class ArmorPieceClient {
         }
 
         private ModelCache.Handle<GemRenderGltfModel> skin(ItemStack stack) {
-            return models.get(SKIN ? Math.min(Skins.index(stack), models.size() - 1) : 0);
+            // Single model: Skins.index touches the item (cache miss per distinct piece, ~0.4 us).
+            return models.size() == 1 || !SKIN ? models.getFirst() : models.get(Math.min(Skins.index(stack), models.size() - 1));
+        }
+
+        @Nullable
+        @Override
+        public GemRenderGltfModel model(@Nullable LivingEntity entity, ItemStack stack, EquipmentSlot slot) {
+            return skin(stack).get();
         }
 
         @Override
-        public HumanoidModel<?> getHumanoidArmorModel(LivingEntity entity, ItemStack stack,
-                                                      EquipmentSlot slot, HumanoidModel<?> original) {
-            GemRenderArmorModel armor = armorModel();
-            return armor == null ? original : armor.prepare(entity, stack, slot);
+        public void attachments(@Nullable LivingEntity entity, ItemStack stack, EquipmentSlot slot, Attachments out) {
+            if (nvgMount && NVG) {
+                NvgItemClient.attach(entity, NvgWorn.mounted(stack), out);
+            }
         }
 
         int covers() {
@@ -147,29 +156,6 @@ public final class ArmorPieceClient {
                 covers = bits;
             }
             return covers;
-        }
-
-        private GemRenderArmorModel armorModel() {
-            if (armorModel == null) {
-                armorModel = new GemRenderArmorModel(
-                        new ArmorAppearance() {
-                            @Override
-                            public GemRenderGltfModel model(LivingEntity entity,
-                                                                                  ItemStack stack, EquipmentSlot slot) {
-                                return skin(stack).get();
-                            }
-
-                            @Override
-                            public void attachments(LivingEntity entity, ItemStack stack, EquipmentSlot slot,
-                                                    Attachments out) {
-                                if (nvgMount && NVG) {
-                                    NvgItemClient.attach(entity,
-                                            NvgWorn.mounted(stack), out);
-                                }
-                            }
-                        });
-            }
-            return armorModel;
         }
     }
 }

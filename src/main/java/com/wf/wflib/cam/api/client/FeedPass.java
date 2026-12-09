@@ -1,8 +1,6 @@
 package com.wf.wflib.cam.api.client;
 
 import com.mojang.blaze3d.pipeline.RenderTarget;
-import com.wf.gemrender.particle.ParticleBuffer;
-import com.wf.gemrender.volume.VolumeBuffer;
 import com.wf.wflib.cam.api.CameraMode;
 import net.minecraft.client.Minecraft;
 import net.minecraft.world.phys.Vec3;
@@ -34,8 +32,6 @@ public final class FeedPass {
         target = into;
         viewDistance = distance;
         mode = sensor;
-        ParticleBuffer.getInstance().bind();
-        VolumeBuffer.getInstance().bind();
     }
 
     static void end() {
@@ -43,8 +39,6 @@ public final class FeedPass {
         target = null;
         mode = CameraMode.OPTICAL;
         ortho = false;
-        ParticleBuffer.getInstance().bind();
-        VolumeBuffer.getInstance().bind();
     }
 
     /** Thermal pass: particles hidden ({@link #seesThroughSmoke}), heat mask drawn. */

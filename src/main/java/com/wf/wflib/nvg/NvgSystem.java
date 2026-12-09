@@ -88,7 +88,7 @@ public final class NvgSystem implements WFSystem {
         modBus.addListener(RegisterClientExtensionsEvent.class, event -> {
             for (Item item : BuiltInRegistries.ITEM) {
                 if (item instanceof NvgItem && !event.isItemRegistered(item)) {
-                    event.registerItem(NvgItemClient.INSTANCE, item);
+                    NvgItemClient.register(event, item);
                 }
             }
         });

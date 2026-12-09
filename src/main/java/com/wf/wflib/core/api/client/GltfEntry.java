@@ -2,6 +2,8 @@ package com.wf.wflib.core.api.client;
 
 import com.wf.gemrender.direct.DirectPass;
 import com.wf.gemrender.direct.DirectRenderer;
+import com.wf.gemrender.direct.TextureSlots;
+import com.wf.gemrender.direct.DrawLook;
 import com.wf.gemrender.gltf.GemRenderGltfModel;
 import com.wf.gemrender.gltf.GltfPose;
 import com.wf.gemrender.gltf.skin.SkinnedBounds;
@@ -155,7 +157,7 @@ public final class GltfEntry implements GalleryEntry {
 
         DirectRenderer.submit(loaded, clip == null ? null : clip.animation(),
                 clip == null ? 0.0f : clip.timeAt(request.phase()), matrix,
-                LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, 0xFFFFFFFF, DirectPass.GUI, uv);
+                LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, 0xFFFFFFFF, DirectPass.GUI, uv, TextureSlots.NONE, DrawLook.BODY);
     }
 
     /** Measures the model once, and again only if a reload put a different one behind the same id. */

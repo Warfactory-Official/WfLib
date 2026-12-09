@@ -6,6 +6,7 @@ import com.wf.gemrender.asset.GemRenderModels;
 import com.wf.gemrender.asset.ModelCache;
 import com.wf.gemrender.direct.DirectPass;
 import com.wf.gemrender.direct.DirectRenderer;
+import com.wf.gemrender.direct.DrawLook;
 import com.wf.gemrender.direct.GemRenderItemRenderer;
 import com.wf.gemrender.direct.ItemAppearance;
 import com.wf.gemrender.direct.TextureSlots;
@@ -193,7 +194,7 @@ public final class PdaRenderer {
                 PdaShell.clear());
         int light = event.getPackedLight();
         DirectRenderer.submit(model, null, 0, POSE, light, OverlayTexture.NO_OVERLAY, 0xFFFFFFFF, DirectPass.HAND,
-                VariantUv.NONE, SLOTS);
+                VariantUv.NONE, SLOTS, DrawLook.BODY);
         arms(player, light);
     }
 

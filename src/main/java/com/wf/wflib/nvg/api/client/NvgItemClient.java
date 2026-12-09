@@ -5,14 +5,14 @@ import com.mojang.math.Axis;
 import com.wf.gemrender.asset.GemRenderModels;
 import com.wf.gemrender.asset.ModelCache;
 import com.wf.gemrender.direct.ArmorAppearance;
-import com.wf.gemrender.direct.GemRenderArmorModel;
+import com.wf.gemrender.direct.ArmorAppearances;
+import net.neoforged.neoforge.client.extensions.common.RegisterClientExtensionsEvent;
 import com.wf.gemrender.direct.GemRenderItemRenderer;
 import com.wf.gemrender.direct.ItemAppearance;
 import com.wf.gemrender.gltf.GemRenderGltfModel;
 import com.wf.wflib.nvg.NvgServer;
 import com.wf.wflib.nvg.api.NvgWorn;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.model.HumanoidModel;
 import net.minecraft.client.renderer.BlockEntityWithoutLevelRenderer;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
@@ -31,7 +31,7 @@ import java.util.Map;
 import java.util.WeakHashMap;
 import com.wf.wflib.core.api.WFLib;
 
-/** Goggle models: item cell, standalone on the head harness, at a helmet's {@code socket_nvg}. */
+/** Goggle models: item cell ({@link #INSTANCE}), on the head harness ({@link #HARNESS}), at a helmet's {@code socket_nvg}. */
 public final class NvgItemClient implements IClientItemExtensions {
     public static final NvgItemClient INSTANCE = new NvgItemClient();
 
@@ -44,8 +44,22 @@ public final class NvgItemClient implements IClientItemExtensions {
 
     private static final Map<Item, ModelCache.Handle<GemRenderGltfModel>> GOGGLES = new HashMap<>();
     private static final Map<LivingEntity, Hinge> HINGES = new WeakHashMap<>();
-    private static ModelCache.Handle<GemRenderGltfModel> harness;
-    private static GemRenderArmorModel harnessModel;
+    private static final ModelCache.Handle<GemRenderGltfModel> HARNESS_MODEL = GemRenderModels.armor(
+            ResourceLocation.fromNamespaceAndPath(WFLib.MODID, "models/nvg/harness.glb"));
+
+    /** Worn goggles: head harness with the goggle at its socket. */
+    public static final ArmorAppearance HARNESS = new ArmorAppearance() {
+        @Nullable
+        @Override
+        public GemRenderGltfModel model(@Nullable LivingEntity wearer, ItemStack worn, EquipmentSlot at) {
+            return at == EquipmentSlot.HEAD ? HARNESS_MODEL.get() : null;
+        }
+
+        @Override
+        public void attachments(@Nullable LivingEntity wearer, ItemStack worn, EquipmentSlot at, Attachments out) {
+            attach(wearer, worn, out);
+        }
+    };
     private static GemRenderItemRenderer itemRenderer;
 
     private static final class Hinge {
@@ -55,6 +69,12 @@ public final class NvgItemClient implements IClientItemExtensions {
     }
 
     private NvgItemClient() {
+    }
+
+    /** Item renderer + worn harness for {@code item}. */
+    public static void register(RegisterClientExtensionsEvent event, Item item) {
+        event.registerItem(INSTANCE, item);
+        ArmorAppearances.register(item, HARNESS);
     }
 
     @Nullable
@@ -107,27 +127,6 @@ public final class NvgItemClient implements IClientItemExtensions {
         float target = hinge.down ? 0.0f : 1.0f;
         float t = Mth.clamp((float) ((now - hinge.at) / span), 0.0f, 1.0f);
         return Mth.lerp(t * t * (3.0f - 2.0f * t), hinge.from, target);
-    }
-
-    @Override
-    public HumanoidModel<?> getHumanoidArmorModel(LivingEntity entity, ItemStack stack, EquipmentSlot slot,
-                                                  HumanoidModel<?> original) {
-        if (harnessModel == null) {
-            harness = GemRenderModels.armor(ResourceLocation.fromNamespaceAndPath(WFLib.MODID, "models/nvg/harness.glb"));
-            harnessModel = new GemRenderArmorModel(new ArmorAppearance() {
-                @Override
-                public GemRenderGltfModel model(@Nullable LivingEntity wearer, ItemStack worn, EquipmentSlot at) {
-                    return at == EquipmentSlot.HEAD ? harness.get() : null;
-                }
-
-                @Override
-                public void attachments(@Nullable LivingEntity wearer, ItemStack worn, EquipmentSlot at,
-                                        Attachments out) {
-                    attach(wearer, worn, out);
-                }
-            });
-        }
-        return harnessModel.prepare(entity, stack, slot);
     }
 
     @Override

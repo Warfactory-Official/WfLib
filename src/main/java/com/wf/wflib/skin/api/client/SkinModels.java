@@ -7,7 +7,7 @@ import com.google.gson.JsonParser;
 import com.wf.gemrender.asset.GemRenderModels;
 import com.wf.gemrender.asset.ModelCache;
 import com.wf.gemrender.direct.ArmorRig;
-import com.wf.gemrender.direct.GemRenderArmorModel;
+import com.wf.gemrender.direct.ArmorAppearances;
 import com.wf.gemrender.gltf.GemRenderGltfModel;
 import com.wf.gemrender.gltf.GltfImporter;
 import com.wf.wflib.skin.api.Skinnable;
@@ -59,9 +59,9 @@ public final class SkinModels {
                 if (own[0] == null) {
                     throw new IOException(asset + ": skins need a base colour texture with extras.resourceLocation");
                 }
-                ArmorRig rig = worn ? GemRenderArmorModel.rig() : null;
+                ArmorRig rig = worn ? ArmorAppearances.rig() : null;
                 return GltfImporter.load(asset, built, List.of(swaps(own, skin)), rig == null ? null
-                        : r -> rig.patch(r, GemRenderArmorModel.DEFAULT_BONES));
+                        : r -> rig.patch(r, ArmorRig.DEFAULT_BONES));
             });
         }).toList());
     }
