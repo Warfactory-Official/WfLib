@@ -35,8 +35,8 @@ public final class CorpseRenderer extends LivingEntityRenderer<CorpseEntity, Pla
         addLayer(new ItemInHandLayer<>(this, ctx.getItemInHandRenderer()));
         addLayer(new CustomHeadLayer<>(this, ctx.getModelSet(), ctx.getItemInHandRenderer()));
         if (WFSystems.enabled("backpack")) {
-            addLayer(new BackpackLayer<>(this, CorpseEntity::backpack, BackpackLayer.BACK, null));
-            addLayer(new BackpackLayer<>(this, CorpseEntity::carrier, BackpackLayer.FRONT, null));
+            addLayer(new BackpackLayer<>(this, CorpseEntity::backpack, BackpackLayer.BACK, c -> false, null));
+            addLayer(new BackpackLayer<>(this, CorpseEntity::carrier, BackpackLayer.FRONT, c -> false, null));
         }
     }
 

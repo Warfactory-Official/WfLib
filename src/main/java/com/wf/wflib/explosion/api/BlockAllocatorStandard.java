@@ -52,12 +52,15 @@ public class BlockAllocatorStandard implements IBlockAllocator {
                         BlockState state = level.getBlockState(cursor);
 
                         if (!state.isAir()) {
-                            power -= (blockResistance(explosion, level, cursor, state, power) + 0.3F) * step;
-                        }
-
-                        if (power > 0.0F && !state.isAir() && canDestroy(explosion, level, cursor, state, power)) {
-                            affectedBlocks.add(cursor.immutable());
-                            broke = true;
+                            float cost = (blockResistance(explosion, level, cursor, state, power) + 0.3F) * step;
+                            float before = power;
+                            power -= cost;
+                            if (power <= 0.0F) {
+                                spent(explosion, level, cursor, state, before, cost);
+                            } else if (canDestroy(explosion, level, cursor, state, power)) {
+                                affectedBlocks.add(cursor.immutable());
+                                broke = true;
+                            }
                         }
 
                         cx += dx * step;
@@ -80,6 +83,13 @@ public class BlockAllocatorStandard implements IBlockAllocator {
         return explosion.exploder != null
                 ? explosion.exploder.getBlockExplosionResistance(explosion.compat, level, pos, state, fluid, resistance)
                 : resistance;
+    }
+
+    /** Ray died in {@code pos}: {@code before / cost} of a break, (0,1]. */
+    protected void spent(ExplosionAEF explosion, Level level, BlockPos pos, BlockState state, float before, float cost) {
+        if (canDestroy(explosion, level, pos, state, before)) {
+            explosion.chip(pos, before / cost);
+        }
     }
 
     protected boolean canDestroy(ExplosionAEF explosion, Level level, BlockPos pos, BlockState state, float power) {

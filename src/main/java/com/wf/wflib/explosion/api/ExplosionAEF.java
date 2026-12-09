@@ -4,6 +4,9 @@ import com.wf.wflib.explosion.standard.*;
 import com.wf.wflib.compat.api.WarforgeCompat;
 import com.wf.wflib.explosion.debug.ExplosionTrace;
 import com.wf.wflib.recon.api.SeismicEvents;
+import com.wf.wflib.round.pen.BlockDamage;
+import it.unimi.dsi.fastutil.objects.Object2FloatMap;
+import it.unimi.dsi.fastutil.objects.Object2FloatOpenHashMap;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
@@ -46,6 +49,8 @@ public class ExplosionAEF {
     private BlastPayload payload;
     @Nullable
     private Vec3 jetAxis;
+    /** Unbroken rim -> max spent fraction over rays. */
+    private final Object2FloatOpenHashMap<BlockPos> chips = new Object2FloatOpenHashMap<>();
 
     private static final ThreadLocal<ExplosionAEF> RUNNING = new ThreadLocal<>();
 
@@ -126,15 +131,24 @@ public class ExplosionAEF {
         Map<Player, Vec3> affectedPlayers = null;
 
         // 1: gather block targets before anything is mutated (allocator reads block states).
-        if (processBlocks) affectedBlocks = blockAllocator.allocate(this, level, posX, posY, posZ, size);
+        if (processBlocks) {
+            affectedBlocks = blockAllocator.allocate(this, level, posX, posY, posZ, size);
+            chips.keySet().removeAll(affectedBlocks);
+        }
 
         if (processBlocks && !this.bypassClaims) {
             WarforgeCompat.filterClaimProtected(level, this.igniterFaction, affectedBlocks);
+            WarforgeCompat.filterClaimProtected(level, this.igniterFaction, chips.keySet());
         }
 
         // 2: destroy blocks before entity exposure is computed, so entity LOS/knockback sees the
         // post-blast level, not blocks the blast itself is in the middle of removing.
         if (processBlocks) blockProcessor.process(this, level, posX, posY, posZ, affectedBlocks);
+        if (processBlocks && level instanceof ServerLevel server) {
+            for (Object2FloatMap.Entry<BlockPos> chip : chips.object2FloatEntrySet()) {
+                BlockDamage.blast(server, chip.getKey(), chip.getFloatValue(), exploder);
+            }
+        }
 
         // 3 + 4: entity damage, now against the already-breached level.
         if (processEntities) affectedPlayers = entityProcessor.process(this, level, posX, posY, posZ, size);
@@ -150,6 +164,11 @@ public class ExplosionAEF {
                 fx.doEffect(this, level, posX, posY, posZ, size);
             }
         }
+    }
+
+    /** Allocator: ray died in unbroken {@code pos}, {@code fraction} of a break. */
+    public void chip(BlockPos pos, float fraction) {
+        chips.mergeFloat(pos.immutable(), fraction, Math::max);
     }
 
     public ExplosionAEF setBlockAllocator(IBlockAllocator blockAllocator) {

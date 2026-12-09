@@ -19,7 +19,7 @@ import java.util.function.ToDoubleFunction;
 import com.wf.wflib.core.api.WFLib;
 
 /**
- * {@link WornGear#BACKPACK} shorthands + what every {@link WornGear} shares: {@link #CONTENTS}, {@link #LOCKED}, menu
+ * {@link WornGear#BACKPACK} shorthands + what every {@link WornGear} shares: {@link #LOCKED}, menu
  * {@link #MENU} (another player's worn gear, refused while locked). Sync: owner full stack, trackers without contents.
  * Holders are registered by {@code BackpackSystem}.
  */
@@ -32,8 +32,7 @@ public final class Backpacks {
 
     public static final DeferredHolder<AttachmentType<?>, AttachmentType<ItemStack>> WORN = WornGear.BACKPACK.worn;
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<ItemContainerContents>> CONTENTS =
-            DeferredHolder.create(Registries.DATA_COMPONENT_TYPE,
-                    ResourceLocation.fromNamespaceAndPath(WFLib.MODID, "backpack_contents"));
+            WornGear.BACKPACK.contents;
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<Boolean>> LOCKED =
             DeferredHolder.create(Registries.DATA_COMPONENT_TYPE,
                     ResourceLocation.fromNamespaceAndPath(WFLib.MODID, "backpack_locked"));
@@ -61,30 +60,12 @@ public final class Backpacks {
         return backpack.getOrDefault(LOCKED.get(), false);
     }
 
-    public static NonNullList<ItemStack> contents(ItemStack backpack) {
-        NonNullList<ItemStack> items = NonNullList.withSize(MAX_SLOTS, ItemStack.EMPTY);
-        ItemContainerContents c = backpack.get(CONTENTS.get());
-        if (c != null) {
-            c.copyInto(items);
-        }
-        return items;
-    }
-
-    public static int used(ItemStack backpack) {
-        ItemContainerContents c = backpack.get(CONTENTS.get());
-        return c == null ? 0 : (int) c.nonEmptyStream().count();
-    }
-
-    /** Contents mass, before {@link BackpackSpec#contentWeight}. */
-    public static double loadKg(ItemStack backpack) {
-        ItemContainerContents c = backpack.get(CONTENTS.get());
-        return c == null ? 0 : c.nonEmptyStream().mapToDouble(WEIGHER.get()).sum();
-    }
-
     /** What trackers see: the stack without its contents. */
     public static ItemStack shown(ItemStack worn) {
         ItemStack s = worn.copy();
-        s.remove(CONTENTS.get());
+        for (WornGear g : WornGear.values()) {
+            s.remove(g.contents.get());
+        }
         return s;
     }
 }

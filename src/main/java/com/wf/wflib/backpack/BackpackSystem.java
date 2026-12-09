@@ -58,8 +58,10 @@ public final class BackpackSystem implements WFSystem {
             attachments.register(gear.worn.getId().getPath(), () -> AttachmentType.builder(() -> ItemStack.EMPTY)
                     .serialize(ItemStack.OPTIONAL_CODEC).copyOnDeath().build());
         }
-        components.<ItemContainerContents>registerComponentType("backpack_contents", b -> b.persistent(ItemContainerContents.CODEC)
-                .networkSynchronized(ItemContainerContents.STREAM_CODEC));
+        for (WornGear gear : WornGear.values()) {
+            components.<ItemContainerContents>registerComponentType(gear.contents.getId().getPath(),
+                    b -> b.persistent(ItemContainerContents.CODEC).networkSynchronized(ItemContainerContents.STREAM_CODEC));
+        }
         components.<Boolean>registerComponentType("backpack_locked", b -> b.persistent(Codec.BOOL)
                 .networkSynchronized(ByteBufCodecs.BOOL));
         menus.register("backpack", () -> IMenuTypeExtension.create(BackpackMenu::client));
@@ -80,6 +82,7 @@ public final class BackpackSystem implements WFSystem {
         });
         NeoForge.EVENT_BUS.addListener(BackpackServer::onDrops);
         NeoForge.EVENT_BUS.addListener(BackpackServer::onStartTracking);
+        NeoForge.EVENT_BUS.addListener(BackpackServer::onStandInteract);
         NeoForge.EVENT_BUS.addListener(BackpackServer::onCommands);
         NeoForge.EVENT_BUS.addListener((PlayerEvent.PlayerLoggedInEvent e) -> BackpackServer.syncAll(e.getEntity()));
         NeoForge.EVENT_BUS.addListener((PlayerEvent.PlayerRespawnEvent e) -> BackpackServer.syncAll(e.getEntity()));

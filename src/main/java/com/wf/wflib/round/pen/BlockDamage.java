@@ -9,6 +9,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.block.LiquidBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
@@ -23,8 +24,9 @@ import java.util.UUID;
 import com.wf.wflib.core.api.WFLib;
 
 /**
- * Round impulse per block: {@code D += m (|v| - |v'|)}, kg m/s; {@code D >= }{@link PenTable#toughness} => destroyed,
- * no drops. Fast rounds pass with little loss, heavy slow ones stop and dump {@code m |v|}. Idle {@link #HOLD_TICKS}
+ * Damage per block, kg m/s: round {@code D += m (|v| - |v'|)}; blast rim {@code D += f T} ({@link #blast}).
+ * {@code D >= T = }{@link PenTable#toughness} => destroyed, no drops. Fast rounds pass with little loss, heavy slow
+ * ones stop and dump {@code m |v|}. Idle {@link #HOLD_TICKS}
  * => fades to 0 over {@link #FADE_TICKS}. Server only, not saved. Cracks: vanilla destroy progress under a negative
  * breaker id (entity ids >= 0).
  */
@@ -76,6 +78,26 @@ public final class BlockDamage {
         if (toughness == Float.POSITIVE_INFINITY || isProtected(level, pos, shooter)) {
             return false;
         }
+        return add(level, pos, state, toughness, impulse, shooter);
+    }
+
+    /**
+     * Unbroken AEF rim; claims filtered by caller.
+     *
+     * @param fraction of a break, (0,1]
+     * @return destroyed
+     */
+    public static boolean blast(ServerLevel level, BlockPos pos, float fraction, @Nullable Entity source) {
+        BlockState state = level.getBlockState(pos);
+        if (!RoundConfig.snapshot().blockDamage() || state.isAir() || state.getBlock() instanceof LiquidBlock) {
+            return false;
+        }
+        float toughness = PenTable.toughness(state) * RoundConfig.snapshot().blockToughnessScale();
+        return toughness != Float.POSITIVE_INFINITY && add(level, pos, state, toughness, fraction * toughness, source);
+    }
+
+    private static boolean add(ServerLevel level, BlockPos pos, BlockState state, float toughness, double impulse,
+                               @Nullable Entity shooter) {
         Long2ObjectOpenHashMap<Entry> map = LEVELS.computeIfAbsent(level, l -> new Long2ObjectOpenHashMap<>());
         long key = pos.asLong();
         long now = level.getGameTime();

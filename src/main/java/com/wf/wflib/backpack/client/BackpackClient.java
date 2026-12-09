@@ -16,6 +16,8 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -44,19 +46,18 @@ public final class BackpackClient {
     private static final List<Map<Entity, Drawn>> DRAWN = Arrays.stream(WornGear.values())
             .map(g -> (Map<Entity, Drawn>) new WeakHashMap<Entity, Drawn>()).toList();
 
-    /** Per {@link WornGear}. */
-    public static final List<KeyMapping> WEAR = List.of(
-            new KeyMapping("key.wflib.backpack", KeyConflictContext.IN_GAME, InputConstants.Type.KEYSYM,
-                    GLFW.GLFW_KEY_B, "key.categories.wflib"),
-            new KeyMapping("key.wflib.carrier", KeyConflictContext.IN_GAME, InputConstants.Type.KEYSYM,
-                    GLFW.GLFW_KEY_N, "key.categories.wflib"));
+    /** Tap: held gear on. Held {@link #HOLD} ticks: {@link GearWheel}. */
+    public static final KeyMapping WEAR = new KeyMapping("key.wflib.backpack", KeyConflictContext.IN_GAME,
+            InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_B, "key.categories.wflib");
+    private static final int HOLD = 6;
+    private static int held;
 
     private BackpackClient() {
     }
 
     @SubscribeEvent
     public static void keys(RegisterKeyMappingsEvent e) {
-        WEAR.forEach(e::register);
+        e.register(WEAR);
     }
 
     @SubscribeEvent
@@ -71,13 +72,17 @@ public final class BackpackClient {
                 addLayer(r);
             }
         }
+        if (e.getRenderer(EntityType.ARMOR_STAND) instanceof LivingEntityRenderer<?, ?> r) {
+            addLayer(r);
+        }
     }
 
     @SuppressWarnings({"unchecked", "rawtypes"})
     private static void addLayer(LivingEntityRenderer r) {
         for (WornGear gear : WornGear.values()) {
             Map<Entity, Drawn> drawn = DRAWN.get(gear.ordinal());
-            r.addLayer(new BackpackLayer<>(r, p -> gear.worn((Player) p), anchor(gear),
+            r.addLayer(new BackpackLayer<>(r, p -> gear.worn((LivingEntity) p), anchor(gear),
+                    p -> p instanceof Player pl && gear.container(pl).slots() > 0,
                     (p, at) -> drawn.put((Entity) p, new Drawn((Vec3) at, ((Entity) p).level().getGameTime()))));
         }
     }
@@ -86,16 +91,29 @@ public final class BackpackClient {
         return gear == WornGear.BACKPACK ? BackpackLayer.BACK : BackpackLayer.FRONT;
     }
 
+    /** Release before {@link #HOLD} = tap; opening the wheel releases every key mapping (setScreen). */
+    private static void wearKey() {
+        boolean clicked = false;
+        while (WEAR.consumeClick()) {
+            clicked = true;
+        }
+        if (WEAR.isDown()) {
+            if (++held == HOLD) {
+                GearWheel.open();
+            }
+            return;
+        }
+        // Press + release within one tick: never seen down, only the click.
+        if (held > 0 ? held < HOLD : clicked) {
+            PacketDistributor.sendToServer(new BackpackPackets.Action(BackpackPackets.Action.Kind.WEAR, WornGear.BACKPACK));
+        }
+        held = 0;
+    }
+
     @SubscribeEvent
     public static void setup(FMLClientSetupEvent e) {
         Backpacks.PANEL_SHOWN.set(WFLib.MODID, BackpackPanel::shown);
-        NeoForge.EVENT_BUS.addListener((ClientTickEvent.Post t) -> {
-            for (WornGear gear : WornGear.values()) {
-                while (WEAR.get(gear.ordinal()).consumeClick()) {
-                    PacketDistributor.sendToServer(new BackpackPackets.Action(BackpackPackets.Action.Kind.TOGGLE_WORN, gear));
-                }
-            }
-        });
+        NeoForge.EVENT_BUS.addListener((ClientTickEvent.Post t) -> wearKey());
         NeoForge.EVENT_BUS.addListener(BackpackPanel::background);
         NeoForge.EVENT_BUS.addListener(BackpackPanel::foreground);
         NeoForge.EVENT_BUS.addListener(BackpackPanel::scrolled);
@@ -117,7 +135,7 @@ public final class BackpackClient {
         if (entity == ctx.player() || at == null || ctx.level().getGameTime() - at.tick > 2) {
             return;
         }
-        ItemStack worn = gear.worn((Player) entity);
+        ItemStack worn = gear.source((Player) entity);
         out.add(new ProbeNode(gear.key, at.pos, info -> {
             info.title(worn.getHoverName());
             ProbeAction open = ProbeAction.of(gear.open,

@@ -7,7 +7,7 @@ import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
 import com.wf.wflib.backpack.api.WornGear;
@@ -21,8 +21,9 @@ public final class BackpackPackets {
 
     /** C2S: key {@code key.wflib.<gear>} / inventory lock button. */
     public record Action(Kind kind, WornGear gear) implements CustomPacketPayload {
+        /** {@code WEAR}: held gear, {@code gear} ignored. */
         public enum Kind {
-            TOGGLE_WORN, TOGGLE_LOCK
+            WEAR, REMOVE, TOGGLE_LOCK
         }
 
         public static final Type<Action> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(WFLib.MODID, "backpack_action"));
@@ -39,7 +40,8 @@ public final class BackpackPackets {
             ctx.enqueueWork(() -> {
                 if (ctx.player() instanceof ServerPlayer p) {
                     switch (kind) {
-                        case TOGGLE_WORN -> BackpackServer.toggleWorn(p, gear);
+                        case WEAR -> BackpackServer.wearHeld(p);
+                        case REMOVE -> BackpackServer.remove(p, gear);
                         case TOGGLE_LOCK -> BackpackServer.toggleLock(p, gear);
                     }
                 }
@@ -61,8 +63,8 @@ public final class BackpackPackets {
 
         void handle(IPayloadContext ctx) {
             ctx.enqueueWork(() -> {
-                if (ctx.player().level().getEntity(entity) instanceof Player p) {
-                    p.setData(gear.worn, stack);
+                if (ctx.player().level().getEntity(entity) instanceof LivingEntity e) {
+                    e.setData(gear.worn, stack);
                 }
             });
         }

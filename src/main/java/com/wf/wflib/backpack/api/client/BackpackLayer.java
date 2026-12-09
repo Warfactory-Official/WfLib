@@ -26,6 +26,7 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.function.BiConsumer;
 import java.util.function.Function;
+import java.util.function.Predicate;
 
 /** Worn gear on the body bone (armour frame, chest slot); bends with the wearer rig. */
 public final class BackpackLayer<T extends LivingEntity, M extends HumanoidModel<T>> extends RenderLayer<T, M> {
@@ -39,31 +40,33 @@ public final class BackpackLayer<T extends LivingEntity, M extends HumanoidModel
     };
     private final Function<T, ItemStack> worn;
     private final Vector3f anchor;
+    private final Predicate<T> anchored;
     private final @Nullable BiConsumer<T, Vec3> drawn;
 
-    /** {@code drawn}: world {@code anchor} each draw. */
+    /** {@code drawn}: world {@code anchor} each draw while {@code anchored} (gear present, drawn or built in). */
     public BackpackLayer(RenderLayerParent<T, M> parent, Function<T, ItemStack> worn, Vector3f anchor,
-                         @Nullable BiConsumer<T, Vec3> drawn) {
+                         Predicate<T> anchored, @Nullable BiConsumer<T, Vec3> drawn) {
         super(parent);
         this.worn = worn;
         this.anchor = anchor;
+        this.anchored = anchored;
         this.drawn = drawn;
     }
 
     @Override
     public void render(PoseStack pose, MultiBufferSource buffers, int light, T entity, float limbSwing,
                        float limbSwingAmount, float partialTick, float age, float headYaw, float headPitch) {
-        ItemStack stack = worn.apply(entity);
-        if (!(stack.getItem() instanceof BackpackItem item) || item.model() == null) {
-            return;
-        }
-        if (drawn != null) {
+        if (drawn != null && anchored.test(entity)) {
             pose.pushPose();
             getParentModel().body.translateAndRotate(pose);
             Vector3f p = pose.last().pose().transformPosition(anchor, new Vector3f());
             pose.popPose();
             Vec3 cam = Minecraft.getInstance().gameRenderer.getMainCamera().getPosition();
             drawn.accept(entity, cam.add(p.x, p.y, p.z));
+        }
+        ItemStack stack = worn.apply(entity);
+        if (!(stack.getItem() instanceof BackpackItem item) || item.model() == null) {
+            return;
         }
         // AHF armour scope: GemRender nodes follow the jointed body; outside it only part poses (ragdoll: pack left at
         // the standing body's height).

@@ -80,7 +80,7 @@ public class BackpackMenu extends AbstractContainerMenu {
     @Override
     public boolean stillValid(Player viewer) {
         return owner == null || owner.isAlive() && owner.level() == viewer.level()
-                && owner.distanceTo(viewer) <= Backpacks.VIEW_RANGE && gear.worn(owner) == opened
+                && owner.distanceTo(viewer) <= Backpacks.VIEW_RANGE && gear.source(owner) == opened
                 && !Backpacks.locked(opened);
     }
 

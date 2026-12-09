@@ -98,8 +98,8 @@ final class BackpackPanel {
 
     private void draw(ContainerScreenEvent.Render.Background e, AbstractContainerScreen<?> screen) {
         Player player = Minecraft.getInstance().player;
-        ItemStack worn = gear.worn(player);
-        BackpackSpec spec = ((BackpackItem) worn.getItem()).spec();
+        ItemStack worn = gear.source(player);
+        BackpackSpec spec = gear.spec(worn);
         int size = spec.slots();
         int x0 = x0(screen);
         grid.layout(screen.getMenu().slots, MenuSlots.range(player, gear.slots).first(), size, x0 + PAD, HEAD, spec);
@@ -117,9 +117,9 @@ final class BackpackPanel {
                 BackpackGrid.TEXT, false);
         lock(g, lockX(screen), oy + 2, Backpacks.locked(worn));
         grid.render(g, ox, oy, e.getMouseX(), e.getMouseY());
-        String load = String.format(Locale.ROOT, "%d/%d", Backpacks.used(worn), size)
-                + (spec.maxLoadKg() > 0 ? String.format(Locale.ROOT, "  %.1f/%.0f kg", Backpacks.loadKg(worn), spec.maxLoadKg())
-                : String.format(Locale.ROOT, "  %.1f kg", Backpacks.loadKg(worn)));
+        String load = String.format(Locale.ROOT, "%d/%d", gear.used(worn), size)
+                + (spec.maxLoadKg() > 0 ? String.format(Locale.ROOT, "  %.1f/%.0f kg", gear.loadKg(worn), spec.maxLoadKg())
+                : String.format(Locale.ROOT, "  %.1f kg", gear.loadKg(worn)));
         g.drawString(font, load, x + PAD, oy + h - FOOT + 2, MUTED, false);
     }
 
@@ -130,7 +130,7 @@ final class BackpackPanel {
                 continue;
             }
             Component tip = p.onLock(screen, e.getMouseX(), e.getMouseY())
-                    ? Component.translatable(Backpacks.locked(p.gear.worn(Minecraft.getInstance().player))
+                    ? Component.translatable(Backpacks.locked(p.gear.source(Minecraft.getInstance().player))
                     ? "wflib.backpack.lock.on" : "wflib.backpack.lock.off")
                     : p.grid.pouchTip(e.getMouseX() - screen.getGuiLeft(), e.getMouseY() - screen.getGuiTop());
             if (tip != null) {

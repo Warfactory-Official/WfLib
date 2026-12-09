@@ -2,11 +2,16 @@
 
 `backpack.api.WornGear` = `BACKPACK` | `CARRIER`. Item: subclass `BackpackItem` (`gear()` = `BACKPACK`) or `CarrierItem` (`CARRIER`): `spec()` (`BackpackSpec`), `model()` (armour-frame glTF; null => not drawn). `Backpacks` = `BACKPACK` shorthands + shared holders.
 
+## Gear hosts (`GearHost`, equipped armour + worn gear items)
+- `builtIn(gear)`: slots on the host stack (`WornGear.source` = worn item, else first host with it). Not removable, not drawn; panel / probe / armour pouches as worn gear.
+- `blocks(gear)` (built-in implies): `WornGear.clash` refuses wearing that gear; `refusedBy` -> `ArmorStacks.blocked` refuses / ejects the armour while that gear is worn or built in elsewhere.
+
 ## State
-- Worn = player attachment `wflib:worn_<gear>` (ItemStack, copyOnDeath); no equipment / curio slot.
-- Contents on the stack: component `wflib:backpack_contents` (`ItemContainerContents`); `wflib:backpack_locked`. Both gears.
+- Worn = attachment `wflib:worn_<gear>` (ItemStack, copyOnDeath) on players + armour stands; no equipment / curio slot.
+- Contents on the stack: component `wflib:<gear>_contents` (`ItemContainerContents`; per gear => one host can build in both); `wflib:backpack_locked`.
 - Capability `WornGear.handler` (`wflib:<gear>`, `IItemHandler`, players): null unworn; same rules as slots.
-- Death without keepInventory => worn gear dropped with contents; corpse slots `wflib:backpack` / `wflib:carrier`.
+- Death without keepInventory / stand broken => worn gear dropped with contents; corpse slots `wflib:backpack` / `wflib:carrier`.
+- Armour stand: right-click with gear => on (clash refused); empty main hand => carrier, then backpack, back to hand, before vanilla's slots.
 - Sync: owner full stack; trackers contents stripped (`Worn(entity, gear, stack)` S2C).
 
 ## Rules (`BackpackContainer.canPlace` / `room`)
@@ -16,13 +21,13 @@
 - `maxLoadKg > 0`: per-slot stack size capped so contents (wfweight kg, before `contentWeight`) <= cap.
 
 ## Carrier armour (`ArmorStacks.carrier`)
-- Layers = carrier stack's `ArmorProfiles` spec, then `armor` pouch items with a spec. Ahead of the chest `WornArmor`.
+- Layers = worn carrier's `ArmorProfiles` spec, then `armor` pouch items with a spec; built-in rig = pouch items only. Ahead of the chest `WornArmor`.
 - `resolveSlot(CHEST)`: limb null or `torso` only. `resolveWhole`: coverage 0.25. `acute`: included.
 - Wear: pouch copies -> `container.setItem`, then `WornGear.CARRIER.sync` (`WornArmor.writeBack`).
 - Gap: `ArmorExposure` sustained wear skips it (TODO there).
 
 ## UI
-- Keys `key.wflib.backpack` (B), `key.wflib.carrier` (N): held -> worn; worn -> inventory (full => refused).
+- Key `key.wflib.backpack` (B): tap (< 6 ticks, or press + release inside a tick) = held gear -> its slot; hold = `GearWheel` of worn (not built-in) gear, key release / click over one -> inventory (full => refused). Wheel opening releases all key mappings => no tap.
 - Panels: backpack left of `InventoryScreen`, carrier right (both hidden under recipe book) / creative inventory tab. Slots = one `MenuSlots` group per gear (64 each), moved by scroll (Slot x/y AT), inactive while hidden. 0 slots => no panel, no probe open.
 - Pouch wells tinted per pouch; empty pouch slot tooltip = pouch name.
 - Shift-click: gear -> inventory; inventory -> backpack, then carrier, unless armour.
@@ -31,7 +36,7 @@
 - Op: `/wflib backpack|carrier wear|lock <players>`.
 
 ## wfweight (`compat/wfweight/BackpackWeight`, priority 300 > nested 100 / MineAssault 200)
-- Unit = `emptyKg + contentWeight * sum(contents)`, nested depth via `WeightViews1211.stackWeight`.
+- Unit = `emptyKg + contentWeight * sum(contents)`, nested depth via `WeightViews1211.stackWeight`; host with built-in contents = other providers' weight of the stack stripped of contents + each gear's share.
 - Worn gear = inventory sources.
 
 ## Inventory menu slot groups

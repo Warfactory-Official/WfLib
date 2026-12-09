@@ -226,6 +226,8 @@ blast, burrow only; impulse would let a 20 kg bomb landing at 20 m/s (400) break
   |---|---:|---:|
   | 5.56 ball 4 g 800 m/s, blockPen 10 | 1.18-1.19 (passes, <= 4.8 deg turn; 31 to break) | 3.2 (~113) |
   | 12 ga slug 28 g 480 m/s, blockPen 3 | 13.4 (stops; 3) | 13.4 (27) |
+- AEF rim (`BlockDamage.blast`): ray dies in unbroken block => `D += f T`, `f = before / cost` in (0,1], max over
+  rays (sum => scales with allocator resolution). Same pool as rounds: chipped wall + rim => collapse. Liquids skipped.
 - Idle 600 ticks => fades over 200. Cracks: `destroyBlockProgress` stage `ceil(10 D / T) - 1`, breaker id < 0 per
   block; sent on stage change, refreshed every 300 ticks (client drops overlays idle 400). Sweep 20 ticks: state
   changed / faded / unloaded => dropped. Placement over an entry resets it. Not saved.

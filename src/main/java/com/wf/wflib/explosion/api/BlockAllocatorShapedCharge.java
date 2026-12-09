@@ -96,8 +96,12 @@ public class BlockAllocatorShapedCharge extends BlockAllocatorStandard {
             cursor.set(Mth.floor(cx), Mth.floor(cy), Mth.floor(cz));
             BlockState state = level.getBlockState(cursor);
             if (!state.isAir()) {
-                power -= (blockResistance(explosion, level, cursor, state, power) + 0.3F) * step;
-                if (power > 0.0F && canDestroy(explosion, level, cursor, state, power)) {
+                float cost = (blockResistance(explosion, level, cursor, state, power) + 0.3F) * step;
+                float before = power;
+                power -= cost;
+                if (power <= 0.0F) {
+                    spent(explosion, level, cursor, state, before, cost);
+                } else if (canDestroy(explosion, level, cursor, state, power)) {
                     out.add(cursor.immutable());
                     broke = true;
                 }

@@ -6,8 +6,9 @@ import net.minecraft.world.ContainerHelper;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.ItemContainerContents;
+import org.jetbrains.annotations.Nullable;
 
-/** Live view of {@code owner}'s worn {@link WornGear}; reloads when the worn stack is replaced, writes back on change. */
+/** Live view of {@code owner}'s {@link WornGear#source}; reloads when the source stack is replaced, writes back on change. */
 public final class BackpackContainer implements Container {
     private final Player owner;
     private final WornGear gear;
@@ -27,22 +28,29 @@ public final class BackpackContainer implements Container {
         return gear;
     }
 
-    /** Worn stack, or EMPTY. */
+    /** Source stack (worn gear or built-in host), or EMPTY. */
     public ItemStack bound() {
         bind();
         return bound;
     }
 
-    /** Slots of the worn gear; 0 if none. */
+    /** Source's spec; null if none. */
+    @Nullable
+    public BackpackSpec spec() {
+        return gear.spec(bound());
+    }
+
+    /** Slots of the source; 0 if none. */
     public int slots() {
-        return gear.fits(bound()) ? ((BackpackItem) bound.getItem()).spec().slots() : 0;
+        BackpackSpec spec = spec();
+        return spec == null ? 0 : spec.slots();
     }
 
     private void bind() {
-        ItemStack worn = gear.worn(owner);
-        if (worn != bound) {
-            bound = worn;
-            items = Backpacks.contents(worn);
+        ItemStack source = gear.source(owner);
+        if (source != bound) {
+            bound = source;
+            items = gear.contents(source);
         }
     }
 
@@ -89,7 +97,7 @@ public final class BackpackContainer implements Container {
     @Override
     public void setChanged() {
         if (!bound.isEmpty()) {
-            bound.set(Backpacks.CONTENTS.get(), ItemContainerContents.fromItems(items));
+            bound.set(gear.contents.get(), ItemContainerContents.fromItems(items));
         }
     }
 
@@ -98,7 +106,7 @@ public final class BackpackContainer implements Container {
         if (slot >= slots() || stack.getItem() instanceof BackpackItem) {
             return false;
         }
-        BackpackSpec spec = ((BackpackItem) bound.getItem()).spec();
+        BackpackSpec spec = gear.spec(bound);
         BackpackSpec.Pouch pouch = spec.pouchAt(slot);
         if (pouch != null && !pouch.accepts().test(stack)) {
             return false;
@@ -119,14 +127,15 @@ public final class BackpackContainer implements Container {
 
     /** Units of {@code stack} slot {@code slot} may hold under the load cap (its current stack excluded), {@code <= cap}. */
     public int room(int slot, ItemStack stack, int cap) {
-        if (!(bound().getItem() instanceof BackpackItem item) || item.spec().maxLoadKg() <= 0) {
+        BackpackSpec spec = spec();
+        if (spec == null || spec.maxLoadKg() <= 0) {
             return cap;
         }
         double unit = Backpacks.WEIGHER.get().applyAsDouble(stack.copyWithCount(1));
         if (unit <= 0) {
             return cap;
         }
-        double free = item.spec().maxLoadKg() - Backpacks.loadKg(bound) + Backpacks.WEIGHER.get().applyAsDouble(items.get(slot));
+        double free = spec.maxLoadKg() - gear.loadKg(bound) + Backpacks.WEIGHER.get().applyAsDouble(items.get(slot));
         return (int) Math.max(0, Math.min(cap, Math.floor(free / unit + 1e-9)));
     }
 

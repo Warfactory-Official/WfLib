@@ -1,5 +1,6 @@
 package com.wf.wflib.round.gametest;
 
+import com.wf.wflib.explosion.api.ExplosionAEF;
 import com.wf.wflib.round.api.KineticPreset;
 import com.wf.wflib.round.api.KineticPresets;
 import com.wf.wflib.round.api.Rounds;
@@ -68,6 +69,33 @@ public class BlockDamageGameTest {
         level.setBlockAndUpdate(wall, Blocks.AIR.defaultBlockState());
         helper.assertTrue(intact, "stone destroyed");
         helper.assertTrue(Math.abs(damage - 0.004 * BALL_SPEED * 20.0) < 1.0e-4, "damage " + damage);
+        helper.succeed();
+    }
+
+    /** Size 2 in a hollow-centred 5^3 stone cube: rim cracked, every cracked block still stands. */
+    @GameTest(templateNamespace = WFLib.MODID, template = TEMPLATE)
+    public static void blastRimCracksStone(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        BlockPos c = wall(helper, 2);
+        Iterable<BlockPos> cube = BlockPos.betweenClosed(c.offset(-2, -2, -2), c.offset(2, 2, 2));
+        for (BlockPos p : cube) {
+            level.setBlockAndUpdate(p, Blocks.STONE.defaultBlockState());
+        }
+        level.setBlockAndUpdate(c, Blocks.AIR.defaultBlockState());
+        new ExplosionAEF(level, c, 2.0F).makeStandard().explode();
+        int cracked = 0;
+        int crackedGone = 0;
+        for (BlockPos p : cube) {
+            if (BlockDamage.damage(level, p) > 0.0f) {
+                cracked++;
+                if (!level.getBlockState(p).is(Blocks.STONE)) {
+                    crackedGone++;
+                }
+            }
+            level.setBlockAndUpdate(p, Blocks.AIR.defaultBlockState());
+        }
+        helper.assertTrue(cracked > 0, "no rim damage");
+        helper.assertTrue(crackedGone == 0, crackedGone + " destroyed blocks kept damage");
         helper.succeed();
     }
 

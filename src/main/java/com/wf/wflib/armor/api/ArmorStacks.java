@@ -172,10 +172,17 @@ public final class ArmorStacks {
         return slot;
     }
 
-    /** {@code incoming} on {@code slot} => a suit's occupied slot holds something. */
+    /** {@code incoming} on {@code slot} => a suit's occupied slot holds something, or it refuses present worn gear. */
     public static boolean blocked(LivingEntity entity, EquipmentSlot slot, ItemStack incoming) {
         if (incoming.isEmpty() || slot.getType() != EquipmentSlot.Type.HUMANOID_ARMOR) {
             return false;
+        }
+        if (BackpackSystem.active()) {
+            for (WornGear g : WornGear.values()) {
+                if (g.refusedBy(entity, incoming, slot)) {
+                    return true;
+                }
+            }
         }
         for (EquipmentSlot s : ArmorResolution.SLOTS) {
             if (s != slot && (occupies(entity.getItemBySlot(s), slot)
@@ -219,28 +226,33 @@ public final class ArmorStacks {
     }
 
     /**
-     * Worn {@link CarrierItem} (on {@link EquipmentSlot#CHEST}, torso only): garment, then armour-pouch contents with a
-     * spec. Null when none, not armour, or worn gear is off.
+     * Carrier source (on {@link EquipmentSlot#CHEST}, torso only): worn {@link CarrierItem} garment, then armour-pouch
+     * contents with a spec; built-in rig = its armour pouches only (host resolves in its own slot). Null when none, no
+     * layer, or worn gear is off.
      */
     @Nullable
     public static WornArmor carrier(LivingEntity entity, double coverage) {
-        if (!(entity instanceof Player player) || !BackpackSystem.active()
-                || !(WornGear.CARRIER.worn(player).getItem() instanceof CarrierItem item)) {
+        if (!(entity instanceof Player player) || !BackpackSystem.active()) {
             return null;
         }
-        ItemStack garment = WornGear.CARRIER.worn(player);
-        ArmorLayer garmentLayer = layer(garment, coverage);
-        if (garmentLayer == null) {
+        ItemStack garment = WornGear.CARRIER.source(player);
+        BackpackSpec spec = WornGear.CARRIER.spec(garment);
+        if (spec == null) {
             return null;
         }
-        BackpackSpec spec = item.spec();
-        BackpackContainer pouches = WornGear.CARRIER.container(player);
         List<ItemStack> inserts = new ArrayList<>();
         List<ArmorLayer> layers = new ArrayList<>();
         int[] owners = new int[1 + spec.slots()];
         int[] slots = new int[spec.slots()];
-        layers.add(garmentLayer);
-        owners[0] = -1;
+        BackpackContainer pouches = WornGear.CARRIER.container(player);
+        if (garment.getItem() instanceof CarrierItem) {
+            ArmorLayer garmentLayer = layer(garment, coverage);
+            if (garmentLayer == null) {
+                return null;
+            }
+            layers.add(garmentLayer);
+            owners[0] = -1;
+        }
         for (int i = 0; i < spec.slots(); i++) {
             BackpackSpec.Pouch pouch = spec.pouchAt(i);
             if (pouch == null) {
@@ -255,7 +267,7 @@ public final class ArmorStacks {
                 inserts.add(plate.copy());
             }
         }
-        return new WornArmor(EquipmentSlot.CHEST, garment, inserts, layers, Arrays.copyOf(owners, layers.size()),
-                player, Arrays.copyOf(slots, inserts.size()));
+        return layers.isEmpty() ? null : new WornArmor(EquipmentSlot.CHEST, garment, inserts, layers,
+                Arrays.copyOf(owners, layers.size()), player, Arrays.copyOf(slots, inserts.size()));
     }
 }
