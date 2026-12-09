@@ -27,8 +27,8 @@ import java.util.List;
 import java.util.Locale;
 
 /**
- * Owner's worn gear beside the survival inventory (hidden under the recipe book) / creative inventory tab: backpack
- * left, carrier right.
+ * Owner's worn gear left of the survival inventory (hidden under the recipe book) / creative inventory tab: carrier on
+ * top, backpack under it; both shown => {@link #STACKED_ROWS} visible rows each (scroll for the rest).
  */
 final class BackpackPanel {
     static final int PAD = 4;
@@ -44,6 +44,8 @@ final class BackpackPanel {
     static final int OUTLINE = 0x33FFFFFF;
     static final int MUTED = 0xFF9DA0A4;
     static final int LOCKED = 0xFFE0B040;
+
+    static final int STACKED_ROWS = 4;
 
     static final List<BackpackPanel> PANELS = Arrays.stream(WornGear.values()).map(BackpackPanel::new).toList();
 
@@ -78,8 +80,27 @@ final class BackpackPanel {
         return screen == Minecraft.getInstance().screen && shown() ? (AbstractContainerScreen<?>) screen : null;
     }
 
-    private int x0(AbstractContainerScreen<?> screen) {
-        return gear == WornGear.BACKPACK ? -WIDTH - GAP : screen.getXSize() + GAP;
+    private static int x0() {
+        return -WIDTH - GAP;
+    }
+
+    private static boolean stacked() {
+        return PANELS.stream().allMatch(BackpackPanel::shown);
+    }
+
+    private static int maxRows() {
+        return stacked() ? STACKED_ROWS : BackpackGrid.MAX_ROWS;
+    }
+
+    /** Panel top, gui-relative: carrier 0; backpack under a shown carrier panel. */
+    private int y0() {
+        BackpackPanel carrier = PANELS.get(WornGear.CARRIER.ordinal());
+        if (gear == WornGear.CARRIER || !carrier.shown()) {
+            return 0;
+        }
+        int slots = WornGear.CARRIER.container(Minecraft.getInstance().player).slots();
+        int rows = Math.min(maxRows(), (slots + BackpackGrid.COLS - 1) / BackpackGrid.COLS);
+        return HEAD + rows * BackpackGrid.SLOT + FOOT + GAP;
     }
 
     static void background(ContainerScreenEvent.Render.Background e) {
@@ -101,11 +122,13 @@ final class BackpackPanel {
         ItemStack worn = gear.source(player);
         BackpackSpec spec = gear.spec(worn);
         int size = spec.slots();
-        int x0 = x0(screen);
-        grid.layout(screen.getMenu().slots, MenuSlots.range(player, gear.slots).first(), size, x0 + PAD, HEAD, spec);
+        int x0 = x0();
+        int y0 = y0();
+        grid.layout(screen.getMenu().slots, MenuSlots.range(player, gear.slots).first(), size, x0 + PAD, y0 + HEAD, spec,
+                maxRows());
         GuiGraphics g = e.getGuiGraphics();
         int ox = screen.getGuiLeft();
-        int oy = screen.getGuiTop();
+        int oy = screen.getGuiTop() + y0;
         int x = ox + x0;
         int h = HEAD + grid.height() + FOOT;
         g.fill(x, oy, x + WIDTH, oy + h, SURFACE);
@@ -116,7 +139,7 @@ final class BackpackPanel {
         g.drawString(font, clip(font, worn.getHoverName(), WIDTH - PAD * 3 - LOCK), x + PAD, oy + 3,
                 BackpackGrid.TEXT, false);
         lock(g, lockX(screen), oy + 2, Backpacks.locked(worn));
-        grid.render(g, ox, oy, e.getMouseX(), e.getMouseY());
+        grid.render(g, ox, screen.getGuiTop(), e.getMouseX(), e.getMouseY());
         String load = String.format(Locale.ROOT, "%d/%d", gear.used(worn), size)
                 + (spec.maxLoadKg() > 0 ? String.format(Locale.ROOT, "  %.1f/%.0f kg", gear.loadKg(worn), spec.maxLoadKg())
                 : String.format(Locale.ROOT, "  %.1f kg", gear.loadKg(worn)));
@@ -140,12 +163,12 @@ final class BackpackPanel {
     }
 
     private int lockX(AbstractContainerScreen<?> screen) {
-        return screen.getGuiLeft() + x0(screen) + WIDTH - PAD - LOCK;
+        return screen.getGuiLeft() + x0() + WIDTH - PAD - LOCK;
     }
 
     private boolean onLock(AbstractContainerScreen<?> screen, double mx, double my) {
         int x = lockX(screen);
-        int y = screen.getGuiTop() + 2;
+        int y = screen.getGuiTop() + y0() + 2;
         return mx >= x && mx < x + LOCK && my >= y && my < y + LOCK + 1;
     }
 

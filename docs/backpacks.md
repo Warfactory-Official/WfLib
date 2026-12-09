@@ -28,7 +28,7 @@
 
 ## UI
 - Key `key.wflib.backpack` (B): tap (< 6 ticks, or press + release inside a tick) = held gear -> its slot; hold = `GearWheel` of worn (not built-in) gear, key release / click over one -> inventory (full => refused). Wheel opening releases all key mappings => no tap.
-- Panels: backpack left of `InventoryScreen`, carrier right (both hidden under recipe book) / creative inventory tab. Slots = one `MenuSlots` group per gear (64 each), moved by scroll (Slot x/y AT), inactive while hidden. 0 slots => no panel, no probe open.
+- Panels left of `InventoryScreen` (hidden under recipe book) / creative inventory tab: carrier on top, backpack under it; both shown => 4 visible rows each. Slots = one `MenuSlots` group per gear (64 each), moved by scroll (Slot x/y AT), inactive while hidden. 0 slots => no panel, no probe open.
 - Pouch wells tinted per pouch; empty pouch slot tooltip = pouch name.
 - Shift-click: gear -> inventory; inventory -> backpack, then carrier, unless armour.
 - Lock button => `Action(TOGGLE_LOCK, gear)`.

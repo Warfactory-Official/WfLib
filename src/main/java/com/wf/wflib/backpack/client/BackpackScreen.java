@@ -29,7 +29,7 @@ public class BackpackScreen extends AbstractContainerScreen<BackpackMenu> implem
 
     @Override
     protected void init() {
-        grid.layout(menu.slots, 0, menu.size(), 0, 0, spec());
+        grid.layout(menu.slots, 0, menu.size(), 0, 0, spec(), BackpackGrid.MAX_ROWS);
         imageWidth = INV_W + PAD * 2;
         invTop = BackpackPanel.HEAD + grid.height() + 14;
         imageHeight = invTop + 3 * SLOT + 4 + SLOT + PAD;
@@ -57,7 +57,8 @@ public class BackpackScreen extends AbstractContainerScreen<BackpackMenu> implem
 
     @Override
     protected void renderBg(@NotNull GuiGraphics g, float partialTick, int mouseX, int mouseY) {
-        grid.layout(menu.slots, 0, menu.size(), (imageWidth - BackpackGrid.WIDTH) / 2, BackpackPanel.HEAD, spec());
+        grid.layout(menu.slots, 0, menu.size(), (imageWidth - BackpackGrid.WIDTH) / 2, BackpackPanel.HEAD, spec(),
+                BackpackGrid.MAX_ROWS);
         int l = leftPos;
         int t = topPos;
         g.fill(l, t, l + imageWidth, t + imageHeight, BackpackPanel.SURFACE);

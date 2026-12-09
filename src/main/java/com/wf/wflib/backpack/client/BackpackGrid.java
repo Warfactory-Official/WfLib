@@ -30,6 +30,7 @@ final class BackpackGrid {
     private int size;
     private int scrollRow;
     private boolean dragging;
+    private int maxRows = MAX_ROWS;
     private List<Slot> slots = List.of();
     private int first;
     @Nullable
@@ -40,7 +41,7 @@ final class BackpackGrid {
     }
 
     int windowRows() {
-        return Math.min(rows(), MAX_ROWS);
+        return Math.min(rows(), maxRows);
     }
 
     int height() {
@@ -52,7 +53,8 @@ final class BackpackGrid {
     }
 
     /** {@code slots.get(first + i)} = backpack index {@code i}; {@code spec} null = pouches unknown. */
-    void layout(List<Slot> slots, int first, int size, int left, int top, @Nullable BackpackSpec spec) {
+    void layout(List<Slot> slots, int first, int size, int left, int top, @Nullable BackpackSpec spec, int maxRows) {
+        this.maxRows = maxRows;
         this.slots = slots;
         this.first = first;
         this.spec = spec;
