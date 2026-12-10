@@ -73,7 +73,7 @@ public final class ArmorStacks {
             return 0;
         }
         ArmorSpec spec = ArmorProfiles.specFor(stack);
-        if (spec == null) {
+        if (spec == null || spec.unbreakable()) {
             return 0;
         }
         int before = condition(stack, spec);

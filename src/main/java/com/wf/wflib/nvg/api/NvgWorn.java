@@ -8,7 +8,7 @@ import net.minecraft.world.item.component.ItemContainerContents;
 
 import java.util.List;
 
-/** The NVG on an entity's head: worn standalone, mounted on the helmet, or in the Curios head slot. */
+/** The NVG on an entity's head: worn standalone, built into the helmet, mounted on it, or in the Curios head slot. */
 public final class NvgWorn {
     private NvgWorn() {
     }
@@ -16,7 +16,7 @@ public final class NvgWorn {
     /** Read-only (mounted: the component's own stack); write through {@link #set}. */
     public static ItemStack nvg(LivingEntity entity) {
         ItemStack head = entity.getItemBySlot(EquipmentSlot.HEAD);
-        if (head.getItem() instanceof NvgItem) {
+        if (head.getItem() instanceof NvgItem || NvgBuiltIn.optics(head.getItem()) != null) {
             return head;
         }
         ItemStack mounted = mounted(head);
@@ -39,7 +39,7 @@ public final class NvgWorn {
     /** No NVG => no-op. Fires an equipment change (same item). */
     public static void set(LivingEntity entity, NvgState state) {
         ItemStack head = entity.getItemBySlot(EquipmentSlot.HEAD);
-        if (head.getItem() instanceof NvgItem) {
+        if (head.getItem() instanceof NvgItem || NvgBuiltIn.optics(head.getItem()) != null) {
             head.set(NvgComponents.STATE.get(), state);
             return;
         }

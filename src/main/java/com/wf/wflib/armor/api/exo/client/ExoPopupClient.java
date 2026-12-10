@@ -128,7 +128,7 @@ public final class ExoPopupClient {
 
     private static int height(ItemStack garment, ExoSpec spec) {
         int h = HEAD + PAD + CELL + 10;
-        if (spec.battery()) {
+        if (spec.draws()) {
             h += 12;
         }
         return h + spec.parts().size() * ROW + PAD + repairLines().size() * LINE + 2;
@@ -242,16 +242,17 @@ public final class ExoPopupClient {
             }
         }
         int cy = y + HEAD + PAD + CELL + 10;
-        if (spec.battery()) {
+        if (spec.draws()) {
             ItemStack battery = ExoStacks.battery(garment);
-            double f = battery.isEmpty() ? 0 : ArmorBattery.fraction(battery);
+            boolean none = spec.cell() == null && battery.isEmpty();
+            long stored = spec.cell() != null ? ExoStacks.charge(garment, spec.cell()) : ArmorBattery.stored(battery);
+            long cap = spec.cell() != null ? spec.cell().capacity() : ArmorBattery.capacity(battery);
+            double f = cap <= 0 ? 0 : Math.min(1, (double) stored / cap);
             g.fill(x + PAD, cy + 1, x + WIDTH - PAD, cy + 9, CELL_BG);
             g.fill(x + PAD, cy + 1, x + PAD + (int) ((WIDTH - PAD * 2) * f), cy + 9, f > 0.25 ? 0xFF4C9A50 : 0xFFC0902E);
             ExoConfig.Values cfg = ExoConfig.get();
-            long stored = ArmorBattery.stored(battery);
-            long cap = ArmorBattery.capacity(battery);
             double div = cfg.unit() == ExoConfig.Unit.EU ? cfg.euToFe() : 1;
-            String text = battery.isEmpty() ? Component.translatable("wflib.exo.no_battery").getString()
+            String text = none ? Component.translatable("wflib.exo.no_battery").getString()
                     : shortUnits(Math.round(stored / div)) + "/" + shortUnits(Math.round(cap / div)) + " " + cfg.unit();
             g.drawString(font, text, x + PAD + 2, cy + 1, TEXT, false);
             cy += 12;

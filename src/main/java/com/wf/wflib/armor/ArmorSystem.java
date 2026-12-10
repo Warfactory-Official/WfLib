@@ -90,6 +90,7 @@ public final class ArmorSystem implements WFSystem {
         });
         EnergyCellItem.ITEMS.register(modBus);
         modBus.addListener(RegisterCapabilitiesEvent.class, EnergyCellItem::registerCapabilities);
+        modBus.addListener(RegisterCapabilitiesEvent.class, com.wf.wflib.armor.api.exo.ExoCellStorage::registerCapabilities);
         active = true;
         container.registerConfig(ModConfig.Type.COMMON, ArmorConfig.SPEC, "wflib/armor.toml");
         modBus.addListener(ArmorConfig::onLoad);

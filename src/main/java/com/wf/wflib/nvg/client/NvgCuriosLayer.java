@@ -23,7 +23,8 @@ public final class NvgCuriosLayer {
 
     public static void draw(PoseStack pose, int light, AbstractClientPlayer player, HumanoidModel<?> parent) {
         ItemStack head = player.getItemBySlot(EquipmentSlot.HEAD);
-        if (head.getItem() instanceof NvgItem || !NvgWorn.mounted(head).isEmpty()) return;
+        if (head.getItem() instanceof NvgItem || com.wf.wflib.nvg.api.NvgBuiltIn.optics(head.getItem()) != null
+                || !NvgWorn.mounted(head).isEmpty()) return;
         ItemStack nvg = NvgCurios.stack(player);
         if (nvg.isEmpty()) return;
         WearerScope.begin(parent);

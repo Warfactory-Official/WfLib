@@ -85,7 +85,7 @@ final class MwTestArmor {
                         ExoFeature.REACTOR, ExoFeature.LIFE_SUPPORT),
                         Set.of("torso")));
         return new ExoSpec(on, off, 20.0D, parts, true, true,
-                Set.of(ResourceLocation.fromNamespaceAndPath("minecraft", "logs")));
+                Set.of(ResourceLocation.fromNamespaceAndPath("minecraft", "logs")), null);
     }
 
     private static void add(Map<ResourceLocation, ArmorPreset> presets, String path, ArmorItem.Type type,

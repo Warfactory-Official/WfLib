@@ -56,8 +56,12 @@ public final class ArmorResolver {
         double[] dr = new double[n];
         double dtTotal = 0.0D;
         double drTotal = 0.0D;
+        double cap = ArmorUnits.MAX_RESISTANCE;
         for (int i = 0; i < n; i++) {
             ArmorLayer layer = layers.get(i);
+            if (type.takesExposure()) {
+                cap = Math.max(cap, layer.spec().exposureCap());
+            }
             ProtectionRow row = layer.spec().row(type);
             double eff = layer.effectiveness() * layer.coverage() * gate(row, layer.effectiveness(), type, penMm, core);
             dt[i] = row.dt() * eff;
@@ -70,7 +74,7 @@ public final class ArmorResolver {
         // dt[]/dr[] ratios (attribution ratio is invariant under piercing).
         double piercedDt = Math.max(0.0D, dtTotal - Math.max(pierceDt, 0.0D));
         double keptDr = clamp(1.0D - pierceDr, 0.0D, 1.0D);
-        double effectiveDr = Math.min(drTotal, ArmorUnits.MAX_RESISTANCE) * keptDr;
+        double effectiveDr = Math.min(drTotal, cap) * keptDr;
 
         double absorbedByDt;
         double absorbedByDr;
@@ -178,7 +182,7 @@ public final class ArmorResolver {
             return 0;
         }
         double resisted = Math.min(layer.spec().row(type).dr() * layer.effectiveness() * layer.coverage(),
-                ArmorUnits.MAX_RESISTANCE);
+                layer.spec().exposureCap());
         double points = layer.spec().maxCondition() * fraction * (1.0D - resisted);
         return points <= 0.0D ? 0 : (int) Math.round(points);
     }

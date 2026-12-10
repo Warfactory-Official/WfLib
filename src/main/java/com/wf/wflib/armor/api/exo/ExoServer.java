@@ -73,26 +73,35 @@ public final class ExoServer {
         }
     }
 
-    /** One-off energy from the first worn exo battery that has it. */
+    /** One-off energy from the first worn exo source that has it. */
     private static boolean burst(ServerPlayer player, double units, boolean simulate) {
         long fe = (long) Math.ceil(ExoConfig.get().toFe(units));
         for (EquipmentSlot slot : SLOTS) {
             ItemStack garment = player.getItemBySlot(slot);
             ExoSpec spec = ExoProfiles.of(garment);
-            if (spec == null || !spec.battery()) {
-                continue;
-            }
-            ItemStack battery = ExoStacks.battery(garment);
-            if (battery.isEmpty() || ArmorBattery.extract(battery, fe, true) < fe) {
+            if (spec == null || !spec.draws() || ExoStacks.extract(garment, spec, fe, true) < fe) {
                 continue;
             }
             if (!simulate) {
-                ArmorBattery.extract(battery, fe, false);
-                ExoStacks.setBattery(garment, battery);
+                ExoStacks.extract(garment, spec, fe, false);
             }
             return true;
         }
         return false;
+    }
+
+    /** Cell pieces pay {@code perDamage} FE per point of damage taken. */
+    public static void hit(Player player, float damage) {
+        if (damage <= 0 || player.isCreative()) {
+            return;
+        }
+        for (EquipmentSlot slot : SLOTS) {
+            ItemStack garment = player.getItemBySlot(slot);
+            ExoSpec spec = ExoProfiles.of(garment);
+            if (spec != null && spec.cell() != null && spec.cell().perDamage() > 0) {
+                ExoStacks.extract(garment, spec, (long) Math.ceil(damage * spec.cell().perDamage()), false);
+            }
+        }
     }
 
     /** @param spend true on the interval tick: debits energy; false: re-derive from current stacks and last power state */
@@ -112,10 +121,10 @@ public final class ExoServer {
             any = true;
             Piece piece = r.pieces.computeIfAbsent(slot, s -> new Piece());
             PartState[] states = ExoStacks.states(stack, spec);
-            if (!cfg.energyEnabled() || !spec.battery()) {
+            if (!cfg.energyEnabled() || !spec.draws()) {
                 piece.powered = true;
             } else if (spend) {
-                piece.powered = pay(stack, piece, spec.drawPerSecond() * ExoResolver.drawMultiplier(spec, states)
+                piece.powered = pay(stack, spec, piece, spec.drawPerSecond() * ExoResolver.drawMultiplier(spec, states)
                         * interval / 20.0);
             }
             effect = effect.combine(ExoResolver.effective(spec, piece.powered, states));
@@ -130,8 +139,8 @@ public final class ExoServer {
         }
     }
 
-    /** Takes {@code need} from the prepaid budget, refilling from the battery when short. */
-    private static boolean pay(ItemStack garment, Piece piece, double need) {
+    /** Takes {@code need} from the prepaid budget, refilling from the garment's source when short. */
+    private static boolean pay(ItemStack garment, ExoSpec spec, Piece piece, double need) {
         if (need <= 0) {
             return true;
         }
@@ -139,17 +148,22 @@ public final class ExoServer {
             piece.budget -= need;
             return true;
         }
-        ItemStack battery = ExoStacks.battery(garment);
-        if (battery.isEmpty()) {
-            return false;
-        }
         double chunk = Math.max(need, need * PREPAY_SECONDS * 20.0 / Math.max(1, ArmorConfig.get().exposureIntervalTicks()));
-        double taken = ArmorBattery.draw(battery, chunk) ? chunk : ArmorBattery.draw(battery, need) ? need : 0;
+        double taken = draw(garment, spec, chunk) ? chunk : draw(garment, spec, need) ? need : 0;
         if (taken <= 0) {
             return false;
         }
-        ExoStacks.setBattery(garment, battery);
         piece.budget += taken - need;
+        return true;
+    }
+
+    /** All-or-nothing, configured unit. */
+    private static boolean draw(ItemStack garment, ExoSpec spec, double amount) {
+        long fe = (long) Math.ceil(ExoConfig.get().toFe(amount));
+        if (ExoStacks.extract(garment, spec, fe, true) < fe) {
+            return false;
+        }
+        ExoStacks.extract(garment, spec, fe, false);
         return true;
     }
 

@@ -16,7 +16,7 @@ class ExoResolverTest {
     private static final ExoSpec SPEC = new ExoSpec(ON, OFF, 2, List.of(
             new ExoPart("arms", 100, Set.of(ExoFeature.RECOIL, ExoFeature.SWAY, ExoFeature.TRIGGER, ExoFeature.SHOULDER), Set.of("left_arm", "right_arm")),
             new ExoPart("legs", 100, Set.of(ExoFeature.SPRINT, ExoFeature.CARRY), Set.of("left_leg", "right_leg")),
-            new ExoPart("core", 100, Set.of(ExoFeature.REACTOR, ExoFeature.LIFE_SUPPORT), Set.of("chest"))), true, false, Set.of());
+            new ExoPart("core", 100, Set.of(ExoFeature.REACTOR, ExoFeature.LIFE_SUPPORT), Set.of("chest"))), true, false, Set.of(), null);
 
     private static PartState[] ok() {
         return new PartState[]{PartState.OK, PartState.OK, PartState.OK};
@@ -92,5 +92,13 @@ class ExoResolverTest {
         assertFalse(c.canSprint());
         assertEquals(30 + 15, c.carryBonusKg(), 1e-9);
         assertEquals(4 + 2, c.groupBonus("grenades"));
+    }
+
+    @org.junit.jupiter.api.Test
+    void batteryAndCellExclusive() {
+        org.junit.jupiter.api.Assertions.assertThrows(IllegalArgumentException.class, () -> new ExoSpec(ON, OFF, 1,
+                List.of(), true, false, Set.of(), new ExoSpec.Cell(1000, 10, 5)));
+        org.junit.jupiter.api.Assertions.assertTrue(new ExoSpec(ON, OFF, 1, List.of(), false, false, Set.of(),
+                new ExoSpec.Cell(1000, 10, 5)).draws());
     }
 }

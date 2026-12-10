@@ -119,20 +119,24 @@ public final class ArmorTooltip {
     /** An exoskeleton's battery: charge bar, the amount in the configured unit and how long it lasts at the rated draw. */
     private static void power(ItemStack stack, List<Component> tooltip) {
         com.wf.wflib.armor.api.exo.ExoSpec exo = com.wf.wflib.armor.api.exo.ExoProfiles.of(stack);
-        if (exo == null || !exo.battery()) {
+        if (exo == null || !exo.draws()) {
             return;
         }
         ItemStack battery = com.wf.wflib.armor.api.exo.ExoStacks.battery(stack);
-        if (battery.isEmpty()) {
+        if (exo.cell() == null && battery.isEmpty()) {
             tooltip.add(Component.literal("Power ").withStyle(ChatFormatting.GRAY)
                     .append(Component.literal("no battery").withStyle(ChatFormatting.RED)));
             return;
         }
         com.wf.wflib.armor.api.exo.ExoConfig.Values cfg = com.wf.wflib.armor.api.exo.ExoConfig.get();
-        double fraction = com.wf.wflib.armor.api.exo.ArmorBattery.fraction(battery);
         double unit = cfg.toFe(1);
-        long stored = Math.round(com.wf.wflib.armor.api.exo.ArmorBattery.stored(battery) / unit);
-        long capacity = Math.round(com.wf.wflib.armor.api.exo.ArmorBattery.capacity(battery) / unit);
+        long storedFe = exo.cell() != null ? com.wf.wflib.armor.api.exo.ExoStacks.charge(stack, exo.cell())
+                : com.wf.wflib.armor.api.exo.ArmorBattery.stored(battery);
+        long capacityFe = exo.cell() != null ? exo.cell().capacity()
+                : com.wf.wflib.armor.api.exo.ArmorBattery.capacity(battery);
+        double fraction = capacityFe <= 0 ? 0 : Math.min(1, (double) storedFe / capacityFe);
+        long stored = Math.round(storedFe / unit);
+        long capacity = Math.round(capacityFe / unit);
         MutableComponent line = Component.literal("Power ").withStyle(ChatFormatting.GRAY)
                 .append(bar(fraction, 10))
                 .append(Component.literal(" " + percent(fraction)).withStyle(conditionColor(fraction)))

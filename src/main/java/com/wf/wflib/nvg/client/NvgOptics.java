@@ -64,7 +64,8 @@ public record NvgOptics(List<Tube> tubes, float resolution, float gainMax, float
     /** Null => goggle without optics JSON (logged at load). */
     @Nullable
     public static NvgOptics of(Item item) {
-        return byItem.get(BuiltInRegistries.ITEM.getKey(item));
+        ResourceLocation builtIn = com.wf.wflib.nvg.api.NvgBuiltIn.optics(item);
+        return byItem.get(builtIn != null ? builtIn : BuiltInRegistries.ITEM.getKey(item));
     }
 
     public static final class Loader extends SimpleJsonResourceReloadListener {

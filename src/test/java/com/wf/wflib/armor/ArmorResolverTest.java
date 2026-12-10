@@ -477,6 +477,37 @@ class ArmorResolverTest {
         }
     }
 
+    @Nested
+    @DisplayName("exposure cap")
+    class ExposureCap {
+        private ArmorSpec suit(double cap) {
+            return ArmorSpec.builder("suit", 100_000)
+                    .row(ProtectionType.CHEMICAL, 0.0D, 1.0D, 0.0D, 0.0D)
+                    .row(ProtectionType.KINETIC, 0.0D, 1.0D, 0.0D, 0.0D)
+                    .exposureCap(cap)
+                    .build();
+        }
+
+        @Test
+        void defaultCapHolds() {
+            ArmorResult r = ArmorResolver.resolve(List.of(ArmorLayer.pristine(suit(0.95D))), ProtectionType.CHEMICAL, 100.0D);
+            assertEquals(5.0D, r.through(), 1e-6);
+        }
+
+        @Test
+        void raisedCapReachesExposureOnly() {
+            List<ArmorLayer> worn = List.of(ArmorLayer.pristine(suit(1.0D)));
+            assertEquals(0.0D, ArmorResolver.resolve(worn, ProtectionType.CHEMICAL, 100.0D).through(), 1e-6);
+            assertEquals(5.0D, ArmorResolver.resolve(worn, ProtectionType.KINETIC, 100.0D).through(), 1e-6);
+            assertEquals(0, ArmorResolver.acuteWear(worn.get(0), ProtectionType.CHEMICAL, 0.5D));
+        }
+
+        @Test
+        void capBelowDefaultRejected() {
+            org.junit.jupiter.api.Assertions.assertThrows(IllegalArgumentException.class, () -> suit(0.9D));
+        }
+    }
+
     private static List<ArmorLayer> plate() {
         return List.of(ArmorLayer.pristine(steelPlate()));
     }

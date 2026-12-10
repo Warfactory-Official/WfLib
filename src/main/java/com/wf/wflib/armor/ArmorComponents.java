@@ -51,6 +51,13 @@ public final class ArmorComponents {
                     .networkSynchronized(ItemContainerContents.STREAM_CODEC)
                     .build());
 
+    /** {@code ExoSpec.Cell} charge, FE; absent = full. */
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<Long>> EXO_CHARGE =
+            COMPONENTS.register("exo_charge", () -> DataComponentType.<Long>builder()
+                    .persistent(com.mojang.serialization.Codec.LONG)
+                    .networkSynchronized(ByteBufCodecs.VAR_LONG)
+                    .build());
+
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<Integer>> ENERGY =
             COMPONENTS.register("energy", () -> DataComponentType.<Integer>builder()
                     .persistent(ExtraCodecs.NON_NEGATIVE_INT)

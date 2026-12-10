@@ -101,6 +101,44 @@ public final class ExoStacks {
         return worst;
     }
 
+    public static long charge(ItemStack garment, ExoSpec.Cell cell) {
+        return Math.min(cell.capacity(), garment.getOrDefault(ArmorComponents.EXO_CHARGE.get(), cell.capacity()));
+    }
+
+    /** Write-on-change: a worn-stack write is an equipment-sync packet. */
+    public static void setCharge(ItemStack garment, ExoSpec.Cell cell, long fe) {
+        long clamped = Math.max(0, Math.min(fe, cell.capacity()));
+        if (charge(garment, cell) == clamped) {
+            return;
+        }
+        if (clamped == cell.capacity()) {
+            garment.remove(ArmorComponents.EXO_CHARGE.get());
+        } else {
+            garment.set(ArmorComponents.EXO_CHARGE.get(), clamped);
+        }
+    }
+
+    /** @return FE taken from the garment's own cell, or from its battery slot */
+    public static long extract(ItemStack garment, ExoSpec spec, long fe, boolean simulate) {
+        if (spec.cell() != null) {
+            long have = charge(garment, spec.cell());
+            long got = Math.min(have, fe);
+            if (!simulate) {
+                setCharge(garment, spec.cell(), have - got);
+            }
+            return got;
+        }
+        ItemStack battery = battery(garment);
+        if (battery.isEmpty()) {
+            return 0;
+        }
+        long got = ArmorBattery.extract(battery, fe, simulate);
+        if (!simulate && got > 0) {
+            setBattery(garment, battery);
+        }
+        return got;
+    }
+
     public static ItemStack battery(ItemStack garment) {
         return held(garment, ArmorComponents.EXO_BATTERY.get());
     }

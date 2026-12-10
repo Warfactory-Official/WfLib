@@ -23,10 +23,14 @@ public final class ArmorSpec {
     private final int insertSlots;
     private final Set<ProtectionType> insertFilter;
     private final Set<ProtectionType> covers;
+    private final double exposureCap;
+    private final boolean unbreakable;
 
     private ArmorSpec(String id, int maxCondition, double wornFloor, Map<ProtectionType, ProtectionRow> rows,
-                      int insertSlots, Set<ProtectionType> insertFilter) {
+                      int insertSlots, Set<ProtectionType> insertFilter, double exposureCap, boolean unbreakable) {
         this.id = id;
+        this.exposureCap = exposureCap;
+        this.unbreakable = unbreakable;
         this.maxCondition = maxCondition;
         this.wornFloor = wornFloor;
         this.rows = rows;
@@ -61,6 +65,16 @@ public final class ArmorSpec {
      */
     public double wornFloor() {
         return wornFloor;
+    }
+
+    /** Summed-DR cap for {@link ProtectionType#takesExposure()} types; others stay at {@link ArmorUnits#MAX_RESISTANCE}. */
+    public double exposureCap() {
+        return exposureCap;
+    }
+
+    /** Never loses condition. */
+    public boolean unbreakable() {
+        return unbreakable;
     }
 
     public ProtectionRow row(ProtectionType type) {
@@ -110,7 +124,7 @@ public final class ArmorSpec {
     public ArmorSpec withMaxCondition(int newMax) {
         return newMax == maxCondition
                 ? this
-                : new ArmorSpec(id, newMax, wornFloor, rows, insertSlots, insertFilter);
+                : new ArmorSpec(id, newMax, wornFloor, rows, insertSlots, insertFilter, exposureCap, unbreakable);
     }
 
     public static final class Builder {
@@ -120,6 +134,8 @@ public final class ArmorSpec {
         private final EnumSet<ProtectionType> insertFilter = EnumSet.noneOf(ProtectionType.class);
         private double wornFloor;
         private int insertSlots;
+        private double exposureCap = ArmorUnits.MAX_RESISTANCE;
+        private boolean unbreakable;
 
         private Builder(String id, int maxCondition) {
             if (id == null || id.isEmpty()) {
@@ -158,6 +174,19 @@ public final class ArmorSpec {
             return this;
         }
 
+        public Builder exposureCap(double cap) {
+            if (!(cap >= ArmorUnits.MAX_RESISTANCE && cap <= 1.0D)) {
+                throw new IllegalArgumentException("exposure cap outside " + ArmorUnits.MAX_RESISTANCE + "..1: " + cap);
+            }
+            this.exposureCap = cap;
+            return this;
+        }
+
+        public Builder unbreakable(boolean unbreakable) {
+            this.unbreakable = unbreakable;
+            return this;
+        }
+
         /** Takes {@code slots} inserts, of any type. */
         public Builder inserts(int slots) {
             if (slots < 0) {
@@ -180,7 +209,8 @@ public final class ArmorSpec {
                     insertSlots,
                     insertFilter.isEmpty()
                             ? Collections.emptySet()
-                            : Collections.unmodifiableSet(EnumSet.copyOf(insertFilter)));
+                            : Collections.unmodifiableSet(EnumSet.copyOf(insertFilter)),
+                    exposureCap, unbreakable);
         }
     }
 }
