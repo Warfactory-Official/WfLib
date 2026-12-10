@@ -13,15 +13,7 @@ import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.core.Direction;
 import com.wf.gemrender.particle.ParticleModels;
-import com.wf.gemrender.particle.ParticleQuad;
-import dev.engine_room.flywheel.api.material.CardinalLightingMode;
-import dev.engine_room.flywheel.api.material.Transparency;
-import dev.engine_room.flywheel.api.material.WriteMask;
 import dev.engine_room.flywheel.api.model.Model;
-import dev.engine_room.flywheel.lib.material.CutoutShaders;
-import dev.engine_room.flywheel.lib.material.FogShaders;
-import dev.engine_room.flywheel.lib.material.SimpleMaterial;
-import dev.engine_room.flywheel.lib.model.SingleMeshModel;
 import com.wf.gemrender.particle.ParticleBuffer;
 import com.wf.gemrender.particle.ParticleStyle;
 import com.wf.wflib.explosion.api.client.JarModels;
@@ -53,20 +45,8 @@ public final class WFBursts {
     public static final InstanceType<ParticleInstance> SMOKE = GemRenderParticleTypes.custom(
             WFParticleTextures.SMOKE_VERTEX, WFParticleTextures.BILLBOARD_CULL);
 
-    /** {@link ParticleModels#absorbance} without texture filtering: 8x8 flake keeps its pixels. */
-    private static final Model ASH_MODEL = new SingleMeshModel(ParticleQuad.INSTANCE, SimpleMaterial.builder()
-            .texture(WFParticleTextures.PARTICLE_BASE)
-            .transparency(Transparency.ORDER_INDEPENDENT)
-            .cutout(CutoutShaders.OFF)
-            .shaders(ParticleModels.ABSORBANCE_SHADERS)
-            .writeMask(WriteMask.COLOR)
-            .useOverlay(false)
-            .fog(FogShaders.NONE)
-            .blur(false)
-            .backfaceCulling(false)
-            .cardinalLightingMode(CardinalLightingMode.OFF)
-            .mipmap(false)
-            .build());
+    /** Full-res OIT: absorbance layer draws at 1/4 resolution => near flakes blocky. */
+    private static final Model ASH_MODEL = ParticleModels.translucent(WFParticleTextures.PARTICLE_BASE);
 
     private static final InstanceType<ParticleInstance> FOAM = GemRenderParticleTypes.custom(
             WFParticleTextures.FOAM_VERTEX, WFParticleTextures.FOAM_CULL);
