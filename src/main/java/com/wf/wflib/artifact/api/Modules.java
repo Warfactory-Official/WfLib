@@ -7,6 +7,7 @@ import com.wf.wflib.core.api.Hook;
 import com.wf.wflib.core.api.OrderedRegistry;
 import com.wf.wflib.core.api.WFSystems;
 import com.wf.wflib.hazard.api.LivingHazardProps;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.EquipmentSlot;
@@ -35,6 +36,8 @@ import java.util.function.Function;
  * food over time, psy and radiation shields.
  */
 public final class Modules {
+    /** Armour module slot kind taking any artefact ({@link ArtifactItem}). */
+    public static final ResourceLocation ARTIFACT_SLOT = ResourceLocation.fromNamespaceAndPath("wflib", "artifact");
     private static final EquipmentSlot[] ARMOR = {EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS,
             EquipmentSlot.FEET};
 
@@ -72,6 +75,8 @@ public final class Modules {
         // Before NORMAL: a wound mod turns the hit into wounds there, so the cut must already be in the amount.
         NeoForge.EVENT_BUS.addListener(EventPriority.HIGH, Modules::onIncomingDamage);
         NeoForge.EVENT_BUS.addListener(Modules::onPlayerTick);
+        ModuleSlots.FITS.register(ARTIFACT_SLOT, 0,
+                (host, kind, module) -> kind.equals(ARTIFACT_SLOT) && module.getItem() instanceof ArtifactItem);
     }
 
     @Nullable
