@@ -1,6 +1,7 @@
 package com.wf.wflib.round.api.client;
 
 import com.mojang.blaze3d.vertex.PoseStack;
+import com.wf.wflib.missile.api.MissileEntity;
 import com.wf.wflib.round.api.RocketEntity;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.MultiBufferSource;
@@ -15,6 +16,12 @@ public interface RoundRenderer {
 
     /** {@code pose} origin = the projectile, world axes. {@code nose} unit. Missiles: {@code burning} false. */
     void render(PoseStack pose, MultiBufferSource buffers, int light, Vec3 nose, boolean burning);
+
+    /** Missiles: {@link #render} by default; override to read {@link MissileEntity#getLookData}. */
+    default void render(MissileEntity missile, float partialTick, PoseStack pose, MultiBufferSource buffers,
+                        int light, Vec3 nose) {
+        render(pose, buffers, light, nose, false);
+    }
 
     /** Missiles: false => the airframe glTF draws instead (checked each frame). */
     default boolean hasLook() {

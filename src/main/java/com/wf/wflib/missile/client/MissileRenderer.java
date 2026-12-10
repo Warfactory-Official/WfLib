@@ -35,6 +35,6 @@ public class MissileRenderer extends EntityRenderer<MissileEntity> {
         }
         Vec3 travel = entity.position().subtract(entity.xo, entity.yo, entity.zo);
         Vec3 nose = travel.lengthSqr() > 1.0e-8 ? travel.normalize() : entity.getViewVector(partialTicks);
-        renderer.render(poseStack, buffer, packedLight, nose, false);
+        renderer.render(entity, partialTicks, poseStack, buffer, packedLight, nose);
     }
 }

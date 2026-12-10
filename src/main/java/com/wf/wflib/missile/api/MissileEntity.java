@@ -93,6 +93,9 @@ public class MissileEntity extends Projectile implements OBBEntity, InterceptTar
     /** {@code RoundRenderers} id drawn instead of the airframe; "" = the airframe. */
     private static final EntityDataAccessor<String> LOOK =
             SynchedEntityData.defineId(MissileEntity.class, EntityDataSerializers.STRING);
+    /** The look's per-missile parameters, read by its {@code RoundRenderer}. */
+    private static final EntityDataAccessor<CompoundTag> LOOK_DATA =
+            SynchedEntityData.defineId(MissileEntity.class, EntityDataSerializers.COMPOUND_TAG);
     /** Visual roll about the nose while downed, rad/tick. */
     private static final EntityDataAccessor<Float> DOWNED_ROLL =
             SynchedEntityData.defineId(MissileEntity.class, EntityDataSerializers.FLOAT);
@@ -534,6 +537,7 @@ public class MissileEntity extends Projectile implements OBBEntity, InterceptTar
         builder.define(SUBMERGED_MEDIUM, false);
         builder.define(FLIGHT_SOUND, "");
         builder.define(LOOK, "");
+        builder.define(LOOK_DATA, new CompoundTag());
         builder.define(DOWNED_ROLL, 0.0f);
         builder.define(DUD, false);
         builder.define(DUD_HEADING, new Vector3f(0.0f, 1.0f, 0.0f));
@@ -576,6 +580,15 @@ public class MissileEntity extends Projectile implements OBBEntity, InterceptTar
 
     public void setLook(@Nullable ResourceLocation id) {
         this.entityData.set(LOOK, id == null ? "" : id.toString());
+    }
+
+    public void setLookData(CompoundTag data) {
+        this.entityData.set(LOOK_DATA, data);
+    }
+
+    /** Shared, do not mutate. */
+    public CompoundTag getLookData() {
+        return this.entityData.get(LOOK_DATA);
     }
 
     @Nullable
@@ -789,6 +802,7 @@ public class MissileEntity extends Projectile implements OBBEntity, InterceptTar
         tag.putInt("ExhaustColor", this.getExhaustColor());
         tag.putString("FlightSound", this.entityData.get(FLIGHT_SOUND));
         tag.putString("Look", this.entityData.get(LOOK));
+        tag.put("LookData", this.entityData.get(LOOK_DATA));
         tag.putDouble("FlightSoundRange", this.flightSoundRange);
         tag.putFloat("FlightSoundBasePitch", this.flightSoundBasePitch);
         tag.putDouble("FlightSoundSpeedPitch", this.flightSoundSpeedPitch);
@@ -818,6 +832,7 @@ public class MissileEntity extends Projectile implements OBBEntity, InterceptTar
         this.setExhaustColor(tag.getInt("ExhaustColor"));
         this.entityData.set(FLIGHT_SOUND, tag.getString("FlightSound"));
         this.entityData.set(LOOK, tag.getString("Look"));
+        this.entityData.set(LOOK_DATA, tag.getCompound("LookData"));
         this.setFlightSoundShape(tag.getDouble("FlightSoundRange"), tag.getFloat("FlightSoundBasePitch"),
                 tag.getDouble("FlightSoundSpeedPitch"));
         this.controlId = tag.hasUUID("ControlId") ? tag.getUUID("ControlId") : null;

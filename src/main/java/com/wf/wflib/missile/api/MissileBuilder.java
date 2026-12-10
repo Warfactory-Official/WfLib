@@ -13,6 +13,7 @@ import com.wf.wflib.missile.flight.ApproachStage;
 import com.wf.wflib.missile.flight.InterceptStage;
 import com.wf.wflib.warhead.api.RecursiveFrag;
 import com.wf.wflib.warhead.api.Warheads;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.EntityType;
@@ -58,6 +59,7 @@ public final class MissileBuilder {
     private ResourceLocation modelId = MissileModels.DEFAULT;
     @Nullable
     private ResourceLocation look;
+    private CompoundTag lookData = new CompoundTag();
     private int exhaustColor = MissileEntity.DEFAULT_EXHAUST_COLOR;
     private ResourceLocation flightSoundId;
     private double flightSoundRange = MissileEntity.DEFAULT_FLIGHT_SOUND_RANGE;
@@ -234,6 +236,13 @@ public final class MissileBuilder {
     /** Client look through {@code RoundRenderers}; the airframe {@link #model} still sizes and steers it. */
     public MissileBuilder look(ResourceLocation id) {
         this.look = id;
+        return this;
+    }
+
+    /** {@link #look} with per-missile {@code data} for its renderer ({@link MissileEntity#getLookData}). */
+    public MissileBuilder look(ResourceLocation id, CompoundTag data) {
+        this.look = id;
+        this.lookData = data;
         return this;
     }
 
@@ -527,6 +536,7 @@ public final class MissileBuilder {
         missile.setTeamId(this.teamId);
         missile.setModelId(this.modelId);
         missile.setLook(this.look);
+        missile.setLookData(this.lookData);
         missile.setExhaustColor(this.exhaustColor);
         if (this.flightSoundId != null) {
             missile.setFlightSound(this.flightSoundId);
