@@ -97,21 +97,26 @@ public final class AmmoClient {
             return v == null ? null : AmmoModels.cartridge(v.id());
         }
 
-        /** Nose up-right in the cell, centred, longest side {@link #FILL}; NONE: true size, nose +Z, centred. */
+        /**
+         * GUI / FIXED: nose up-right, longest side {@link #FILL} of the cell. Hands: same pose, true size. GROUND: true
+         * size, lying (nose +Z). NONE: true size, nose +Z. Centred. Non-icon display scales in {@code cartridge.json} = 1.
+         */
         @Override
         public void transform(ItemStack stack, ItemDisplayContext context, PoseStack pose) {
             AmmoVariant v = AmmoItems.variantOf(stack);
             Calibre c = Ammo.calibre(v.calibre());
             float l = length(c, Ammo.look(v.id()));
-            if (context == ItemDisplayContext.NONE) {
+            if (context == ItemDisplayContext.NONE || context == ItemDisplayContext.GROUND) {
                 pose.translate(0, 0, -l / 2);
                 return;
             }
             pose.mulPose(Axis.ZP.rotationDegrees(-45));
             pose.mulPose(Axis.XP.rotationDegrees(-90));
             pose.mulPose(Axis.ZP.rotationDegrees(30));
-            float s = FILL / l;
-            pose.scale(s, s, s);
+            if (context == ItemDisplayContext.GUI || context == ItemDisplayContext.FIXED) {
+                float s = FILL / l;
+                pose.scale(s, s, s);
+            }
             pose.translate(0, 0, -l / 2);
         }
     }
