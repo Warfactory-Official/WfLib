@@ -1899,4 +1899,9 @@ public final class Rounds implements SimKind<RoundBatch> {
     static void send(ServerPlayer player, CustomPacketPayload payload) {
         PacketDistributor.sendToPlayer(player, payload);
     }
+
+    /** Blast rim damage on one block; {@code fraction} of its toughness. @return destroyed */
+    public static boolean blastBlock(ServerLevel level, BlockPos pos, float fraction, @Nullable Entity source) {
+        return BlockDamage.blast(level, pos, fraction, source);
+    }
 }

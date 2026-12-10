@@ -4,7 +4,7 @@ import com.wf.wflib.explosion.standard.*;
 import com.wf.wflib.compat.api.WarforgeCompat;
 import com.wf.wflib.explosion.debug.ExplosionTrace;
 import com.wf.wflib.recon.api.SeismicEvents;
-import com.wf.wflib.round.pen.BlockDamage;
+import com.wf.wflib.round.api.Rounds;
 import it.unimi.dsi.fastutil.objects.Object2FloatMap;
 import it.unimi.dsi.fastutil.objects.Object2FloatOpenHashMap;
 import net.minecraft.core.BlockPos;
@@ -146,7 +146,7 @@ public class ExplosionAEF {
         if (processBlocks) blockProcessor.process(this, level, posX, posY, posZ, affectedBlocks);
         if (processBlocks && level instanceof ServerLevel server) {
             for (Object2FloatMap.Entry<BlockPos> chip : chips.object2FloatEntrySet()) {
-                BlockDamage.blast(server, chip.getKey(), chip.getFloatValue(), exploder);
+                Rounds.blastBlock(server, chip.getKey(), chip.getFloatValue(), exploder);
             }
         }
 

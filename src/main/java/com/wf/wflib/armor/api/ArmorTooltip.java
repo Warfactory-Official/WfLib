@@ -1,4 +1,4 @@
-package com.wf.wflib.armor;
+package com.wf.wflib.armor.api;
 
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
@@ -9,12 +9,6 @@ import net.minecraft.world.item.TooltipFlag;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
-import com.wf.wflib.armor.api.ArmorPieceItem;
-import com.wf.wflib.armor.api.ArmorProfiles;
-import com.wf.wflib.armor.api.ArmorSpec;
-import com.wf.wflib.armor.api.ArmorStacks;
-import com.wf.wflib.armor.api.ProtectionRow;
-import com.wf.wflib.armor.api.ProtectionType;
 import net.minecraft.world.entity.EquipmentSlot;
 
 /**

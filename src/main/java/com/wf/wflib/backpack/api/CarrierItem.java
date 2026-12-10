@@ -1,6 +1,7 @@
 package com.wf.wflib.backpack.api;
 
-import com.wf.wflib.armor.ArmorTooltip;
+import com.wf.wflib.armor.ArmorSystem;
+import com.wf.wflib.armor.api.ArmorTooltip;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
@@ -24,7 +25,7 @@ public abstract class CarrierItem extends BackpackItem {
 
     @Override
     public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
-        ArmorTooltip.append(stack, tooltip, flag);
+        if (ArmorSystem.active()) ArmorTooltip.append(stack, tooltip, flag);
         super.appendHoverText(stack, context, tooltip, flag);
     }
 }

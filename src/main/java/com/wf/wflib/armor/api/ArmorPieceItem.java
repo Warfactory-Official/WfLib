@@ -15,7 +15,6 @@ import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.level.Level;
 
 import java.util.List;
-import com.wf.wflib.armor.ArmorTooltip;
 import com.wf.wflib.armor.api.exo.ExoProfiles;
 import com.wf.wflib.armor.api.exo.ExoSpec;
 import com.wf.wflib.armor.api.exo.ExoStacks;
