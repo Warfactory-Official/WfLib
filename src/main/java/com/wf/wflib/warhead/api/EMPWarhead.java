@@ -30,20 +30,24 @@ public final class EMPWarhead {
     }
 
     public static void detonate(WarheadCarrier source, Vec3 pos) {
-        Level level = source.level();
+        pulse(source.level(), pos, RADIUS, CHARGE_LOCK_SECONDS);
+    }
+
+    /** This warhead's EMP with another {@code radius} and charge lock. */
+    public static void pulse(Level level, Vec3 pos, int radius, int chargeLockSeconds) {
         if (level.isClientSide) {
             return;
         }
 
-        ExplosionAEF emp = new ExplosionAEF(level, pos.x, pos.y, pos.z, RADIUS);
-        emp.setBlockAllocator(new BlockAllocatorBlockEntities(RADIUS));
-        emp.setBlockProcessor(new BlockProcessorEMP(CHARGE_LOCK_SECONDS, DRAIN_ENERGY, PAUSE_WORK, BREAK_MAINTENANCE));
+        ExplosionAEF emp = new ExplosionAEF(level, pos.x, pos.y, pos.z, radius);
+        emp.setBlockAllocator(new BlockAllocatorBlockEntities(radius));
+        emp.setBlockProcessor(new BlockProcessorEMP(chargeLockSeconds, DRAIN_ENERGY, PAUSE_WORK, BREAK_MAINTENANCE));
         emp.bypassClaims(!ClaimPolicy.empRespectsClaims());
         emp.explode();
 
-        EMPCreator.compose(level, pos.x, pos.y, pos.z, RADIUS);
-        for (Entity e : level.getEntities((Entity) null, new AABB(pos, pos).inflate(RADIUS),
-                e -> !(e instanceof Player) && e.position().distanceToSqr(pos) <= RADIUS * RADIUS)) {
+        EMPCreator.compose(level, pos.x, pos.y, pos.z, radius);
+        for (Entity e : level.getEntities((Entity) null, new AABB(pos, pos).inflate(radius),
+                e -> !(e instanceof Player) && e.position().distanceToSqr(pos) <= radius * radius)) {
             Datalink.jam(e, LINK_KILL_TICKS);
         }
     }

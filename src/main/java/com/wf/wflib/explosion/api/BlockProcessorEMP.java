@@ -20,12 +20,14 @@ public class BlockProcessorEMP implements IBlockProcessor {
     private final boolean drainEnergy;
     private final boolean pauseWork;
     private final boolean breakMaintenance;
+    private final EMPTargets.Pulse pulse;
 
     public BlockProcessorEMP(int chargeLockSeconds, boolean drainEnergy, boolean pauseWork, boolean breakMaintenance) {
         this.chargeLockTicks = Math.max(0, chargeLockSeconds) * 20;
         this.drainEnergy = drainEnergy;
         this.pauseWork = pauseWork;
         this.breakMaintenance = breakMaintenance;
+        this.pulse = new EMPTargets.Pulse(chargeLockTicks, drainEnergy, pauseWork, breakMaintenance);
     }
 
     private static void drainForgeEnergy(BlockEntity be) {
@@ -65,10 +67,11 @@ public class BlockProcessorEMP implements IBlockProcessor {
                 drainForgeEnergy(be);
             }
 
-            if (gregtech) {
-                boolean stunned = GregtechCompat.applyEMP(level, pos, chargeLockTicks, drainEnergy, pauseWork,
-                        breakMaintenance);
-                if (stunned && chargeLockTicks > 0 && level instanceof ServerLevel serverLevel) {
+            boolean stunned = gregtech && GregtechCompat.applyEMP(level, pos, chargeLockTicks, drainEnergy, pauseWork,
+                    breakMaintenance);
+            if (level instanceof ServerLevel serverLevel) {
+                stunned |= EMPTargets.pulse(serverLevel, pos, be, pulse);
+                if (stunned && chargeLockTicks > 0) {
                     EMPStunManager.stun(serverLevel, pos, chargeLockTicks);
                 }
             }
