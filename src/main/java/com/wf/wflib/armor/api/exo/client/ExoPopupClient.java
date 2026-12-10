@@ -130,9 +130,9 @@ public final class ExoPopupClient {
     // --- layout --------------------------------------------------------------------------------
 
     private static int height(ItemStack garment, @Nullable ExoSpec spec) {
-        int h = HEAD + PAD;
+        int h = HEAD + PAD + slotRow(garment, spec);
         if (spec != null) {
-            h += CELL + 10 + (spec.draws() ? 12 : 0) + spec.parts().size() * ROW;
+            h += (spec.draws() ? 12 : 0) + spec.parts().size() * ROW;
         }
         h += moduleRows(garment) * (CELL + 2) + (moduleCount(garment) > 0 ? LINE : 0);
         if (spec != null) {
@@ -149,11 +149,16 @@ public final class ExoPopupClient {
         return (moduleCount(garment) + MODULE_COLUMNS - 1) / MODULE_COLUMNS;
     }
 
+    /** Exo slot row height: none when the garment offers no exo slot. */
+    private static int slotRow(ItemStack garment, @Nullable ExoSpec spec) {
+        return spec != null && ExoPopup.offersAny(garment) ? CELL + 10 : 0;
+    }
+
     /** First module row's top, popup-relative. */
-    private static int moduleTop(@Nullable ExoSpec spec) {
-        int top = HEAD + PAD;
+    private static int moduleTop(ItemStack garment, @Nullable ExoSpec spec) {
+        int top = HEAD + PAD + slotRow(garment, spec);
         if (spec != null) {
-            top += CELL + 10 + (spec.draws() ? 12 : 0) + spec.parts().size() * ROW;
+            top += (spec.draws() ? 12 : 0) + spec.parts().size() * ROW;
         }
         return top + LINE;
     }
@@ -176,7 +181,7 @@ public final class ExoPopupClient {
                 Slot slot = screen.getMenu().slots.get(modules.first() + i);
                 if (i < n) {
                     slot.x = x - screen.getGuiLeft() + PAD + (i % MODULE_COLUMNS) * (CELL + 2) + 1;
-                    slot.y = y - screen.getGuiTop() + moduleTop(spec) + (i / MODULE_COLUMNS) * (CELL + 2) + 1;
+                    slot.y = y - screen.getGuiTop() + moduleTop(garment, spec) + (i / MODULE_COLUMNS) * (CELL + 2) + 1;
                 } else {
                     slot.x = -10000;
                     slot.y = -10000;
@@ -283,7 +288,7 @@ public final class ExoPopupClient {
         int n = moduleCount(garment);
         SlotLayout.Placed modules = MenuSlots.range(player, ExoPopup.MODULE_GROUP);
         if (n > 0 && modules != null) {
-            g.drawString(font, Component.translatable("wflib.module.slots"), x + PAD, y + moduleTop(spec) - LINE,
+            g.drawString(font, Component.translatable("wflib.module.slots"), x + PAD, y + moduleTop(garment, spec) - LINE,
                     MUTED, false);
             for (int i = 0; i < n; i++) {
                 Slot slot = screen.getMenu().slots.get(modules.first() + i);
@@ -311,7 +316,7 @@ public final class ExoPopupClient {
             tips(e, screen, font, hover, kindTip, h);
             return;
         }
-        int cy = y + HEAD + PAD + CELL + 10;
+        int cy = y + HEAD + PAD + slotRow(garment, spec);
         if (spec.draws()) {
             ItemStack battery = ExoStacks.battery(garment);
             boolean none = spec.cell() == null && battery.isEmpty();
