@@ -140,7 +140,7 @@ public final class HazardsProducer implements LabProducer {
         if (modifier.equals("rad_x")) {
             victim.addEffect(new MobEffectInstance(HazardContent.radx(), 1_000_000));
         }
-        ProtectionType type = h.exposureType() == null ? null : ProtectionType.valueOf(h.exposureType());
+        ProtectionType type = h.exposureType() == null ? null : ProtectionType.byName(h.exposureType());
         String protection = null;
         String outcome = null;
         Double through = null;
@@ -149,7 +149,7 @@ public final class HazardsProducer implements LabProducer {
         double mult = Double.NaN;
         if (src != null) {
             ArmorResult r = ArmorResolution.resolveWhole(victim, src, (float) after, false);
-            protection = r.type().name().toLowerCase(Locale.ROOT);
+            protection = r.type().key();
             outcome = r.outcome().name().toLowerCase(Locale.ROOT);
             through = r.through();
             absorbed = r.absorbed();

@@ -5,7 +5,9 @@ import com.wf.wflib.ammo.AmmoSystem;
 import com.wf.wflib.anomaly.AnomalySystem;
 import com.wf.wflib.anomaly.gametest.RebounderGameTest;
 import com.wf.wflib.armor.ArmorSystem;
+import com.wf.wflib.armor.api.ProtectionType;
 import com.wf.wflib.artifact.ArtifactSystem;
+import com.wf.wflib.artifact.ZoneArtifactSystem;
 import com.wf.wflib.audio.AudioSystem;
 import com.wf.wflib.backpack.BackpackSystem;
 import com.wf.wflib.barrel.BarrelSystem;
@@ -14,6 +16,7 @@ import com.wf.wflib.cam.CamSystem;
 import com.wf.wflib.carry.CarrySystem;
 import com.wf.wflib.colony.ColonySystem;
 import com.wf.wflib.compat.CompatSystem;
+import com.wf.wflib.contract.ContractSystem;
 import com.wf.wflib.core.api.Hook;
 import com.wf.wflib.core.api.PlayerGap;
 import com.wf.wflib.core.api.ServerTicks;
@@ -84,6 +87,7 @@ import com.wf.wflib.view.ViewSystem;
 import com.wf.wflib.warhead.WarheadSystem;
 import com.wf.wflib.wiki.WikiSystem;
 import com.wf.wflib.work.WorkSystem;
+import com.wf.wflib.worldstats.WorldStatsSystem;
 import com.wf.wflib.xray.XraySystem;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.IEventBus;
@@ -146,7 +150,7 @@ public class WFLibMod {
             new CarrySystem(),
             new RagdollSystem(),
             new CorpseSystem(),
-            new com.wf.wflib.worldstats.WorldStatsSystem(),
+            new WorldStatsSystem(),
             new HazardSystem(),
             new RadiationSystem(),
             new WorkSystem(),
@@ -156,7 +160,7 @@ public class WFLibMod {
             new MineSystem(),
             new DoorSystem(),
             new ArtifactSystem(),
-            new com.wf.wflib.artifact.ZoneArtifactSystem(),
+            new ZoneArtifactSystem(),
             new AnomalySystem(),
             new ColonySystem(),
             new OrbitalSystem(),
@@ -168,9 +172,11 @@ public class WFLibMod {
             new PacksSystem(),
             new LabsSystem(),
             new PhotoSystem(),
-            new com.wf.wflib.contract.ContractSystem());
+            new ContractSystem());
 
     public WFLibMod(IEventBus modEventBus, ModContainer modContainer) {
+       ProtectionType.sources(() -> net.neoforged.fml.ModList.get().getModFiles().stream()
+                .map(f -> f.getFile().findResource("")).toList());
         NeoForge.EVENT_BUS.register(ServerTicks.Listeners.class);
         NeoForge.EVENT_BUS.register(PlayerGap.class);
         ServerTicks.STARTING.register(

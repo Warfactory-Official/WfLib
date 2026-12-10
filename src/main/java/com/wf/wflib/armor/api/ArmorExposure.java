@@ -9,10 +9,12 @@ import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemStack;
 
+import java.util.Set;
+import java.util.HashSet;
+import java.util.HashMap;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.EnumMap;
-import java.util.EnumSet;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
@@ -142,8 +144,8 @@ public final class ArmorExposure {
     }
 
     private static void accrue(LivingEntity entity, Contact contact) {
-        EnumSet<ProtectionType> active = EnumSet.noneOf(ProtectionType.class);
-        for (ProtectionType type : ProtectionType.VALUES) {
+        Set<ProtectionType> active = new HashSet<>();
+        for (ProtectionType type : ProtectionType.all()) {
             if (!type.takesExposure()) {
                 continue;
             }
@@ -194,9 +196,9 @@ public final class ArmorExposure {
 
     /** What one entity owes, and what it was in contact with last interval. */
     private static final class Contact {
-        private final EnumMap<ProtectionType, Double> pushed = new EnumMap<>(ProtectionType.class);
+        private final Map<ProtectionType, Double> pushed = new HashMap<>();
         private final EnumMap<EquipmentSlot, int[]> pending = new EnumMap<>(EquipmentSlot.class);
-        private EnumSet<ProtectionType> lastActive = EnumSet.noneOf(ProtectionType.class);
+        private Set<ProtectionType> lastActive = new HashSet<>();
         private int idle;
 
         private void flush(LivingEntity entity) {

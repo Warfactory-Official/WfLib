@@ -123,8 +123,8 @@ public final class ArmorProfiles {
                 conditionScale(item, ArmorUnits.POINTS_PER_DAMAGE));
         // Applies equally across every impact-bearing type (vanilla armour is undifferentiated);
         // chemical/radiation excluded so hazmat kit stays meaningful.
-        for (ProtectionType type : ProtectionType.VALUES) {
-            if (type.takesImpact()) {
+        for (ProtectionType type : ProtectionType.all()) {
+            if (type.takesImpact() && type.parent() == null) {
                 builder.row(type, dt, dr, 0.0D, 0.0D);
             }
         }

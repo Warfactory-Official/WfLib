@@ -409,13 +409,23 @@ public final class ArmorResolution {
      * construction and that is fine: the older set was always a protection-axis set.
      */
     private static String legacyCategory(ProtectionType type) {
-        return switch (type) {
-            case KINETIC, SHARP, IMPACT -> DamageResistanceHandler.CATEGORY_PHYSICAL;
-            case BLAST -> DamageResistanceHandler.CATEGORY_EXPLOSION;
-            case THERMAL -> DamageResistanceHandler.CATEGORY_FIRE;
-            case ELECTRIC -> DamageResistanceHandler.CATEGORY_ENERGY;
-            case CHEMICAL, RADIATION -> DamageResistanceHandler.CATEGORY_OTHER;
-        };
+        ProtectionType root = type;
+        while (root.parent() != null) {
+            root = root.parent();
+        }
+        if (root == ProtectionType.KINETIC || root == ProtectionType.SHARP || root == ProtectionType.IMPACT) {
+            return DamageResistanceHandler.CATEGORY_PHYSICAL;
+        }
+        if (root == ProtectionType.BLAST) {
+            return DamageResistanceHandler.CATEGORY_EXPLOSION;
+        }
+        if (root == ProtectionType.THERMAL) {
+            return DamageResistanceHandler.CATEGORY_FIRE;
+        }
+        if (root == ProtectionType.ELECTRIC) {
+            return DamageResistanceHandler.CATEGORY_ENERGY;
+        }
+        return DamageResistanceHandler.CATEGORY_OTHER;
     }
 
     private record InnateKey(ProtectionType type, int dtQ, int drQ) {

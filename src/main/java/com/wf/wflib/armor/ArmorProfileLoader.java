@@ -19,7 +19,6 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import java.util.HashMap;
-import java.util.Locale;
 import java.util.Map;
 
 /**
@@ -88,10 +87,9 @@ public final class ArmorProfileLoader extends SimpleJsonResourceReloadListener {
     }
 
     private static ProtectionType type(String key) {
-        for (ProtectionType t : ProtectionType.VALUES) {
-            if (t.name().toLowerCase(Locale.ROOT).equals(key)) {
-                return t;
-            }
+        ProtectionType t = ProtectionType.byName(key);
+        if (t != null) {
+            return t;
         }
         throw new IllegalArgumentException("unknown protection type " + key);
     }

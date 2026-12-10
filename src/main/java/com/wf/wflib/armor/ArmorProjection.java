@@ -4,9 +4,9 @@ import com.wf.wflib.core.api.WFLib;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.tags.TagKey;
 import net.minecraft.core.registries.Registries;
+import java.util.List;
+import java.util.Comparator;
 import java.util.Map;
-import java.util.Locale;
-import java.util.EnumMap;
 import com.wf.wflib.damage.api.WFDamageTypes;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.tags.DamageTypeTags;
@@ -31,21 +31,37 @@ public final class ArmorProjection {
     private ArmorProjection() {
     }
 
-    /** Damage types other mods classify: {@code wflib:protection/<type>}, ahead of the built-in mapping. */
-    public static final Map<ProtectionType, TagKey<DamageType>> TAGS = tags();
     /** {@code wflib:protection/none}: no armour answers. */
-    public static final TagKey<DamageType> UNPROTECTED = tag("none");
+    public static final TagKey<DamageType> UNPROTECTED = TagKey.create(Registries.DAMAGE_TYPE,
+            ResourceLocation.fromNamespaceAndPath(WFLib.MODID, "protection/none"));
+    @Nullable
+    private static volatile List<ProtectionType> order;
+    @Nullable
+    private static volatile TagKey<DamageType>[] tags;
 
-    private static Map<ProtectionType, TagKey<DamageType>> tags() {
-        Map<ProtectionType, TagKey<DamageType>> tags = new EnumMap<>(ProtectionType.class);
-        for (ProtectionType type : ProtectionType.values()) {
-            tags.put(type, tag(type.name().toLowerCase(Locale.ROOT)));
+    /** Damage types other mods classify: {@code <ns>:protection/<path>} of the type's id, ahead of the built-in mapping. */
+    public static TagKey<DamageType> tag(ProtectionType type) {
+        TagKey<DamageType>[] t = tags;
+        if (t == null) {
+            @SuppressWarnings("unchecked")
+            TagKey<DamageType>[] made = new TagKey[ProtectionType.count()];
+            for (ProtectionType p : ProtectionType.all()) {
+                made[p.index()] = TagKey.create(Registries.DAMAGE_TYPE,
+                        ResourceLocation.fromNamespaceAndPath(p.id().getNamespace(), "protection/" + p.id().getPath()));
+            }
+            tags = t = made;
         }
-        return tags;
+        return t[type.index()];
     }
 
-    private static TagKey<DamageType> tag(String path) {
-        return TagKey.create(Registries.DAMAGE_TYPE, ResourceLocation.fromNamespaceAndPath(WFLib.MODID, "protection/" + path));
+    /** Deepest first: a child's tag wins over its parent's. */
+    private static List<ProtectionType> order() {
+        List<ProtectionType> o = order;
+        if (o == null) {
+            order = o = ProtectionType.all().stream()
+                    .sorted(Comparator.comparingInt(ProtectionType::depth).reversed()).toList();
+        }
+        return o;
     }
 
     /**
@@ -59,8 +75,8 @@ public final class ArmorProjection {
         if (source.is(UNPROTECTED)) {
             return null;
         }
-        for (ProtectionType type : ProtectionType.values()) {
-            if (source.is(TAGS.get(type))) {
+        for (ProtectionType type : order()) {
+            if (source.is(tag(type))) {
                 return type;
             }
         }

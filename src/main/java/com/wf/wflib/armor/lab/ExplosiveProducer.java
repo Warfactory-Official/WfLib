@@ -137,7 +137,7 @@ public final class ExplosiveProducer implements LabProducer {
         String origin = set != null && LabContents.DEV_ORIGIN.equals((set.dev() ? LabContents.DEV_ORIGIN : LabContents.SHIPPED)) ? LabContents.DEV_ORIGIN
                 : s.origin();
         sink.row(s.id(), s.kind(), origin, d, armor, s.size(), radius, s.frags(), dmg,
-                r.type().name().toLowerCase(Locale.ROOT), r.outcome().name().toLowerCase(Locale.ROOT), r.through(),
+                r.type().key(), r.outcome().name().toLowerCase(Locale.ROOT), r.through(),
                 r.absorbed(), wear);
     }
 }

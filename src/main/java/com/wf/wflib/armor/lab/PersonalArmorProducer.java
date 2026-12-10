@@ -110,7 +110,7 @@ public final class PersonalArmorProducer implements LabProducer {
         String origin = set != null && LabContents.DEV_ORIGIN.equals((set.dev() ? LabContents.DEV_ORIGIN : LabContents.SHIPPED)) ? LabContents.DEV_ORIGIN
                 : launcherOrigin;
         sink.row(l.id(), p.id().toString(), origin, s.range(), armor, ArmorSetups.zone(zone), s.speed(), base, headshot,
-                in, r.type().name().toLowerCase(Locale.ROOT), r.outcome().name().toLowerCase(Locale.ROOT),
+                in, r.type().key(), r.outcome().name().toLowerCase(Locale.ROOT),
                 r.through(), r.absorbed(), wear, worst, r.worstCondition());
     }
 }

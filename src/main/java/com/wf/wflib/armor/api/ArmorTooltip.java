@@ -8,7 +8,6 @@ import net.minecraft.world.item.TooltipFlag;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Locale;
 import net.minecraft.world.entity.EquipmentSlot;
 
 /**
@@ -46,9 +45,10 @@ public final class ArmorTooltip {
         boolean dr = false;
         boolean tier = false;
         List<Component> rows = new ArrayList<>();
-        for (ProtectionType type : ProtectionType.VALUES) {
+        for (ProtectionType type : ProtectionType.all()) {
             ProtectionRow row = spec.row(type);
-            if (row.dt() <= 0.0D && row.dr() <= 0.0D && row.tier() <= 0.0D) {
+            if (row.dt() <= 0.0D && row.dr() <= 0.0D && row.tier() <= 0.0D
+                    || type.parent() != null && row == spec.row(type.parent())) {
                 continue;
             }
             ChatFormatting colour = colour(type);
@@ -169,21 +169,21 @@ public final class ArmorTooltip {
         return fraction > 0.5D ? ChatFormatting.GREEN : fraction > 0.2D ? ChatFormatting.YELLOW : ChatFormatting.RED;
     }
 
+    private static final ChatFormatting[] COLOURS = {ChatFormatting.YELLOW, ChatFormatting.AQUA, ChatFormatting.BLUE,
+            ChatFormatting.GOLD, ChatFormatting.LIGHT_PURPLE, ChatFormatting.RED, ChatFormatting.GREEN,
+            ChatFormatting.DARK_GREEN};
+
+    /** Built-in index order; a registered type takes its root's, else white. */
     private static ChatFormatting colour(ProtectionType type) {
-        return switch (type) {
-            case KINETIC -> ChatFormatting.YELLOW;
-            case SHARP -> ChatFormatting.AQUA;
-            case IMPACT -> ChatFormatting.BLUE;
-            case BLAST -> ChatFormatting.GOLD;
-            case ELECTRIC -> ChatFormatting.LIGHT_PURPLE;
-            case THERMAL -> ChatFormatting.RED;
-            case CHEMICAL -> ChatFormatting.GREEN;
-            case RADIATION -> ChatFormatting.DARK_GREEN;
-        };
+        ProtectionType root = type;
+        while (root.parent() != null) {
+            root = root.parent();
+        }
+        return root.index() < COLOURS.length ? COLOURS[root.index()] : ChatFormatting.WHITE;
     }
 
     private static String name(ProtectionType type) {
-        String raw = type.name().toLowerCase(Locale.ROOT);
+        String raw = type.id().getPath().replace('_', ' ');
         return Character.toUpperCase(raw.charAt(0)) + raw.substring(1);
     }
 

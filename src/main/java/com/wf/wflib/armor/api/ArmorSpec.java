@@ -1,8 +1,8 @@
 package com.wf.wflib.armor.api;
 
 import java.util.Collections;
-import java.util.EnumMap;
-import java.util.EnumSet;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.Map;
 import java.util.Set;
 
@@ -36,7 +36,7 @@ public final class ArmorSpec {
         this.rows = rows;
         this.insertSlots = insertSlots;
         this.insertFilter = insertFilter;
-        EnumSet<ProtectionType> covered = EnumSet.noneOf(ProtectionType.class);
+        Set<ProtectionType> covered = new LinkedHashSet<>();
         for (Map.Entry<ProtectionType, ProtectionRow> entry : rows.entrySet()) {
             ProtectionRow row = entry.getValue();
             if (row.dt() > 0.0D || row.dr() > 0.0D || row.tier() > 0.0D) {
@@ -77,8 +77,15 @@ public final class ArmorSpec {
         return unbreakable;
     }
 
+    /** Own row, else the nearest ancestor's ({@link ProtectionType#parent()}), else none. */
     public ProtectionRow row(ProtectionType type) {
-        return rows.getOrDefault(type, ProtectionRow.NONE);
+        for (ProtectionType t = type; t != null; t = t.parent()) {
+            ProtectionRow row = rows.get(t);
+            if (row != null) {
+                return row;
+            }
+        }
+        return ProtectionRow.NONE;
     }
 
     /** How many inserts this garment takes. Zero for an insert itself, and for plain kit. */
@@ -130,8 +137,8 @@ public final class ArmorSpec {
     public static final class Builder {
         private final String id;
         private final int maxCondition;
-        private final Map<ProtectionType, ProtectionRow> rows = new EnumMap<>(ProtectionType.class);
-        private final EnumSet<ProtectionType> insertFilter = EnumSet.noneOf(ProtectionType.class);
+        private final Map<ProtectionType, ProtectionRow> rows = new LinkedHashMap<>();
+        private final Set<ProtectionType> insertFilter = new LinkedHashSet<>();
         private double wornFloor;
         private int insertSlots;
         private double exposureCap = ArmorUnits.MAX_RESISTANCE;
@@ -205,11 +212,11 @@ public final class ArmorSpec {
 
         public ArmorSpec build() {
             return new ArmorSpec(id, maxCondition, wornFloor,
-                    Collections.unmodifiableMap(new EnumMap<>(rows)),
+                    Collections.unmodifiableMap(new LinkedHashMap<>(rows)),
                     insertSlots,
                     insertFilter.isEmpty()
                             ? Collections.emptySet()
-                            : Collections.unmodifiableSet(EnumSet.copyOf(insertFilter)),
+                            : Collections.unmodifiableSet(new LinkedHashSet<>(insertFilter)),
                     exposureCap, unbreakable);
         }
     }
