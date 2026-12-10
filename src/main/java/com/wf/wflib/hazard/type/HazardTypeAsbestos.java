@@ -24,7 +24,7 @@ public class HazardTypeAsbestos implements IHazardType {
     public void onUpdate(LivingEntity target, double level, ItemStack stack) {
         if (HazardConfig.get().disableAsbestos()) return;
         if (HazardProtection.hasProtection(target, EquipmentSlot.HEAD, HazardClass.PARTICLE_FINE)) {
-            HazardProtection.damageGasMaskFilter(target, (int) level * HazardConfig.get().hazardRate());
+            HazardProtection.damageGasMaskFilter(target, HazardClass.PARTICLE_FINE, (int) level * HazardConfig.get().hazardRate());
         } else {
             LivingHazardProps.incrementAsbestos(target, (int) Math.min(level, 10) * HazardConfig.get().hazardRate());
         }

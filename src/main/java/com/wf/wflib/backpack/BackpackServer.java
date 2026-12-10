@@ -147,7 +147,7 @@ final class BackpackServer {
     }
 
     /**
-     * Armour stand, server: held gear -> stand (slot empty); empty hand -> worn gear back, outermost first (carrier, then
+     * Armour stand, server: held gear -> stand (slot empty); empty hand -> worn gear back, outermost first (mask, carrier,
      * backpack) before vanilla's equipment slots.
      */
     static void onStandInteract(PlayerInteractEvent.EntityInteractSpecific e) {
@@ -156,7 +156,7 @@ final class BackpackServer {
             return;
         }
         ItemStack held = e.getItemStack();
-        for (WornGear gear : new WornGear[]{WornGear.CARRIER, WornGear.BACKPACK}) {
+        for (WornGear gear : new WornGear[]{WornGear.MASK, WornGear.CARRIER, WornGear.BACKPACK}) {
             ItemStack worn = gear.worn(stand);
             boolean offered = gear.fits(held) && worn.isEmpty();
             boolean put = offered && e.getEntity() instanceof ServerPlayer sp && fits(stand, gear, held, sp);

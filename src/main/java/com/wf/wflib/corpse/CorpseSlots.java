@@ -54,6 +54,7 @@ final class CorpseSlots {
 
     static final CorpseSlot BACKPACK = gear(Corpses.BACKPACK, WornGear.BACKPACK);
     static final CorpseSlot CARRIER = gear(Corpses.CARRIER, WornGear.CARRIER);
+    static final CorpseSlot MASK = gear(Corpses.MASK, WornGear.MASK);
 
     private static CorpseSlot gear(ResourceLocation id, WornGear gear) {
         return new CorpseSlot() {

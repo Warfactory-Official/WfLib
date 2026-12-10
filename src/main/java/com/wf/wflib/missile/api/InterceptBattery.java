@@ -200,7 +200,8 @@ public final class InterceptBattery {
         if (this.target == null) {
             return null;
         }
-        if (sl.getEntity(this.target) instanceof InterceptTarget t && this.engageable(t)) {
+        InterceptTarget t = InterceptTargets.of(sl.getEntity(this.target));
+        if (t != null && this.engageable(t)) {
             return t;
         }
         this.forget();
@@ -232,12 +233,15 @@ public final class InterceptBattery {
                 .toList();
         for (Track track : candidates) {
             Entity resolved = FireControl.resolve(sl, Entity.class, track, MAX_TRACK_ERROR,
-                    e -> e instanceof InterceptTarget t && this.engageable(t));
+                    e -> {
+                        InterceptTarget t = InterceptTargets.of(e);
+                        return t != null && this.engageable(t);
+                    });
             if (resolved != null) {
                 this.target = resolved.getUUID();
                 this.targetNet = net;
                 this.targetTrack = track;
-                return (InterceptTarget) resolved;
+                return InterceptTargets.of(resolved);
             }
         }
         return null;
@@ -273,7 +277,10 @@ public final class InterceptBattery {
         Entity best = null;
         double bestCos = cos;
         for (Entity e : level.getEntities((Entity) null, new AABB(eye, end).inflate(range * Math.tan(cone) + 1.0),
-                e -> e instanceof InterceptTarget t && t.interceptEngageable() && filter.test(e))) {
+                e -> {
+                    InterceptTarget t = InterceptTargets.of(e);
+                    return t != null && t.interceptEngageable() && filter.test(e);
+                })) {
             Vec3 to = e.getBoundingBox().getCenter().subtract(eye);
             double len = to.length();
             if (len < 1.0e-3 || len > range) {

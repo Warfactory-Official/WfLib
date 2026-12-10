@@ -43,7 +43,13 @@ public final class BackpackContainer implements Container {
     /** Slots of the source; 0 if none. */
     public int slots() {
         BackpackSpec spec = spec();
-        return spec == null ? 0 : spec.slots();
+        if (spec == null) {
+            return 0;
+        }
+        if (spec.slots() > gear.maxSlots) {
+            throw new IllegalStateException(gear.key + " " + bound + ": " + spec.slots() + " slots > " + gear.maxSlots);
+        }
+        return spec.slots();
     }
 
     private void bind() {

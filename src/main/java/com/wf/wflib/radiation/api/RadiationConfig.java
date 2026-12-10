@@ -22,6 +22,8 @@ public final class RadiationConfig {
     private static final ModConfigSpec.BooleanValue NEUTRON_ACTIVATION_VALUE;
     private static final ModConfigSpec.IntValue NEUTRON_ACTIVATION_THRESHOLD_VALUE;
     private static final ModConfigSpec.DoubleValue ARMOR_WEAR_PER_RAD_VALUE;
+    private static final ModConfigSpec.DoubleValue INHALED_SHARE_VALUE;
+    private static final ModConfigSpec.DoubleValue FILTER_RAD_PER_SECOND_VALUE;
     private static final ModConfigSpec.DoubleValue FALLOUT_RAD_VALUE;
     private static final ModConfigSpec.DoubleValue FALLOUT_HALF_LIFE_VALUE;
     private static final ModConfigSpec.BooleanValue DEBUG_VALUE;
@@ -29,21 +31,25 @@ public final class RadiationConfig {
     /**
      * @param fogChance        mean seconds between fog puffs per pocket above {@code fogRad}
      * @param armorWearPerRad  RAD/s received -> RADIATION exposure tier (condition points per armour exposure interval)
+     * @param inhaledShare     dose share breathed in: mask filters ({@code AirThreats.RADIATION}) cut it, armour does not
+     * @param filterRadPerSecond inhaled RAD/s that wears a filter as full concentration
      * @param debug            sweep profiling logs
      */
     public record Values(boolean enableChunkRads, boolean enableContamination, boolean enableContaminationOnGround,
                          boolean worldRadEffects, int radTickRate, double radDiffusivity, double radHalfLifeSeconds,
                          double fogRad, double fogChance, boolean neutronActivation, int neutronActivationThreshold,
-                         double armorWearPerRad, double falloutRad, double falloutHalfLifeSeconds, boolean debug) {
+                         double armorWearPerRad, double inhaledShare, double filterRadPerSecond, double falloutRad,
+                         double falloutHalfLifeSeconds, boolean debug) {
         public Values withNeutronActivation(boolean on) {
             return new Values(enableChunkRads, enableContamination, enableContaminationOnGround, worldRadEffects,
                     radTickRate, radDiffusivity, radHalfLifeSeconds, fogRad, fogChance, on,
-                    neutronActivationThreshold, armorWearPerRad, falloutRad, falloutHalfLifeSeconds, debug);
+                    neutronActivationThreshold, armorWearPerRad, inhaledShare, filterRadPerSecond, falloutRad,
+                    falloutHalfLifeSeconds, debug);
         }
     }
 
     private static volatile Values values = new Values(true, true, true, true, 1, 10.0D, 120.0D, 100.0D, 20.0D,
-            false, 15, 20.0D, 500.0D, 3600.0D, false);
+            false, 15, 20.0D, 0.25D, 1.0D, 500.0D, 3600.0D, false);
 
     static {
         ModConfigSpec.Builder b = new ModConfigSpec.Builder();
@@ -69,6 +75,10 @@ public final class RadiationConfig {
                 .defineInRange("neutronActivationThreshold", 15, 0, Integer.MAX_VALUE);
         ARMOR_WEAR_PER_RAD_VALUE = b.comment("Armour RADIATION exposure tier per RAD/s received.")
                 .defineInRange("armorWearPerRad", 20.0D, 0.0D, 1.0E7D);
+        INHALED_SHARE_VALUE = b.comment("Dose share breathed in; mask filters cut it, armour does not.")
+                .defineInRange("inhaledShare", 0.25D, 0.0D, 1.0D);
+        FILTER_RAD_PER_SECOND_VALUE = b.comment("Inhaled RAD/s that wears a mask filter as full concentration.")
+                .defineInRange("filterRadPerSecond", 1.0D, 1.0E-6D, 1.0E7D);
         FALLOUT_RAD_VALUE = b.comment("Nuke fallout ground source at ground zero, RAD; 0 = none.")
                 .defineInRange("falloutRad", 500.0D, 0.0D, 1.0E7D);
         FALLOUT_HALF_LIFE_VALUE = b.comment("Nuke fallout half-life, seconds.")
@@ -96,6 +106,7 @@ public final class RadiationConfig {
                 ENABLE_CONTAMINATION_ON_GROUND_VALUE.get(), WORLD_RAD_EFFECTS_VALUE.get(), RAD_TICK_RATE_VALUE.get(),
                 RAD_DIFFUSIVITY_VALUE.get(), RAD_HALF_LIFE_VALUE.get(), FOG_RAD_VALUE.get(), FOG_CH_VALUE.get(),
                 NEUTRON_ACTIVATION_VALUE.get(), NEUTRON_ACTIVATION_THRESHOLD_VALUE.get(),
-                ARMOR_WEAR_PER_RAD_VALUE.get(), FALLOUT_RAD_VALUE.get(), FALLOUT_HALF_LIFE_VALUE.get(), DEBUG_VALUE.get());
+                ARMOR_WEAR_PER_RAD_VALUE.get(), INHALED_SHARE_VALUE.get(), FILTER_RAD_PER_SECOND_VALUE.get(),
+                FALLOUT_RAD_VALUE.get(), FALLOUT_HALF_LIFE_VALUE.get(), DEBUG_VALUE.get());
     }
 }

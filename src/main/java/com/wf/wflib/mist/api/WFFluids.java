@@ -122,6 +122,16 @@ public final class WFFluids {
     public static final BaseFlowingFluid.Properties TEAR_GAS_PROPS =
             new BaseFlowingFluid.Properties(TEAR_GAS_TYPE, TEAR_GAS, FLOWING_TEAR_GAS);
 
+    /** Nerve agent (GB) vapour. */
+    public static final DeferredHolder<FluidType, FluidType> SARIN_TYPE =
+            FLUID_TYPES.register("sarin", () -> new GasFluidType(0xD6E2E0));
+    public static final DeferredHolder<Fluid, BaseFlowingFluid> SARIN =
+            FLUIDS.register("sarin", () -> new BaseFlowingFluid.Source(WFFluids.SARIN_PROPS));
+    public static final DeferredHolder<Fluid, BaseFlowingFluid> FLOWING_SARIN =
+            FLUIDS.register("flowing_sarin", () -> new BaseFlowingFluid.Flowing(WFFluids.SARIN_PROPS));
+    public static final BaseFlowingFluid.Properties SARIN_PROPS =
+            new BaseFlowingFluid.Properties(SARIN_TYPE, SARIN, FLOWING_SARIN);
+
     public static final DeferredHolder<Fluid, BaseFlowingFluid>KEROSENE =
             FLUIDS.register("kerosene", () -> new BaseFlowingFluid.Source(WFFluids.KEROSENE_PROPS));
     public static final DeferredHolder<Fluid, BaseFlowingFluid>FLOWING_KEROSENE =

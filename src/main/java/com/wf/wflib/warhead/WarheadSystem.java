@@ -22,6 +22,7 @@ import com.wf.wflib.warhead.api.AgentOrangeWarhead;
 import com.wf.wflib.warhead.api.FireWarhead;
 import com.wf.wflib.warhead.api.GasWarhead;
 import com.wf.wflib.warhead.api.RecursiveFrag;
+import com.wf.wflib.warhead.api.SarinWarhead;
 import com.wf.wflib.warhead.api.TearGasWarhead;
 import com.wf.wflib.warhead.api.TorpedoWarhead;
 
@@ -72,6 +73,7 @@ public final class WarheadSystem implements WFSystem {
         Catalogue.define(RecursiveFrag.ID, RecursiveFrag::detonate);
         Catalogue.define(GasWarhead.ID, GasWarhead::detonate);
         Catalogue.define(TearGasWarhead.ID, TearGasWarhead::detonate);
+        Catalogue.define(SarinWarhead.ID, SarinWarhead::detonate);
         Catalogue.define(FireWarhead.ID, FireWarhead::detonate);
         Catalogue.define(ThermobaricWarhead.ID, ThermobaricWarhead::detonate);
         Catalogue.define(AgentOrangeWarhead.ID, AgentOrangeWarhead::detonate);

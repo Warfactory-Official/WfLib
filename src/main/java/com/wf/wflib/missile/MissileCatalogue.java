@@ -15,6 +15,7 @@ import com.wf.wflib.round.api.VehicleOrdnance;
 import com.wf.wflib.warhead.api.AgentOrangeWarhead;
 import com.wf.wflib.warhead.api.FireWarhead;
 import com.wf.wflib.warhead.api.GasWarhead;
+import com.wf.wflib.warhead.api.SarinWarhead;
 import com.wf.wflib.warhead.api.RecursiveFrag;
 import com.wf.wflib.warhead.api.TorpedoWarhead;
 import com.wf.wflib.warhead.api.Warheads;
@@ -74,6 +75,11 @@ public final class MissileCatalogue {
 
         add(MissilePreset.builder(rl("chemical"), MissileModels.rl("taint"), GasWarhead.ID)
                 .highAltitude(250).explosionOffset(5.0f)
+                .fuel(MissileEntity.FuelType.LIQUID, 1500).mass(1500)
+                .build());
+
+        add(MissilePreset.builder(rl("nerve"), MissileModels.rl("taint"), SarinWarhead.ID)
+                .highAltitude(250).explosionOffset(5.0f).blast(12, false)
                 .fuel(MissileEntity.FuelType.LIQUID, 1500).mass(1500)
                 .build());
 

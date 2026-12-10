@@ -56,6 +56,7 @@ public class MissileVisual extends AbstractEntityVisual<Projectile> implements D
     private boolean bounded;
 
     private final ResourceLocation modelId;
+    private final float scale;
     private GemRenderInstance instance;
     private Rig rig;
 
@@ -102,6 +103,7 @@ public class MissileVisual extends AbstractEntityVisual<Projectile> implements D
         this.modelId = (entity instanceof ModelledProjectile modelled) ? modelled.getModelId()
                 : MissileModels.DEFAULT;
         this.attitude = MissileAttitudes.get(MissileModels.attitudeId(modelId));
+        this.scale = MissileModels.scale(modelId);
 
         prevX = entity.getX();
         prevY = entity.getY();
@@ -242,7 +244,8 @@ public class MissileVisual extends AbstractEntityVisual<Projectile> implements D
 
         Matrix4f matrix = pose.translation(renderX, renderY, renderZ)
                 .rotate(orientation)
-                .rotateY(bank + downedSpin); // roll about the model's nose/long axis (local +Y)
+                .rotateY(bank + downedSpin) // roll about the model's nose/long axis (local +Y)
+                .scale(scale);
 
         if (entity.tickCount != lightTick) {
             lightTick = entity.tickCount;

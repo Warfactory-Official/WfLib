@@ -1,5 +1,6 @@
 package com.wf.wflib.missile.api;
 
+import com.wf.wflib.core.api.OrderedRegistry;
 import com.wf.wflib.missile.api.MissileEntity.DownedAction;
 import com.wf.wflib.damage.api.MissileDamageResponses;
 import com.wf.wflib.damage.api.MissileDamageResponse;
@@ -22,6 +23,7 @@ import org.jetbrains.annotations.Nullable;
 import org.joml.Vector3f;
 
 import java.util.UUID;
+import java.util.function.Predicate;
 
 /** Health, getting shot down, and what is left afterwards: a crash, a spin-out, a dud on the ground. */
 public final class MissileDamage {
@@ -50,6 +52,10 @@ public final class MissileDamage {
     private static final double DUD_DEFUSE_REACH = 4.0;
     /** Ticks a fresh shoot-down ignores re-hits before one forces the warhead. */
     private static final int DOWNED_REHIT_GRACE = 60;
+
+    /** Air defence fire (another mod's CIWS rounds): exempt from {@link MissileConfig#minProjectileDamage}. */
+    public static final OrderedRegistry<Predicate<DamageSource>> AIR_DEFENCE =
+            OrderedRegistry.create("missile", "air defence damage");
 
     private final MissileEntity missile;
 
@@ -102,7 +108,8 @@ public final class MissileDamage {
         if (source.getDirectEntity() instanceof MissileEntity other && SwarmManager.sameSwarm(this.missile, other)) {
             return false;
         }
-        if (source.is(DamageTypeTags.IS_PROJECTILE) && amount < MissileConfig.minProjectileDamage()) {
+        if (source.is(DamageTypeTags.IS_PROJECTILE) && amount < MissileConfig.minProjectileDamage()
+                && !airDefence(source)) {
             return false;
         }
         float effective = this.response.apply(this.missile, source, amount);
@@ -111,6 +118,15 @@ public final class MissileDamage {
         }
         this.damage(effective);
         return true;
+    }
+
+    private static boolean airDefence(DamageSource source) {
+        for (Predicate<DamageSource> p : AIR_DEFENCE.values()) {
+            if (p.test(source)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /** Unarmed missiles absorb damage: a stray hit must not cook one off on its launcher. */

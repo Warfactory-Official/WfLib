@@ -65,7 +65,10 @@ public final class HazardEntityEffects {
         handleRadiation(entity);
         if (props != null) {
             // Pushed every tick: ArmorExposure forgets contact not re-pushed within its interval.
-            if (entity instanceof Player && props.radBuf > 0D) HazardProtection.exposeArmor(entity, props.radBuf);
+            if (entity instanceof Player && props.radBuf > 0D) {
+                HazardProtection.exposeArmor(entity, props.radBuf);
+                HazardProtection.inhaleRadiation(entity, props.radBuf);
+            }
             handleRadiationEffect(entity, props);
             handleRadiationFX(entity, props);
             handleDigamma(entity, props);

@@ -32,6 +32,9 @@ public abstract class BackpackItem extends Item {
     @Override
     public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
         BackpackSpec s = spec();
+        if (s.slots() == 0) {
+            return;
+        }
         tooltip.add(Component.translatable("wflib.backpack.tooltip", gear().used(stack), s.slots(),
                 String.format(Locale.ROOT, "%.1f", gear().loadKg(stack)),
                 s.maxLoadKg() > 0 ? String.format(Locale.ROOT, "%.0f", s.maxLoadKg()) : "-",

@@ -17,6 +17,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec3;
@@ -81,14 +82,22 @@ public final class BackpackClient {
     private static void addLayer(LivingEntityRenderer r) {
         for (WornGear gear : WornGear.values()) {
             Map<Entity, Drawn> drawn = DRAWN.get(gear.ordinal());
-            r.addLayer(new BackpackLayer<>(r, p -> gear.worn((LivingEntity) p), anchor(gear),
+            r.addLayer(new BackpackLayer<>(r, p -> gear.worn((LivingEntity) p), slot(gear), anchor(gear),
                     p -> p instanceof Player pl && gear.container(pl).slots() > 0,
                     (p, at) -> drawn.put((Entity) p, new Drawn((Vec3) at, ((Entity) p).level().getGameTime()))));
         }
     }
 
+    public static EquipmentSlot slot(WornGear gear) {
+        return gear == WornGear.MASK ? EquipmentSlot.HEAD : EquipmentSlot.CHEST;
+    }
+
     public static Vector3f anchor(WornGear gear) {
-        return gear == WornGear.BACKPACK ? BackpackLayer.BACK : BackpackLayer.FRONT;
+        return switch (gear) {
+            case BACKPACK -> BackpackLayer.BACK;
+            case CARRIER -> BackpackLayer.FRONT;
+            case MASK -> BackpackLayer.FACE;
+        };
     }
 
     /** Release before {@link #HOLD} = tap; opening the wheel releases every key mapping (setScreen). */

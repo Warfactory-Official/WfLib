@@ -23,9 +23,9 @@ Port of NTM NEXT `handler/radiation`, `hazard`, `extprop/HbmLivingProps`, `util/
 | registries | `hbm:*` | `wflib:hazard` (synced), `wflib:radiation_settings`, `wflib:rad_diffusivity`, `wflib:rad_source` |
 | item rows | `Hazards.registerItems` (NTM fuels/waste) | none; packs ship `wflib:hazard`, code calls `HazardRules.register` |
 | shield blocks | code `markRadResistant` | + block tag `#wflib:rad_resistant`, resolved at server start |
-| suits / masks / reacher | NTM armour classes, gas-mask filters | item tags `wflib:hazmat`, `hazmat_advanced`, `faraday`, `digamma_protection` (full set), `hazard_protection/<class>` (head), `reacher`, `geiger_counter` |
-| dose mult | `10^-sum(HazmatRegistry resistance)` | wflib armour `RADIATION` DR pass-through x `10^-0.2` under Rad-X; players only |
-| armour wear | none | `RADIATION` exposure tier = incident RAD/s x `armorWearPerRad`; filter wear -> `CHEMICAL` exposure |
+| suits / masks / reacher | NTM armour classes, gas-mask filters | item tags `wflib:hazmat`, `hazmat_advanced`, `faraday`, `digamma_protection` (full set), `hazard_protection/<class>` (head) or mask filters (`docs/backpacks.md`), `reacher`, `geiger_counter` |
+| dose mult | `10^-sum(HazmatRegistry resistance)` | `(1 - inhaledShare) x` armour `RADIATION` DR pass-through `+ inhaledShare x` mask filter pass (`AirThreats.RADIATION`), x `10^-0.2` under Rad-X; players only |
+| armour wear | none | `RADIATION` exposure tier = incident RAD/s x `armorWearPerRad`; NTM filter wear -> mask filters (`HazardClass.threat`), no protecting filter => `CHEMICAL` exposure; inhaled RAD/s / `filterRadPerSecond` wears radiation filters |
 | surface decay | grass -> `waste_earth`, leaves -> `waste_leaves` | `RadiationWorldHandler.wasteEarth` (dirt) / `wasteLeaves` (null = air); pack overrides |
 | entity conversions | + nuclear creeper, duck -> quackos | vanilla only; `Mob.convertTo` |
 | sickness FX | NTM vomit/sweat payloads | vanilla block particles |

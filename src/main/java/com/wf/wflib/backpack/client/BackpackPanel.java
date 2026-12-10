@@ -27,8 +27,8 @@ import java.util.List;
 import java.util.Locale;
 
 /**
- * Owner's worn gear left of the survival inventory (hidden under the recipe book) / creative inventory tab: carrier on
- * top, backpack under it; both shown => {@link #STACKED_ROWS} visible rows each (scroll for the rest).
+ * Owner's worn gear left of the survival inventory (hidden under the recipe book) / creative inventory tab, top down
+ * {@link #ORDER}; several shown => {@link #STACKED_ROWS} visible rows each (scroll for the rest).
  */
 final class BackpackPanel {
     static final int PAD = 4;
@@ -48,6 +48,7 @@ final class BackpackPanel {
     static final int STACKED_ROWS = 4;
 
     static final List<BackpackPanel> PANELS = Arrays.stream(WornGear.values()).map(BackpackPanel::new).toList();
+    private static final List<WornGear> ORDER = List.of(WornGear.MASK, WornGear.CARRIER, WornGear.BACKPACK);
 
     private final WornGear gear;
     private final BackpackGrid grid = new BackpackGrid();
@@ -85,22 +86,24 @@ final class BackpackPanel {
     }
 
     private static boolean stacked() {
-        return PANELS.stream().allMatch(BackpackPanel::shown);
+        return PANELS.stream().filter(BackpackPanel::shown).count() > 1;
     }
 
     private static int maxRows() {
         return stacked() ? STACKED_ROWS : BackpackGrid.MAX_ROWS;
     }
 
-    /** Panel top, gui-relative: carrier 0; backpack under a shown carrier panel. */
+    /** Panel top, gui-relative: under the shown panels ahead in {@link #ORDER}. */
     private int y0() {
-        BackpackPanel carrier = PANELS.get(WornGear.CARRIER.ordinal());
-        if (gear == WornGear.CARRIER || !carrier.shown()) {
-            return 0;
+        int y = 0;
+        for (WornGear g : ORDER.subList(0, ORDER.indexOf(gear))) {
+            if (PANELS.get(g.ordinal()).shown()) {
+                int slots = g.container(Minecraft.getInstance().player).slots();
+                int rows = Math.min(maxRows(), (slots + BackpackGrid.COLS - 1) / BackpackGrid.COLS);
+                y += HEAD + rows * BackpackGrid.SLOT + FOOT + GAP;
+            }
         }
-        int slots = WornGear.CARRIER.container(Minecraft.getInstance().player).slots();
-        int rows = Math.min(maxRows(), (slots + BackpackGrid.COLS - 1) / BackpackGrid.COLS);
-        return HEAD + rows * BackpackGrid.SLOT + FOOT + GAP;
+        return y;
     }
 
     static void background(ContainerScreenEvent.Render.Background e) {

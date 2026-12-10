@@ -10,6 +10,7 @@ import com.wf.wflib.armor.api.ArmorPresets;
 import com.wf.wflib.armor.api.ArmorProfiles;
 import com.wf.wflib.armor.api.ProtectionType;
 import com.wf.wflib.armor.api.client.ArmorPieceClient;
+import com.wf.wflib.armor.api.client.ViewOverlayClient;
 import com.wf.wflib.armor.api.exo.client.ExoClient;
 import com.wf.wflib.armor.api.exo.client.ExoPopupClient;
 import com.wf.wflib.armor.api.exo.EnergyCellItem;
@@ -42,6 +43,7 @@ import net.neoforged.fml.config.ModConfig;
 import net.neoforged.fml.event.lifecycle.FMLClientSetupEvent;
 import net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent;
 import net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent;
+import net.neoforged.neoforge.client.event.RegisterGuiLayersEvent;
 import net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.AddReloadListenerEvent;
@@ -144,6 +146,7 @@ public final class ArmorSystem implements WFSystem {
         NeoForge.EVENT_BUS.register(ExoPopupClient.class);
         modBus.addListener(RegisterKeyMappingsEvent.class, ExoPopupClient::keys);
         modBus.addListener(FMLClientSetupEvent.class, event -> ArmorPieceClient.registerAppearances());
+        modBus.addListener(RegisterGuiLayersEvent.class, ViewOverlayClient::layers);
     }
 
     private static void onRegister(RegisterEvent event) {

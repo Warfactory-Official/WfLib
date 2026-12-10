@@ -32,14 +32,18 @@ import java.util.WeakHashMap;
  * {@link #source}: worn item, else a {@link GearHost} built-in (equipped armour, other worn gear).
  */
 public enum WornGear {
-    BACKPACK("backpack"),
+    BACKPACK("backpack", Backpacks.MAX_SLOTS),
     /** Chest rig / plate carrier: also armour over the chest garment on the torso ({@code ArmorStacks#carrier}). */
-    CARRIER("carrier");
+    CARRIER("carrier", Backpacks.MAX_SLOTS),
+    /** Face mask / respirator, drawn on the head bone. */
+    MASK("mask", 4);
 
     private static final EquipmentSlot[] ARMOR = {EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS,
             EquipmentSlot.FEET};
 
     public final String key;
+    /** Owner's inventory menu slots of this gear; a source spec above => {@code IllegalStateException}. */
+    public final int maxSlots;
     public final DeferredHolder<AttachmentType<?>, AttachmentType<ItemStack>> worn;
     public final DeferredHolder<DataComponentType<?>, DataComponentType<ItemContainerContents>> contents;
     public final ResourceLocation slots;
@@ -47,8 +51,9 @@ public enum WornGear {
     public final EntityCapability<IItemHandler, Void> handler;
     private final Map<Player, BackpackContainer> containers = new WeakHashMap<>();
 
-    WornGear(String key) {
+    WornGear(String key, int maxSlots) {
         this.key = key;
+        this.maxSlots = maxSlots;
         this.worn = DeferredHolder.create(NeoForgeRegistries.Keys.ATTACHMENT_TYPES, rl("worn_" + key));
         this.contents = DeferredHolder.create(Registries.DATA_COMPONENT_TYPE, rl(key + "_contents"));
         this.slots = rl(key);

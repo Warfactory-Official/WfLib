@@ -23,14 +23,27 @@ public final class MissileModels {
     private static final Map<ResourceLocation, Vec3> DIMENSIONS = new ConcurrentHashMap<>();
     private static final Map<ResourceLocation, Vec3> CENTERS = new ConcurrentHashMap<>();
     private static final Map<ResourceLocation, String> ATTITUDES = new HashMap<>();
+    private static final Map<ResourceLocation, Float> SCALES = new ConcurrentHashMap<>();
 
     private MissileModels() {
     }
 
-    public static synchronized void register(String id, String modelName) {
-        if (BY_ID.putIfAbsent(rl(id), partModel(modelName)) != null) {
+    public static void register(String id, String modelName) {
+        register(rl(id), partModel(modelName), 1.0f);
+    }
+
+    /** Another mod's airframe: {@code model} = obj model json id, drawn and sized at {@code scale}. */
+    public static synchronized void register(ResourceLocation id, ResourceLocation model, float scale) {
+        if (BY_ID.putIfAbsent(id, model) != null) {
             throw new IllegalStateException("missile model " + id + " already registered");
         }
+        if (scale != 1.0f) {
+            SCALES.put(id, scale);
+        }
+    }
+
+    public static float scale(ResourceLocation id) {
+        return SCALES.getOrDefault(id, 1.0f);
     }
 
     public static ResourceLocation partModel(String modelName) {
@@ -67,35 +80,35 @@ public final class MissileModels {
         return Collections.unmodifiableSet(BY_ID.keySet());
     }
 
-    /** @return longest mesh axis (model units), cached; reads off the jar (works server-side); 1.0 if unreadable. */
+    /** @return longest mesh axis x {@link #scale}, cached; reads off the jar (works server-side); 1.0 if unreadable. */
     public static double length(ResourceLocation id) {
         return LENGTHS.computeIfAbsent(id, i -> {
             try {
                 double len = ObjBounds.longestAxisFromModel(model(i));
-                return len > 1.0E-3 ? len : 1.0;
+                return len > 1.0E-3 ? len * scale(i) : 1.0;
             } catch (Throwable t) {
                 return 1.0;
             }
         });
     }
 
-    /** @return mesh size per axis (model units), cached; reads off the jar (works server-side); 1x1x1 if unreadable. */
+    /** @return mesh size per axis x {@link #scale}, cached; reads off the jar (works server-side); 1x1x1 if unreadable. */
     public static Vec3 dimensions(ResourceLocation id) {
         return DIMENSIONS.computeIfAbsent(id, i -> {
             try {
                 Vec3 d = ObjBounds.dimensionsFromModel(model(i));
-                return (d.x > 1.0E-3 || d.y > 1.0E-3 || d.z > 1.0E-3) ? d : new Vec3(1.0, 1.0, 1.0);
+                return (d.x > 1.0E-3 || d.y > 1.0E-3 || d.z > 1.0E-3) ? d.scale(scale(i)) : new Vec3(1.0, 1.0, 1.0);
             } catch (Throwable t) {
                 return new Vec3(1.0, 1.0, 1.0);
             }
         });
     }
 
-    /** @return center offset (model units), cached; base-at-origin mesh => roughly {@code (0, length/2, 0)}. */
+    /** @return center offset x {@link #scale}, cached; base-at-origin mesh => roughly {@code (0, length/2, 0)}. */
     public static Vec3 center(ResourceLocation id) {
         return CENTERS.computeIfAbsent(id, i -> {
             try {
-                return ObjBounds.centerFromModel(model(i));
+                return ObjBounds.centerFromModel(model(i)).scale(scale(i));
             } catch (Throwable t) {
                 return Vec3.ZERO;
             }

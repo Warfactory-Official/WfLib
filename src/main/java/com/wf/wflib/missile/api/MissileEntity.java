@@ -366,7 +366,7 @@ public class MissileEntity extends Projectile implements OBBEntity, InterceptTar
         if (this.controlId != null && this.controlId.equals(target.getRootVehicle().getUUID())) {
             return false;
         }
-        if (this.interceptor.isActive() && target instanceof InterceptTarget) {
+        if (this.interceptor.isActive() && InterceptTargets.of(target) != null) {
             return false;
         }
         if (target instanceof MissileEntity other) {

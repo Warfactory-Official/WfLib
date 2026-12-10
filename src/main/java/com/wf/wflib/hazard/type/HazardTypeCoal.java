@@ -26,7 +26,7 @@ public class HazardTypeCoal implements IHazardType {
         if (!HazardProtection.hasProtection(target, EquipmentSlot.HEAD, HazardClass.PARTICLE_COARSE)) {
             LivingHazardProps.incrementBlackLung(target, (int) Math.min(level * stack.getCount(), 10) * HazardConfig.get().hazardRate());
         } else if (target.getRandom().nextInt(Math.max(65 - stack.getCount(), 1)) == 0) {
-            HazardProtection.damageGasMaskFilter(target, (int) level * HazardConfig.get().hazardRate());
+            HazardProtection.damageGasMaskFilter(target, HazardClass.PARTICLE_COARSE, (int) level * HazardConfig.get().hazardRate());
         }
     }
 

@@ -45,7 +45,7 @@ public final class BackpackSystem implements WFSystem {
     public void register(IEventBus modBus, ModContainer container) {
         active = true;
         for (WornGear gear : WornGear.values()) {
-            MenuSlots.register(gear.slots, -gear.ordinal(), Backpacks.MAX_SLOTS, () -> true,
+            MenuSlots.register(gear.slots, -gear.ordinal(), gear.maxSlots, () -> true,
                     (owner, i) -> new BackpackSlot(gear.container(owner), i, true),
                     (player, source, stack) -> gear.container(player).slots());
         }

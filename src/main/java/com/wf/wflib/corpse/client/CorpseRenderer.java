@@ -19,6 +19,7 @@ import net.minecraft.client.renderer.entity.layers.HumanoidArmorLayer;
 import net.minecraft.client.renderer.entity.layers.ItemInHandLayer;
 import net.minecraft.client.resources.PlayerSkin;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.player.PlayerModelPart;
 
 /** Player model, owner's skin; the ragdoll owns every bone (AHF rig pose), so only yaw is applied here. */
@@ -35,8 +36,12 @@ public final class CorpseRenderer extends LivingEntityRenderer<CorpseEntity, Pla
         addLayer(new ItemInHandLayer<>(this, ctx.getItemInHandRenderer()));
         addLayer(new CustomHeadLayer<>(this, ctx.getModelSet(), ctx.getItemInHandRenderer()));
         if (WFSystems.enabled("backpack")) {
-            addLayer(new BackpackLayer<>(this, CorpseEntity::backpack, BackpackLayer.BACK, c -> false, null));
-            addLayer(new BackpackLayer<>(this, CorpseEntity::carrier, BackpackLayer.FRONT, c -> false, null));
+            addLayer(new BackpackLayer<>(this, CorpseEntity::backpack, EquipmentSlot.CHEST, BackpackLayer.BACK, c -> false,
+                    null));
+            addLayer(new BackpackLayer<>(this, CorpseEntity::carrier, EquipmentSlot.CHEST, BackpackLayer.FRONT, c -> false,
+                    null));
+            addLayer(new BackpackLayer<>(this, CorpseEntity::mask, EquipmentSlot.HEAD, BackpackLayer.FACE, c -> false,
+                    null));
         }
     }
 

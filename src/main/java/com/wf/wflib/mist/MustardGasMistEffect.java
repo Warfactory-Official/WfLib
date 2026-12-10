@@ -12,6 +12,8 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import com.wf.wflib.mist.api.MistEffect;
 import com.wf.wflib.mist.api.MistContact;
+import com.wf.wflib.respiration.api.AirThreats;
+import com.wf.wflib.respiration.api.Respiration;
 
 /** Mustard gas: a blistering agent that damages continuously for as long as a victim stands in it. */
 public class MustardGasMistEffect implements MistEffect {
@@ -19,6 +21,8 @@ public class MustardGasMistEffect implements MistEffect {
     /** Damage per application at full concentration, and how often it is applied. */
     public static final float DAMAGE = 4.0F;
     public static final int DAMAGE_INTERVAL = 10;
+    /** Damage share through the skin (blister agent): mask filters do not cut it. */
+    static final double SKIN_SHARE = 0.5;
 
     /**
      * What the agent costs armour at full concentration, in condition points per exposure interval. The
@@ -51,15 +55,19 @@ public class MustardGasMistEffect implements MistEffect {
 
         long now = mist.level().getGameTime();
         if (!claim(living, now)) return;
+        double inhaled = intensity * Respiration.inhale(living, AirThreats.BATTLE_GAS, intensity);
 
-        int duration = (int) (100 * intensity) + 40;
-        living.addEffect(new MobEffectInstance(MobEffects.BLINDNESS, duration, 0));
-        living.addEffect(new MobEffectInstance(MobEffects.CONFUSION, duration, 0));
-        living.addEffect(new MobEffectInstance(MobEffects.WITHER, duration, (int) Math.min(intensity * 2, 1)));
-        living.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, duration, 1));
+        if (inhaled >= PhosgeneMistEffect.MIN_INHALED) {
+            int duration = (int) (100 * inhaled) + 40;
+            living.addEffect(new MobEffectInstance(MobEffects.BLINDNESS, duration, 0));
+            living.addEffect(new MobEffectInstance(MobEffects.CONFUSION, duration, 0));
+            living.addEffect(new MobEffectInstance(MobEffects.WITHER, duration, (int) Math.min(inhaled * 2, 1)));
+            living.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, duration, 1));
+        }
 
         if (now % DAMAGE_INTERVAL == 0) {
-            WFDamage.hurtIgnoringIFrames(living, gasSource(mist), (float) (DAMAGE * intensity));
+            WFDamage.hurtIgnoringIFrames(living, gasSource(mist),
+                    (float) (DAMAGE * (SKIN_SHARE * intensity + (1 - SKIN_SHARE) * inhaled)));
         }
 
         // Armour wear is not this effect's business any more. It declares the contact and the armour

@@ -69,6 +69,7 @@ public final class MistSystem implements WFSystem {
         MistEffects.register(WFFluids.PHOSGENE.getId(), new PhosgeneMistEffect());
         MistEffects.register(WFFluids.MUSTARD_GAS.getId(), new MustardGasMistEffect());
         MistEffects.register(WFFluids.TEAR_GAS.getId(), new TearGasMistEffect());
+        MistEffects.register(WFFluids.SARIN.getId(), new SarinMistEffect());
         BuiltinSprayPayloads.register();
         if (WFSystems.enabled("labs")) {
             MistHazards.register();

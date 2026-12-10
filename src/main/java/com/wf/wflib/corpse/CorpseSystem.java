@@ -56,6 +56,7 @@ public final class CorpseSystem implements WFSystem {
         if (WFSystems.enabled("backpack")) {
             Corpses.slot(CorpseSlots.BACKPACK);
             Corpses.slot(CorpseSlots.CARRIER);
+            Corpses.slot(CorpseSlots.MASK);
         }
         if (WFSystems.enabled("carry")) {
             Corpses.slot(CorpseSlots.CARRY);

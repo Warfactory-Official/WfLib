@@ -1,6 +1,11 @@
-# Backpacks and carriers (worn gear)
+# Backpacks, carriers, masks (worn gear)
 
-`backpack.api.WornGear` = `BACKPACK` | `CARRIER`. Item: subclass `BackpackItem` (`gear()` = `BACKPACK`) or `CarrierItem` (`CARRIER`): `spec()` (`BackpackSpec`), `model()` (armour-frame glTF; null => not drawn). `Backpacks` = `BACKPACK` shorthands + shared holders.
+`backpack.api.WornGear` = `BACKPACK` | `CARRIER` | `MASK`. Item: subclass `BackpackItem` (`gear()` = `BACKPACK`), `CarrierItem` (`CARRIER`) or `MaskItem` (`MASK`): `spec()` (`BackpackSpec`), `model()` (armour-frame glTF; null => not drawn). `Backpacks` = `BACKPACK` shorthands + shared holders.
+- `maxSlots`: backpack / carrier 64, mask 4; source spec above => `IllegalStateException`.
+- Mask: drawn as a HEAD piece (`head` bone), probe anchor `BackpackLayer.FACE`. 0 slots => no tooltip load line. Gap: mask protection.
+- Filters (`respiration.api`): `RespiratorFilter` items in `MASK.source` slots. `Respiration.pass` = mean(spent ? 1 : 1 - rating); `inhale` (once / threat / tick) wears by concentration x rating split over filters; durability = ticks at full concentration; mask sync <= 1 / s or on exhaustion. Threat ids `AirThreats` (`particle`, `gas`, `battle_gas`, `nerve`, `radiation`), others free.
+- Callers: tear gas `gas`; phosgene, mustard (`SKIN_SHARE` 0.5 of damage unfiltered) `battle_gas`; sarin `nerve`; NTM `HazardClass.threat` via `HazardProtection.hasProtection` (pass <= 0.5) / `damageGasMaskFilter`; radiation `inhaledShare`. Players only.
+- View overlay (`armor.api.ViewOverlay`, item `ViewOverlay.Source`): `MASK.source` overlay, else HEAD item's; one drawn, first person, above `CAMERA_OVERLAYS`. Stage by `ViewOverlay.condition` (armour condition, else durability left).
 
 ## Gear hosts (`GearHost`, equipped armour + worn gear items)
 - `builtIn(gear)`: slots on the host stack (`WornGear.source` = worn item, else first host with it). Not removable, not drawn; panel / probe / armour pouches as worn gear.
@@ -10,8 +15,8 @@
 - Worn = attachment `wflib:worn_<gear>` (ItemStack, copyOnDeath) on players + armour stands; no equipment / curio slot.
 - Contents on the stack: component `wflib:<gear>_contents` (`ItemContainerContents`; per gear => one host can build in both); `wflib:backpack_locked`.
 - Capability `WornGear.handler` (`wflib:<gear>`, `IItemHandler`, players): null unworn; same rules as slots.
-- Death without keepInventory / stand broken => worn gear dropped with contents; corpse slots `wflib:backpack` / `wflib:carrier`.
-- Armour stand: right-click with gear => on (clash refused); empty main hand => carrier, then backpack, back to hand, before vanilla's slots.
+- Death without keepInventory / stand broken => worn gear dropped with contents; corpse slots `wflib:backpack` / `wflib:carrier` / `wflib:mask` (all drawn on the corpse).
+- Armour stand: right-click with gear => on (clash refused); empty main hand => mask, carrier, backpack, back to hand, before vanilla's slots.
 - Sync: owner full stack; trackers contents stripped (`Worn(entity, gear, stack)` S2C).
 
 ## Rules (`BackpackContainer.canPlace` / `room`)
@@ -28,12 +33,12 @@
 
 ## UI
 - Key `key.wflib.backpack` (B): tap (< 6 ticks, or press + release inside a tick) = held gear -> its slot; hold = `GearWheel` of worn (not built-in) gear, key release / click over one -> inventory (full => refused). Wheel opening releases all key mappings => no tap.
-- Panels left of `InventoryScreen` (hidden under recipe book) / creative inventory tab: carrier on top, backpack under it; both shown => 4 visible rows each. Slots = one `MenuSlots` group per gear (64 each), moved by scroll (Slot x/y AT), inactive while hidden. 0 slots => no panel, no probe open.
+- Panels left of `InventoryScreen` (hidden under recipe book) / creative inventory tab, top down mask, carrier, backpack; > 1 shown => 4 visible rows each. Slots = one `MenuSlots` group per gear (64 each), moved by scroll (Slot x/y AT), inactive while hidden. 0 slots => no panel, no probe open.
 - Pouch wells tinted per pouch; empty pouch slot tooltip = pouch name.
-- Shift-click: gear -> inventory; inventory -> backpack, then carrier, unless armour.
+- Shift-click: gear -> inventory; inventory -> backpack, carrier, mask, unless armour.
 - Lock button => `Action(TOGGLE_LOCK, gear)`.
-- Others: probe node on the drawn gear (backpack: back, carrier: chest front; last render layer pose, <= 2 ticks old) -> `WornGear.open` -> `BackpackMenu`; locked or > `VIEW_RANGE` (4) => refused / closed.
-- Op: `/wflib backpack|carrier wear|lock <players>`.
+- Others: probe node on the drawn gear (backpack: back, carrier: chest front, mask: face; last render layer pose, <= 2 ticks old) -> `WornGear.open` -> `BackpackMenu`; locked or > `VIEW_RANGE` (4) => refused / closed.
+- Op: `/wflib backpack|carrier|mask wear|lock <players>`.
 
 ## wfweight (`compat/wfweight/BackpackWeight`, priority 300 > nested 100 / MineAssault 200)
 - Unit = `emptyKg + contentWeight * sum(contents)`, nested depth via `WeightViews1211.stackWeight`; host with built-in contents = other providers' weight of the stack stripped of contents + each gear's share.

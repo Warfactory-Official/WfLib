@@ -112,12 +112,15 @@ public final class MissileInterceptor {
         return true;
     }
 
-    /** LOCK: exactly the lock target (any side). NEAREST: closest live hostile non-interceptor in acquire range. */
+    /**
+     * LOCK: exactly the lock target (any side). NEAREST: closest live hostile non-interceptor in acquire range;
+     * native non-missile targets only if drones, adapted ones ({@link InterceptTargets}) of any class.
+     */
     @Nullable
     private InterceptTarget resolveTarget(ServerLevel level, Vec3 currentPos) {
         if (this.mode == InterceptMode.LOCK) {
-            if (this.lockTargetId != null && level.getEntity(this.lockTargetId) instanceof InterceptTarget t
-                    && t.interceptEngageable()) {
+            InterceptTarget t = this.lockTargetId == null ? null : InterceptTargets.of(level.getEntity(this.lockTargetId));
+            if (t != null && t.interceptEngageable()) {
                 SimTargets.keep(t.interceptEntity());
                 return t;
             }
@@ -127,9 +130,17 @@ public final class MissileInterceptor {
         AABB box = this.missile.getBoundingBox().inflate(r);
         List<MissileEntity> missiles = level.getEntitiesOfClass(MissileEntity.class, box, MissileEntity::isAlive);
         List<InterceptTarget> nearby = new ArrayList<>(missiles);
-        for (Entity e : level.getEntities(this.missile, box, e -> e instanceof InterceptTarget t && e.isAlive()
-                && !(e instanceof MissileEntity) && t.interceptClass() == ContactClass.DRONE)) {
-            nearby.add((InterceptTarget) e);
+        for (Entity e : level.getEntities(this.missile, box, e -> e.isAlive() && !(e instanceof MissileEntity))) {
+            if (e instanceof InterceptTarget t) {
+                if (t.interceptClass() == ContactClass.DRONE) {
+                    nearby.add(t);
+                }
+            } else {
+                InterceptTarget t = InterceptTargets.adapted(e);
+                if (t != null) {
+                    nearby.add(t);
+                }
+            }
         }
         Set<UUID> claimed = claimedTargets(missiles, this.missile.getId());
         InterceptTarget best = null;
@@ -184,7 +195,8 @@ public final class MissileInterceptor {
         if (this.currentTargetId == null || !(this.missile.level() instanceof ServerLevel level)) {
             return false;
         }
-        if (!(level.getEntity(this.currentTargetId) instanceof InterceptTarget tgt) || !tgt.interceptEngageable()) {
+        InterceptTarget tgt = InterceptTargets.of(level.getEntity(this.currentTargetId));
+        if (tgt == null || !tgt.interceptEngageable()) {
             return false;
         }
         Entity tgtEntity = tgt.interceptEntity();

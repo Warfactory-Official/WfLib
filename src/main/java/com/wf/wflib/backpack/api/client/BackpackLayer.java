@@ -28,26 +28,30 @@ import java.util.function.BiConsumer;
 import java.util.function.Function;
 import java.util.function.Predicate;
 
-/** Worn gear on the body bone (armour frame, chest slot); bends with the wearer rig. */
+/** Worn gear in the armour frame as {@link #slot}'s piece (anchor on {@code head} for HEAD, else {@code body}); bends with the wearer rig. */
 public final class BackpackLayer<T extends LivingEntity, M extends HumanoidModel<T>> extends RenderLayer<T, M> {
     /** Gear centre, vanilla body-part space (px / 16, +Z = back). */
     public static final Vector3f BACK = new Vector3f(0, 0.4F, 0.32F);
     public static final Vector3f FRONT = new Vector3f(0, 0.4F, -0.2F);
+    /** Head part space: in front of the mouth. */
+    public static final Vector3f FACE = new Vector3f(0, -0.15F, -0.3F);
     private static final Map<ResourceLocation, ModelCache.Handle<GemRenderGltfModel>> MODELS = new HashMap<>();
     private static final ArmorAppearance APPEARANCE = (entity, stack, slot) -> {
         ResourceLocation id = ((BackpackItem) stack.getItem()).model();
         return id == null ? null : MODELS.computeIfAbsent(id, GemRenderModels::armor).get();
     };
     private final Function<T, ItemStack> worn;
+    private final EquipmentSlot slot;
     private final Vector3f anchor;
     private final Predicate<T> anchored;
     private final @Nullable BiConsumer<T, Vec3> drawn;
 
     /** {@code drawn}: world {@code anchor} each draw while {@code anchored} (gear present, drawn or built in). */
-    public BackpackLayer(RenderLayerParent<T, M> parent, Function<T, ItemStack> worn, Vector3f anchor,
-                         Predicate<T> anchored, @Nullable BiConsumer<T, Vec3> drawn) {
+    public BackpackLayer(RenderLayerParent<T, M> parent, Function<T, ItemStack> worn, EquipmentSlot slot,
+                         Vector3f anchor, Predicate<T> anchored, @Nullable BiConsumer<T, Vec3> drawn) {
         super(parent);
         this.worn = worn;
+        this.slot = slot;
         this.anchor = anchor;
         this.anchored = anchored;
         this.drawn = drawn;
@@ -58,7 +62,7 @@ public final class BackpackLayer<T extends LivingEntity, M extends HumanoidModel
                        float limbSwingAmount, float partialTick, float age, float headYaw, float headPitch) {
         if (drawn != null && anchored.test(entity)) {
             pose.pushPose();
-            getParentModel().body.translateAndRotate(pose);
+            (slot == EquipmentSlot.HEAD ? getParentModel().head : getParentModel().body).translateAndRotate(pose);
             Vector3f p = pose.last().pose().transformPosition(anchor, new Vector3f());
             pose.popPose();
             Vec3 cam = Minecraft.getInstance().gameRenderer.getMainCamera().getPosition();
@@ -72,7 +76,7 @@ public final class BackpackLayer<T extends LivingEntity, M extends HumanoidModel
         // the standing body's height).
         ArmorRenderer.begin(getParentModel());
         try {
-            ArmorAppearances.draw(entity, getParentModel(), stack, EquipmentSlot.CHEST, APPEARANCE, pose, light,
+            ArmorAppearances.draw(entity, getParentModel(), stack, slot, APPEARANCE, pose, light,
                     OverlayTexture.NO_OVERLAY);
         } finally {
             ArmorRenderer.end();
