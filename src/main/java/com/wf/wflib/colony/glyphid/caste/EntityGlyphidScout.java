@@ -21,6 +21,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.Heightmap;
 import org.jetbrains.annotations.Nullable;
 import com.wf.wflib.colony.api.ColonyContent;
+import com.wf.wflib.colony.api.PollutionSources;
 
 /** How a colony becomes two colonies. */
 public class EntityGlyphidScout extends EntityGlyphid {
@@ -29,6 +30,10 @@ public class EntityGlyphidScout extends EntityGlyphid {
     private static final int SCOUT_INTERVAL = 20;
     /** How far from home a scout will look for a site. */
     private static final int SCOUT_RANGE = 64;
+    /** Scouts travel to pollution this far out (NTM regions are 64 blocks: shorter sees no gradient). */
+    private static final int POLLUTION_RANGE = 256;
+    /** Site scatter around a pollution hotspot. */
+    private static final int LURE_SPREAD = 24;
     /** Minimum spacing between nests, or the map fills with colonies all attacking the same base. */
     private static final int NEST_SPACING = 32;
     /**
@@ -133,9 +138,13 @@ public class EntityGlyphidScout extends EntityGlyphid {
     private void chooseSite(ServerLevel server) {
         ColonyData registry = ColonyData.get(server);
 
+        BlockPos lure = PollutionSources.hotspot(server, homeX, homeZ, POLLUTION_RANGE);
+        int centreX = lure != null ? lure.getX() : homeX;
+        int centreZ = lure != null ? lure.getZ() : homeZ;
+        int spread = lure != null ? LURE_SPREAD : SCOUT_RANGE;
         for (int attempt = 0; attempt < SITE_ATTEMPTS; attempt++) {
-            int x = homeX + random.nextInt(SCOUT_RANGE * 2 + 1) - SCOUT_RANGE;
-            int z = homeZ + random.nextInt(SCOUT_RANGE * 2 + 1) - SCOUT_RANGE;
+            int x = centreX + random.nextInt(spread * 2 + 1) - spread;
+            int z = centreZ + random.nextInt(spread * 2 + 1) - spread;
             if (!suitable(server, registry, x, z)) {
                 continue;
             }

@@ -29,7 +29,7 @@ public final class ObjBounds {
         double maxX = Double.NEGATIVE_INFINITY, maxY = Double.NEGATIVE_INFINITY, maxZ = Double.NEGATIVE_INFINITY;
         boolean any = false;
 
-        try (InputStream in = open(jarResourcePath)) {
+        try (InputStream in = JarResources.open(jarResourcePath)) {
             if (in == null) return Bounds.EMPTY;
             BufferedReader reader = new BufferedReader(new InputStreamReader(in, StandardCharsets.UTF_8));
             String line;
@@ -61,12 +61,6 @@ public final class ObjBounds {
         return new Bounds(minX, minY, minZ, maxX, maxY, maxZ, true);
     }
 
-    /** Own jar, else the mod class loader: another mod's model (named modules keep their resources). */
-    private static InputStream open(String jarResourcePath) {
-        InputStream in = ObjBounds.class.getResourceAsStream(jarResourcePath);
-        return in != null ? in : ObjBounds.class.getClassLoader().getResourceAsStream(jarResourcePath.substring(1));
-    }
-
     public static Vec3 dimensions(String jarResourcePath) {
         return bounds(jarResourcePath).size();
     }
@@ -88,7 +82,7 @@ public final class ObjBounds {
      */
     private static String objResourcePath(ResourceLocation modelId) {
         String jsonPath = "/assets/" + modelId.getNamespace() + "/models/" + modelId.getPath() + ".json";
-        try (InputStream in = open(jsonPath)) {
+        try (InputStream in = JarResources.open(jsonPath)) {
             if (in == null) return null;
             JsonObject json = JsonParser.parseReader(new InputStreamReader(in, StandardCharsets.UTF_8)).getAsJsonObject();
             JsonElement modelEl = json.get("model");

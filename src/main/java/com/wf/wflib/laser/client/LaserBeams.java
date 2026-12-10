@@ -20,8 +20,8 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Laser beams from {@link LaserBeamPacket}: additive red sheath + white core, alive 2 ticks per packet. Near-IR =>
- * eye and thermal see nothing.
+ * Laser beams from {@link LaserBeamPacket}: additive sheath + white core, alive 2 ticks per packet. Near-IR (red
+ * sheath) => NVG IR view only; visible => its colour, always.
  */
 public final class LaserBeams {
 
@@ -37,7 +37,7 @@ public final class LaserBeams {
 
     public static void accept(LaserBeamPacket packet) {
         if (ACTIVE.size() < MAX_ACTIVE) {
-            ACTIVE.add(new Beam(new Vec3(packet.from()), new Vec3(packet.to())));
+            ACTIVE.add(new Beam(new Vec3(packet.from()), new Vec3(packet.to()), packet.rgb()));
         }
     }
 
@@ -50,10 +50,10 @@ public final class LaserBeams {
 
     @SubscribeEvent
     public static void onRenderLevelStage(RenderLevelStageEvent event) {
-        if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_PARTICLES || ACTIVE.isEmpty()
-                || !WFSystems.enabled("nvg") || NvgClient.irView() == Lights.IrView.OFF) {
+        if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_PARTICLES || ACTIVE.isEmpty()) {
             return;
         }
+        boolean ir = WFSystems.enabled("nvg") && NvgClient.irView() != Lights.IrView.OFF;
         Minecraft mc = Minecraft.getInstance();
         Vec3 cam = event.getCamera().getPosition();
         PoseStack pose = event.getPoseStack();
@@ -63,7 +63,14 @@ public final class LaserBeams {
         MultiBufferSource.BufferSource buffers = mc.renderBuffers().bufferSource();
         VertexConsumer consumer = buffers.getBuffer(RenderType.lightning());
         for (Beam beam : ACTIVE) {
-            beam.tube(consumer, matrix, SHEATH, 255, 40, 20, 110);
+            if (beam.rgb == LaserBeamPacket.INFRARED) {
+                if (!ir) {
+                    continue;
+                }
+                beam.tube(consumer, matrix, SHEATH, 255, 40, 20, 110);
+            } else {
+                beam.tube(consumer, matrix, SHEATH, beam.rgb >> 16 & 0xFF, beam.rgb >> 8 & 0xFF, beam.rgb & 0xFF, 110);
+            }
             beam.tube(consumer, matrix, CORE, 255, 235, 220, 255);
         }
         buffers.endBatch(RenderType.lightning());
@@ -82,11 +89,13 @@ public final class LaserBeams {
         private final Vec3 to;
         private final Vec3 u;
         private final Vec3 v;
+        private final int rgb;
         private int age;
 
-        Beam(Vec3 from, Vec3 to) {
+        Beam(Vec3 from, Vec3 to, int rgb) {
             this.from = from;
             this.to = to;
+            this.rgb = rgb;
             Vec3 dir = to.subtract(from).normalize();
             Vec3 ref = Math.abs(dir.y) < 0.99 ? new Vec3(0, 1, 0) : new Vec3(1, 0, 0);
             this.u = dir.cross(ref).normalize();

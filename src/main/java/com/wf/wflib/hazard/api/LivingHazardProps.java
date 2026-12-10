@@ -1,5 +1,8 @@
 package com.wf.wflib.hazard.api;
 
+import com.wf.wflib.radiation.api.RadiationProvider;
+import com.wf.wflib.radiation.api.RadiationProvider.Quantity;
+
 import com.wf.wflib.hazard.HazardConfig;
 import com.wf.wflib.radiation.api.RadiationConfig;
 import com.mojang.serialization.Codec;
@@ -122,33 +125,55 @@ public final class LivingHazardProps {
     }
 
     public static double getRadiation(LivingEntity entity) {
-        return getData(entity).radiation();
+        RadiationProvider foreign = RadiationProvider.installed();
+        return foreign != null ? foreign.get(entity, Quantity.RADIATION) : getData(entity).radiation();
     }
 
     public static void setRadiation(LivingEntity entity, double rad) {
-        if (RadiationConfig.get().enableContamination()) getData(entity).radiation = rad;
+        RadiationProvider foreign = RadiationProvider.installed();
+        if (foreign != null) {
+            foreign.set(entity, Quantity.RADIATION, rad);
+        } else if (RadiationConfig.get().enableContamination()) {
+            getData(entity).radiation = rad;
+        }
     }
 
     public static void incrementRadiation(LivingEntity entity, double rad) {
+        if (RadiationProvider.installed() != null) {
+            setRadiation(entity, Mth.clamp(getRadiation(entity) + rad, 0D, RAD_CAP));
+            return;
+        }
         if (!RadiationConfig.get().enableContamination()) return;
         LivingHazardProps p = getData(entity);
         p.radiation = Mth.clamp(p.radiation + rad, 0D, RAD_CAP);
     }
 
     public static double getRadEnv(LivingEntity entity) {
-        return getData(entity).radEnv;
+        RadiationProvider foreign = RadiationProvider.installed();
+        return foreign != null ? foreign.get(entity, Quantity.RAD_ENV) : getData(entity).radEnv;
     }
 
     public static void setRadEnv(LivingEntity entity, double rad) {
-        getData(entity).radEnv = rad;
+        RadiationProvider foreign = RadiationProvider.installed();
+        if (foreign != null) {
+            foreign.set(entity, Quantity.RAD_ENV, rad);
+        } else {
+            getData(entity).radEnv = rad;
+        }
     }
 
     public static double getRadBuf(LivingEntity entity) {
-        return getData(entity).radBuf;
+        RadiationProvider foreign = RadiationProvider.installed();
+        return foreign != null ? foreign.get(entity, Quantity.RAD_BUF) : getData(entity).radBuf;
     }
 
     public static void setRadBuf(LivingEntity entity, double rad) {
-        getData(entity).radBuf = rad;
+        RadiationProvider foreign = RadiationProvider.installed();
+        if (foreign != null) {
+            foreign.set(entity, Quantity.RAD_BUF, rad);
+        } else {
+            getData(entity).radBuf = rad;
+        }
     }
 
     public static double getNeutron(LivingEntity entity) {
@@ -160,11 +185,17 @@ public final class LivingHazardProps {
     }
 
     public static double getDigamma(LivingEntity entity) {
-        return getData(entity).digamma;
+        RadiationProvider foreign = RadiationProvider.installed();
+        return foreign != null ? foreign.get(entity, Quantity.DIGAMMA) : getData(entity).digamma;
     }
 
     // 1.7: (0.5^digamma - 1) max-health; 10 = kill.
     public static void setDigamma(LivingEntity entity, double digamma) {
+        RadiationProvider foreign = RadiationProvider.installed();
+        if (foreign != null) {
+            foreign.set(entity, Quantity.DIGAMMA, digamma);
+            return;
+        }
         digamma = Mth.clamp(digamma, 0D, 1000D);
         getData(entity).digamma = digamma;
 

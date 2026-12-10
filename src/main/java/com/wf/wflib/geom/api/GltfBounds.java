@@ -92,7 +92,7 @@ public final class GltfBounds {
     private static GltfBounds read(ResourceLocation asset) {
         String path = "/assets/" + asset.getNamespace() + "/" + asset.getPath();
         JsonObject gltf;
-        try (InputStream in = GltfBounds.class.getResourceAsStream(path)) {
+        try (InputStream in = JarResources.open(path)) {
             if (in == null) {
                 return EMPTY;
             }

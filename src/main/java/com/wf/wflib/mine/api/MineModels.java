@@ -29,8 +29,11 @@ public final class MineModels {
      * @param proud how much of the mine stands clear of the ground when it is dug in, in blocks
      */
     public static void register(String id, double proud) {
-        ResourceLocation asset = ResourceLocation.fromNamespaceAndPath(WFLib.MODID,
-                "raw_models/mines/" + id + ".gltf");
+        register(rl(id), ResourceLocation.fromNamespaceAndPath(WFLib.MODID, "raw_models/mines/" + id + ".gltf"), proud);
+    }
+
+    /** Another mod's mine model: {@code asset} = its glTF. */
+    public static void register(ResourceLocation id, ResourceLocation asset, double proud) {
         ObjBounds.Bounds box = GltfBounds.of(asset).bounds();
         Vec3 size = box.any()
                 ? new Vec3(Math.max(box.size().x, box.size().z), box.size().y,
@@ -38,7 +41,7 @@ public final class MineModels {
                 : new Vec3(1.0, 1.0, 1.0);
         Vec3 center = box.any() ? box.center() : new Vec3(0.0, 0.5, 0.0);
         double sunk = size.y > 1.0E-3 ? 1.0 - Math.min(proud, size.y) / size.y : 0.0;
-        MODELS.register(rl(id), new Model(asset, size, center, Math.max(0.0, sunk),
+        MODELS.register(id, new Model(asset, size, center, Math.max(0.0, sunk),
                 numbered(asset, CANISTER_NODE)));
     }
 

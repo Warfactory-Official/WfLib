@@ -1,5 +1,6 @@
 package com.wf.wflib.radiation;
 
+import com.wf.wflib.radiation.api.RadiationProvider;
 import com.wf.wflib.radiation.api.RadiationConfig;
 import it.unimi.dsi.fastutil.longs.Long2IntOpenHashMap;
 import it.unimi.dsi.fastutil.longs.LongIterable;
@@ -539,6 +540,11 @@ public final class RadiationSystemNT {
 
     /** {@code c -> c + amount}, matching 1.7's unbounded {@code incrementRad}. */
     public static void incrementRad(ServerLevel world, BlockPos pos, double amount) {
+        RadiationProvider foreign = RadiationProvider.installed();
+        if (foreign != null) {
+            foreign.add(world, pos, amount, Double.POSITIVE_INFINITY);
+            return;
+        }
         if (!RadiationConfig.get().enableChunkRads() || Math.abs(amount) < RAD_EPSILON || isOutsideWorld(world, pos)) return;
         addOrEmit(world, pos, amount, 0.0D, false);
     }
@@ -549,6 +555,11 @@ public final class RadiationSystemNT {
     // Every saturation value is CE's with no 1.7 behind it - 1.7 has no saturation argument, so
     // only the emission rates are legacy-sourced. A gameplay choice, not a fidelity one.
     public static void incrementRad(ServerLevel world, BlockPos pos, double emission, double saturation) {
+        RadiationProvider foreign = RadiationProvider.installed();
+        if (foreign != null) {
+            foreign.add(world, pos, emission, saturation);
+            return;
+        }
         if (!RadiationConfig.get().enableChunkRads() || Math.abs(emission) < RAD_EPSILON || isOutsideWorld(world, pos)) return;
         addOrEmit(world, pos, emission, saturation, true);
     }
@@ -583,6 +594,11 @@ public final class RadiationSystemNT {
     }
 
     public static void setRadForCoord(ServerLevel world, BlockPos pos, double amount) {
+        RadiationProvider foreign = RadiationProvider.installed();
+        if (foreign != null) {
+            foreign.set(world, pos, amount);
+            return;
+        }
         if (!RadiationConfig.get().enableChunkRads() || isOutsideWorld(world, pos)) return;
         if (offWorldThread()) {
             WORKER_WRITES.set(world, pos.asLong(), amount);

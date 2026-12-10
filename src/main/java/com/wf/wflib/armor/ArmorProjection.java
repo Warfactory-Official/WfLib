@@ -1,5 +1,12 @@
 package com.wf.wflib.armor;
 
+import com.wf.wflib.core.api.WFLib;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.tags.TagKey;
+import net.minecraft.core.registries.Registries;
+import java.util.Map;
+import java.util.Locale;
+import java.util.EnumMap;
 import com.wf.wflib.damage.api.WFDamageTypes;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.tags.DamageTypeTags;
@@ -24,6 +31,23 @@ public final class ArmorProjection {
     private ArmorProjection() {
     }
 
+    /** Damage types other mods classify: {@code wflib:protection/<type>}, ahead of the built-in mapping. */
+    public static final Map<ProtectionType, TagKey<DamageType>> TAGS = tags();
+    /** {@code wflib:protection/none}: no armour answers. */
+    public static final TagKey<DamageType> UNPROTECTED = tag("none");
+
+    private static Map<ProtectionType, TagKey<DamageType>> tags() {
+        Map<ProtectionType, TagKey<DamageType>> tags = new EnumMap<>(ProtectionType.class);
+        for (ProtectionType type : ProtectionType.values()) {
+            tags.put(type, tag(type.name().toLowerCase(Locale.ROOT)));
+        }
+        return tags;
+    }
+
+    private static TagKey<DamageType> tag(String path) {
+        return TagKey.create(Registries.DAMAGE_TYPE, ResourceLocation.fromNamespaceAndPath(WFLib.MODID, "protection/" + path));
+    }
+
     /**
      * @return what material would answer this hit, or null if nothing can
      */
@@ -31,6 +55,14 @@ public final class ArmorProjection {
     public static ProtectionType typeFor(DamageSource source) {
         if (source == null) {
             return null;
+        }
+        if (source.is(UNPROTECTED)) {
+            return null;
+        }
+        for (ProtectionType type : ProtectionType.values()) {
+            if (source.is(TAGS.get(type))) {
+                return type;
+            }
         }
         Optional<ResourceKey<DamageType>> key = source.typeHolder().unwrapKey();
         if (key.isPresent()) {

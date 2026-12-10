@@ -1,5 +1,6 @@
 package com.wf.wflib.hazard.api;
 
+import com.wf.wflib.radiation.api.RadiationProvider;
 import com.wf.wflib.hazard.api.ContaminationUtil.ContaminationType;
 import com.wf.wflib.hazard.api.ContaminationUtil.HazardType;
 import com.wf.wflib.radiation.api.RadiationConfig;
@@ -51,24 +52,30 @@ public final class HazardEntityEffects {
 
         LivingHazardProps props = LivingHazardProps.peek(entity);
 
-        if (props != null && entity.tickCount % TICKS_PER_SECOND == 0) {
-            props.radBuf = props.radEnv;
-            props.radEnv = 0D;
+        boolean foreign = RadiationProvider.installed() != null;
+        if ((props != null || foreign) && entity.tickCount % TICKS_PER_SECOND == 0) {
+            if (props != null && !foreign) {
+                props.radBuf = props.radEnv;
+                props.radEnv = 0D;
+            }
             // Unnegotiated channel => send throws; FakePlayer connection has no netty channel.
             if (entity instanceof ServerPlayer sp && !(sp instanceof FakePlayer)
                     && sp.connection.hasChannel(HazardSyncPacket.TYPE)) {
-                PacketDistributor.sendToPlayer(sp, HazardSyncPacket.of(props));
+                PacketDistributor.sendToPlayer(sp, HazardSyncPacket.of(entity, props));
             }
         }
 
         if (props != null) handleContamination(entity, props);
-        handleRadiation(entity);
-        if (props != null) {
+        if (!foreign) handleRadiation(entity);
+        if (props != null || foreign) {
             // Pushed every tick: ArmorExposure forgets contact not re-pushed within its interval.
-            if (entity instanceof Player && props.radBuf > 0D) {
-                HazardProtection.exposeArmor(entity, props.radBuf);
-                HazardProtection.inhaleRadiation(entity, props.radBuf);
+            double radBuf = LivingHazardProps.getRadBuf(entity);
+            if (entity instanceof Player && radBuf > 0D) {
+                HazardProtection.exposeArmor(entity, radBuf);
+                HazardProtection.inhaleRadiation(entity, radBuf);
             }
+        }
+        if (props != null) {
             handleRadiationEffect(entity, props);
             handleRadiationFX(entity, props);
             handleDigamma(entity, props);

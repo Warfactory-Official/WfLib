@@ -1,5 +1,7 @@
 package com.wf.wflib.hazard;
 
+import org.jetbrains.annotations.Nullable;
+import net.minecraft.world.entity.LivingEntity;
 import io.netty.buffer.ByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
@@ -22,8 +24,10 @@ public record HazardSyncPacket(double radiation, double digamma, double radBuf, 
             ByteBufCodecs.VAR_INT, HazardSyncPacket::blacklung,
             HazardSyncPacket::new);
 
-    public static HazardSyncPacket of(LivingHazardProps p) {
-        return new HazardSyncPacket(p.radiation, p.digamma, p.radBuf, p.asbestos, p.blacklung);
+    /** Radiation and digamma through the statics: a {@code RadiationProvider} may own them. */
+    public static HazardSyncPacket of(LivingEntity entity, @Nullable LivingHazardProps p) {
+        return new HazardSyncPacket(LivingHazardProps.getRadiation(entity), LivingHazardProps.getDigamma(entity),
+                LivingHazardProps.getRadBuf(entity), p == null ? 0 : p.asbestos, p == null ? 0 : p.blacklung);
     }
 
     @Override

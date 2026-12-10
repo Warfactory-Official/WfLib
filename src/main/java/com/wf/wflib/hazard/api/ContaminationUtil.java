@@ -1,5 +1,7 @@
 package com.wf.wflib.hazard.api;
 
+import com.wf.wflib.radiation.api.RadiationProvider;
+
 import com.wf.wflib.hazard.HazardConfig;
 import com.wf.wflib.radiation.api.RadiationField;
 import net.minecraft.ChatFormatting;
@@ -131,7 +133,8 @@ public final class ContaminationUtil {
     }
 
     public static double calculateRadiationMod(LivingEntity entity) {
-        return HazardProtection.radiationMod(entity);
+        RadiationProvider foreign = RadiationProvider.installed();
+        return foreign != null ? foreign.radiationMod(entity) : HazardProtection.radiationMod(entity);
     }
 
     public static double getPlayerRads(LivingEntity entity) {
@@ -250,6 +253,8 @@ public final class ContaminationUtil {
     public static boolean contaminate(LivingEntity entity, HazardType hazard, ContaminationType cont, double amount) {
         if (entity == null) return false;
         if (entity.level().isClientSide()) return false;
+        RadiationProvider foreign = RadiationProvider.installed();
+        if (foreign != null && hazard != HazardType.MONOXIDE) return foreign.contaminate(entity, hazard, cont, amount);
 
         if (hazard == HazardType.RADIATION) {
             LivingHazardProps.setRadEnv(entity, LivingHazardProps.getRadEnv(entity) + amount);

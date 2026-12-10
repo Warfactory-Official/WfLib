@@ -16,7 +16,7 @@ public final class LaserSystem implements WFSystem {
     @Override
     public void register(IEventBus modBus, ModContainer container) {
         modBus.addListener(RegisterPayloadHandlersEvent.class, event ->
-                event.registrar("laser-1").playToClient(LaserBeamPacket.TYPE, LaserBeamPacket.STREAM_CODEC,
+                event.registrar("laser-2").playToClient(LaserBeamPacket.TYPE, LaserBeamPacket.STREAM_CODEC,
                         (pkt, ctx) -> ctx.enqueueWork(() -> LaserBeams.accept(pkt))));
     }
 

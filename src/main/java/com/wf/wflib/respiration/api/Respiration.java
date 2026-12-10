@@ -1,5 +1,6 @@
 package com.wf.wflib.respiration.api;
 
+import com.wf.wflib.core.api.OrderedRegistry;
 import com.wf.wflib.backpack.BackpackSystem;
 import com.wf.wflib.backpack.api.BackpackContainer;
 import com.wf.wflib.backpack.api.WornGear;
@@ -26,8 +27,28 @@ public final class Respiration {
     private Respiration() {
     }
 
-    /** Pass-through of {@code threat}, [0, 1]; no wear. */
+    /** Another mod's respirator (e.g. a helmet-slot gas mask). */
+    public interface Source {
+        /** Pass-through of {@code threat}, [0, 1]; 1 = no protection. */
+        double pass(LivingEntity wearer, ResourceLocation threat);
+
+        /** {@code ticks} of full-concentration breathing of {@code threat}; called only while it protects. */
+        void wear(LivingEntity wearer, ResourceLocation threat, double ticks);
+    }
+
+    public static final OrderedRegistry<Source> SOURCES = OrderedRegistry.create("respirators");
+
+    /** Pass-through of {@code threat}, [0, 1]: best of the worn mask and {@link #SOURCES}; no wear. */
     public static double pass(LivingEntity wearer, ResourceLocation threat) {
+        double pass = maskPass(wearer, threat);
+        for (Source source : SOURCES.values()) {
+            pass = Math.min(pass, source.pass(wearer, threat));
+        }
+        return pass;
+    }
+
+    /** Worn mask only, without {@link #SOURCES}: what a source mirroring WFLib masks reads. */
+    public static double maskPass(LivingEntity wearer, ResourceLocation threat) {
         BackpackContainer mask = mask(wearer);
         if (mask == null) {
             return 1;
@@ -64,6 +85,11 @@ public final class Respiration {
 
     /** {@code ticks} of full-concentration breathing of {@code threat}, spread over the filters by airflow. */
     public static void wear(LivingEntity wearer, ResourceLocation threat, double ticks) {
+        for (Source source : SOURCES.values()) {
+            if (ticks > 0 && !wearer.level().isClientSide && source.pass(wearer, threat) < 1) {
+                source.wear(wearer, threat, ticks);
+            }
+        }
         BackpackContainer mask = mask(wearer);
         if (mask == null || ticks <= 0 || wearer.level().isClientSide) {
             return;
@@ -91,6 +117,10 @@ public final class Respiration {
         if (changed && (wearer.level().getGameTime() % SYNC_TICKS == 0 || exhausted)) {
             WornGear.MASK.sync(wearer);
         }
+    }
+
+    public static boolean maskWorn(LivingEntity wearer) {
+        return mask(wearer) != null;
     }
 
     public static boolean spent(ItemStack filter) {

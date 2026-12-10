@@ -157,9 +157,26 @@ public final class ArmorResolution {
         return resolve(entity, type, amount, worn, source, applyWear);
     }
 
-    /** Pierce for {@code source}: a round's own, else the thread's {@link DamageResistanceHandler#setup} context. */
+    /** Another mod's armour piercing for the hit in progress (its own thread context, damage source...). */
+    public interface PierceSource {
+        float dt(@Nullable DamageSource source);
+
+        float dr(@Nullable DamageSource source);
+    }
+
+    /** Highest answer wins, alongside the thread's {@link DamageResistanceHandler#setup} context. */
+    public static final OrderedRegistry<PierceSource> PIERCE_SOURCES = OrderedRegistry.create("armor", "pierce sources");
+
+    /** Pierce for {@code source}: a round's own, else the thread's context or {@link #PIERCE_SOURCES}. */
     public static float pierceDT(@Nullable DamageSource source) {
-        return source instanceof RoundDamageSource round ? round.pierceDT() : DamageResistanceHandler.currentPierceDT();
+        if (source instanceof RoundDamageSource round) {
+            return round.pierceDT();
+        }
+        float dt = DamageResistanceHandler.currentPierceDT();
+        for (PierceSource s : PIERCE_SOURCES.values()) {
+            dt = Math.max(dt, s.dt(source));
+        }
+        return dt;
     }
 
     /** mm RHA a kinetic round carries at impact; 0 for anything else (ungated). */
@@ -177,7 +194,14 @@ public final class ArmorResolution {
     }
 
     public static float pierceDR(@Nullable DamageSource source) {
-        return source instanceof RoundDamageSource round ? round.pierceDR() : DamageResistanceHandler.currentPierceDR();
+        if (source instanceof RoundDamageSource round) {
+            return round.pierceDR();
+        }
+        float dr = DamageResistanceHandler.currentPierceDR();
+        for (PierceSource s : PIERCE_SOURCES.values()) {
+            dr = Math.max(dr, s.dr(source));
+        }
+        return dr;
     }
 
     /**

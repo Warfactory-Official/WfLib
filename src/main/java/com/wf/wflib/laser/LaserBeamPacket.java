@@ -8,13 +8,14 @@ import net.minecraft.resources.ResourceLocation;
 import org.joml.Vector3f;
 import com.wf.wflib.core.api.WFLib;
 
-/** One tick of beam, world space. */
-public record LaserBeamPacket(Vector3f from, Vector3f to) implements CustomPacketPayload {
+/** One tick of beam, world space. {@code rgb}: visible beam colour; {@link #INFRARED} => near-IR (NVG only). */
+public record LaserBeamPacket(Vector3f from, Vector3f to, int rgb) implements CustomPacketPayload {
+    public static final int INFRARED = -1;
     public static final Type<LaserBeamPacket> TYPE =
             new Type<>(ResourceLocation.fromNamespaceAndPath(WFLib.MODID, "laser_beam"));
     public static final StreamCodec<FriendlyByteBuf, LaserBeamPacket> STREAM_CODEC = StreamCodec.composite(
             ByteBufCodecs.VECTOR3F, LaserBeamPacket::from, ByteBufCodecs.VECTOR3F, LaserBeamPacket::to,
-            LaserBeamPacket::new);
+            ByteBufCodecs.INT, LaserBeamPacket::rgb, LaserBeamPacket::new);
 
     @Override
     public Type<LaserBeamPacket> type() {

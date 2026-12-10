@@ -32,6 +32,7 @@ public final class RadiationEvents {
 
     /** Before loadLevel: spawn chunks palette-walk against the resolved source table. */
     static void aboutToStart(ServerAboutToStartEvent event) {
+        if (!RadiationSystem.active()) return;
         RadiationSystemNT.onLoadComplete();
         RadiationSystemNT.registerConstantSources(event.getServer().registryAccess());
         // Divergence: NTM marks resistance in code only; wflib ships no shield blocks.
@@ -41,27 +42,31 @@ public final class RadiationEvents {
     static void serverTick(ServerTickEvent.Post event) {
         // Before tickSim: incrementRad joins the in-flight sweep.
         for (ServerLevel level : event.getServer().getAllLevels()) FalloutData.tick(level);
-        RadiationSystemNT.tickSim();
+        if (RadiationSystem.active()) RadiationSystemNT.tickSim();
     }
 
     static void stopping(ServerStoppingEvent event) {
+        if (!RadiationSystem.active()) return;
         RadiationSystemNT.onServerStopping(event.getServer());
     }
 
     /** FULL tags arrive here with the real LevelChunk; proto loads drop the carry (NTM: protos drop). */
     static void chunkData(ChunkDataEvent.Load event) {
+        if (!RadiationSystem.active()) return;
         if (!(event.getChunk() instanceof LevelChunk chunk)) return;
         if (!event.getData().contains(RadiationCarrier.NBT_KEY)) return;
         ((RadiationCarrier) chunk).wflib$setRadiation(event.getData().getByteArray(RadiationCarrier.NBT_KEY));
     }
 
     static void chunkLoad(ChunkEvent.Load event) {
+        if (!RadiationSystem.active()) return;
         if (event.getLevel() instanceof ServerLevel level && event.getChunk() instanceof LevelChunk chunk) {
             RadiationSystemNT.onChunkLoad(level, chunk);
         }
     }
 
     static void chunkUnload(ChunkEvent.Unload event) {
+        if (!RadiationSystem.active()) return;
         if (event.getLevel() instanceof ServerLevel level && event.getChunk() instanceof LevelChunk chunk) {
             RadiationSystemNT.onChunkUnload(level, chunk);
         }

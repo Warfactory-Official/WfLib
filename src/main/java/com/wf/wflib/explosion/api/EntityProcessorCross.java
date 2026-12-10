@@ -269,6 +269,11 @@ public class EntityProcessorCross implements IEntityProcessor {
         return this;
     }
 
+    public EntityProcessorCross withRange(IEntityRangeMutator range) {
+        this.range = range;
+        return this;
+    }
+
     public EntityProcessorCross withDamageMod(ICustomDamageHandler damage) {
         this.damage = damage;
         return this;

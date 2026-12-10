@@ -3,6 +3,7 @@ package com.wf.wflib.laser.api;
 import com.wf.wflib.core.api.HitRouter;
 import com.wf.wflib.damage.api.WFDamageTypes;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
@@ -64,8 +65,13 @@ public final class LaserDamage {
 
     /** Beam that hit nothing (manual fire into the air or a block). */
     public static void draw(ServerLevel level, Vec3 from, Vec3 to) {
+        draw(level, from, to, LaserBeamPacket.INFRARED, null);
+    }
+
+    /** One tick of beam {@code from -> to}, {@code rgb} ({@link LaserBeamPacket#INFRARED} = IR); {@code except} not sent. */
+    public static void draw(ServerLevel level, Vec3 from, Vec3 to, int rgb, @Nullable ServerPlayer except) {
         Vec3 mid = from.add(to).scale(0.5);
-        PacketDistributor.sendToPlayersNear(level, null, mid.x, mid.y, mid.z,
-                VISIBLE + from.distanceTo(to) * 0.5, new LaserBeamPacket(from.toVector3f(), to.toVector3f()));
+        PacketDistributor.sendToPlayersNear(level, except, mid.x, mid.y, mid.z,
+                VISIBLE + from.distanceTo(to) * 0.5, new LaserBeamPacket(from.toVector3f(), to.toVector3f(), rgb));
     }
 }

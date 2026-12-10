@@ -1,5 +1,6 @@
 package com.wf.wflib.colony;
 
+import com.wf.wflib.colony.api.PollutionSources;
 import com.mojang.logging.LogUtils;
 import com.wf.wflib.colony.api.EntityGlyphid;
 import com.wf.wflib.colony.glyphid.GlyphidTracker;
@@ -83,7 +84,8 @@ public final class ColonyManager {
                         colony.population + colony.growthPerSecond() * strength * seconds);
             }
 
-            int pressure = ColonyIndustry.pressureWithin(level, colony.x, colony.z, ColonyConfig.provocationRadius());
+            double pressure = ColonyIndustry.pressureWithin(level, colony.x, colony.z, ColonyConfig.provocationRadius())
+                    + PollutionSources.at(level, colony.x, colony.z);
             if (pressure > 0) {
                 colony.aggression += pressure * ColonyConfig.aggressionPerPressure() * seconds;
             }
@@ -129,7 +131,8 @@ public final class ColonyManager {
                     colony.population = Math.min(colony.room(),
                             colony.population + colony.growthPerSecond() * strength * seconds);
                 }
-                int pressure = ColonyIndustry.pressureWithin(level, colony.x, colony.z, ColonyConfig.provocationRadius());
+                double pressure = ColonyIndustry.pressureWithin(level, colony.x, colony.z, ColonyConfig.provocationRadius())
+                        + PollutionSources.at(level, colony.x, colony.z);
                 if (pressure > 0) {
                     colony.aggression += pressure * ColonyConfig.aggressionPerPressure() * seconds;
                 }
@@ -243,9 +246,12 @@ public final class ColonyManager {
             return new Expansion(Expansion.Kind.NOTHING, null,
                     "the dimension is at its " + ColonyConfig.maxColonies() + "-colony ceiling");
         }
+        int range = ColonyConfig.expansionRange();
+        BlockPos lure = PollutionSources.hotspot(level, colony.x, colony.z, range * 2);
         BlockPos spawn = level.getSharedSpawnPos();
-        double dx = colony.x - spawn.getX();
-        double dz = colony.z - spawn.getZ();
+        // Toward pollution when there is some in reach, else outward from spawn.
+        double dx = lure != null ? lure.getX() - colony.x : colony.x - spawn.getX();
+        double dz = lure != null ? lure.getZ() - colony.z : colony.z - spawn.getZ();
         double length = Math.sqrt(dx * dx + dz * dz);
         if (length < 1.0) {
             dx = 1.0;
@@ -260,7 +266,6 @@ public final class ColonyManager {
         double dirX = (dx / length) * cos - (dz / length) * sin;
         double dirZ = (dx / length) * sin + (dz / length) * cos;
 
-        int range = ColonyConfig.expansionRange();
         int newX = (int) Math.round(colony.x + dirX * range);
         int newZ = (int) Math.round(colony.z + dirZ * range);
 

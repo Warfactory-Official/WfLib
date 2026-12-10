@@ -1,5 +1,6 @@
 package com.wf.wflib.radiation;
 
+import com.wf.wflib.radiation.api.RadiationProvider;
 import com.wf.wflib.core.api.WFSystem;
 import com.wf.wflib.explosion.api.RadiationSink;
 import com.wf.wflib.radiation.api.RadiationConfig;
@@ -24,8 +25,9 @@ public final class RadiationSystem implements WFSystem {
     private static volatile boolean active;
 
     /** Mixin guard: true once this system registered. */
+    /** WFLib owns the field: system on, no {@link RadiationProvider} installed. */
     public static boolean active() {
-        return active;
+        return active && RadiationProvider.installed() == null;
     }
 
     @Override
