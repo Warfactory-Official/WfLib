@@ -13,8 +13,8 @@ import java.util.List;
 import java.util.Locale;
 import net.neoforged.fml.ModList;
 
-/** An artefact: works worn in a Curios {@code artifact} slot (STALKER's belt); held, it floats over the palm. */
-public class ArtifactItem extends Item {
+/** An artefact: a module worn in a Curios {@code artifact} slot (STALKER's belt); held, it floats over the palm. */
+public class ArtifactItem extends Item implements ModuleItem {
     private final Artifact artifact;
 
     public ArtifactItem(Artifact artifact, Properties properties) {
@@ -24,6 +24,11 @@ public class ArtifactItem extends Item {
 
     public Artifact artifact() {
         return artifact;
+    }
+
+    @Override
+    public Module module(ItemStack stack) {
+        return artifact.module();
     }
 
     /** Dropped or thrown out: the artefact itself, rolling ({@link ZoneArtifact}), not an item entity. */
@@ -57,7 +62,7 @@ public class ArtifactItem extends Item {
                             String.format(Locale.ROOT, "%+.1f%%", artifact.staminaPerTick() * 2000.0D))
                     .withStyle(artifact.power() > 0.0F ? ChatFormatting.GREEN : ChatFormatting.RED));
         }
-        if (artifact.bleeding() != 0.0F && Artifacts.CLOTTER.owner() != null) {
+        if (artifact.bleeding() != 0.0F && Modules.CLOTTER.owner() != null) {
             lines.add(artifact.bleeding() > 0.0F
                     ? Component.translatable("item.wflib.artifact.bleeding").withStyle(ChatFormatting.GREEN)
                     : Component.translatable("item.wflib.artifact.thins").withStyle(ChatFormatting.RED));

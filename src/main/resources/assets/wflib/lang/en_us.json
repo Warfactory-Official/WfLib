@@ -281,6 +281,7 @@
   "wflib.exo.cell.charge.eu": "Charge: %1$s / %2$s EU",
   "wflib.exo.slot.battery": "Battery",
   "wflib.exo.slot.belt": "Belt",
+  "wflib.module.slots": "Modules",
   "wflib.exo.slot.nvg": "NVG",
   "wflib.dress.put_on": "Put on %s",
   "wflib.dress.take_off": "Take off %s",

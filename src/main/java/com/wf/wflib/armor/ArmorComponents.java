@@ -51,6 +51,13 @@ public final class ArmorComponents {
                     .networkSynchronized(ItemContainerContents.STREAM_CODEC)
                     .build());
 
+    /** Installed modules, flattened {@code ModuleSlots} order; absent = none. */
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<ItemContainerContents>> MODULES =
+            COMPONENTS.register("modules", () -> DataComponentType.<ItemContainerContents>builder()
+                    .persistent(ItemContainerContents.CODEC)
+                    .networkSynchronized(ItemContainerContents.STREAM_CODEC)
+                    .build());
+
     /** {@code ExoSpec.Cell} charge, FE; absent = full. */
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<Long>> EXO_CHARGE =
             COMPONENTS.register("exo_charge", () -> DataComponentType.<Long>builder()

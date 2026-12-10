@@ -11,6 +11,7 @@ import com.wf.wflib.armor.api.exo.ExoProfiles;
 import com.wf.wflib.armor.api.exo.ExoSpec;
 import com.wf.wflib.armor.api.exo.ExoStacks;
 import com.wf.wflib.armor.api.exo.PartState;
+import com.wf.wflib.armor.api.module.ModuleSlots;
 import com.wf.wflib.core.api.MenuSlots;
 import com.wf.wflib.core.api.SlotLayout;
 import net.minecraft.client.KeyMapping;
@@ -36,7 +37,8 @@ import java.util.Locale;
 import net.minecraft.client.gui.screens.Screen;
 
 /**
- * Draggable attachment window over the survival inventory: battery / artifact belt / NVG slots, charge, part condition.
+ * Draggable garment window over the survival inventory: exo battery / artifact belt / NVG slots, charge, part condition;
+ * module slots ({@link ModuleSlots}) in a grid.
  * Not a screen; its slots are {@link ExoPopup} menu slots, drawn here above everything (overlapped inventory slots
  * resolve to the topmost via {@code MixinContainerScreenFindSlot}).
  */
@@ -57,6 +59,7 @@ public final class ExoPopupClient {
     private static final int TEXT = 0xFFE0E0E0;
     private static final int MUTED = 0xFF9DA0A4;
     private static final int CELL_BG = 0xFF1E1F20;
+    private static final int MODULE_COLUMNS = 6;
 
     private static boolean open;
     private static int x;
@@ -99,7 +102,7 @@ public final class ExoPopupClient {
             return;
         }
         ItemStack stack = hovered.getItem();
-        if (ExoProfiles.of(stack) == null || !ExoPopup.offersAny(stack)) {
+        if (!ExoPopup.opens(stack)) {
             return;
         }
         if (open && ExoPopup.target(player) == hovered.index) {
@@ -126,15 +129,36 @@ public final class ExoPopupClient {
 
     // --- layout --------------------------------------------------------------------------------
 
-    private static int height(ItemStack garment, ExoSpec spec) {
-        int h = HEAD + PAD + CELL + 10;
-        if (spec.draws()) {
-            h += 12;
+    private static int height(ItemStack garment, @Nullable ExoSpec spec) {
+        int h = HEAD + PAD;
+        if (spec != null) {
+            h += CELL + 10 + (spec.draws() ? 12 : 0) + spec.parts().size() * ROW;
         }
-        return h + spec.parts().size() * ROW + PAD + repairLines().size() * LINE + 2;
+        h += moduleRows(garment) * (CELL + 2) + (moduleCount(garment) > 0 ? LINE : 0);
+        if (spec != null) {
+            h += PAD + repairLines().size() * LINE + 2;
+        }
+        return h + PAD;
     }
 
-    private static void layout(InventoryScreen screen, Player player, ItemStack garment, ExoSpec spec) {
+    private static int moduleCount(ItemStack garment) {
+        return Math.min(ExoPopup.MAX_MODULES, ModuleSlots.count(garment));
+    }
+
+    private static int moduleRows(ItemStack garment) {
+        return (moduleCount(garment) + MODULE_COLUMNS - 1) / MODULE_COLUMNS;
+    }
+
+    /** First module row's top, popup-relative. */
+    private static int moduleTop(@Nullable ExoSpec spec) {
+        int top = HEAD + PAD;
+        if (spec != null) {
+            top += CELL + 10 + (spec.draws() ? 12 : 0) + spec.parts().size() * ROW;
+        }
+        return top + LINE;
+    }
+
+    private static void layout(InventoryScreen screen, Player player, ItemStack garment, @Nullable ExoSpec spec) {
         if (!placed) {
             x = screen.getGuiLeft() + screen.getXSize() + 6;
             y = screen.getGuiTop();
@@ -145,6 +169,20 @@ public final class ExoPopupClient {
         int sh = screen.height;
         x = Math.max(0, Math.min(x, sw - WIDTH));
         y = Math.max(0, Math.min(y, sh - h));
+        SlotLayout.Placed modules = MenuSlots.range(player, ExoPopup.MODULE_GROUP);
+        if (modules != null) {
+            int n = moduleCount(garment);
+            for (int i = 0; i < ExoPopup.MAX_MODULES; i++) {
+                Slot slot = screen.getMenu().slots.get(modules.first() + i);
+                if (i < n) {
+                    slot.x = x - screen.getGuiLeft() + PAD + (i % MODULE_COLUMNS) * (CELL + 2) + 1;
+                    slot.y = y - screen.getGuiTop() + moduleTop(spec) + (i / MODULE_COLUMNS) * (CELL + 2) + 1;
+                } else {
+                    slot.x = -10000;
+                    slot.y = -10000;
+                }
+            }
+        }
         SlotLayout.Placed range = MenuSlots.range(player, ExoPopup.GROUP);
         if (range == null) {
             return;
@@ -152,7 +190,7 @@ public final class ExoPopupClient {
         int col = 0;
         for (int k = 0; k < ExoPopup.KINDS; k++) {
             Slot slot = screen.getMenu().slots.get(range.first() + k);
-            if (ExoPopup.offers(garment, k)) {
+            if (spec != null && ExoPopup.offers(garment, k)) {
                 slot.x = x - screen.getGuiLeft() + PAD + col * (CELL + 14) + 1;
                 slot.y = y - screen.getGuiTop() + HEAD + PAD + 1;
                 col++;
@@ -185,11 +223,11 @@ public final class ExoPopupClient {
         Minecraft mc = Minecraft.getInstance();
         Player player = mc.player;
         ItemStack garment = ExoPopup.garment(player);
-        ExoSpec spec = ExoProfiles.of(garment);
-        if (spec == null || !ExoPopup.offersAny(garment)) {
+        if (!ExoPopup.opens(garment)) {
             close(player);
             return;
         }
+        ExoSpec spec = ExoProfiles.of(garment);
         layout(screen, player, garment, spec);
         SharpText.begin();
         try {
@@ -200,7 +238,7 @@ public final class ExoPopupClient {
     }
 
     private static void draw(ScreenEvent.Render.Post e, InventoryScreen screen, Minecraft mc, Player player,
-                             ItemStack garment, ExoSpec spec) {
+                             ItemStack garment, @Nullable ExoSpec spec) {
         GuiGraphics g = e.getGuiGraphics();
         Font font = mc.font;
         int h = height(garment, spec);
@@ -217,7 +255,7 @@ public final class ExoPopupClient {
         SlotLayout.Placed range = MenuSlots.range(player, ExoPopup.GROUP);
         Slot hover = null;
         String[] labels = {"wflib.exo.slot.battery", "wflib.exo.slot.belt", "wflib.exo.slot.nvg"};
-        for (int k = 0; k < ExoPopup.KINDS && range != null; k++) {
+        for (int k = 0; k < ExoPopup.KINDS && range != null && spec != null; k++) {
             if (!ExoPopup.offers(garment, k)) {
                 continue;
             }
@@ -240,6 +278,38 @@ public final class ExoPopupClient {
                 hover = slot;
                 g.fill(sx, sy, sx + 16, sy + 16, 0x80FFFFFF);
             }
+        }
+        Component kindTip = null;
+        int n = moduleCount(garment);
+        SlotLayout.Placed modules = MenuSlots.range(player, ExoPopup.MODULE_GROUP);
+        if (n > 0 && modules != null) {
+            g.drawString(font, Component.translatable("wflib.module.slots"), x + PAD, y + moduleTop(spec) - LINE,
+                    MUTED, false);
+            for (int i = 0; i < n; i++) {
+                Slot slot = screen.getMenu().slots.get(modules.first() + i);
+                int sx = ox + slot.x;
+                int sy = oy + slot.y;
+                g.fill(sx - 1, sy - 1, sx + 17, sy + 17, CELL_BG);
+                outline(g, sx - 1, sy - 1, CELL, CELL);
+                ItemStack held = slot.getItem();
+                if (!held.isEmpty()) {
+                    g.renderItem(held, sx, sy);
+                }
+                if (e.getMouseX() >= sx && e.getMouseX() < sx + 16 && e.getMouseY() >= sy && e.getMouseY() < sy + 16) {
+                    hover = slot;
+                    g.fill(sx, sy, sx + 16, sy + 16, 0x80FFFFFF);
+                    net.minecraft.resources.ResourceLocation kind = ModuleSlots.kind(garment, i);
+                    if (held.isEmpty() && kind != null) {
+                        kindTip = Component.translatableWithFallback(
+                                "module.kind." + kind.getNamespace() + "." + kind.getPath(), kind.getPath());
+                    }
+                }
+            }
+        }
+        if (spec == null) {
+            g.pose().popPose();
+            tips(e, screen, font, hover, kindTip, h);
+            return;
         }
         int cy = y + HEAD + PAD + CELL + 10;
         if (spec.draws()) {
@@ -281,14 +351,19 @@ public final class ExoPopupClient {
             g.drawString(font, repair.get(i), x + PAD, y + h - PAD - (repair.size() - i) * LINE, MUTED, false);
         }
         g.pose().popPose();
+        tips(e, screen, font, hover, partTip != null ? partTip : kindTip, h);
+    }
 
+    private static void tips(ScreenEvent.Render.Post e, InventoryScreen screen, Font font, @Nullable Slot hover,
+                             @Nullable Component tip, int h) {
+        GuiGraphics g = e.getGuiGraphics();
         ItemStack carried = screen.getMenu().getCarried();
         g.pose().pushPose();
         g.pose().translate(0, 0, 400);
         if (hover != null && carried.isEmpty() && hover.hasItem()) {
             g.renderTooltip(font, hover.getItem(), e.getMouseX(), e.getMouseY());
-        } else if (partTip != null && carried.isEmpty()) {
-            g.renderTooltip(font, partTip, e.getMouseX(), e.getMouseY());
+        } else if (tip != null && carried.isEmpty()) {
+            g.renderTooltip(font, tip, e.getMouseX(), e.getMouseY());
         }
         if (!carried.isEmpty() && inside(e.getMouseX(), e.getMouseY(), h)) {
             g.renderItem(carried, e.getMouseX() - 8, e.getMouseY() - 8);
@@ -340,8 +415,7 @@ public final class ExoPopupClient {
     private static int currentHeight() {
         Player player = Minecraft.getInstance().player;
         ItemStack garment = ExoPopup.garment(player);
-        ExoSpec spec = ExoProfiles.of(garment);
-        return spec == null ? 0 : height(garment, spec);
+        return ExoPopup.opens(garment) ? height(garment, ExoProfiles.of(garment)) : 0;
     }
 
     @SubscribeEvent
@@ -376,6 +450,15 @@ public final class ExoPopupClient {
         }
         for (int k = 0; k < ExoPopup.KINDS; k++) {
             Slot slot = inv.getMenu().slots.get(range.first() + k);
+            int sx = inv.getGuiLeft() + slot.x;
+            int sy = inv.getGuiTop() + slot.y;
+            if (slot.isActive() && mx >= sx && mx < sx + 16 && my >= sy && my < sy + 16) {
+                return slot;
+            }
+        }
+        SlotLayout.Placed modules = MenuSlots.range(player, ExoPopup.MODULE_GROUP);
+        for (int i = 0; modules != null && i < ExoPopup.MAX_MODULES; i++) {
+            Slot slot = inv.getMenu().slots.get(modules.first() + i);
             int sx = inv.getGuiLeft() + slot.x;
             int sy = inv.getGuiTop() + slot.y;
             if (slot.isActive() && mx >= sx && mx < sx + 16 && my >= sy && my < sy + 16) {

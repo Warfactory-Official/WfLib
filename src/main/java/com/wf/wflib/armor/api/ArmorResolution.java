@@ -280,6 +280,12 @@ public final class ArmorResolution {
         }
     }
 
+    /** What material would answer this hit; null if nothing can. */
+    @Nullable
+    public static ProtectionType typeFor(DamageSource source) {
+        return ArmorProjection.typeFor(source);
+    }
+
     // --- the damage event ---------------------------------------------------------------------
 
     /**

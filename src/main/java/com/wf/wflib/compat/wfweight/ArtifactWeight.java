@@ -2,14 +2,11 @@ package com.wf.wflib.compat.wfweight;
 
 import com.wf.wfweight.api.CarryModifiers;
 import com.wf.wfweight.api.StaminaModifiers;
-import com.wf.wflib.artifact.api.Artifact;
-import com.wf.wflib.artifact.api.Artifacts;
+import com.wf.wflib.artifact.api.Module;
+import com.wf.wflib.artifact.api.Modules;
 import net.minecraft.world.entity.player.Player;
 
-/**
- * Worn artefacts through WFWeight: {@code power_restore_speed} as stamina back every tick, resting or sprinting;
- * {@code additional_inventory_weight} onto carry capacity.
- */
+/** Worn modules through WFWeight: stamina back every tick, resting or sprinting; carry capacity. */
 public final class ArtifactWeight {
     private ArtifactWeight() {
     }
@@ -18,8 +15,8 @@ public final class ArtifactWeight {
         StaminaModifiers.register(player -> {
             double share = 0.0D;
             if (player instanceof Player p) {
-                for (Artifact a : Artifacts.wornArtifacts(p)) {
-                    share += a.staminaPerTick();
+                for (Module m : Modules.worn(p)) {
+                    share += m.staminaPerTick();
                 }
             }
             return share;
@@ -27,8 +24,8 @@ public final class ArtifactWeight {
         CarryModifiers.register(player -> {
             double kg = 0.0D;
             if (player instanceof Player p) {
-                for (Artifact a : Artifacts.wornArtifacts(p)) {
-                    kg += a.carry();
+                for (Module m : Modules.worn(p)) {
+                    kg += m.carry();
                 }
             }
             return kg;

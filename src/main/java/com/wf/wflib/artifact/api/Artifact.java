@@ -1,5 +1,7 @@
 package com.wf.wflib.artifact.api;
 
+import com.wf.wflib.armor.api.ProtectionType;
+
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import com.wf.wflib.particle.api.XrGroups;
@@ -74,6 +76,23 @@ public record Artifact(String id, ResourceLocation model, Map<String, ResourceLo
         CHEMICAL,
         /** telepatic_immunity: psy, which here is stress: its gain cut by this share. */
         PSY
+    }
+
+    /** Protection type each hit kind answers to; PSY has none ({@link Module#psy()}). */
+    public static final Map<Hit, ProtectionType> TYPES = Map.of(Hit.SHOCK, ProtectionType.ELECTRIC,
+            Hit.BURN, ProtectionType.THERMAL, Hit.STRIKE, ProtectionType.IMPACT, Hit.WOUND, ProtectionType.SHARP,
+            Hit.BULLET, ProtectionType.KINETIC, Hit.EXPLOSION, ProtectionType.BLAST, Hit.CHEMICAL, ProtectionType.CHEMICAL);
+
+    /** Worn effects as a module. */
+    public Module module() {
+        Map<ProtectionType, Float> imm = new java.util.HashMap<>();
+        immunity.forEach((hit, v) -> {
+            if (TYPES.containsKey(hit)) {
+                imm.put(TYPES.get(hit), v);
+            }
+        });
+        return new Module(imm, immunity(Hit.PSY), healthPerSecond(1.0F), staminaPerTick(), bleedingPerSecond(),
+                radiationPerSecond(), radShieldPerSecond(), carry, foodPerSecond());
     }
 
     /** GAMMA's alife time_factor: game seconds per real second, which its restore speeds are per. */

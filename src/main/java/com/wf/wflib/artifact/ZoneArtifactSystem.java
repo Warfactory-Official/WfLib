@@ -9,10 +9,7 @@ import com.wf.wflib.artifact.client.ZoneArtifactClientSetup;
 import com.wf.wflib.core.api.CreativeTabs;
 import com.wf.wflib.core.api.WFLib;
 import com.wf.wflib.core.api.WFSystem;
-import com.wf.wflib.core.api.WFSystems;
-import com.wf.wflib.hazard.api.DoseShields;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobCategory;
 import net.minecraft.world.item.Item;
@@ -56,10 +53,6 @@ public final class ZoneArtifactSystem implements WFSystem {
                 .sized(0.3F, 0.3F).clientTrackingRange(4).updateInterval(2).build("zone_artifact"));
         entities.register(modBus);
         Artifacts.register();
-        if (WFSystems.enabled("hazard")) {
-            DoseShields.SHIELDS.register(ResourceLocation.fromNamespaceAndPath(WFLib.MODID, "artifact"), 0,
-                    Artifacts::shieldDose);
-        }
     }
 
     @Override

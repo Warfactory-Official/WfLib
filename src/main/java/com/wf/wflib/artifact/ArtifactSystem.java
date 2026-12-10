@@ -21,7 +21,7 @@ import com.wf.wflib.core.api.WFLib;
 import com.wf.wflib.artifact.api.ArtifactSounds;
 import com.wf.wflib.core.api.CreativeTabs;
 
-/** Detectors and thrown bolts; the artefacts themselves are {@link ZoneArtifactSystem}. */
+/** Detectors, thrown bolts, worn modules ({@code api.Modules}); the artefacts themselves are {@link ZoneArtifactSystem}. */
 public final class ArtifactSystem implements WFSystem {
     @Override
     public String id() {
@@ -30,7 +30,7 @@ public final class ArtifactSystem implements WFSystem {
 
     @Override
     public Set<String> requires() {
-        return Set.of("xray");
+        return Set.of("xray", "armor");
     }
 
     @Override
@@ -53,6 +53,12 @@ public final class ArtifactSystem implements WFSystem {
         entities.register(modBus);
         ArtifactSounds.register(modBus);
         Bolts.register();
+        com.wf.wflib.artifact.api.Modules.register();
+        if (com.wf.wflib.core.api.WFSystems.enabled("hazard")) {
+            com.wf.wflib.hazard.api.DoseShields.SHIELDS.register(
+                    net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(WFLib.MODID, "modules"), 0,
+                    com.wf.wflib.artifact.api.Modules::shieldDose);
+        }
     }
 
     @Override
