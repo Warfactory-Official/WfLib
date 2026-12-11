@@ -4,15 +4,24 @@ import com.wf.wflib.damage.api.ThreatKind;
 import com.wf.wflib.explosion.api.BlastPayload;
 import com.wf.wflib.explosion.api.BlockAllocatorShapedCharge;
 import org.jetbrains.annotations.Nullable;
+import com.wf.wflib.round.api.ImpactTrigger;
 import com.wf.wflib.round.api.KineticPreset;
 import com.wf.wflib.warhead.api.Warheads;
 
-/** Variant -> preset under the variant id; TANK kind alone loads chunks. Effect unbound / bad params => IAE. */
+/**
+ * Variant -> preset under the variant id; loads chunks: TANK, ROCKET with an explosive or a HIT / BLOCK effect
+ * (autocannon / grenade HE excluded: misses would force-load their whole path). Effect unbound / bad params => IAE.
+ */
 public final class AmmoPresets {
     private static final String FRAGMENTATION = "fragmentation";
     private static final String SHAPED = "shaped_charge";
 
     private AmmoPresets() {
+    }
+
+    public static boolean explosiveImpact(AmmoVariant v) {
+        return v.explosive() != null || v.effects().stream()
+                .anyMatch(e -> e.on() == ImpactTrigger.HIT || e.on() == ImpactTrigger.BLOCK);
     }
 
     public static KineticPreset preset(Calibre c, AmmoVariant v) {
@@ -30,7 +39,7 @@ public final class AmmoPresets {
                 .penExponent(v.penExponent())
                 .filler(v.fillerKg())
                 .stackSize(c.stackSize());
-        if (c.kind() != CalibreKind.TANK) {
+        if (c.kind() != CalibreKind.TANK && !(c.kind() == CalibreKind.ROCKET && explosiveImpact(v))) {
             b.noChunkLoading();
         }
         if (v.tracer() != AmmoVariant.NONE) {

@@ -1,7 +1,10 @@
 package com.wf.wflib.physics.api;
 
+import com.wf.wflib.geom.api.Capsule;
 import org.joml.Quaternionf;
 import org.junit.jupiter.api.Test;
+
+import java.util.Random;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -112,8 +115,69 @@ class DeckClipTest {
     @Test
     void underTheRaisedEndIsOpen() {
         // Rider 0.9 tall on the ground under the high end: inside the AABB, clear of the slab.
-        assertFalse(DeckClip.anyBoxNear(RAMP, RAMP_FRAME, 1, 0, 0.45, -1.5, 0.3, 0.45, 0.3, 0, 0, 0));
+        assertFalse(DeckClip.overlapsAny(RAMP, RAMP_FRAME, 1, 0, 0.45, -1.5, 0.3, 0.45, 0.3));
         double got = DeckClip.clipZ(RAMP, RAMP_FRAME, 1, 0, 0.45, -1.5, 0.3, 0.45, 0.3, 0.2);
         assertEquals(0.2, got, 0);
+    }
+
+    /** Unit box x, z in [0, 1], y in [0, 2]. */
+    private static final float[] POST = {0, 0, 0, 1, 2, 1};
+    private static final float[] POST_FRAME = {0.5f, 1, 0.5f, 0.5f, 1, 0.5f, 0, 0, 0, 1};
+
+    @Test
+    void sideSlipsPastACornerASquareFootprintWouldCatch() {
+        // Square 0.6 footprint reaches z 0.05 > 0 => stopped at x = -0.1; disc chord at dz 0.25 is 0.166.
+        assertEquals(0.2, DeckClip.clipX(POST, POST_FRAME, 1, -0.4, 0.9, -0.25, 0.3, 0.9, 0.3, 0.2), 0);
+        double got = DeckClip.clipX(POST, POST_FRAME, 1, -0.4, 0.9, -0.25, 0.3, 0.9, 0.3, 0.5);
+        assertEquals(0.4 - Math.sqrt(0.3 * 0.3 - 0.25 * 0.25), got, 1e-6);
+    }
+
+    @Test
+    void crownSlidesUnderAnOverhangEdge() {
+        // Box bottom 1.75, rider top 1.8: square head hits; crown at the box edge (d 0.29) is ~1.57 high.
+        float[] lintel = {0, 1.75f, -1, 1, 3, 1};
+        assertEquals(0.2, DeckClip.clipX(lintel, POST_FRAME, 1, -0.49, 0.9, 0, 0.3, 0.9, 0.3, 0.2), 1e-9);
+    }
+
+    @Test
+    void sameContactWhateverTheHullYaw() {
+        // Wall 2 thick, its face 1 from the rider's axis along the face normal; yaw only turns the frame.
+        Capsule body = new Capsule().set(0, 0.9, 0, 0.3, 0.9, 0.3);
+        Capsule.Box wall = new Capsule.Box();
+        for (int deg = 0; deg < 90; deg += 7) {
+            double yaw = Math.toRadians(deg);
+            Quaternionf q = new Quaternionf().rotateY((float) yaw);
+            double nx = Math.sin(yaw), nz = Math.cos(yaw);
+            wall.set(2 * nx, 1, 2 * nz, 4, 1, 1, q.x, q.y, q.z, q.w);
+            assertEquals(0.7, 2 * body.entry(wall, 2 * nx, 0, 2 * nz), 1e-6, "yaw " + deg);
+        }
+    }
+
+    @Test
+    void gjkMatchesTheClosedForm() {
+        Random random = new Random(7);
+        Capsule body = new Capsule();
+        Capsule.Box box = new Capsule.Box().set(0.5, 1, 0.5, 0.5, 1, 0.5, 0, 0, 0, 1);
+        for (int i = 0; i < 4000; i++) {
+            double cx = random.nextDouble(-1, 2), cy = random.nextDouble(-1, 3.5), cz = random.nextDouble(-1, 2);
+            double r = random.nextDouble(0.1, 0.5), hy = random.nextDouble(0.1, 1);
+            double k = Capsule.crown(r, hy);
+            boolean closed = DeckClip.overlapsAny(POST, POST_FRAME, 1, cx, cy, cz, r, hy, k);
+            body.set(cx, cy, cz, r, hy, k);
+            // Skip near-contact poses: closed form is strict, GJK counts TOUCH as overlap.
+            if (closed != body.overlaps(box) && !body.set(cx, cy - 1e-6, cz, r, hy, k).overlaps(box)
+                    && !body.set(cx, cy, cz, r * 1.0001, hy, k).overlaps(box)) {
+                throw new AssertionError("pose " + cx + " " + cy + " " + cz + " r " + r + " hy " + hy + " closed " + closed);
+            }
+            body.set(cx, cy, cz, r, hy, k);
+            if (closed) {
+                continue;
+            }
+            double move = random.nextDouble(-2, 2);
+            double expect = DeckClip.clipX(POST, POST_FRAME, 1, cx, cy, cz, r, hy, k, move);
+            double t = body.entry(box, move, 0, 0);
+            double got = t >= 1 ? move : Math.copySign(Math.max(t * Math.abs(move) - DeckClip.EPSILON, 0), move);
+            assertEquals(expect, got, 1e-5, "pose " + cx + " " + cy + " " + cz + " r " + r + " hy " + hy + " move " + move);
+        }
     }
 }

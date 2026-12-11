@@ -2,6 +2,7 @@ package com.wf.wflib.ammo.gametest;
 
 import com.mojang.serialization.JsonOps;
 import com.wf.wflib.ammo.api.Ammo;
+import com.wf.wflib.ammo.api.AmmoPresets;
 import com.wf.wflib.ammo.api.AmmoItems;
 import com.wf.wflib.ammo.api.AmmoVariant;
 import com.wf.wflib.ammo.api.Calibre;
@@ -38,7 +39,8 @@ public class AmmoGameTest {
             h.assertTrue(p != null && Math.abs(p.muzzleSpeed() - v.speed() / 20f) < 1e-6f
                     && p.damagePerKJ() == v.damagePerKJ() && p.blockPen() == v.blockPen()
                     && p.tracerColor() == (v.tracer() == AmmoVariant.NONE ? 0 : v.tracer())
-                    && p.loadsChunks() == (Ammo.calibre(v.calibre()).kind() == CalibreKind.TANK),
+                    && p.loadsChunks() == (Ammo.calibre(v.calibre()).kind() == CalibreKind.TANK
+                    || Ammo.calibre(v.calibre()).kind() == CalibreKind.ROCKET && AmmoPresets.explosiveImpact(v)),
                     "preset " + v.id());
         }
         h.succeed();

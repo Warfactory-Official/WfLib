@@ -1,5 +1,6 @@
 package com.wf.wflib.physics.api;
 
+import com.wf.wflib.geom.api.Capsule;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
@@ -8,7 +9,8 @@ import org.joml.Vector3d;
 import org.joml.Vector3f;
 
 /**
- * Entity-vs-hull collision, run in the vehicle's own reference frame.
+ * Entity-vs-hull collision, run in the vehicle's own reference frame. Entity = {@link Capsule} upright in that
+ * frame: radius = half bounding-box width, height = box height.
  */
 public final class DeckCollision {
 
@@ -53,13 +55,13 @@ public final class DeckCollision {
         Vector3f grounded = inverse.transform(attachment.scratchGrounded.set(
                 (float) worldMove.x, 0, (float) worldMove.z));
 
-        double hx = (bounds.maxX - bounds.minX) * 0.5;
+        double r = radius(bounds);
         double hy = (bounds.maxY - bounds.minY) * 0.5;
-        double hz = (bounds.maxZ - bounds.minZ) * 0.5;
+        double k = Capsule.crown(r, hy);
         // Gathered once; the axis passes below then cost what the contact is, not what the hull is.
         float[] near = attachment.nearBuffer(count);
         float[] nearFrames = attachment.nearFrames(count);
-        int nearCount = DeckClip.narrow(boxes, frames, count, centre.x, centre.y, centre.z, hx, hy, hz,
+        int nearCount = DeckClip.narrow(boxes, frames, count, centre.x, centre.y, centre.z, r, hy,
                 move.x, move.y, move.z, grounded.x, grounded.z, entity.maxUpStep(), near, nearFrames);
         if (nearCount == 0) {
             return worldMove;
@@ -67,7 +69,7 @@ public final class DeckCollision {
 
         double[] allowed = attachment.scratchOut;
         boolean blockedDown = DeckClip.sweep(near, nearFrames, nearCount,
-                centre.x, centre.y, centre.z, hx, hy, hz,
+                centre.x, centre.y, centre.z, r, hy, k,
                 move.x, move.y, move.z,
                 grounded.x, grounded.z,
                 entity.maxUpStep(), entity.onGround(),
@@ -124,18 +126,13 @@ public final class DeckCollision {
                 (bounds.minZ + bounds.maxZ) * 0.5,
                 attachment.scratchCentre);
         double reach = -(DeckClip.SKIN + 0.02);
+        double r = radius(bounds);
+        double hy = (bounds.maxY - bounds.minY) * 0.5;
         return DeckClip.clipY(boxes, frames, count, centre.x, centre.y, centre.z,
-                (bounds.maxX - bounds.minX) * 0.5,
-                (bounds.maxY - bounds.minY) * 0.5,
-                (bounds.maxZ - bounds.minZ) * 0.5,
-                reach) > reach;
+                r, hy, Capsule.crown(r, hy), reach) > reach;
     }
 
-    /**
-     * Probes whether the deck supports an offset box, answering the question
-     * Player.canFallAtLeast asks of the world.
-     */
-    /** Answers what Player.canFallAtLeast asks of the world. */
+    /** Answers what Player.canFallAtLeast asks of the world, with the foot disc. */
     public static boolean supportsOffset(Entity entity, DeckSnapshot deck,
                                          DeckAttachment attachment,
                                          double dx, double dz, double depth) {
@@ -146,17 +143,14 @@ public final class DeckCollision {
             return false;
         }
         AABB bounds = entity.getBoundingBox();
-        // Vanilla's thin slab: footprint, offset, spanning depth below the feet.
+        // Vanilla's thin slab, as a flat disc: footprint, offset, spanning depth below the feet.
         Vector3f centre = VehicleParenting.toLocal(deck,
                 (bounds.minX + bounds.maxX) * 0.5 + dx,
                 bounds.minY - depth * 0.5,
                 (bounds.minZ + bounds.maxZ) * 0.5 + dz,
                 attachment.scratchCentre);
-        return DeckClip.anyBoxNear(boxes, frames, count, centre.x, centre.y, centre.z,
-                (bounds.maxX - bounds.minX) * 0.5,
-                depth * 0.5,
-                (bounds.maxZ - bounds.minZ) * 0.5,
-                0, 0, 0);
+        return DeckClip.overlapsAny(boxes, frames, count, centre.x, centre.y, centre.z,
+                radius(bounds), depth * 0.5, 0);
     }
 
     /**
@@ -180,14 +174,13 @@ public final class DeckCollision {
                 (bounds.minZ + bounds.maxZ) * 0.5,
                 attachment.scratchCentre);
 
-        double hx = (bounds.maxX - bounds.minX) * 0.5;
+        double r = radius(bounds);
         double hy = (bounds.maxY - bounds.minY) * 0.5;
-        double hz = (bounds.maxZ - bounds.minZ) * 0.5;
         // Grown by MAX_CORRECTION so a box the entity is pushed toward is still in the set next pass.
         float[] near = attachment.nearBuffer(count);
         float[] nearFrames = attachment.nearFrames(count);
         int nearCount = DeckClip.narrow(boxes, frames, count, centre.x, centre.y, centre.z,
-                hx + MAX_CORRECTION, hy + MAX_CORRECTION, hz + MAX_CORRECTION,
+                r + MAX_CORRECTION, hy + MAX_CORRECTION,
                 0, 0, 0, 0, 0, 0, near, nearFrames);
         if (nearCount == 0) {
             return false;
@@ -197,7 +190,7 @@ public final class DeckCollision {
         // Hull overhanging a rider on terrain (dismount beside the hull): down would bury it.
         boolean mayDescend = entity.level().noCollision(entity, bounds.move(0, -DeckClip.SKIN * 2, 0));
         if (!DeckClip.depenetrate(near, nearFrames, nearCount,
-                centre.x, centre.y, centre.z, hx, hy, hz,
+                centre.x, centre.y, centre.z, r, hy, Capsule.crown(r, hy),
                 mayDescend, maxPasses, correction)) {
             return false;
         }
@@ -205,4 +198,8 @@ public final class DeckCollision {
         return true;
     }
 
+    /** Vanilla footprints are square: half width. */
+    private static double radius(AABB bounds) {
+        return (bounds.maxX - bounds.minX) * 0.5;
+    }
 }

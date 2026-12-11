@@ -3,6 +3,7 @@ package com.wf.wflib.view.api;
 import org.jetbrains.annotations.Nullable;
 import org.joml.Matrix3f;
 import org.joml.Matrix4f;
+import org.joml.Matrix4fc;
 import org.joml.Quaternionf;
 import org.joml.Quaternionfc;
 import org.joml.Vector3f;
@@ -55,6 +56,9 @@ public final class ArmViewPose {
     static final float HINT_AXIS_FULL = (float) Math.sin(Math.toRadians(10));
     /** rad: either side of the out-of-range midpoint where the elbow keeps its bound (no flapping across it). */
     static final float ELBOW_HOLD = (float) Math.toRadians(45);
+
+    /** rad: {@link #reroot} elbow flexion range (0 = straight). */
+    static final float REROOT_BEND = (float) Math.toRadians(10), REROOT_FLEX = (float) Math.toRadians(145);
 
     private static final Vector3fc ARM_AXIS = new Vector3f(0, 1, 0);
     private static final Quaternionfc REST = new Quaternionf().rotationZ((float) Math.PI);
@@ -255,6 +259,35 @@ public final class ArmViewPose {
         LOWER_Q.set(hand).premul(Q.rotationTo(hand.transform(T.set(ARM_AXIS)), FOREARM));
         LOWER_Q.transform(T.set(1, 0, 0));
         return (float) Math.atan2(OUT.set(HINGE).cross(T).dot(FOREARM), HINGE.dot(T));
+    }
+
+    /**
+     * Solved arm ({@code upper}, {@code lower} of {@link #solve}) re-rooted toward {@code toward}: forearm + fist
+     * ({@code lower}, twist) and hinge kept; upper arm swung in the bend plane (elbow flexion only) toward it, flexion
+     * clamped to [{@link #REROOT_BEND}, {@link #REROOT_FLEX}]; {@code shoulder} rewritten (elbow - upper length along
+     * the upper arm). Hinge turned FORBIDDEN: forearm roll changes => fist turned up to 180 deg about the fixed wrist;
+     * reversed => elbow bent backwards (289 of 6136 arm traces at pitch 80, shotgun tube loads).
+     */
+    public static void reroot(Vector3fc toward, PlayerArms.Lengths lengths, Vector3f shoulder, Matrix4f upper,
+                              Matrix4fc lower) {
+        lower.getTranslation(PREV);
+        lower.getColumn(1, FOREARM).normalize();
+        upper.getColumn(0, HINGE).normalize();
+        // bend plane: F, LAT = H x F; solved upper arm U0 . LAT = sin(flexion) > 0
+        LAT.set(HINGE).cross(FOREARM);
+        UPPER.set(PREV).sub(toward);
+        float f = UPPER.dot(FOREARM), l = UPPER.dot(LAT);
+        float flex = (float) Math.atan2(l, f);
+        if (UPPER.lengthSquared() < 1e-10F || l * l + f * f < 1e-10F) {
+            upper.getColumn(1, UPPER);
+            flex = (float) Math.atan2(UPPER.dot(LAT), UPPER.dot(FOREARM));
+        }
+        flex = Math.clamp(flex, REROOT_BEND, REROOT_FLEX);
+        UPPER.set(FOREARM).mul((float) Math.cos(flex)).fma((float) Math.sin(flex), LAT);
+        shoulder.set(PREV).fma(-lengths.upper(), UPPER);
+        HINGE.cross(UPPER, OUT);
+        upper.set(HINGE.x, HINGE.y, HINGE.z, 0, UPPER.x, UPPER.y, UPPER.z, 0, OUT.x, OUT.y, OUT.z, 0,
+                shoulder.x(), shoulder.y(), shoulder.z(), 1);
     }
 
     /**
