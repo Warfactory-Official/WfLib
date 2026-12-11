@@ -88,6 +88,11 @@ public class EntityGlyphidNuclear extends EntityGlyphid {
         }
     }
 
+    @Override
+    protected boolean ragdolls() {
+        return false;
+    }
+
     /**
      * Replaces the vanilla death animation outright rather than running alongside it: the entity has to stay in the
      * world for the whole fuse, and vanilla discards it after twenty ticks.

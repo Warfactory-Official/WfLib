@@ -82,7 +82,7 @@ public final class ArmorTooltip {
                     .append(Component.literal(inserts.size() + "/" + spec.insertSlots()).withStyle(ChatFormatting.WHITE));
             if (!spec.insertFilter().isEmpty()) {
                 header.append(Component.literal("  " + String.join(", ", spec.insertFilter().stream()
-                        .sorted().map(ArmorTooltip::name).toList())).withStyle(ChatFormatting.DARK_GRAY));
+                        .map(ArmorTooltip::name).sorted().toList())).withStyle(ChatFormatting.DARK_GRAY));
             }
             tooltip.add(header);
             for (ItemStack insert : inserts) {

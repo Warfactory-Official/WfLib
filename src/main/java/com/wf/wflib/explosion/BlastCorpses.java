@@ -1,6 +1,7 @@
 package com.wf.wflib.explosion;
 
 import com.wf.wflib.core.api.WFNetwork;
+import com.wf.wflib.ragdoll.api.Ragdolls;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
@@ -16,7 +17,7 @@ import java.util.WeakHashMap;
 /**
  * Mob killed by a blast: thrown along its knockback, death removal held while airborne (<= {@link #MAX_AIR_TICKS}),
  * landing => client {@code splatter} effect + corpse removed. Players, NoAI mobs (never move), burning corpses
- * (cremated): not thrown.
+ * (cremated), {@link Ragdolls#CLIENT_CORPSE}: not thrown.
  */
 public final class BlastCorpses {
     static final int MAX_AIR_TICKS = 100;
@@ -35,7 +36,7 @@ public final class BlastCorpses {
     /** @param push unit direction away from the blast x knockback (0..1) */
     public static void launch(LivingEntity corpse, Vec3 push) {
         if (corpse instanceof Player || corpse instanceof Mob mob && mob.isNoAi() || corpse.isOnFire()
-                || corpse.level().isClientSide) {
+                || corpse.level().isClientSide || corpse.getTags().contains(Ragdolls.CLIENT_CORPSE)) {
             return;
         }
         double k = Math.min(1.0, push.length());

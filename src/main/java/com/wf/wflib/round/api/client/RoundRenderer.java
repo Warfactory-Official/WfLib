@@ -17,6 +17,12 @@ public interface RoundRenderer {
     /** {@code pose} origin = the projectile, world axes. {@code nose} unit. Missiles: {@code burning} false. */
     void render(PoseStack pose, MultiBufferSource buffers, int light, Vec3 nose, boolean burning);
 
+    /** Entity-less round: {@link #render} by default; override to read the round (velocity, age). */
+    default void render(ClientRounds.Round round, float partialTick, PoseStack pose, MultiBufferSource buffers,
+                        int light, Vec3 nose) {
+        render(pose, buffers, light, nose, false);
+    }
+
     /** Missiles: {@link #render} by default; override to read {@link MissileEntity#getLookData}. */
     default void render(MissileEntity missile, float partialTick, PoseStack pose, MultiBufferSource buffers,
                         int light, Vec3 nose) {

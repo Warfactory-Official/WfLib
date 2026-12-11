@@ -65,6 +65,7 @@ public class ImpactEffectGameTest {
 
     private static final ResourceLocation ALL_TRIGGERS = KineticPresets.rl("test_fx_all_triggers");
     private static final ResourceLocation SHORT_LIFE = KineticPresets.rl("test_fx_short_life");
+    private static final ResourceLocation FLIGHT = KineticPresets.rl("test_fx_flight");
     private static final ResourceLocation IGNITE_HIT = KineticPresets.rl("test_fx_ignite_hit");
     private static final ResourceLocation IGNITE_BLOCK = KineticPresets.rl("test_fx_ignite_block");
     private static final ResourceLocation DAMAGE_HIT = KineticPresets.rl("test_fx_damage_hit");
@@ -81,9 +82,12 @@ public class ImpactEffectGameTest {
         ImpactEffects.register(PROBE, PROBED::add);
         KineticPreset.Builder all = rifle(ALL_TRIGGERS).blockPen(10.0).passesThroughEntities();
         for (ImpactTrigger t : ImpactTrigger.VALUES) {
-            all.effect(PROBE, t, 1.0, new JsonObject());
+            if (t != ImpactTrigger.FLIGHT) {
+                all.effect(PROBE, t, 1.0, new JsonObject());
+            }
         }
         KineticPresets.registerItemless(all.build());
+        KineticPresets.registerItemless(slow(FLIGHT).effect(PROBE, ImpactTrigger.FLIGHT, 1.0, new JsonObject()).build());
         KineticPresets.registerItemless(slow(SHORT_LIFE).life(2).effect(PROBE, ImpactTrigger.END, 1.0, new JsonObject())
                 .build());
         KineticPresets.registerItemless(slow(IGNITE_HIT).effect(ImpactEffects.IGNITE, ImpactTrigger.HIT, 1.0,
@@ -251,6 +255,23 @@ public class ImpactEffectGameTest {
         Rounds.destroy(level, key);
         List<ImpactContext> mine = PROBED.stream().filter(c -> Long.valueOf(key).equals(c.key())).toList();
         helper.assertTrue(mine.size() == 1 && mine.get(0).end() == RoundEnd.DESTROYED, "fired " + mine);
+        helper.succeed();
+    }
+
+    /** Clear air, 3 steps: 3 FLIGHT, age +1 each. */
+    @GameTest(templateNamespace = WFLib.MODID, template = TEMPLATE)
+    public static void flightFiresEachStepWithItsAge(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        long key = Rounds.launch(level, KineticPresets.get(FLIGHT), centre(helper, 5.0), new Vec3(0.0, 4.0, 0.0),
+                null, null);
+        for (int i = 0; i < 3; i++) {
+            Rounds.step(level, key);
+        }
+        Rounds.destroy(level, key);
+        List<Integer> ages = PROBED.stream().filter(c -> Long.valueOf(key).equals(c.key())).map(ImpactContext::age)
+                .toList();
+        helper.assertTrue(ages.size() == 3 && ages.get(0) >= 0 && ages.get(1) == ages.get(0) + 1
+                && ages.get(2) == ages.get(0) + 2, "ages " + ages);
         helper.succeed();
     }
 

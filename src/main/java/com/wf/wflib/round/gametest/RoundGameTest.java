@@ -5,6 +5,7 @@ import com.wf.wflib.ammo.api.AmmoItems;
 import com.wf.wflib.ammo.api.AmmoVariant;
 import com.wf.wflib.missile.api.MissileModels;
 import com.wf.wflib.damage.api.StrikeContext;
+import com.wf.wflib.round.RoundConfig;
 import com.wf.wflib.round.api.KineticPreset;
 import com.wf.wflib.round.api.KineticPresets;
 import com.wf.wflib.round.api.KineticShellItem;
@@ -255,6 +256,22 @@ public class RoundGameTest {
     /** Same round, sideways inside the arena footprint: at eye height loses twice what at the waist does. */
     @GameTest(templateNamespace = WFLib.MODID, template = TEMPLATE)
     public static void aHeadshotMultipliesTheHit(GameTestHelper helper) {
+        headshotRatio(helper, 2.0f);
+    }
+
+    /** {@code rounds.headshots} off: head = waist. Own batch: config snapshot global. */
+    @GameTest(templateNamespace = WFLib.MODID, template = TEMPLATE, batch = "headshots_off")
+    public static void headshotsOffHitLikeTheBody(GameTestHelper helper) {
+        RoundConfig.Snapshot saved = RoundConfig.snapshot();
+        RoundConfig.override(saved.withHeadshots(false));
+        try {
+            headshotRatio(helper, 1.0f);
+        } finally {
+            RoundConfig.override(saved);
+        }
+    }
+
+    private static void headshotRatio(GameTestHelper helper, float want) {
         ServerLevel level = helper.getLevel();
         Husk head = pinnedHusk(level, centre(helper, 8.0));
         Husk body = pinnedHusk(level, centre(helper, 14.0));
@@ -272,7 +289,7 @@ public class RoundGameTest {
         float bodyLoss = body.getMaxHealth() - body.getHealth();
         head.discard();
         body.discard();
-        if (!(bodyLoss > 0.0f) || Math.abs(headLoss / bodyLoss - 2.0f) > 0.05f) {
+        if (!(bodyLoss > 0.0f) || Math.abs(headLoss / bodyLoss - want) > 0.05f) {
             helper.fail("head lost " + headLoss + ", body lost " + bodyLoss);
             return;
         }

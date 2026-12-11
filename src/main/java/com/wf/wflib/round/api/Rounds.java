@@ -518,6 +518,14 @@ public final class Rounds implements SimKind<RoundBatch> {
             return rest(level, b, i, shooter);
         }
         long key = b.key[i];
+        if (preset.hasEffects(ImpactTrigger.FLIGHT)) {
+            ImpactEffects.fire(new ImpactContext(level, ImpactTrigger.FLIGHT, preset, key, null, shooter,
+                    b.faction[i], new Vec3(b.x[i], b.y[i], b.z[i]), new Vec3(b.vx[i], b.vy[i], b.vz[i]), null, null,
+                    null, null, null, preset.lifeTicks() - b.life[i]));
+            if (i >= b.size || b.key[i] != key) {
+                return false;
+            }
+        }
         Vec3 from = new Vec3(b.x[i], b.y[i], b.z[i]);
         Vec3 to = from.add(b.vx[i], b.vy[i], b.vz[i]);
         boolean led = b.lead[i] > 0.0f;
@@ -1507,9 +1515,12 @@ public final class Rounds implements SimKind<RoundBatch> {
                 when, parts, preset.pierceDT(), preset.pierceDR(), faction);
     }
 
-    /** Claimed body => 1 (its owner scales by part); part => HEAD; no part => eye height +- 0.25 at the swept tick. */
+    /**
+     * {@code rounds.headshots} off / claimed body (its owner scales by part) => 1; part => HEAD; no part => eye height
+     * +- 0.25 at the swept tick.
+     */
     static float headshotFactor(KineticPreset preset, LivingEntity victim, EntityHit eh) {
-        if (ArmorSystem.active() && ArmorResolution.resolutionClaimed(victim)) {
+        if (!RoundConfig.snapshot().headshots() || ArmorSystem.active() && ArmorResolution.resolutionClaimed(victim)) {
             return 1.0f;
         }
         if (eh.parts != null) {

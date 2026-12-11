@@ -16,6 +16,7 @@ import com.wf.wflib.colony.api.ColonyContent;
 import com.wf.wflib.colony.api.EntityGlyphid;
 import com.wf.wflib.colony.api.SimGlyphidManager;
 import com.wf.wflib.colony.client.ColonyClient;
+import com.wf.wflib.colony.client.GlyphidCorpses;
 import com.wf.wflib.colony.client.SimGlyphids;
 import com.wf.wflib.colony.debug.GlyphidDeaths;
 import com.wf.wflib.colony.glyphid.EntityGlyphidBomb;
@@ -167,7 +168,9 @@ public final class ColonySystem implements WFSystem {
 
         modBus.addListener(RegisterPayloadHandlersEvent.class, event -> event.registrar("colony-1")
                 .playToClient(SimGlyphidSyncPacket.TYPE, SimGlyphidSyncPacket.STREAM_CODEC,
-                        (pkt, ctx) -> ctx.enqueueWork(() -> SimGlyphids.accept(pkt))));
+                        (pkt, ctx) -> ctx.enqueueWork(() -> SimGlyphids.accept(pkt)))
+                .playToClient(GlyphidDeathPacket.TYPE, GlyphidDeathPacket.STREAM_CODEC,
+                        (pkt, ctx) -> ctx.enqueueWork(() -> GlyphidCorpses.accept(pkt))));
 
         SimKinds.register(SimGlyphidManager.KIND);
         ReconTargets.SOURCES.register(ResourceLocation.fromNamespaceAndPath(WFLib.MODID, "glyphid"), 0,

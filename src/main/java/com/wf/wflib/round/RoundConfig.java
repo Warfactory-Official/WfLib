@@ -13,23 +13,32 @@ public final class RoundConfig {
     private static final ModConfigSpec.BooleanValue BLOCK_DAMAGE;
     private static final ModConfigSpec.DoubleValue BLOCK_TOUGHNESS_SCALE;
     private static final ModConfigSpec.BooleanValue AMMO_ACCURACY;
+    private static final ModConfigSpec.BooleanValue HEADSHOTS;
 
     public record Snapshot(boolean rewindWholeFlight, double nearMissRadius, float preloadBlast, boolean blockDamage,
-                           float blockToughnessScale, boolean ammoAccuracy) {
+                           float blockToughnessScale, boolean ammoAccuracy, boolean headshots) {
         public Snapshot withRewindWholeFlight(boolean v) {
-            return new Snapshot(v, nearMissRadius, preloadBlast, blockDamage, blockToughnessScale, ammoAccuracy);
+            return new Snapshot(v, nearMissRadius, preloadBlast, blockDamage, blockToughnessScale, ammoAccuracy,
+                    headshots);
         }
 
         public Snapshot withBlockToughnessScale(float v) {
-            return new Snapshot(rewindWholeFlight, nearMissRadius, preloadBlast, blockDamage, v, ammoAccuracy);
+            return new Snapshot(rewindWholeFlight, nearMissRadius, preloadBlast, blockDamage, v, ammoAccuracy,
+                    headshots);
         }
 
         public Snapshot withAmmoAccuracy(boolean v) {
-            return new Snapshot(rewindWholeFlight, nearMissRadius, preloadBlast, blockDamage, blockToughnessScale, v);
+            return new Snapshot(rewindWholeFlight, nearMissRadius, preloadBlast, blockDamage, blockToughnessScale, v,
+                    headshots);
+        }
+
+        public Snapshot withHeadshots(boolean v) {
+            return new Snapshot(rewindWholeFlight, nearMissRadius, preloadBlast, blockDamage, blockToughnessScale,
+                    ammoAccuracy, v);
         }
     }
 
-    private static volatile Snapshot snapshot = new Snapshot(true, 3.0, 4.0f, true, 1.0f, true);
+    private static volatile Snapshot snapshot = new Snapshot(true, 3.0, 4.0f, true, 1.0f, true, true);
 
     static {
         ModConfigSpec.Builder b = new ModConfigSpec.Builder();
@@ -57,6 +66,10 @@ public final class RoundConfig {
                 .comment("Each ammo load's coneMul scales the gun's spread cone (tracer / AP slightly wider).",
                         "false = every load shoots the gun's own cone. Set the same on server and client.")
                 .define("ammoAccuracy", true);
+        HEADSHOTS = b
+                .comment("Rounds apply their headshot multiplier on a head hit. false = every hit counts as body.",
+                        "Bodies another mod resolves (per-part damage) are never multiplied here.")
+                .define("headshots", true);
         b.pop();
         SPEC = b.build();
     }
@@ -70,7 +83,7 @@ public final class RoundConfig {
         }
         snapshot = new Snapshot(REWIND_WHOLE_FLIGHT.get(), NEAR_MISS_RADIUS.get(),
                 UNLOADED_PRELOAD_BLAST.get().floatValue(), BLOCK_DAMAGE.get(),
-                BLOCK_TOUGHNESS_SCALE.get().floatValue(), AMMO_ACCURACY.get());
+                BLOCK_TOUGHNESS_SCALE.get().floatValue(), AMMO_ACCURACY.get(), HEADSHOTS.get());
     }
 
     public static Snapshot snapshot() {

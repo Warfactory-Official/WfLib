@@ -15,7 +15,9 @@ public enum ImpactTrigger {
     /** Skipped off a loaded block, water or armour; context velocity = outgoing. */
     RICOCHET("ricochet"),
     /** Round ended at a loaded point, impact not owed to a {@code DeferredImpact}; rocket detonated. */
-    END("end");
+    END("end"),
+    /** Entity-less round in flight, each server step before it moves; context {@code age} = ticks flown. */
+    FLIGHT("flight");
 
     public static final ImpactTrigger[] VALUES = values();
 

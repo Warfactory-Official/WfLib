@@ -41,6 +41,9 @@ public final class Ragdolls {
         }
     }
 
+    /** Entity tag: a client sim draws the corpse; server-side corpse motion is invisible. */
+    public static final String CLIENT_CORPSE = "wflib_client_ragdoll";
+
     /** Values in {@link #state}. */
     public static final int STATE = RagdollServer.STATE;
 

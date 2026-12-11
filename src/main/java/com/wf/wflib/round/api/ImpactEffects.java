@@ -7,6 +7,7 @@ import com.wf.wflib.core.api.WFRegistry;
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.RandomSource;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.Collection;
@@ -170,7 +171,15 @@ public final class ImpactEffects {
 
         public ResourceLocation reqRl(String key) {
             require(key);
+            return rl(key, null);
+        }
+
+        @Nullable
+        public ResourceLocation rl(String key, @Nullable ResourceLocation fallback) {
             JsonElement e = get(key);
+            if (e == null) {
+                return fallback;
+            }
             ResourceLocation rl = e instanceof JsonPrimitive p && p.isString() && p.getAsString().indexOf(':') > 0
                     ? ResourceLocation.tryParse(p.getAsString()) : null;
             if (rl == null) {

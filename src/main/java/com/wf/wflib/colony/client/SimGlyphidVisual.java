@@ -112,8 +112,7 @@ public class SimGlyphidVisual extends AbstractVisual implements SimpleDynamicVis
         }
 
         GemRenderInstance instance = instancerProvider()
-                .instancer(GemRenderInstanceTypes.SKINNED, current.model()
-                        .model())
+                .instancer(GemRenderInstanceTypes.SKINNED, current.drawn())
                 .createInstance();
         instance.colorArgb(0xFFFFFFFF);
         pool.add(instance);

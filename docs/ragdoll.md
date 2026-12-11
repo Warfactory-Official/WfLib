@@ -10,6 +10,24 @@ System `ragdoll`, requires `physics`. API `ragdoll.api.Ragdolls`. Trigger: WFMed
 - Player entity: xz torso, y lowest body. Client moves dropped (`MixinServerGamePacketListenerRagdoll`), `Player.travel` off both sides.
 - Inert body (any `LivingEntity`, [corpses](corpses.md)): `Ragdolls.handOff` / `restore` / `state`; never stands, no fall damage.
 
+## Glyphid corpses
+- Client sim, cosmetic; DIVERGES from players (server authority): nothing reads a dead bug's pose. Wire = 1 `GlyphidDeathPacket`/death.
+- `GlyphidSkeleton`: torso 3 + legs 6x2 + arms 2x3 = 21 bodies. Joint zero = walk clip base angles (`Joint.frame`); legs share one mesh + hub => yaw baked in or they overlap.
+- Body draw = `glyphid.glb` at rest, show-only clip per piece (`GlyphidPieces`) + armour clip; live-bug instancer.
+- Seed = last drawn pose (`GlyphidVisual` -> `GlyphidCorpse.seed`); none in 2 ticks => joint zero. Entity visual hidden from `started`, not `seeded` (no blank frame).
+- `k` = killing damage / max health:
+
+| blow | throw m/s | severs |
+|---|---|---|
+| round / projectile / melee | struck body `min(2+4k,10)`, all `min(0.5+k,3)` | `k>=0.75` struck body's joint (thorax => waist); `k>=2` + joint above |
+| blast | `min(3+6k,14)` away, lifted | per joint `p=min((k-0.6)/2,0.7)`, torso `p/2` |
+
+- Nuclear: no ragdoll (own fuse). Tag `Ragdolls.CLIENT_CORPSE`: `BlastCorpses` skips; client drops removal poof (event 60).
+- 600 ticks, last 40 sink; 64 max, oldest dropped.
+- Damping 8/s (human 2.5): arm chain propped on its tip creeps, never sleeps at scale 0.75 / 1.25.
+- Trap: JOML 1.10.5 `getNormalizedRotation` wrong once scaled => `GlyphidSkeleton.rotation`.
+- Gaps: infested overlay not drawn; red blood; severed pieces collide with blocks only.
+
 ## Carry
 - `key.wflib.carry` on a running body (corpse or ragdolled player) -> fireman carry; carry system restrictions + walk x0.7. Drop key lets go, momentum kept.
 - Torso = kinematic grip (`Ragdoll.grip`, infinite mass, lerped over substeps); rest hangs. Carrier box (+-0.15, feet .. +1.15) in the world boxes after the 12 tick lift: limbs hang front / back, not through. Box at bbox width / 1.34 => legs propped level.

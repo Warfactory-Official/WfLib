@@ -23,20 +23,10 @@ public final class Ragdoll {
     private static final double MU_STATIC = 0.8, MU_DYNAMIC = 0.6, RESTITUTION = 0.05;
     private static final double HARD_COMPLIANCE = 1.0e-5;
     private static final double SOFT_BAND = 0.3;
-    /** Joint viscosity, 1/s: tone everywhere + ramp in the soft band. */
-    private static final double DAMP_BASE = 2.5, DAMP_SOFT = 35.0;
+    /** Joint viscosity ramp in the soft band, 1/s; tone everywhere = {@link Skeleton#damping}. */
+    private static final double DAMP_SOFT = 35.0;
     /** Self collision box scale: rest touching parts (arm, chest) must not collide. */
     private static final double SELF_SHRINK = 0.8;
-    private static final int[][] SELF_PAIRS = {
-            {Skeleton.LEFT_FOREARM, Skeleton.CHEST}, {Skeleton.LEFT_FOREARM, Skeleton.TORSO},
-            {Skeleton.RIGHT_FOREARM, Skeleton.CHEST}, {Skeleton.RIGHT_FOREARM, Skeleton.TORSO},
-            {Skeleton.LEFT_ARM, Skeleton.TORSO}, {Skeleton.RIGHT_ARM, Skeleton.TORSO},
-            {Skeleton.LEFT_FOREARM, Skeleton.HEAD}, {Skeleton.RIGHT_FOREARM, Skeleton.HEAD},
-            {Skeleton.LEFT_FOREARM, Skeleton.LEFT_LEG}, {Skeleton.RIGHT_FOREARM, Skeleton.RIGHT_LEG},
-            {Skeleton.LEFT_FOREARM, Skeleton.RIGHT_FOREARM},
-            {Skeleton.LEFT_LEG, Skeleton.RIGHT_LEG}, {Skeleton.LEFT_SHIN, Skeleton.RIGHT_SHIN},
-            {Skeleton.LEFT_LEG, Skeleton.RIGHT_SHIN}, {Skeleton.RIGHT_LEG, Skeleton.LEFT_SHIN},
-    };
     private static final int CALM_TICKS = 12, DRIFT_WINDOW = 40;
     private static final double DRIFT_MAX = 0.02;
     private static final double CALM_SPEED = 0.15, CALM_SPIN = 0.8;
@@ -50,20 +40,20 @@ public final class Ragdoll {
     }
 
     public final Skeleton skeleton;
-    public final double[] x = new double[Skeleton.BODIES * 3];
-    public final double[] q = new double[Skeleton.BODIES * 4];
-    public final double[] v = new double[Skeleton.BODIES * 3];
-    public final double[] w = new double[Skeleton.BODIES * 3];
-    private final double[] xPrev = new double[x.length], qPrev = new double[q.length];
+    private final int n;
+    public final double[] x, q, v, w;
+    private final double[] xPrev, qPrev;
     /** 0..1 submerged, set per tick by the caller. */
-    public final double[] submerged = new double[Skeleton.BODIES];
+    public final double[] submerged;
     private final double[] jointBand;
+    /** Severed joints: not solved, not damped. */
+    public final boolean[] cut;
 
     public boolean softLimits = true;
     public double gravity = GRAVITY;
     public boolean asleep;
     private int calm, windowAge;
-    private final double[] windowStart = new double[x.length];
+    private final double[] windowStart;
 
     private final BoxContacts narrow = new BoxContacts();
     /** Contact: a body, b body or -1 static; local point on a; (b: on b); world normal b -> a; separation at gen. */
@@ -74,6 +64,8 @@ public final class Ragdoll {
     private int contacts;
 
     private double tx, ty, tz;
+    /** {@link #frame} output. */
+    private double fx, fy, fz, fw;
     private final double[] ra = new double[3], rb = new double[3];
 
     /** Kinematic body, -1 none: moved from its pose at {@link #grip} to {@link #gripTo} over the next step. */
@@ -82,7 +74,17 @@ public final class Ragdoll {
 
     public Ragdoll(Skeleton skeleton) {
         this.skeleton = skeleton;
-        this.jointBand = new double[skeleton.joints.length];
+        n = skeleton.bodies;
+        x = new double[n * 3];
+        q = new double[n * 4];
+        v = new double[n * 3];
+        w = new double[n * 3];
+        xPrev = new double[x.length];
+        qPrev = new double[q.length];
+        windowStart = new double[x.length];
+        submerged = new double[n];
+        jointBand = new double[skeleton.joints.length];
+        cut = new boolean[skeleton.joints.length];
     }
 
     public void step(World world) {
@@ -92,7 +94,7 @@ public final class Ragdoll {
         double minX = Double.MAX_VALUE, minY = Double.MAX_VALUE, minZ = Double.MAX_VALUE;
         double maxX = -Double.MAX_VALUE, maxY = -Double.MAX_VALUE, maxZ = -Double.MAX_VALUE;
         double fastest = 0;
-        for (int i = 0; i < Skeleton.BODIES; i++) {
+        for (int i = 0; i < n; i++) {
             double reach = Math.sqrt(sq(skeleton.half[i][0]) + sq(skeleton.half[i][1]) + sq(skeleton.half[i][2]));
             double speed = len(v, i) + len(w, i) * reach;
             fastest = Math.max(fastest, speed);
@@ -167,8 +169,8 @@ public final class Ragdoll {
         q[p + 3] = qw * n;
     }
 
-    /** Rope spring: N per metre of stretch, damping N s/m, strongest pull N; the whole body (80 kg) takes the force. */
-    private static final double ROPE_K = 1600, ROPE_C = 320, ROPE_MAX = 3200, BODY_MASS = 80.0;
+    /** Rope spring: N per metre of stretch, damping N s/m, strongest pull N; the whole body takes the force. */
+    private static final double ROPE_K = 1600, ROPE_C = 320, ROPE_MAX = 3200;
     private boolean tethered, taut;
     private final double[] tetherAnchor = new double[3];
     private double tetherLen;
@@ -185,7 +187,7 @@ public final class Ragdoll {
         tetherAnchor[1] = ay;
         tetherAnchor[2] = az;
         tetherLen = len;
-        int t = Skeleton.TORSO * 3;
+        int t = skeleton.root * 3;
         double dx = ax - x[t], dy = ay - x[t + 1], dz = az - x[t + 2];
         if (dx * dx + dy * dy + dz * dz > len * len) {
             wake();
@@ -200,7 +202,7 @@ public final class Ragdoll {
             return;
         }
         double slow = Math.exp(-H * ROPE_DRAG), slowSpin = Math.exp(-H * ROPE_SPIN_DRAG);
-        for (int i = 0; i < Skeleton.BODIES; i++) {
+        for (int i = 0; i < n; i++) {
             v[i * 3] *= slow;
             v[i * 3 + 1] *= slow;
             v[i * 3 + 2] *= slow;
@@ -208,7 +210,7 @@ public final class Ragdoll {
             w[i * 3 + 1] *= slowSpin;
             w[i * 3 + 2] *= slowSpin;
         }
-        int t = Skeleton.TORSO * 3;
+        int t = skeleton.root * 3;
         double dx = tetherAnchor[0] - x[t], dy = tetherAnchor[1] - x[t + 1], dz = tetherAnchor[2] - x[t + 2];
         double dist = Math.sqrt(dx * dx + dy * dy + dz * dz);
         if (dist <= tetherLen || dist < 1.0e-6) {
@@ -220,8 +222,8 @@ public final class Ragdoll {
         dz /= dist;
         double toward = v[t] * dx + v[t + 1] * dy + v[t + 2] * dz;
         double force = Math.min(ROPE_MAX, Math.max(0, ROPE_K * (dist - tetherLen) - ROPE_C * toward));
-        double dv = H * force / BODY_MASS;
-        for (int i = 0; i < Skeleton.BODIES; i++) {
+        double dv = H * force / skeleton.mass;
+        for (int i = 0; i < n; i++) {
             v[i * 3] += dv * dx;
             v[i * 3 + 1] += dv * dy;
             v[i * 3 + 2] += dv * dz;
@@ -235,7 +237,7 @@ public final class Ragdoll {
             return;
         }
         boolean still = true;
-        for (int i = 0; i < Skeleton.BODIES && still; i++) {
+        for (int i = 0; i < n && still; i++) {
             still = len(v, i) < CALM_SPEED && len(w, i) < CALM_SPIN;
         }
         calm = still ? calm + 1 : 0;
@@ -284,7 +286,7 @@ public final class Ragdoll {
     /** Whole body velocity change. */
     public void kick(double dvx, double dvy, double dvz) {
         wake();
-        for (int i = 0; i < Skeleton.BODIES; i++) {
+        for (int i = 0; i < n; i++) {
             v[i * 3] += dvx;
             v[i * 3 + 1] += dvy;
             v[i * 3 + 2] += dvz;
@@ -301,7 +303,7 @@ public final class Ragdoll {
     /** Lowest point of the world box of every body. */
     public double lowest() {
         double low = Double.MAX_VALUE;
-        for (int i = 0; i < Skeleton.BODIES; i++) {
+        for (int i = 0; i < n; i++) {
             low = Math.min(low, x[i * 3 + 1] - extentY(i));
         }
         return low;
@@ -316,7 +318,7 @@ public final class Ragdoll {
 
     private void gatherContacts(double[] boxes, int boxCount, double margin) {
         contacts = 0;
-        for (int i = 0; i < Skeleton.BODIES; i++) {
+        for (int i = 0; i < n; i++) {
             double[] h = skeleton.half[i];
             narrow.pose(x[i * 3], x[i * 3 + 1], x[i * 3 + 2], q[i * 4], q[i * 4 + 1], q[i * 4 + 2], q[i * 4 + 3],
                     h[0], h[1], h[2]);
@@ -334,7 +336,7 @@ public final class Ragdoll {
                 }
             }
         }
-        for (int[] pair : SELF_PAIRS) {
+        for (int[] pair : skeleton.selfPairs) {
             int a = pair[0], b = pair[1];
             double[] ha = skeleton.half[a], hb = skeleton.half[b];
             double dx = x[a * 3] - x[b * 3], dy = x[a * 3 + 1] - x[b * 3 + 1], dz = x[a * 3 + 2] - x[b * 3 + 2];
@@ -381,7 +383,7 @@ public final class Ragdoll {
     }
 
     private void integrate() {
-        for (int i = 0; i < Skeleton.BODIES; i++) {
+        for (int i = 0; i < n; i++) {
             int o = i * 3, r = i * 4;
             xPrev[o] = x[o];
             xPrev[o + 1] = x[o + 1];
@@ -419,6 +421,9 @@ public final class Ragdoll {
     private void solveJoints() {
         Skeleton.Joint[] js = skeleton.joints;
         for (int k = 0; k < js.length; k++) {
+            if (cut[k]) {
+                continue;
+            }
             Skeleton.Joint j = js[k];
             solveBall(j);
             solveAngular(j, k);
@@ -445,9 +450,10 @@ public final class Ragdoll {
     }
 
     private void solveAngular(Skeleton.Joint j, int k) {
-        // rel = qA^-1 qB = swing twist, twist about part y.
-        int a = j.a * 4, b = j.b * 4;
-        double ax = -q[a], ay = -q[a + 1], az = -q[a + 2], aw = q[a + 3];
+        // rel = (qA f)^-1 qB = swing twist, twist about part y.
+        int b = j.b * 4;
+        frame(j);
+        double ax = -fx, ay = -fy, az = -fz, aw = fw;
         double bx = q[b], by = q[b + 1], bz = q[b + 2], bw = q[b + 3];
         double rx = aw * bx + ax * bw + ay * bz - az * by;
         double ry = aw * by - ax * bz + ay * bw + az * bx;
@@ -531,16 +537,39 @@ public final class Ragdoll {
 
     /** Hinge axis (part x) of the child onto the parent's. Off-axis swing + twist are coupled at large flexion: removing them apart diverges. */
     private void alignHinge(Skeleton.Joint j) {
-        toWorld(j.a, 1, 0, 0);
+        frame(j);
+        rotateBy(fx, fy, fz, fw, 1, 0, 0);
         double ax = tx, ay = ty, az = tz;
         toWorld(j.b, 1, 0, 0);
         angular(j.a, j.b, ay * tz - az * ty, az * tx - ax * tz, ax * ty - ay * tx, HARD_COMPLIANCE);
     }
 
-    /** Remove swing {@code (ex, ez)} (parent frame). */
+    /** Remove swing {@code (ex, ez)} (joint frame). */
     private void swing(Skeleton.Joint j, double ex, double ez, double compliance) {
-        toWorld(j.a, ex, 0, ez);
+        frame(j);
+        rotateBy(fx, fy, fz, fw, ex, 0, ez);
         angular(j.a, j.b, tx, ty, tz, compliance);
+    }
+
+    /** {@code (fx, fy, fz, fw)} = current parent rotation x joint frame. */
+    private void frame(Skeleton.Joint j) {
+        int a = j.a * 4;
+        fx = q[a];
+        fy = q[a + 1];
+        fz = q[a + 2];
+        fw = q[a + 3];
+        double[] f = j.frame;
+        if (f == null) {
+            return;
+        }
+        double px = fw * f[0] + fx * f[3] + fy * f[2] - fz * f[1];
+        double py = fw * f[1] - fx * f[2] + fy * f[3] + fz * f[0];
+        double pz = fw * f[2] + fx * f[1] - fy * f[0] + fz * f[3];
+        double pw = fw * f[3] - fx * f[0] - fy * f[1] - fz * f[2];
+        fx = px;
+        fy = py;
+        fz = pz;
+        fw = pw;
     }
 
     /** Remove twist about the child's y. */
@@ -646,7 +675,7 @@ public final class Ragdoll {
 
     private void velocities() {
         double invH = 1.0 / H;
-        for (int i = 0; i < Skeleton.BODIES; i++) {
+        for (int i = 0; i < n; i++) {
             int o = i * 3, r = i * 4;
             v[o] = (x[o] - xPrev[o]) * invH;
             v[o + 1] = (x[o + 1] - xPrev[o + 1]) * invH;
@@ -734,6 +763,9 @@ public final class Ragdoll {
     private void jointDamping() {
         Skeleton.Joint[] js = skeleton.joints;
         for (int k = 0; k < js.length; k++) {
+            if (cut[k]) {
+                continue;
+            }
             Skeleton.Joint j = js[k];
             int a = j.a * 3, b = j.b * 3;
             double dx = w[b] - w[a], dy = w[b + 1] - w[a + 1], dz = w[b + 2] - w[a + 2];
@@ -742,7 +774,7 @@ public final class Ragdoll {
                 continue;
             }
             double band = jointBand[k];
-            double rate = softLimits ? DAMP_BASE + DAMP_SOFT * band * band : 0.2;
+            double rate = softLimits ? skeleton.damping + DAMP_SOFT * band * band : 0.2;
             double keep = 1 - Math.exp(-rate * H);
             double nx = dx / spin, ny = dy / spin, nz = dz / spin;
             double weight = generalized(j.a, nx, ny, nz) + generalized(j.b, nx, ny, nz);

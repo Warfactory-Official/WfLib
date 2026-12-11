@@ -1,5 +1,7 @@
 package com.wf.wflib.colony.api;
 
+import com.wf.wflib.core.api.WFSystems;
+import com.wf.wflib.colony.glyphid.GlyphidRagdolls;
 import com.wf.wflib.colony.ColonyConfig;
 import com.wf.wflib.explosion.api.ExplosionAEF;
 import com.wf.wflib.colony.glyphid.BlockAllocatorGlyphidDig;
@@ -560,6 +562,36 @@ public class EntityGlyphid extends Monster implements DynamicResistance, Glyphid
             onDamageDealt(source, amount);
         }
         return landed;
+    }
+
+    @Override
+    public void die(DamageSource source) {
+        super.die(source);
+        if (!level().isClientSide && ragdolls() && WFSystems.enabled("ragdoll")) {
+            GlyphidRagdolls.died(this, source, lastHurt, isExplosionDamage(source));
+        }
+    }
+
+    /** Dies as a client ragdoll; false keeps the vanilla death (a caste that animates its own). */
+    protected boolean ragdolls() {
+        return true;
+    }
+
+    /** Client: a ragdoll took the body; the removal poof would pop where the entity stood. */
+    private boolean ragdolled;
+
+    public void markRagdolled() {
+        ragdolled = true;
+    }
+
+    /** {@code 60} = removal poof. */
+    private static final byte POOF = 60;
+
+    @Override
+    public void handleEntityEvent(byte id) {
+        if (id != POOF || !ragdolled) {
+            super.handleEntityEvent(id);
+        }
     }
 
     /** The normal outcome of a hit, for {@link GlyphidStats} implementations to finish on. */

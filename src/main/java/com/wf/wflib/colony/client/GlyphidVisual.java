@@ -96,6 +96,11 @@ public class GlyphidVisual extends AbstractEntityVisual<EntityGlyphid> implement
     }
 
     private void updatePose(float partialTick, int lod) {
+        GlyphidCorpse corpse = GlyphidCorpses.of(entity.getId());
+        if (corpse != null && corpse.started()) {
+            release();
+            return;
+        }
         GlyphidModel.Skin current = GlyphidModel.body();
         if (current == null) {
             release();
@@ -105,8 +110,7 @@ public class GlyphidVisual extends AbstractEntityVisual<EntityGlyphid> implement
             release();
             skin = current;
             instance = instancerProvider()
-                    .instancer(GemRenderInstanceTypes.SKINNED, current.model()
-                            .model())
+                    .instancer(GemRenderInstanceTypes.SKINNED, current.drawn())
                     .createInstance();
             instance.colorArgb(0xFFFFFFFF);
             instance.variant(current.variant(caste));
@@ -164,6 +168,9 @@ public class GlyphidVisual extends AbstractEntityVisual<EntityGlyphid> implement
 
         write(instance, matrix, posed, packedLight);
         overlay(matrix, posed, packedLight);
+        if (corpse != null) {
+            corpse.seed(origin, matrix, posed);
+        }
     }
 
     /**
@@ -197,8 +204,7 @@ public class GlyphidVisual extends AbstractEntityVisual<EntityGlyphid> implement
             }
             // Biased after the body so the decal lands on a depth the body has already written.
             infested = instancerProvider()
-                    .instancer(GemRenderInstanceTypes.SKINNED, overlay.model()
-                            .model(), 1)
+                    .instancer(GemRenderInstanceTypes.SKINNED, overlay.drawn(), 1)
                     .createInstance();
             infested.colorArgb(0xFFFFFFFF);
         }

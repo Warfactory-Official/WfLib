@@ -44,7 +44,7 @@ public final class CustomRoundsRenderer {
             at.set(r.x(), r.y(), r.z());
             stack.pushPose();
             stack.translate(r.ix(pt) - cam.x, r.iy(pt) - cam.y, r.iz(pt) - cam.z);
-            renderer.render(stack, buffers, LevelRenderer.getLightColor(mc.level, at), nose, false);
+            renderer.render(r, pt, stack, buffers, LevelRenderer.getLightColor(mc.level, at), nose);
             stack.popPose();
             drew = true;
         }

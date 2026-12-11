@@ -32,8 +32,11 @@ public final class ArmorResolver {
     }
 
     /**
+     * Rated layer ({@link #gated}): {@code penMm} + {@code core} only. Unrated: pierce; DT = DR = 0 =>
+     * {@link Core#pierceDr()}.
+     *
      * @param pierceDt flat threshold this hit ignores (armour-piercing ammunition)
-     * @param pierceDr fraction of the resistance this hit ignores, 0..1
+     * @param pierceDr fraction of the resistance this hit ignores, -1..1; < 0 => resistance x (1 - pierceDr), capped
      * @param penMm    penetration of the hit in mm RHA, gating layers with a {@link ProtectionRow#rating()}; 0 = none
      */
     public static ArmorResult resolve(List<ArmorLayer> layers, ProtectionType type, double amount,
@@ -56,6 +59,8 @@ public final class ArmorResolver {
         double[] dr = new double[n];
         double dtTotal = 0.0D;
         double drTotal = 0.0D;
+        double dtRated = 0.0D;
+        double drRated = 0.0D;
         double cap = ArmorUnits.MAX_RESISTANCE;
         for (int i = 0; i < n; i++) {
             ArmorLayer layer = layers.get(i);
@@ -68,13 +73,20 @@ public final class ArmorResolver {
             dr[i] = row.dr() * eff;
             dtTotal += dt[i];
             drTotal += dr[i];
+            if (gated(row, type)) {
+                dtRated += dt[i];
+                drRated += dr[i];
+            }
+        }
+        if (pierceDt == 0.0D && pierceDr == 0.0D) {
+            pierceDr = core.pierceDr();
         }
 
         // Piercing is subtracted from totals only; per-layer wear shares below use the unpierced
         // dt[]/dr[] ratios (attribution ratio is invariant under piercing).
-        double piercedDt = Math.max(0.0D, dtTotal - Math.max(pierceDt, 0.0D));
-        double keptDr = clamp(1.0D - pierceDr, 0.0D, 1.0D);
-        double effectiveDr = Math.min(drTotal, cap) * keptDr;
+        double piercedDt = dtRated + Math.max(0.0D, dtTotal - dtRated - Math.max(pierceDt, 0.0D));
+        double keptDr = clamp(1.0D - pierceDr, 0.0D, 2.0D);
+        double effectiveDr = Math.min(drRated + Math.min(drTotal - drRated, cap) * keptDr, cap);
 
         double absorbedByDt;
         double absorbedByDr;
@@ -188,9 +200,13 @@ public final class ArmorResolver {
     }
 
     /** 1 while {@code penMm} is within the layer's rating, fading to 0 at {@link ProtectionRow#DEFEAT_RATIO} x it. */
+    private static boolean gated(ProtectionRow row, ProtectionType type) {
+        return type == ProtectionType.KINETIC && row.rating() > 0.0D;
+    }
+
     private static double gate(ProtectionRow row, double effectiveness, ProtectionType type, double penMm,
                                 Core core) {
-        if (type != ProtectionType.KINETIC || row.rating() <= 0.0D || penMm <= 0.0D) {
+        if (!gated(row, type) || penMm <= 0.0D) {
             return 1.0D;
         }
         double rating = row.rating() * effectiveness * row.cores().of(core);

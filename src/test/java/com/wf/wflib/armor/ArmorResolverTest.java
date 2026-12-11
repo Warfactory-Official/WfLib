@@ -465,6 +465,35 @@ class ArmorResolverTest {
         }
 
         @Test
+        void aRatedLayerIgnoresPierce() {
+            assertTrue(ArmorResolver.resolve(rated(), ProtectionType.KINETIC, 30.0D, 20.0D, 0.5D, 8.0D).stopped());
+        }
+
+        @Test
+        void pierceBitesOnlyTheUnratedLayer() {
+            List<ArmorLayer> both = List.of(rated().get(0), ArmorLayer.pristine(steelPlate()));
+            assertEquals(20.0D, ArmorResolver.resolve(both, ProtectionType.KINETIC, 100.0D, 0.0D, 0.0D, 8.0D).through(),
+                    EPS);
+            assertEquals(30.0D, ArmorResolver.resolve(both, ProtectionType.KINETIC, 100.0D, 20.0D, 0.0D, 8.0D)
+                    .through(), EPS, "DT 20 pierced off the unrated plate only");
+        }
+
+        @Test
+        void unstatedPierceIsTheCoresAgainstUnratedArmour() {
+            assertEquals(5.0D, ArmorResolver.resolve(plate(), ProtectionType.KINETIC, 30.0D, 0.0D, 0.0D, 0.0D,
+                    com.wf.wflib.damage.api.Core.SOFT).through(), EPS);
+            assertEquals(10.0D * (1.0D - 0.5D * (1.0D - com.wf.wflib.damage.api.Core.HARD.pierceDr())),
+                    ArmorResolver.resolve(plate(), ProtectionType.KINETIC, 30.0D, 0.0D, 0.0D, 0.0D,
+                            com.wf.wflib.damage.api.Core.HARD).through(), 1e-6);
+        }
+
+        @Test
+        void negativePierceStrengthensUnratedArmour() {
+            assertEquals(3.75D, ArmorResolver.resolve(plate(), ProtectionType.KINETIC, 30.0D, 0.0D, -0.25D, 0.0D)
+                    .through(), EPS);
+        }
+
+        @Test
         void coreFactorOutsideRangeThrows() {
             org.junit.jupiter.api.Assertions.assertThrows(IllegalArgumentException.class,
                     () -> new com.wf.wflib.armor.api.CoreFactors(1.0D, 0.0D, 1.0D));

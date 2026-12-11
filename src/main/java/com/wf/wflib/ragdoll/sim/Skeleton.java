@@ -1,8 +1,8 @@
 package com.wf.wflib.ragdoll.sim;
 
 /**
- * Body + joint table from the AHF rig spec: {@code {ox, oy, oz, sx, sy, sz, px, py, pz}} per part, model px. Body axes =
- * part axes (y down the limb), rest rotation identity. Forward = -z: limb flexes forward at sx < 0.
+ * Body + joint table. Humanoid: from the AHF rig spec {@code {ox, oy, oz, sx, sy, sz, px, py, pz}} per part, model px;
+ * body axes = part axes (y down the limb), rest rotation identity, forward = -z: limb flexes forward at sx < 0.
  */
 public final class Skeleton {
 
@@ -15,6 +15,12 @@ public final class Skeleton {
     public static final double Y_SHIFT_PX = 1.501 * 16.0;
 
     private static final double TOTAL_MASS = 80.0;
+    private static final int[][] HUMAN_SELF_PAIRS = {
+            {LEFT_FOREARM, CHEST}, {LEFT_FOREARM, TORSO}, {RIGHT_FOREARM, CHEST}, {RIGHT_FOREARM, TORSO},
+            {LEFT_ARM, TORSO}, {RIGHT_ARM, TORSO}, {LEFT_FOREARM, HEAD}, {RIGHT_FOREARM, HEAD},
+            {LEFT_FOREARM, LEFT_LEG}, {RIGHT_FOREARM, RIGHT_LEG}, {LEFT_FOREARM, RIGHT_FOREARM},
+            {LEFT_LEG, RIGHT_LEG}, {LEFT_SHIN, RIGHT_SHIN}, {LEFT_LEG, RIGHT_SHIN}, {RIGHT_LEG, LEFT_SHIN},
+    };
     /** Winter body segment shares; forearm incl. hand, shin incl. foot. */
     private static final double[] SHARE = {0.08, 0.25, 0.25, 0.03, 0.022, 0.03, 0.022, 0.10, 0.06, 0.10, 0.06};
 
@@ -24,7 +30,10 @@ public final class Skeleton {
     public static final class Joint {
         public final int a, b;
         public final Kind kind;
-        final double[] anchorA, anchorB;
+        /** Body local, m. */
+        public final double[] anchorA, anchorB;
+        /** Joint frame in a's body frame, {@code x, y, z, w}; null = identity. Angles measured from a's frame x this. */
+        final double[] frame;
         final double sxMin, sxMax, szMin, szMax, twMin, twMax;
         final double nx, nz;
         /** N m / rad. */
@@ -32,6 +41,13 @@ public final class Skeleton {
 
         Joint(int a, int b, Kind kind, double[] anchorA, double[] anchorB, double[] limitsDeg, double[] neutralDeg,
               double neutral, double soft) {
+            this(a, b, kind, anchorA, anchorB, null, limitsDeg, neutralDeg, neutral, soft);
+        }
+
+        /** @param limitsDeg {@code sxMin, sxMax, szMin, szMax, twMin, twMax} */
+        public Joint(int a, int b, Kind kind, double[] anchorA, double[] anchorB, double[] frame, double[] limitsDeg,
+                     double[] neutralDeg, double neutral, double soft) {
+            this.frame = frame;
             this.a = a;
             this.b = b;
             this.kind = kind;
@@ -50,17 +66,52 @@ public final class Skeleton {
         }
     }
 
-    public final double[][] half = new double[BODIES][3];
-    public final double[] inverseMass = new double[BODIES];
+    public final int bodies;
+    /** Tether + carry body. */
+    public final int root;
+    /** kg. */
+    public final double mass;
+    public final int[][] selfPairs;
+    /** Joint viscosity everywhere, 1/s. */
+    public final double damping;
+    public final double[][] half;
+    public final double[] inverseMass;
     /** Body frame diagonal. */
-    public final double[][] inverseInertia = new double[BODIES][3];
+    public final double[][] inverseInertia;
     public final Joint[] joints;
-    /** Rest offsets from the torso part pivot, px: head, right arm, left arm, right leg, left leg pivots. */
+    /** Humanoid only. Rest offsets from the torso part pivot, px: head, right arm, left arm, right leg, left leg pivots. */
     final double[] dHead, dRightArm, dLeftArm, dRightLeg, dLeftLeg;
     /** Torso part pivot -> lower half centre, px. */
     final double[] torsoCentre;
 
+    /** Boxes {@code half[i]} m, body masses kg; inertia of the solid box. */
+    public Skeleton(double[][] half, double[] masses, Joint[] joints, int[][] selfPairs, int root, double damping) {
+        bodies = half.length;
+        this.damping = damping;
+        this.half = half;
+        this.joints = joints;
+        this.selfPairs = selfPairs;
+        this.root = root;
+        inverseMass = new double[bodies];
+        inverseInertia = new double[bodies][3];
+        double total = 0;
+        for (int i = 0; i < bodies; i++) {
+            total += masses[i];
+            inertia(i, masses[i]);
+        }
+        mass = total;
+        dHead = dRightArm = dLeftArm = dRightLeg = dLeftLeg = torsoCentre = null;
+    }
+
     public Skeleton(double[] head, double[] torso, double[] leftArm, double[] rightArm, double[] leftLeg, double[] rightLeg) {
+        bodies = BODIES;
+        root = TORSO;
+        damping = 2.5;
+        mass = TOTAL_MASS;
+        selfPairs = HUMAN_SELF_PAIRS;
+        half = new double[BODIES][3];
+        inverseMass = new double[BODIES];
+        inverseInertia = new double[BODIES][3];
         box(HEAD, head, false);
         box(TORSO, torso, true);
         box(CHEST, torso, true);
@@ -73,12 +124,7 @@ public final class Skeleton {
         box(RIGHT_LEG, rightLeg, true);
         box(RIGHT_SHIN, rightLeg, true);
         for (int i = 0; i < BODIES; i++) {
-            double m = TOTAL_MASS * SHARE[i], k = 3.0 / m;
-            double ex = half[i][0], ey = half[i][1], ez = half[i][2];
-            inverseMass[i] = 1.0 / m;
-            inverseInertia[i][0] = k / (ey * ey + ez * ez);
-            inverseInertia[i][1] = k / (ex * ex + ez * ez);
-            inverseInertia[i][2] = k / (ex * ex + ey * ey);
+            inertia(i, TOTAL_MASS * SHARE[i]);
         }
 
         double[] tp = pivot(torso);
@@ -116,6 +162,15 @@ public final class Skeleton {
                         local(centre(leftLeg, 0.5), centre(leftLeg, 0.75)),
                         new double[]{-3, 140, 0, 0, 0, 0}, new double[]{35, 0}, 3, 40),
         };
+    }
+
+    private void inertia(int i, double m) {
+        double k = 3.0 / m;
+        double ex = half[i][0], ey = half[i][1], ez = half[i][2];
+        inverseMass[i] = 1.0 / m;
+        inverseInertia[i][0] = k / (ey * ey + ez * ez);
+        inverseInertia[i][1] = k / (ex * ex + ez * ez);
+        inverseInertia[i][2] = k / (ex * ex + ey * ey);
     }
 
     private void box(int i, double[] p, boolean split) {

@@ -1,33 +1,24 @@
 package com.wf.wflib.colony.client;
 
-import com.wf.gemrender.gltf.GemRenderGltfModel;
 import com.wf.gemrender.gltf.GltfAnimation;
 import com.wf.gemrender.gltf.NodeHide;
 import com.wf.gemrender.gltf.NodeOscillate;
 import com.wf.gemrender.gltf.NodeTable;
 import com.wf.gemrender.gltf.PoseDriver;
-import com.wf.gemrender.rig.RigBuilder;
-import com.wf.gemrender.rig.RigGeometry;
-import com.wf.gemrender.rig.WavefrontObj;
 import com.wf.wflib.colony.api.EntityGlyphid;
-import dev.engine_room.flywheel.api.material.Material;
 import net.minecraft.resources.ResourceLocation;
 import org.joml.Matrix4f;
 
-import java.io.IOException;
 import java.util.ArrayList;
-import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Map;
 
-import org.jetbrains.annotations.Nullable;
 import com.wf.wflib.core.api.WFLib;
 
-/** The glyphid's skeleton, declared rather than tabulated. */
+/** The glyphid's motion: procedural clips on {@code glyphid.glb}'s bones. */
 public final class GlyphidRig {
 
     public static final ResourceLocation MESH =
-            ResourceLocation.fromNamespaceAndPath(WFLib.MODID, "raw_models/glyphid.obj");
+            ResourceLocation.fromNamespaceAndPath(WFLib.MODID, "models/entity/glyphid.glb");
 
     /** The walk clip, scrubbed by accumulated limb swing in radians. */
     public static final String WALK = "walk";
@@ -56,88 +47,34 @@ public final class GlyphidRig {
     private GlyphidRig() {
     }
 
-    public static GemRenderGltfModel build(String name, Material material) throws IOException {
-        return build(name, material, null, List.of());
+    /** Procedural clips against {@code glyphid.glb}'s node table. @param armor by armour bits; [FULL_ARMOR] = null */
+    public record Clips(GltfAnimation walk, GltfAnimation bite, GltfAnimation[] armor) {
     }
 
-    /**
-     * One mesh, one instancer, one draw for the whole swarm.
-     *
-     * @param skins one texture per caste, in {@code GlyphidCaste} order, or empty for the plain rig
-     */
-    public static GemRenderGltfModel build(String name, Material material,
-                                           @Nullable ResourceLocation atlas,
-                                           List<ResourceLocation> skins) throws IOException {
-        Map<String, RigGeometry> groups = WavefrontObj.load(MESH);
-        RigBuilder rig = new RigBuilder(name);
-
-        if (atlas != null && skins.size() > 1) {
-            rig.skins(atlas, skins);
-        }
-
-        int body = rig.bone("body", RigBuilder.ROOT, 0.0f, 0.0f, 0.0f);
-
-        // No geometry of its own: the bite tilts it, all three plates ride it.
-        int head = rig.bone("head", body, 0.0f, 0.5f, 0.25f);
-        int jawTop = rig.bone("jaw_top", head, 0.0f, 0.0f, 0.0f);
-        int jawLeft = rig.bone("jaw_left", head, 0.0f, 0.0f, 0.0f);
-        int jawRight = rig.bone("jaw_right", head, 0.0f, 0.0f, 0.0f);
-
-        int armorFront = rig.bone("armor_front", body, 0.0f, 0.0f, 0.0f);
-        int armorLeft = rig.bone("armor_left", body, 0.0f, 0.0f, 0.0f);
-        int armorRight = rig.bone("armor_right", body, 0.0f, 0.0f, 0.0f);
-
-        int leftUpper = rig.bone("arm_l_upper", body, 0.25f, 0.625f, 0.0625f);
-        int leftMid = rig.bone("arm_l_mid", leftUpper, 0.0f, 0.0f, 0.375f);
-        int leftLower = rig.bone("arm_l_lower", leftMid, 0.0f, 0.0f, 0.5f);
-        int leftArmor = rig.bone("arm_l_armor", leftLower, 0.0f, 0.0f, 0.0f);
-
-        int rightUpper = rig.bone("arm_r_upper", body, -0.25f, 0.625f, 0.0625f);
-        int rightMid = rig.bone("arm_r_mid", rightUpper, 0.0f, 0.0f, 0.375f);
-        int rightLower = rig.bone("arm_r_lower", rightMid, 0.0f, 0.0f, 0.5f);
-        int rightArmor = rig.bone("arm_r_armor", rightLower, 0.0f, 0.0f, 0.0f);
-
+    public static Clips clips(NodeTable table) {
+        int head = slot(table, "head");
         int[] legUpper = new int[6];
         int[] legLower = new int[6];
         for (int i = 0; i < 3; i++) {
-            legUpper[i] = rig.bone("leg_l" + i + "_upper", body, 0.0f, 0.25f, 0.0f);
-            legLower[i] = rig.bone("leg_l" + i + "_lower", legUpper[i], 0.5625f, 0.0f, 0.0f);
-
-            legUpper[3 + i] = rig.bone("leg_r" + i + "_upper", body, 0.0f, 0.25f, 0.0f);
-            legLower[3 + i] = rig.bone("leg_r" + i + "_lower", legUpper[3 + i], -0.5625f, 0.0f, 0.0f);
+            legUpper[i] = slot(table, "leg_l" + i + "_upper");
+            legLower[i] = slot(table, "leg_l" + i + "_lower");
+            legUpper[3 + i] = slot(table, "leg_r" + i + "_upper");
+            legLower[3 + i] = slot(table, "leg_r" + i + "_lower");
         }
+        GltfAnimation walk = walk(table, slot(table, "arm_l_upper"), slot(table, "arm_l_mid"), slot(table, "arm_l_lower"),
+                slot(table, "arm_r_upper"), slot(table, "arm_r_mid"), slot(table, "arm_r_lower"), legUpper, legLower);
+        GltfAnimation bite = bite(table, head, slot(table, "jaw_top"), slot(table, "jaw_left"), slot(table, "jaw_right"));
+        GltfAnimation[] armor = armour(table, new int[]{slot(table, "armor_front"), slot(table, "armor_left"),
+                slot(table, "armor_right"), slot(table, "arm_l_armor"), slot(table, "arm_r_armor")});
+        return new Clips(walk, bite, armor);
+    }
 
-        NodeTable table = rig.table();
-
-        rig.attach(body, groups, "Body")
-                .attach(armorFront, groups, "ArmorFront")
-                .attach(armorLeft, groups, "ArmorLeft")
-                .attach(armorRight, groups, "ArmorRight")
-                .attach(jawTop, groups, "JawTop")
-                .attach(jawLeft, groups, "JawLeft")
-                .attach(jawRight, groups, "JawRight")
-                .attach(leftUpper, groups, "ArmLeftUpper")
-                .attach(leftMid, groups, "ArmLeftMid")
-                .attach(leftLower, groups, "ArmLeftLower")
-                .attach(leftArmor, groups, "ArmLeftArmor")
-                .attach(rightUpper, groups, "ArmRightUpper")
-                .attach(rightMid, groups, "ArmRightMid")
-                .attach(rightLower, groups, "ArmRightLower")
-                .attach(rightArmor, groups, "ArmRightArmor");
-        for (int i = 0; i < 3; i++) {
-            rig.attach(legUpper[i], groups, "LegLeftUpper")
-                    .attach(legLower[i], groups, "LegLeftLower")
-                    .attach(legUpper[3 + i], groups, "LegRightUpper")
-                    .attach(legLower[3 + i], groups, "LegRightLower");
+    static int slot(NodeTable table, String node) {
+        int slot = table.slotOfName(node);
+        if (slot < 0) {
+            throw new IllegalStateException(MESH + " has no node '" + node + "'");
         }
-
-        Map<String, GltfAnimation> clips = new LinkedHashMap<>();
-        clips.put(WALK, walk(table, leftUpper, leftMid, leftLower, rightUpper, rightMid, rightLower,
-                legUpper, legLower));
-        clips.put(BITE, bite(table, head, jawTop, jawLeft, jawRight));
-        armour(table, clips, armorFront, armorLeft, armorRight, leftArmor, rightArmor);
-
-        return rig.build(material, clips);
+        return slot;
     }
 
     /** 8 limbs, one clock, 8 phases: the phase offsets alone make six legs read as walking, not twitching. */
@@ -192,11 +129,9 @@ public final class GlyphidRig {
                 GlyphidBite.about(table, jawRight, 1.0f, 0.0f, 0.0f, rad(JAW_SNAP)));
     }
 
-    /** One clip per combination of plates still attached, keyed by {@link EntityGlyphid#armor()}'s bits. */
-    private static void armour(NodeTable table, Map<String, GltfAnimation> clips, int armorFront,
-                               int armorLeft, int armorRight, int leftArmor, int rightArmor) {
-        int[] plates = { armorFront, armorLeft, armorRight, leftArmor, rightArmor };
-
+    /** One clip per combination of plates still attached, indexed by {@link EntityGlyphid#armor()}'s bits. */
+    private static GltfAnimation[] armour(NodeTable table, int[] plates) {
+        GltfAnimation[] clips = new GltfAnimation[EntityGlyphid.FULL_ARMOR + 1];
         for (int bits = 0; bits < EntityGlyphid.FULL_ARMOR; bits++) {
             List<PoseDriver> drivers = new ArrayList<>(ARMOR_BITS);
             for (int bit = 0; bit < ARMOR_BITS; bit++) {
@@ -204,14 +139,9 @@ public final class GlyphidRig {
                     drivers.add(NodeHide.of(table, plates[bit]));
                 }
             }
-            clips.put(armour(bits), GltfAnimation.procedural(armour(bits),
-                    drivers.toArray(new PoseDriver[0])));
+            clips[bits] = GltfAnimation.procedural("armor" + bits, drivers.toArray(new PoseDriver[0]));
         }
-    }
-
-    /** No clip at {@link EntityGlyphid#FULL_ARMOR}. */
-    public static String armour(int bits) {
-        return "armor" + bits;
+        return clips;
     }
 
     /** Body transform -> mesh's own frame. */

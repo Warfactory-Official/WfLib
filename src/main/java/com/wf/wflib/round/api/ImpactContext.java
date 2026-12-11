@@ -20,11 +20,21 @@ import java.util.UUID;
  * @param parts    HIT: AHF parts, entry order; null = none
  * @param pass     PIERCE_*
  * @param end      END
+ * @param age      FLIGHT: ticks flown; else -1
  */
 public record ImpactContext(ServerLevel level, ImpactTrigger trigger, KineticPreset preset, Object key,
                             @Nullable Entity projectile, @Nullable Entity shooter, @Nullable UUID faction, Vec3 at,
                             Vec3 velocity, @Nullable BlockHitResult block, @Nullable Entity entity,
-                            @Nullable List<HitboxPart> parts, @Nullable BlockPen.Pass pass, @Nullable RoundEnd end) {
+                            @Nullable List<HitboxPart> parts, @Nullable BlockPen.Pass pass, @Nullable RoundEnd end,
+                            int age) {
+
+    public ImpactContext(ServerLevel level, ImpactTrigger trigger, KineticPreset preset, Object key,
+                         @Nullable Entity projectile, @Nullable Entity shooter, @Nullable UUID faction, Vec3 at,
+                         Vec3 velocity, @Nullable BlockHitResult block, @Nullable Entity entity,
+                         @Nullable List<HitboxPart> parts, @Nullable BlockPen.Pass pass, @Nullable RoundEnd end) {
+        this(level, trigger, preset, key, projectile, shooter, faction, at, velocity, block, entity, parts, pass, end,
+                -1);
+    }
 
     /** Kinetic energy at {@code at}, J. */
     public double energy() {

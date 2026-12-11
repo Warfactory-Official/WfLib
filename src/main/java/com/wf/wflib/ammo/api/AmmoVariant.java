@@ -20,6 +20,7 @@ import java.util.List;
  * derived from the warhead / pen ({@code Rounds.threat}). {@code patternDeg}: pellet cone half-angle about the shot
  * line, 0 => every pellet draws the gun's cone. {@code cartridge}: override onto {@link CartridgeLook#resolve}. {@code core}: {@link Core} class, scales armour ratings. {@code penExponent}: armour pen x {@code (v / v0)^n}, {@link Penetrator}; {@code ricochetDeg} /
  * {@code slopeExp} / {@code overmatchTD}: NaN => {@link ThreatKind} default; {@code fillerKg}: APHE burst, 0 = none. {@code coneMul}: x gun cone, 1 = service ball. {@code light}: point light carried in flight, range blocks, 0 = none.
+ * {@code headshot}: x preset head factor, NaN => default.
  */
 public record AmmoVariant(ResourceLocation id, ResourceLocation calibre, String name, float speed,
                           float projectileMassKg, float drag, float quadraticDrag, float gravity, float damagePerKJ,
@@ -27,7 +28,7 @@ public record AmmoVariant(ResourceLocation id, ResourceLocation calibre, String 
                           @Nullable Explosive explosive, @Nullable Motor motor, float blockPen, float armorPenMm,
                           List<Effect> effects, ProjectileLook.Override look, @Nullable ThreatKind threat,
                           float penExponent, float ricochetDeg, float slopeExp, float overmatchTD, float fillerKg,
-                          Core core, CartridgeLook.Override cartridge) {
+                          Core core, CartridgeLook.Override cartridge, float headshot) {
 
     public static final int NONE = -1;
     public static final float MIN_CONE_MUL = 0.5f;
@@ -45,7 +46,7 @@ public record AmmoVariant(ResourceLocation id, ResourceLocation calibre, String 
         this(id, calibre, name, speed, projectileMassKg, drag, quadraticDrag, gravity, damagePerKJ, pellets,
                 patternDeg, coneMul, tracer, tip, light, pierce, explosive, motor, blockPen, armorPenMm, effects, look,
                 threat, Penetrator.SMALL_ARMS.penExponent, Float.NaN, Float.NaN, Float.NaN, 0, Core.SOFT,
-                CartridgeLook.Override.NONE);
+                CartridgeLook.Override.NONE, Float.NaN);
     }
 
     /** Default cartridge look. */
@@ -58,13 +59,14 @@ public record AmmoVariant(ResourceLocation id, ResourceLocation calibre, String 
                        float overmatchTD, float fillerKg, Core core) {
         this(id, calibre, name, speed, projectileMassKg, drag, quadraticDrag, gravity, damagePerKJ, pellets,
                 patternDeg, coneMul, tracer, tip, light, pierce, explosive, motor, blockPen, armorPenMm, effects, look,
-                threat, penExponent, ricochetDeg, slopeExp, overmatchTD, fillerKg, core, CartridgeLook.Override.NONE);
+                threat, penExponent, ricochetDeg, slopeExp, overmatchTD, fillerKg, core, CartridgeLook.Override.NONE,
+                Float.NaN);
     }
 
     public AmmoVariant withCartridge(CartridgeLook.Override c) {
         return new AmmoVariant(id, calibre, name, speed, projectileMassKg, drag, quadraticDrag, gravity, damagePerKJ,
                 pellets, patternDeg, coneMul, tracer, tip, light, pierce, explosive, motor, blockPen, armorPenMm,
-                effects, look, threat, penExponent, ricochetDeg, slopeExp, overmatchTD, fillerKg, core, c);
+                effects, look, threat, penExponent, ricochetDeg, slopeExp, overmatchTD, fillerKg, core, c, headshot);
     }
 
     public AmmoVariant {
@@ -90,8 +92,8 @@ public record AmmoVariant(ResourceLocation id, ResourceLocation calibre, String 
             throw new IllegalArgumentException(id + ": penExponent " + penExponent + " / ricochetDeg " + ricochetDeg
                     + " / slopeExp " + slopeExp + " / overmatchTD " + overmatchTD + " / fillerKg " + fillerKg);
         }
-        if (core == null) {
-            throw new IllegalArgumentException(id + ": core");
+        if (core == null || headshot <= 0) {
+            throw new IllegalArgumentException(id + ": core / headshot " + headshot);
         }
         if (tracer == 0) {
             throw new IllegalArgumentException(id + ": tracer 0 (WFLib none); use -1");
@@ -165,6 +167,7 @@ public record AmmoVariant(ResourceLocation id, ResourceLocation calibre, String 
         private Core core = Core.SOFT;
         @Nullable
         private BlastPayload payload;
+        private float headshot = Float.NaN;
 
         private Builder(ResourceLocation id, ResourceLocation calibre, String name) {
             this.id = id;
@@ -294,6 +297,11 @@ public record AmmoVariant(ResourceLocation id, ResourceLocation calibre, String 
             return this;
         }
 
+        public Builder headshot(float multiplier) {
+            this.headshot = multiplier;
+            return this;
+        }
+
         public AmmoVariant build() {
             if (payload != null) {
                 if (explosive == null) {
@@ -305,7 +313,7 @@ public record AmmoVariant(ResourceLocation id, ResourceLocation calibre, String 
                     : Math.round(blockPen * RHA_PER_BLOCK_PEN * 2) / 2f;
             return new AmmoVariant(id, calibre, name, speed, mass, drag, quadraticDrag, gravity, damagePerKJ,
                     pellets, pattern, coneMul, tracer, tip, light, pierce, explosive, motor, blockPen, armor, effects, look,
-                    threat, penExponent, ricochetDeg, slopeExp, overmatchTD, fillerKg, core, cartridge);
+                    threat, penExponent, ricochetDeg, slopeExp, overmatchTD, fillerKg, core, cartridge, headshot);
         }
     }
 }

@@ -28,11 +28,11 @@ Unguided round (bullet, shell, bomb) with no entity: `round/Rounds`, one struct-
   `RoundDamageSource`, a `StrikeContext` (threat, travel, key, `parts()`) and AHF `AhfHitSource` (swept segment,
   tick; `LIVE` = unrewound; `hitPart` = first part => AHF pierced list = one part, read `parts()`). Armour/hit code
   reads `StrikeContext.of(source)`.
-- Headshot factor: `ArmorResolution.resolutionClaimed(victim)` (`PLAYER_RESOLUTION` hook, `BODY_CLAIMS`) => 1;
+- Headshot factor: `round.toml rounds.headshots` false (>= 1.8.47) or `ArmorResolution.resolutionClaimed(victim)` (`PLAYER_RESOLUTION` hook, `BODY_CLAIMS`) => 1;
   parts => `parts[0] == HEAD`; no parts => eye height +- 0.25 at the swept tick.
 - Pierce: preset `pierceDT/DR` on `RoundDamageSource`; `ArmorResolution.pierceDT/DR(source)` = the round's, else the
   thread context (`DamageResistanceHandler.setup`), which rounds never touch => damage nested in the hit keeps the
-  outer context.
+  outer context. Applies to unrated layers only; KINETIC + `rating > 0` layer = pen + core alone (>= 1.8.47).
 - WFLib-owned armour (`ArmorResolution.onIncomingDamage`): parts => `resolveSlot(slotFor(parts[0]))`; else coverage
   weighted.
 - Wire (`rounds-6`; 1.4.0 `LOST` -> `DEFERRED`; 1.5.0 + pierces; 1.8.16 + ricochets): one `RoundPacket` per player
@@ -57,7 +57,7 @@ Unguided round (bullet, shell, bomb) with no entity: `round/Rounds`, one struct-
   < 1 px; measured 1.7.2 0-2 px -> 1.7.3 8 px (eye launch, sky). `tracerColor` 0 => nothing drawn, model-less round
   invisible.
 - Foreign look: `RoundRenderers.register(id, RoundRenderer)` (client) precedes the glTF model: rounds and rockets by
-  preset id, missiles by `look`. Per-round client `tick`/`ended` hooks (sounds).
+  preset id, missiles by `look`. Entity-less rounds: `render(Round, pt, ...)` (default -> `render(pose, ...)`). Per-round client `tick`/`ended` hooks (sounds).
 
 ## 28. The knobs
 
@@ -299,6 +299,7 @@ decides (`ProjectileStrikeEvent`).
   | `pierceOut` | `blockPen` exited it | `pass`, `at` exit, `velocity` after |
   | `ricochet` | skipped off a loaded block, water or armour (§29e) | `block` (water: surface), `entity` + `parts` (armour), `at`, `velocity` out |
   | `end` | round removed at a loaded point, impact not owed (stop in unloaded chunk => none; its deferred impact fires `block` + `end` BLOCK once loaded; landed fuse/burrow re-added, `end` when that ends); rocket detonated | `end`, `at` |
+  | `flight` | entity-less round flying (not resting), each server step before it moves (>= 1.8.47) | `at`, `velocity`, `age` ticks flown |
 - Ctx: level, trigger, preset, key (round key, or the rocket), projectile (rocket), shooter, faction, `at`, `velocity`,
   `energy()` J, `openSide()` (voxel before `at` along the flight; after it for `pierceOut`).
 - Chance rolled per trigger per effect (`level.random`); `>= 1` never rolled. Rockets: `hit`, `block`, `end`.
@@ -379,6 +380,7 @@ Calibre + variant registry; startup only (code, mod construction), no datapack.
   checks); `damagePerKJ` = median over converted packs; `blockPen` §29b anchors else `31.58 (E/mm)^0.8517`, AP x1.5,
   others energy-scaled from ball.
 - `armorPenMm` unset, no explosive (catalogue + pack variants) => `blockPen x RHA_PER_BLOCK_PEN` (estimate).
+- Client `ammo/api/client/MuzzleEffects`: per variant id (>= 1.8.47); gun owner calls `play(fired, ...)` at its muzzle.
 
 ### Ammo visuals (>= 1.8.40)
 

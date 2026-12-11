@@ -71,6 +71,9 @@ public final class AmmoPresets {
         if (v.fillerKg() > 0) {
             b.postPen();
         }
+        if (!Float.isNaN(v.headshot())) {
+            b.headshot(v.headshot());
+        }
         for (AmmoVariant.Effect e : v.effects()) {
             b.effect(e.id(), e.on(), e.chance(), e.params());
         }
