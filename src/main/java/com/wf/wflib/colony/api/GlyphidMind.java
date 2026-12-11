@@ -1,6 +1,10 @@
 package com.wf.wflib.colony.api;
 
+import com.wf.wflib.colony.glyphid.GlyphidBallistics;
 import com.wf.wflib.colony.glyphid.brain.GlyphidBrain;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.phys.Vec3;
+import org.jetbrains.annotations.Nullable;
 
 /**
  * What one glyphid remembers between decisions: when it last repathed, how long it has been getting nowhere, and
@@ -54,6 +58,27 @@ public final class GlyphidMind {
 
     boolean chewingAt(int x, int y, int z) {
         return chewing && chewX == x && chewY == y && chewZ == z;
+    }
+
+    /** Target sampled every {@code GlyphidBallistics.TRACK_INTERVAL} ticks: lead for leaps and volleys. */
+    public @Nullable LivingEntity tracked;
+    public double trackedX, trackedY, trackedZ;
+
+    public void track(@Nullable LivingEntity target, int tickCount) {
+        if (target == null) {
+            tracked = null;
+        } else if (tickCount % GlyphidBallistics.TRACK_INTERVAL == 0) {
+            tracked = target;
+            trackedX = target.getX();
+            trackedY = target.getY();
+            trackedZ = target.getZ();
+        }
+    }
+
+    /** Where {@code target} will be in {@code ticks}. */
+    public Vec3 lead(LivingEntity target, int ticks) {
+        return GlyphidBallistics.lead(target, trackedX, trackedY, trackedZ, tracked == target,
+                ticks);
     }
 
     /** Seed a fresh mind. */

@@ -20,7 +20,7 @@ import org.joml.Quaternionf;
 import java.util.ArrayList;
 import java.util.List;
 
-/** Draws every glyphid corpse: one pooled instance per body, all on the live glyphid instancer. */
+/** Draws every glyphid corpse and severed part: one pooled instance per body, all on the live glyphid instancer. */
 final class GlyphidCorpseVisual extends AbstractVisual implements SimpleDynamicVisual, EffectVisual<GlyphidCorpseEffect> {
 
     private static final double SINK_DEPTH = 0.6;
@@ -76,8 +76,8 @@ final class GlyphidCorpseVisual extends AbstractVisual implements SimpleDynamicV
         double[] x = corpse.sim.x, q = corpse.sim.q, px = corpse.prevX, pq = corpse.prevQ;
         int lod = PoseLod.getInstance().levelAt(camera.distanceToSqr(x[0], x[1], x[2]));
         float s = (float) corpse.scale;
-        for (int i = 0; i < GlyphidSkeleton.BODIES; i++) {
-            int o = i * 3, r = i * 4;
+        for (int i = 0; i < corpse.bodies.length; i++) {
+            int o = i * 3, r = i * 4, body = corpse.bodies[i];
             float wx = (float) (px[o] + (x[o] - px[o]) * alpha - origin.getX());
             float wy = (float) (px[o + 1] + (x[o + 1] - px[o + 1]) * alpha - sink - origin.getY());
             float wz = (float) (px[o + 2] + (x[o + 2] - px[o + 2]) * alpha - origin.getZ());
@@ -85,10 +85,10 @@ final class GlyphidCorpseVisual extends AbstractVisual implements SimpleDynamicV
             rotation.set((float) (pq[r] + (q[r] * sign - pq[r]) * alpha), (float) (pq[r + 1] + (q[r + 1] * sign - pq[r + 1]) * alpha),
                     (float) (pq[r + 2] + (q[r + 2] * sign - pq[r + 2]) * alpha), (float) (pq[r + 3] + (q[r + 3] * sign - pq[r + 3]) * alpha))
                     .normalize();
-            matrix.translation(wx, wy, wz).rotate(rotation).scale(s).mul(UNBIND[i]);
+            matrix.translation(wx, wy, wz).rotate(rotation).scale(s).mul(UNBIND[body]);
 
             GemRenderGltfModel model = skin.model();
-            layers[0] = skin.pieces()[GlyphidPieces.of(i).ordinal()];
+            layers[0] = skin.pieces()[GlyphidPieces.of(body).ordinal()];
             layers[1] = skin.armor(corpse.armor);
             PoseCache.Pose posed = PoseCache.getInstance().pose(model.layout(), model.bounds(), model.morphs(), layers, times, lod);
             GemRenderInstance instance = claim();

@@ -1,0 +1,52 @@
+{
+  "body_plan": "wflib:standard",
+  "health": 15,
+  "speed": 1,
+  "damage": 2,
+  "power": 2,
+  "armor": {
+    "plate_unit": 1,
+    "resistance": 0.1,
+    "plate_break": 0.6
+  },
+  "size": {
+    "scale": 1.0,
+    "width": 1.75,
+    "height": 1.0
+  },
+  "skin": "wflib:textures/entity/glyphid_bombardier.png",
+  "spawn": {
+    "evolution": 0.1,
+    "weight": 4,
+    "ramp": true
+  },
+  "senses": {
+    "range": 16,
+    "extended": true,
+    "ignore_creative": false,
+    "prey": true,
+    "orders": true
+  },
+  "swing_ticks": 15,
+  "fire_immune": false,
+  "tags": [],
+  "capabilities": {
+    "wflib:dig": {
+      "strength": 1.25,
+      "ceiling": 10,
+      "despite_config": false
+    },
+    "wflib:bombard": {
+      "interval": 60,
+      "loft_range": 20,
+      "min": 3,
+      "lead_flat": 20,
+      "lead_loft": 60,
+      "count": 5,
+      "spread": 1.0,
+      "muzzle_speed": 1.0,
+      "explosive": false,
+      "reach": 40
+    }
+  }
+}

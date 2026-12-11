@@ -1,0 +1,7 @@
+{
+  "objective": "player",
+  "wants": {
+    "wflib:assault": 1,
+    "wflib:ranged": 1
+  }
+}

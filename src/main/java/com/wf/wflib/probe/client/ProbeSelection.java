@@ -4,6 +4,7 @@ import com.wf.wflib.core.api.WFNetwork;
 import com.wf.wflib.probe.api.ProbeAction;
 import com.wf.wflib.probe.ProbeActionPacket;
 import net.minecraft.Util;
+import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
 import net.minecraft.util.Mth;
 import org.jetbrains.annotations.Nullable;
@@ -126,15 +127,19 @@ public final class ProbeSelection {
         if (ProbeJobOverlay.running()) {
             // Any action packet while busy stops the job server-side.
             WFNetwork.sendToServer(new ProbeActionPacket(targetPos, targetEntity,
-                    action == null ? ProbeJobOverlay.STOP : action.id(), 0));
+                    action == null ? ProbeJobOverlay.STOP : action.id(), 0, ""));
             return true;
         }
         if (action == null || !action.enabled()) {
             return false;
         }
+        if (action.input() != null) {
+            Minecraft.getInstance().setScreen(new ProbeTextScreen(targetPos, targetEntity, action));
+            return true;
+        }
         ProbeJobOverlay.sent(action);
         WFNetwork.sendToServer(
-                new ProbeActionPacket(targetPos, targetEntity, action.id(), action.arg()));
+                new ProbeActionPacket(targetPos, targetEntity, action.id(), action.arg(), ""));
         return true;
     }
 }

@@ -25,14 +25,6 @@ import com.wf.wflib.colony.glyphid.GlyphidRecon;
 import com.wf.wflib.colony.glyphid.GlyphidTracker;
 import com.wf.wflib.colony.glyphid.PreyTracker;
 import com.wf.wflib.colony.glyphid.SimGlyphidBlast;
-import com.wf.wflib.colony.glyphid.caste.EntityGlyphidBehemoth;
-import com.wf.wflib.colony.glyphid.caste.EntityGlyphidBlaster;
-import com.wf.wflib.colony.glyphid.caste.EntityGlyphidBombardier;
-import com.wf.wflib.colony.glyphid.caste.EntityGlyphidBrawler;
-import com.wf.wflib.colony.glyphid.caste.EntityGlyphidBrenda;
-import com.wf.wflib.colony.glyphid.caste.EntityGlyphidDigger;
-import com.wf.wflib.colony.glyphid.caste.EntityGlyphidNuclear;
-import com.wf.wflib.colony.glyphid.caste.EntityGlyphidScout;
 import com.wf.wflib.colony.api.GlyphidWaypoint;
 import com.wf.wflib.core.api.WFSystem;
 import com.wf.wflib.core.api.WFSystems;
@@ -63,6 +55,11 @@ import net.neoforged.fml.config.ModConfig;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.entity.EntityAttributeCreationEvent;
 import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
+import net.neoforged.neoforge.event.AddReloadListenerEvent;
+import net.neoforged.neoforge.event.OnDatapackSyncEvent;
+import net.neoforged.neoforge.network.PacketDistributor;
+import com.wf.wflib.colony.api.GlyphidCastes;
+import com.wf.wflib.colony.glyphid.capability.Capabilities;
 import net.neoforged.neoforge.registries.DeferredRegister;
 
 import java.util.Set;
@@ -116,22 +113,6 @@ public final class ColonySystem implements WFSystem {
         DeferredRegister<EntityType<?>> entities = DeferredRegister.create(Registries.ENTITY_TYPE, WFLib.MODID);
         entities.register("glyphid", () -> EntityType.Builder.<EntityGlyphid>of(EntityGlyphid::new, MobCategory.MONSTER)
                 .sized(1.4F, 1.0F).clientTrackingRange(8).updateInterval(1).build("glyphid"));
-        entities.register("glyphid_scout", () -> caste(EntityGlyphidScout::new, 1.25F, 0.75F).build("glyphid_scout"));
-        entities.register("glyphid_bombardier",
-                () -> caste(EntityGlyphidBombardier::new, 1.75F, 1.0F).build("glyphid_bombardier"));
-        entities.register("glyphid_blaster",
-                () -> caste(EntityGlyphidBlaster::new, 2.0F, 1.125F).build("glyphid_blaster"));
-        entities.register("glyphid_brawler",
-                () -> caste(EntityGlyphidBrawler::new, 2.0F, 1.125F).build("glyphid_brawler"));
-        entities.register("glyphid_digger",
-                () -> caste(EntityGlyphidDigger::new, 1.75F, 1.0F).build("glyphid_digger"));
-        entities.register("glyphid_behemoth",
-                () -> caste(EntityGlyphidBehemoth::new, 2.5F, 1.5F).build("glyphid_behemoth"));
-        // Fire-immune: it is a walking bomb, and burning one to death should still leave the fuse running.
-        entities.register("glyphid_nuclear",
-                () -> caste(EntityGlyphidNuclear::new, 2.5F, 1.75F).fireImmune().build("glyphid_nuclear"));
-        entities.register("glyphid_brenda",
-                () -> caste(EntityGlyphidBrenda::new, 2.5F, 1.75F).fireImmune().build("glyphid_brenda"));
         // Ordnance dropped by a glyphid on the wing: acid, or a blast for the heavier castes.
         entities.register("glyphid_bomb", () -> EntityType.Builder.<EntityGlyphidBomb>of(EntityGlyphidBomb::new,
                 MobCategory.MISC).sized(0.4F, 0.4F).clientTrackingRange(8).updateInterval(2).build("glyphid_bomb"));
@@ -166,11 +147,21 @@ public final class ColonySystem implements WFSystem {
                 ColonyContent.GLYPHID_SPAWNER.get()).build(null));
         blockEntities.register(modBus);
 
+        Capabilities.init();
         modBus.addListener(RegisterPayloadHandlersEvent.class, event -> event.registrar("colony-1")
                 .playToClient(SimGlyphidSyncPacket.TYPE, SimGlyphidSyncPacket.STREAM_CODEC,
                         (pkt, ctx) -> ctx.enqueueWork(() -> SimGlyphids.accept(pkt)))
                 .playToClient(GlyphidDeathPacket.TYPE, GlyphidDeathPacket.STREAM_CODEC,
-                        (pkt, ctx) -> ctx.enqueueWork(() -> GlyphidCorpses.accept(pkt))));
+                        (pkt, ctx) -> ctx.enqueueWork(() -> GlyphidCorpses.accept(pkt)))
+                .playToClient(GlyphidSeverPacket.TYPE, GlyphidSeverPacket.STREAM_CODEC,
+                        (pkt, ctx) -> ctx.enqueueWork(() -> GlyphidCorpses.accept(pkt)))
+                .playToClient(GlyphidPackSyncPacket.TYPE, GlyphidPackSyncPacket.STREAM_CODEC,
+                        (pkt, ctx) -> ctx.enqueueWork(() -> ColonyClient.acceptPack(pkt))));
+        NeoForge.EVENT_BUS.addListener(AddReloadListenerEvent.class, e -> e.addListener(new GlyphidPackLoader()));
+        NeoForge.EVENT_BUS.addListener(OnDatapackSyncEvent.class, e -> {
+            GlyphidPackSyncPacket pkt = GlyphidPackSyncPacket.of(GlyphidCastes.table());
+            e.getRelevantPlayers().forEach(player -> PacketDistributor.sendToPlayer(player, pkt));
+        });
 
         SimKinds.register(SimGlyphidManager.KIND);
         ReconTargets.SOURCES.register(ResourceLocation.fromNamespaceAndPath(WFLib.MODID, "glyphid"), 0,
@@ -199,25 +190,9 @@ public final class ColonySystem implements WFSystem {
         ColonyClient.register(modBus);
     }
 
-    private static <T extends EntityGlyphid> EntityType.Builder<T> caste(EntityType.EntityFactory<T> factory,
-                                                                        float width, float height) {
-        return EntityType.Builder.of(factory, MobCategory.MONSTER)
-                .sized(width, height)
-                .clientTrackingRange(8)
-                .updateInterval(1);
-    }
-
     /** Living entities need an attribute supplier registered before anything can spawn one. */
     private static void registerAttributes(EntityAttributeCreationEvent event) {
         event.put(ColonyContent.GLYPHID.get(), EntityGlyphid.createAttributes().build());
-        event.put(ColonyContent.GLYPHID_SCOUT.get(), EntityGlyphidScout.createAttributes().build());
-        event.put(ColonyContent.GLYPHID_BOMBARDIER.get(), EntityGlyphidBombardier.createAttributes().build());
-        event.put(ColonyContent.GLYPHID_BLASTER.get(), EntityGlyphidBlaster.createAttributes().build());
-        event.put(ColonyContent.GLYPHID_BRAWLER.get(), EntityGlyphidBrawler.createAttributes().build());
-        event.put(ColonyContent.GLYPHID_DIGGER.get(), EntityGlyphidDigger.createAttributes().build());
-        event.put(ColonyContent.GLYPHID_BEHEMOTH.get(), EntityGlyphidBehemoth.createAttributes().build());
-        event.put(ColonyContent.GLYPHID_NUCLEAR.get(), EntityGlyphidNuclear.createAttributes().build());
-        event.put(ColonyContent.GLYPHID_BRENDA.get(), EntityGlyphidBrenda.createAttributes().build());
         event.put(ColonyContent.DEBUG_DUMMY.get(), EntityDebugDummy.createAttributes().build());
     }
 }

@@ -2,7 +2,10 @@ package com.wf.wflib.colony;
 
 import com.mojang.logging.LogUtils;
 import com.wf.wflib.colony.api.EntityGlyphid;
+import com.wf.wflib.colony.api.ColonyContent;
 import com.wf.wflib.colony.api.GlyphidCaste;
+import com.wf.wflib.colony.api.GlyphidCastes;
+import com.wf.wflib.colony.api.GlyphidObjective;
 import com.wf.wflib.colony.api.GlyphidTasks;
 import com.wf.wflib.colony.glyphid.flight.GlyphidFlight;
 import net.minecraft.core.BlockPos;
@@ -81,6 +84,10 @@ public final class WarbandMaterialiser {
             return 0;
         }
 
+        if (warband.roster == null) {
+            warband.roster = new ArrayList<>(GlyphidComposition.roster(level.random, Evolution.of(level), warband.count,
+                    GlyphidCastes.wants(GlyphidObjective.Kind.MACHINES)));
+        }
         Colony origin = registry.byId(warband.origin);
         int spawned = 0;
         for (int i = 0; i < wanted; i++) {
@@ -106,9 +113,13 @@ public final class WarbandMaterialiser {
         int centerX = (int) Math.floor(warband.x);
         int centerZ = (int) Math.floor(warband.z);
 
-        GlyphidCaste caste = GlyphidCaste.roll(random, Evolution.of(level));
-        EntityType<? extends EntityGlyphid> type = caste.type();
-        EntityDimensions size = type.getDimensions();
+        // Roster head; unloaded (pack removed) or run dry => rolled.
+        GlyphidCaste caste = warband.roster != null && !warband.roster.isEmpty() ? GlyphidCastes.get(warband.roster.get(0)) : null;
+        if (caste == null) {
+            caste = GlyphidCastes.roll(random, Evolution.of(level));
+        }
+        EntityType<EntityGlyphid> type = ColonyContent.GLYPHID.get();
+        EntityDimensions size = EntityDimensions.scalable(caste.width(), caste.height());
 
         for (int attempt = 0; attempt < PLACEMENT_ATTEMPTS; attempt++) {
             int x = centerX + random.nextInt(SCATTER * 2 + 1) - SCATTER;
@@ -144,10 +155,14 @@ public final class WarbandMaterialiser {
             if (glyphid == null) {
                 return false;
             }
+            glyphid.setCaste(caste);
             glyphid.moveTo(px, y, pz, random.nextFloat() * 360F, 0F);
             orient(glyphid, warband, origin, y);
 
             if (level.addFreshEntity(glyphid)) {
+                if (warband.roster != null && !warband.roster.isEmpty()) {
+                    warband.roster.remove(0);
+                }
                 return true;
             }
         }

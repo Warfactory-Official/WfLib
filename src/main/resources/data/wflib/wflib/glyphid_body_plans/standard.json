@@ -1,0 +1,67 @@
+{
+  "parts": {
+    "center": {
+      "share": 0.36,
+      "chitin": {
+        "dt": 1.0,
+        "dr": 1.0
+      },
+      "plate": {
+        "dt": 1.5,
+        "dr": 0.15
+      }
+    },
+    "back": {
+      "share": 0.24,
+      "bleed": 0.03333333333333333,
+      "chitin": {
+        "dt": 0.5,
+        "dr": 1.0
+      },
+      "plate": {
+        "dt": 0.5,
+        "dr": 0.05
+      }
+    },
+    "mandibles": {
+      "share": 0.06,
+      "bleed": 0.0033333333333333335
+    },
+    "arm": {
+      "share": 0.12,
+      "chitin": {
+        "dt": 0.5,
+        "dr": 1.0
+      },
+      "plate": {
+        "dt": 1.0,
+        "dr": 0.1
+      }
+    },
+    "leg": {
+      "share": 0.22,
+      "chitin": {
+        "dt": 0.25,
+        "dr": 0.5
+      }
+    }
+  },
+  "damage": {
+    "laser": {
+      "dt": 0.5,
+      "dr": 0.5
+    },
+    "electric": {
+      "dt": 0.25,
+      "dr": 0.25
+    },
+    "fire": {
+      "dt": 0,
+      "dr": 0.2
+    },
+    "explosion": {
+      "dt": 0.5,
+      "dr": 0.35
+    }
+  }
+}

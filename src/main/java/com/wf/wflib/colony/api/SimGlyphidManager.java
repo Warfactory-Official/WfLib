@@ -207,18 +207,10 @@ public final class SimGlyphidManager implements SimKind<SimGlyphid> {
         if (glyphid.getHealth() < glyphid.getMaxHealth()) {
             return false;
         }
-        if (!simmableCaste(GlyphidCaste.byType(glyphid.getType()))) {
+        if (!glyphid.caste().simmable()) {
             return false;
         }
         return !watched(players, glyphid.getX(), glyphid.getZ(), range + HYSTERESIS);
-    }
-
-    /**
-     * Two castes never leave the entity tier: the scout founds nests, which is a world write, and the nuclear one
-     * detonates on death, where a record's death is a list removal.
-     */
-    private static boolean simmableCaste(GlyphidCaste caste) {
-        return caste != GlyphidCaste.SCOUT && caste != GlyphidCaste.NUCLEAR;
     }
 
     // --- record -> entity ---

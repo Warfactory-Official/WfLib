@@ -1,5 +1,6 @@
 package com.wf.wflib.colony.api;
 
+import com.wf.wflib.colony.glyphid.capability.Capabilities;
 import com.wf.wflib.colony.ColonyConfig;
 import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.nbt.CompoundTag;
@@ -110,13 +111,14 @@ public class GlyphidWaypoint extends Entity {
                 hasSpawned = true;
             }
 
-            boolean exceptions = bug.getWaypoint() != this || bug.isScoutType() || bug.isNuclearType();
+            boolean exceptions = bug.getWaypoint() != this || bug.caste().solitary()
+                    || bug.caste().params(Capabilities.DETONATE) != null;
             if (!exceptions) {
                 bug.setCurrentTask(getWaypointType(), additional);
             }
 
             if (getWaypointType() == GlyphidTasks.TASK_BUILD_HIVE) {
-                if (bug.isScoutType()) discard();
+                if (bug.caste().solitary()) discard();
             } else {
                 discard();
                 return;

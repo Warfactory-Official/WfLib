@@ -56,7 +56,7 @@ public final class WFBursts {
 
     /** {@code speed} blocks/tick, {@code width} blocks wide. */
     public static InstancedBurst bloodSpray(Level level, double x, double y, double z, float width, float speed,
-                                            RandomSource random) {
+                                            Blood blood, RandomSource random) {
         int count = Mth.clamp((int) (width * 30 + speed * 25), 16, 90);
         ParticleCollision.Probe probe = LevelContactProbe.of(level);
         int look = level instanceof ClientLevel client
@@ -64,7 +64,7 @@ public final class WFBursts {
                 ParticleLook.WHITE)
                 : ParticleLook.WHITE;
         return new InstancedBurst(level, GemRenderParticleTypes.BILLBOARD,
-                ParticleModels.translucent(WFParticleTextures.BLOOD_DROP), WFParticleStyles.bloodDrop(), count,
+                ParticleModels.translucent(blood.drop), WFParticleStyles.bloodDrop(), count,
                 x, y, z, emitter -> {
                     float longest = 0.0f;
                     double up = 2.5 + speed * 6.0;
@@ -83,10 +83,10 @@ public final class WFBursts {
 
     /** Skips a splat where the raycast finds no up-facing surface within 3 blocks below. */
     public static InstancedBurst bloodPool(Level level, double x, double y, double z, float width,
-                                           RandomSource random) {
+                                           Blood blood, RandomSource random) {
         int count = 1 + Mth.clamp((int) (width * 4), 2, 6);
         return new InstancedBurst(level, GemRenderParticleTypes.DECAL,
-                ParticleModels.decal(WFParticleTextures.BLOOD_SPLAT), WFParticleStyles.bloodDecal(), count, x, y, z,
+                ParticleModels.decal(blood.splat), WFParticleStyles.bloodDecal(), count, x, y, z,
                 emitter -> {
                     float life = 90.0f;
                     for (int i = 0; i < count; i++) {
@@ -109,6 +109,45 @@ public final class WFBursts {
                                 ParticleLook.WHITE)
                                 : ParticleLook.WHITE;
                         emitter.spawnDecal(px, hit.getLocation().y, pz, 0.0, 1.0, 0.0, life, size,
+                                random.nextFloat() * TAU, look);
+                    }
+                    return life;
+                });
+    }
+
+    /** {@code count} drops falling off a wound; {@code speed} m/s added, {@code (vx, vy, vz)} the wound's own. */
+    public static InstancedBurst bloodDrops(Level level, double x, double y, double z, double vx, double vy, double vz,
+                                            int count, Blood blood, RandomSource random) {
+        ParticleCollision.Probe probe = LevelContactProbe.of(level);
+        int look = level instanceof ClientLevel client ? ParticleLook.lit(client, x, y + 0.5, z, ParticleLook.WHITE)
+                : ParticleLook.WHITE;
+        return new InstancedBurst(level, GemRenderParticleTypes.BILLBOARD,
+                ParticleModels.translucent(blood.drop), WFParticleStyles.bloodDrop(), count, x, y, z, emitter -> {
+                    float longest = 0.0f;
+                    for (int i = 0; i < count; i++) {
+                        float life = 2.0f + random.nextFloat();
+                        longest = Math.max(longest, life);
+                        emitter.spawn(probe, x, y, z, vx + random.nextGaussian() * 0.4, vy + random.nextGaussian() * 0.3,
+                                vz + random.nextGaussian() * 0.4, life, 0.05f + random.nextFloat() * 0.07f, 0.0f, 1.0f,
+                                0.0f, look);
+                    }
+                    return longest;
+                });
+    }
+
+    /** One decal on the up-facing surface within 3 blocks below, else none. */
+    public static InstancedBurst bloodSplat(Level level, double x, double y, double z, float size, Blood blood,
+                                            RandomSource random) {
+        return new InstancedBurst(level, GemRenderParticleTypes.DECAL, ParticleModels.decal(blood.splat),
+                WFParticleStyles.bloodDecal(), 1, x, y, z, emitter -> {
+                    float life = 90.0f;
+                    BlockHitResult hit = level.clip(new ClipContext(new Vec3(x, y + 0.5, z), new Vec3(x, y - 3.0, z),
+                            ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, CollisionContext.empty()));
+                    if (hit.getType() != HitResult.Type.MISS && hit.getDirection() == Direction.UP) {
+                        int look = level instanceof ClientLevel client
+                                ? ParticleLook.lit(client, x, hit.getLocation().y + 0.5, z, ParticleLook.WHITE)
+                                : ParticleLook.WHITE;
+                        emitter.spawnDecal(x, hit.getLocation().y, z, 0.0, 1.0, 0.0, life, size,
                                 random.nextFloat() * TAU, look);
                     }
                     return life;

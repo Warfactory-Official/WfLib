@@ -1,0 +1,40 @@
+{
+  "body_plan": "wflib:standard",
+  "health": 20,
+  "speed": 1,
+  "damage": 2,
+  "power": 1,
+  "armor": {
+    "plate_unit": 1,
+    "resistance": 0.1,
+    "plate_break": 0.6
+  },
+  "size": {
+    "scale": 1.0,
+    "width": 1.4,
+    "height": 1.0
+  },
+  "skin": "wflib:textures/entity/glyphid.png",
+  "spawn": {
+    "evolution": 0.0,
+    "weight": 10,
+    "ramp": false
+  },
+  "senses": {
+    "range": 16,
+    "extended": true,
+    "ignore_creative": false,
+    "prey": true,
+    "orders": true
+  },
+  "swing_ticks": 15,
+  "fire_immune": false,
+  "tags": [],
+  "capabilities": {
+    "wflib:dig": {
+      "strength": 1.25,
+      "ceiling": 10,
+      "despite_config": false
+    }
+  }
+}

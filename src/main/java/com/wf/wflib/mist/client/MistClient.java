@@ -15,6 +15,7 @@ public final class MistClient {
                 event -> {
                     event.registerEntityRenderer(MistSystem.MIST.get(), NoopRenderer::new);
                     event.registerEntityRenderer(MistSystem.SPRAY_CURTAIN.get(), NoopRenderer::new);
+                    event.registerEntityRenderer(MistSystem.SPRAY_JET.get(), NoopRenderer::new);
                 });
     }
 }

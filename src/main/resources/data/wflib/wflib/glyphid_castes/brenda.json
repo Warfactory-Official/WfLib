@@ -1,0 +1,46 @@
+{
+  "body_plan": "wflib:standard",
+  "health": 250,
+  "speed": 1.2,
+  "damage": 50,
+  "power": 20,
+  "armor": {
+    "plate_unit": 10,
+    "resistance": 0.5,
+    "plate_break": 0.12
+  },
+  "size": {
+    "scale": 2.0,
+    "width": 2.5,
+    "height": 1.75
+  },
+  "skin": "wflib:textures/entity/glyphid_brenda.png",
+  "spawn": {
+    "evolution": 0.9,
+    "weight": 0.5,
+    "ramp": true
+  },
+  "senses": {
+    "range": 16,
+    "extended": true,
+    "ignore_creative": false,
+    "prey": true,
+    "orders": true
+  },
+  "swing_ticks": 15,
+  "fire_immune": true,
+  "tags": [],
+  "capabilities": {
+    "wflib:dig": {
+      "strength": 5,
+      "ceiling": 60,
+      "despite_config": false
+    },
+    "wflib:brood": {
+      "count": 12,
+      "caste": "wflib:grunt",
+      "rally_radius": 14,
+      "rally_max_age": 600
+    }
+  }
+}

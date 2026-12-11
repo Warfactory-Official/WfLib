@@ -11,7 +11,6 @@ import com.wf.wflib.drone.api.client.PartRigs;
 import com.wf.wflib.door.api.DoorType;
 import com.wf.wflib.door.client.DoorRigs;
 import com.wf.wflib.drone.api.DroneModels;
-import com.wf.wflib.colony.api.GlyphidCaste;
 import com.wf.wflib.mine.api.MineCamo;
 import com.wf.wflib.mine.api.MineModels;
 import com.wf.wflib.probe.client.ProbeModels;
@@ -312,9 +311,9 @@ public final class ModelGallery {
                 })
                 .label(name)
                 .clips(() -> glyphidClips(skin.get()))
-                .variants(ModelGallery::castes)
-                .info(() -> List.of(name(id), grey("one rig, " + GlyphidCaste.VALUES.length
-                        + " castes packed into its sheet")))
+                .variants(() -> skins(skin.get()))
+                .info(() -> List.of(name(id), grey("one rig, " + skins(skin.get()).size()
+                        + " skins packed into its sheet")))
                 .build();
     }
 
@@ -329,11 +328,15 @@ public final class ModelGallery {
         return clips;
     }
 
-    private static List<GalleryEntry.Variant> castes() {
-        List<GalleryEntry.Variant> variants = new ArrayList<>(GlyphidCaste.VALUES.length);
-        for (GlyphidCaste caste : GlyphidCaste.VALUES) {
-            variants.add(new GalleryEntry.Variant(caste.name()
-                    .toLowerCase(Locale.ROOT), caste.ordinal()));
+    /** Sheet variants; caste skins arrive with a world's glyphid pack. */
+    private static List<GalleryEntry.Variant> skins(@Nullable GlyphidModel.Skin skin) {
+        if (skin == null) {
+            return List.of();
+        }
+        List<GalleryEntry.Variant> variants = new ArrayList<>(skin.skins().size());
+        for (int i = 0; i < skin.skins().size(); i++) {
+            String path = skin.skins().get(i).getPath();
+            variants.add(new GalleryEntry.Variant(path.substring(path.lastIndexOf('/') + 1).replace(".png", ""), i));
         }
         return variants;
     }

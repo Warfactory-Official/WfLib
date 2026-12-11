@@ -1,5 +1,12 @@
 package com.wf.wflib.colony;
 
+import net.minecraft.nbt.Tag;
+import net.minecraft.nbt.StringTag;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.resources.ResourceLocation;
+import java.util.ArrayList;
+import java.util.List;
+import org.jetbrains.annotations.Nullable;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.level.ChunkPos;
 
@@ -22,6 +29,8 @@ public final class Warband {
     public int age;
     /** Set once the target is reached. An arrived warband waits there rather than disbanding. */
     public boolean arrived;
+    /** Castes still to place, head first; planned at the first materialisation, null before. */
+    public @Nullable List<ResourceLocation> roster;
 
     public Warband(UUID id, UUID origin, double x, double z, int targetX, int targetZ, int count, int tier) {
         this.id = id;
@@ -81,6 +90,11 @@ public final class Warband {
         tag.putInt("age", age);
         tag.putBoolean("arrived", arrived);
         tag.putBoolean("flying", flying);
+        if (roster != null) {
+            ListTag list = new ListTag();
+            roster.forEach(id -> list.add(StringTag.valueOf(id.toString())));
+            tag.put("roster", list);
+        }
         return tag;
     }
 
@@ -92,6 +106,12 @@ public final class Warband {
         warband.age = tag.getInt("age");
         warband.arrived = tag.getBoolean("arrived");
         warband.flying = tag.getBoolean("flying");
+        if (tag.contains("roster")) {
+            warband.roster = new ArrayList<>();
+            for (Tag t : tag.getList("roster", Tag.TAG_STRING)) {
+                warband.roster.add(ResourceLocation.parse(t.getAsString()));
+            }
+        }
         return warband;
     }
 

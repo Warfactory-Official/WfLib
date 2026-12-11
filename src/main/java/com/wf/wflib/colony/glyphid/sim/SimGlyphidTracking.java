@@ -1,6 +1,5 @@
 package com.wf.wflib.colony.glyphid.sim;
 
-import com.wf.wflib.colony.api.GlyphidCaste;
 import com.wf.wflib.colony.SimGlyphidSyncPacket;
 import com.wf.wflib.core.api.WFNetwork;
 import net.minecraft.server.level.ServerLevel;
@@ -59,7 +58,7 @@ public final class SimGlyphidTracking {
                         quantise(sim.y - originY),
                         quantise(sim.z - originZ),
                         (byte) Mth.floor(Mth.wrapDegrees(sim.yRot) * 256.0F / 360.0F),
-                        (byte) sim.caste.ordinal()));
+                        (byte) sim.caste().index()));
             }
             if (!visible.isEmpty() || SimGlyphidClientState.wasSending(player)) {
                 WFNetwork.sendToPlayer(player,
@@ -94,13 +93,5 @@ public final class SimGlyphidTracking {
                 SENDING.remove(player.getUUID());
             }
         }
-    }
-
-    /**
-     * @return how many castes the wire format can name, so the client can reject an out-of-range index rather
-     *      than index off the end of the enum.
-     */
-    public static int casteCount() {
-        return GlyphidCaste.VALUES.length;
     }
 }

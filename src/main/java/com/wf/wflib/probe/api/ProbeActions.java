@@ -21,6 +21,8 @@ public final class ProbeActions {
     /** Beyond this an action request is dropped: further than anyone can be interacting from. */
     static final double MAX_RANGE_SQR = 8.0 * 8.0;
     private static final long MIN_INTERVAL_MS = 100L;
+    /** Longest text a row may ask for; the packet refuses more. */
+    public static final int MAX_TEXT = 256;
 
     private static final WFRegistry<BlockHandler> BLOCKS = WFRegistry.create("probe", "probe.block_actions");
     private static final WFRegistry<EntityHandler> ENTITIES = WFRegistry.create("probe", "probe.entity_actions");
@@ -38,6 +40,27 @@ public final class ProbeActions {
     @FunctionalInterface
     public interface EntityHandler {
         boolean perform(ServerPlayer player, Entity entity, int arg);
+    }
+
+    /** Row with {@link ProbeAction#input()}: also given what was typed. A plain {@code perform} = no text = refused. */
+    @FunctionalInterface
+    public interface EntityText extends EntityHandler {
+        boolean perform(ServerPlayer player, Entity entity, int arg, String text);
+
+        @Override
+        default boolean perform(ServerPlayer player, Entity entity, int arg) {
+            return false;
+        }
+    }
+
+    @FunctionalInterface
+    public interface BlockText extends BlockHandler {
+        boolean perform(ServerPlayer player, ServerLevel level, BlockPos pos, BlockState state, int arg, String text);
+
+        @Override
+        default boolean perform(ServerPlayer player, ServerLevel level, BlockPos pos, BlockState state, int arg) {
+            return false;
+        }
     }
 
     /**
@@ -82,11 +105,12 @@ public final class ProbeActions {
 
     /** Client: asks the server to run {@code action} on an entity, as if its row were chosen. */
     public static void request(int entityId, ResourceLocation action, int arg) {
-        WFNetwork.sendToServer(new ProbeActionPacket(BlockPos.ZERO, entityId, action, arg));
+        WFNetwork.sendToServer(new ProbeActionPacket(BlockPos.ZERO, entityId, action, arg, ""));
     }
 
     /** Payload handler. */
-    public static void perform(BlockPos pos, int entityId, ResourceLocation action, int arg, ServerPlayer player) {
+    public static void perform(BlockPos pos, int entityId, ResourceLocation action, int arg, String text,
+                               ServerPlayer player) {
         long now = System.currentTimeMillis();
         Long last = LAST_ACTED.get(player.getUUID());
         if (last != null && now - last < MIN_INTERVAL_MS) {
@@ -113,7 +137,9 @@ public final class ProbeActions {
                 }
                 return;
             }
-            if (handler != null) {
+            if (handler instanceof EntityText typed) {
+                if (!text.isEmpty()) typed.perform(player, entity, arg, text);
+            } else if (handler != null) {
                 handler.perform(player, entity, arg);
             }
             return;
@@ -134,15 +160,21 @@ public final class ProbeActions {
             }
             return;
         }
-        if (handler != null) {
+        if (handler instanceof BlockText typed) {
+            if (!text.isEmpty()) typed.perform(player, level, pos, state, arg, text);
+        } else if (handler != null) {
             handler.perform(player, level, pos, state, arg);
         }
     }
 
     /** Server-side entry, as if {@code player} chose the row: commands, tests. */
     public static void performEntity(ServerPlayer player, Entity entity, ResourceLocation action, int arg) {
+        performEntity(player, entity, action, arg, "");
+    }
+
+    public static void performEntity(ServerPlayer player, Entity entity, ResourceLocation action, int arg, String text) {
         LAST_ACTED.remove(player.getUUID());
-        perform(BlockPos.ZERO, entity.getId(), action, arg, player);
+        perform(BlockPos.ZERO, entity.getId(), action, arg, text, player);
     }
 
     public static void forget(ServerPlayer player) {

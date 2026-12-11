@@ -3,7 +3,7 @@ package com.wf.wflib.colony.glyphid;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.block.state.BlockState;
-import com.wf.wflib.colony.api.GlyphidStats;
+import com.wf.wflib.colony.glyphid.capability.DigCapability;
 
 /** What a glyphid can chew, priced on block hardness. */
 public final class GlyphidDigging {
@@ -15,16 +15,16 @@ public final class GlyphidDigging {
      * @return ticks this caste needs to chew the block, or -1 if it never can
      */
     public static int ticksToChew(BlockState state, BlockGetter level, BlockPos pos,
-                                  GlyphidStats.StatBundle stats) {
+                                  DigCapability.Params dig) {
         if (state.isAir()) {
             return -1;
         }
-        return stats.ticksToChew(state.getDestroySpeed(level, pos));
+        return dig.ticksToChew(state.getDestroySpeed(level, pos));
     }
 
     public static boolean chewable(BlockState state, BlockGetter level, BlockPos pos,
-                                   GlyphidStats.StatBundle stats) {
-        return ticksToChew(state, level, pos, stats) > 0;
+                                   DigCapability.Params dig) {
+        return ticksToChew(state, level, pos, dig) > 0;
     }
 
     /** Whether a bite stops dead here. For the blast-shaped dig, which cares only about the ceiling. */

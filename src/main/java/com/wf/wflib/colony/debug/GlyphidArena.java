@@ -2,6 +2,7 @@ package com.wf.wflib.colony.debug;
 
 import com.wf.wflib.colony.api.EntityGlyphid;
 import com.wf.wflib.colony.api.GlyphidCaste;
+import com.wf.wflib.colony.api.GlyphidCastes;
 import com.wf.wflib.colony.glyphid.GlyphidTracker;
 import com.wf.wflib.colony.glyphid.nav.GlyphidBridges;
 import com.wf.wflib.colony.glyphid.nav.GlyphidFlowFields;
@@ -369,7 +370,7 @@ public final class GlyphidArena {
     // --- running one ---
 
     public static int launch(CommandSourceStack source, int count) {
-        return launch(source, count, GlyphidCaste.GRUNT);
+        return launch(source, count, GlyphidCastes.fallback());
     }
 
     /** Send a swarm of one caste at the current arena. */
@@ -384,7 +385,7 @@ public final class GlyphidArena {
         SwarmBench.spawnAt(source, count, layout.spawnRadius(), caste, layout.spawn(), reach);
         SwarmBench.march(source, Vec3.atCenterOf(layout.objective()), false);
         source.sendSuccess(() -> Component.literal(String.format(Locale.ROOT,
-                "Launched %d %s at the %s arena: objective (%d, %d, %d).", count, caste.lowerName(),
+                "Launched %d %s at the %s arena: objective (%d, %d, %d).", count, caste.label(),
                 layout.name(), layout.objective().getX(), layout.objective().getY(),
                 layout.objective().getZ())), false);
         return count;
@@ -402,7 +403,7 @@ public final class GlyphidArena {
         SwarmBench.reinforce(source, count, layout.spawnRadius(), caste, layout.spawn(), reach);
         SwarmBench.march(source, Vec3.atCenterOf(layout.objective()), false);
         source.sendSuccess(() -> Component.literal(String.format(Locale.ROOT,
-                "Reinforced the %s arena with %d %s.", layout.name(), count, caste.lowerName())), false);
+                "Reinforced the %s arena with %d %s.", layout.name(), count, caste.label())), false);
         return count;
     }
 

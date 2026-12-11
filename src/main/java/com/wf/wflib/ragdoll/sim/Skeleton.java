@@ -64,6 +64,26 @@ public final class Skeleton {
             this.neutral = neutral;
             this.soft = soft;
         }
+
+        /** Same joint between bodies {@code a}, {@code b}. */
+        private Joint(Joint o, int a, int b) {
+            this.a = a;
+            this.b = b;
+            kind = o.kind;
+            anchorA = o.anchorA;
+            anchorB = o.anchorB;
+            frame = o.frame;
+            sxMin = o.sxMin;
+            sxMax = o.sxMax;
+            szMin = o.szMin;
+            szMax = o.szMax;
+            twMin = o.twMin;
+            twMax = o.twMax;
+            nx = o.nx;
+            nz = o.nz;
+            neutral = o.neutral;
+            soft = o.soft;
+        }
     }
 
     public final int bodies;
@@ -162,6 +182,35 @@ public final class Skeleton {
                         local(centre(leftLeg, 0.5), centre(leftLeg, 0.75)),
                         new double[]{-3, 140, 0, 0, 0, 0}, new double[]{35, 0}, 3, 40),
         };
+    }
+
+    /**
+     * Bodies {@code keep} (ascending) as their own skeleton: body {@code i} -> {@code keep[i]}; joints and self pairs
+     * with both ends kept; root kept, else {@code keep[0]}. Generic only.
+     */
+    public Skeleton subset(int[] keep) {
+        int[] to = new int[bodies];
+        java.util.Arrays.fill(to, -1);
+        double[][] h = new double[keep.length][];
+        double[] m = new double[keep.length];
+        for (int i = 0; i < keep.length; i++) {
+            to[keep[i]] = i;
+            h[i] = half[keep[i]];
+            m[i] = 1.0 / inverseMass[keep[i]];
+        }
+        java.util.List<Joint> js = new java.util.ArrayList<>();
+        for (Joint j : joints) {
+            if (to[j.a] >= 0 && to[j.b] >= 0) {
+                js.add(new Joint(j, to[j.a], to[j.b]));
+            }
+        }
+        java.util.List<int[]> pairs = new java.util.ArrayList<>();
+        for (int[] p : selfPairs) {
+            if (to[p[0]] >= 0 && to[p[1]] >= 0) {
+                pairs.add(new int[]{to[p[0]], to[p[1]]});
+            }
+        }
+        return new Skeleton(h, m, js.toArray(new Joint[0]), pairs.toArray(new int[0][]), Math.max(to[root], 0), damping);
     }
 
     private void inertia(int i, double m) {

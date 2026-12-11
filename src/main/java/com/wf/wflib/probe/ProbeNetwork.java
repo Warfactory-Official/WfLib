@@ -26,7 +26,7 @@ public final class ProbeNetwork {
         registrar.playToServer(ProbeActionPacket.TYPE, ProbeActionPacket.STREAM_CODEC,
                 (pkt, ctx) -> ctx.enqueueWork(() -> {
                     if (ctx.player() instanceof ServerPlayer player) {
-                        ProbeActions.perform(pkt.pos(), pkt.entityId(), pkt.action(), pkt.arg(), player);
+                        ProbeActions.perform(pkt.pos(), pkt.entityId(), pkt.action(), pkt.arg(), pkt.text(), player);
                     }
                 }));
         registrar.playToClient(ProbeDataPacket.TYPE, ProbeDataPacket.STREAM_CODEC,

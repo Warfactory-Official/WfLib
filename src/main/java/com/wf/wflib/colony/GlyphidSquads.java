@@ -21,15 +21,23 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import com.wf.wflib.colony.api.GlyphidCastes;
 import com.wf.wflib.colony.api.GlyphidObjective;
+import net.minecraft.resources.ResourceLocation;
 import java.util.Arrays;
 import java.util.function.ToDoubleFunction;
 
 /**
- * Splits a swarm into squads of roughly equal strength and gives each one something different to do, so a swarm is
- * several problems at once rather than one.
+ * Splits a swarm into squads and gives each something different to do: a swarm is several problems at once. Each
+ * squad's doctrine tags are filled first, the rest balanced by power. Between reforms {@link GlyphidTactics} runs per
+ * squad. A host too small to split is one squad on its primary objective, members left on their march.
  */
 public final class GlyphidSquads {
+
+    /** Ticks between tactic passes. */
+    static final int TACTIC_INTERVAL = 20;
+    /** Squads from the last reform, per level. Server thread. */
+    private static final Map<ServerLevel, List<GlyphidSquad>> SQUADS = new java.util.WeakHashMap<>();
 
     /** Ticks between reassignments. Also how stale a squad's fix on a moving player can get. */
     public static final int REFORM_INTERVAL = 100;
@@ -51,10 +59,20 @@ public final class GlyphidSquads {
 
     public static void tick(ServerLevel level) {
         if (level.getGameTime() % REFORM_INTERVAL != 0L) {
+            if (level.getGameTime() % TACTIC_INTERVAL == 0L) {
+                List<GlyphidSquad> squads = SQUADS.get(level);
+                if (squads != null) {
+                    squads.removeIf(squad -> !squad.alive());
+                    for (GlyphidSquad squad : squads) {
+                        GlyphidTactics.run(level, squad);
+                    }
+                }
+            }
             return;
         }
+        SQUADS.put(level, new ArrayList<>());
         Set<EntityGlyphid> swarm = GlyphidTracker.glyphids(level);
-        if (swarm.size() < MIN_PER_SQUAD * 2) {
+        if (swarm.isEmpty()) {
             return;
         }
         long t = SwarmProfiler.begin();
@@ -77,6 +95,10 @@ public final class GlyphidSquads {
         for (List<EntityGlyphid> host : hosts.values()) {
             if (splittable(host.size())) {
                 assign(level, host);
+            } else {
+                double cx = median(host, EntityGlyphid::getX), cy = median(host, EntityGlyphid::getY);
+                double cz = median(host, EntityGlyphid::getZ);
+                SQUADS.get(level).add(new GlyphidSquad(discover(level, host, cx, cy, cz).get(0), host));
             }
         }
     }
@@ -88,7 +110,7 @@ public final class GlyphidSquads {
 
     /** Whether this glyphid takes part in the split at all. */
     public static boolean splits(EntityGlyphid bug) {
-        return bug.hasHome && !bug.isScoutType();
+        return bug.hasHome && !bug.caste().solitary();
     }
 
     /**
@@ -114,16 +136,20 @@ public final class GlyphidSquads {
         members.sort(Comparator.comparingDouble((EntityGlyphid bug) -> -bug.getStats().power())
                 .thenComparingInt(EntityGlyphid::getId));
 
-        double[] load = new double[squads];
-        for (EntityGlyphid bug : members) {
-            int weakest = 0;
-            for (int i = 1; i < squads; i++) {
-                if (load[i] < load[weakest]) {
-                    weakest = i;
-                }
+        List<Map<ResourceLocation, Integer>> wants = new ArrayList<>(squads);
+        for (int i = 0; i < squads; i++) {
+            wants.add(GlyphidCastes.wants(objectives.get(i).kind()));
+        }
+        List<Vec3> at = new ArrayList<>(squads);
+        for (int i = 0; i < squads; i++) {
+            at.add(new Vec3(objectives.get(i).x() + 0.5, objectives.get(i).y(), objectives.get(i).z() + 0.5));
+        }
+        List<List<EntityGlyphid>> rosters = GlyphidComposition.split(members, wants, at, level.getGameTime());
+        for (int i = 0; i < squads; i++) {
+            for (EntityGlyphid bug : rosters.get(i)) {
+                order(level, bug, i, objectives.get(i));
             }
-            load[weakest] += bug.getStats().power();
-            order(level, bug, weakest, objectives.get(weakest));
+            SQUADS.get(level).add(new GlyphidSquad(objectives.get(i), rosters.get(i)));
         }
     }
 
@@ -139,6 +165,10 @@ public final class GlyphidSquads {
         }
         bug.squad = squad;
         bug.objective = objective;
+        if (bug.order() != null) {
+            // Carrying a command: its march resumes when the order ends.
+            return;
+        }
         bug.taskX = objective.x();
         bug.taskZ = objective.z();
         bug.taskY = level.hasChunk(objective.x() >> 4, objective.z() >> 4)

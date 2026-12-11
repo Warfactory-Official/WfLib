@@ -15,6 +15,12 @@ public final class WFParticleTextures {
     static final ResourceLocation BLOOD_SPLAT =
             ResourceLocation.fromNamespaceAndPath(WFLib.MODID, "textures/particle/blood_splat.png");
 
+    static final ResourceLocation GLYPHID_BLOOD_DROP =
+            ResourceLocation.fromNamespaceAndPath(WFLib.MODID, "textures/particle/glyphid_blood_drop.png");
+
+    static final ResourceLocation GLYPHID_BLOOD_SPLAT =
+            ResourceLocation.fromNamespaceAndPath(WFLib.MODID, "textures/particle/glyphid_blood_splat.png");
+
     public static final ResourceLocation MIST_SOFT =
             ResourceLocation.fromNamespaceAndPath(WFLib.MODID, "textures/particle/mist_soft.png");
 

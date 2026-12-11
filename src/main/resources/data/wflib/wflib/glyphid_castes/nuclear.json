@@ -1,0 +1,49 @@
+{
+  "body_plan": "wflib:standard",
+  "health": 100,
+  "speed": 0.8,
+  "damage": 50,
+  "power": 12,
+  "armor": {
+    "plate_unit": 10,
+    "resistance": 0.5,
+    "plate_break": 0.12
+  },
+  "size": {
+    "scale": 2.0,
+    "width": 2.5,
+    "height": 1.75
+  },
+  "skin": "wflib:textures/entity/glyphid_nuclear.png",
+  "spawn": {
+    "evolution": 0.8,
+    "weight": 0.5,
+    "ramp": true
+  },
+  "senses": {
+    "range": 16,
+    "extended": true,
+    "ignore_creative": false,
+    "prey": true,
+    "orders": true
+  },
+  "swing_ticks": 15,
+  "fire_immune": true,
+  "tags": [],
+  "capabilities": {
+    "wflib:dig": {
+      "strength": 2,
+      "ceiling": 25,
+      "despite_config": false
+    },
+    "wflib:detonate": {
+      "fuse": 100,
+      "power": 25,
+      "resolution": 24,
+      "debris": "minecraft:magma_block",
+      "blessing_at": 90,
+      "blessing_radius": 8,
+      "ping_interval": 10
+    }
+  }
+}

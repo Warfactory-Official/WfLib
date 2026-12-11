@@ -9,7 +9,7 @@ import com.wf.gemrender.render.PoseLod;
 import com.wf.gemrender.render.PosedBound;
 import com.wf.wflib.geom.api.flight.FlightAttitude;
 import com.wf.wflib.colony.api.EntityGlyphid;
-import com.wf.wflib.colony.api.GlyphidCaste;
+import com.wf.wflib.colony.glyphid.capability.Capabilities;
 import dev.engine_room.flywheel.api.task.Plan;
 import dev.engine_room.flywheel.api.visual.DynamicVisual;
 import dev.engine_room.flywheel.api.visualization.VisualizationContext;
@@ -25,7 +25,7 @@ import org.joml.Vector4f;
 
 /**
  * Draws a glyphid: one shared rig, the caste's skin and size, six legs walking, jaws that snap when it bites, and
- * armour plates that vanish as they are shot off.
+ * armour plates and severed parts that vanish as they are shot off.
  */
 public class GlyphidVisual extends AbstractEntityVisual<EntityGlyphid> implements DynamicVisual {
 
@@ -37,9 +37,8 @@ public class GlyphidVisual extends AbstractEntityVisual<EntityGlyphid> implement
     private static final int WALK_LAYER = 0;
     private static final int BITE_LAYER = 1;
     private static final int ARMOR_LAYER = 2;
+    private static final int LOST_LAYER = 3;
 
-    private final GlyphidCaste caste;
-    private final float scale;
 
     private GemRenderInstance instance;
     /** The infestation overlay, or null until this glyphid is seen to be infected. */
@@ -56,23 +55,22 @@ public class GlyphidVisual extends AbstractEntityVisual<EntityGlyphid> implement
     /** The bound of the animal as it was last posed, in model space, and whether it has been posed at all. */
     private final Vector4f bound = new Vector4f();
     private boolean bounded;
-    private final GltfAnimation[] layers = new GltfAnimation[3];
-    private final float[] times = new float[3];
+    private final GltfAnimation[] layers = new GltfAnimation[4];
+    private final float[] times = new float[4];
 
     /** State resampled once a tick rather than once a frame. */
     private int sampledTick = Integer.MIN_VALUE;
     private int packedLight;
     private byte armor = EntityGlyphid.FULL_ARMOR;
+    private int lost;
     private boolean flying;
     private float roll;
     private float pitch;
     /** The tick this glyphid was first seen dying on, or -1. */
     private int deathStartTick = -1;
 
-    public GlyphidVisual(VisualizationContext context, EntityGlyphid entity, GlyphidCaste caste) {
+    public GlyphidVisual(VisualizationContext context, EntityGlyphid entity) {
         super(context, entity, 0.0f);
-        this.caste = caste;
-        this.scale = (float) entity.getGlyphidScale();
 
         sampleTick();
         updatePose(0.0f, 0);
@@ -84,6 +82,7 @@ public class GlyphidVisual extends AbstractEntityVisual<EntityGlyphid> implement
     private void sampleTick() {
         sampledTick = entity.tickCount;
         armor = entity.armor();
+        lost = entity.lost();
         flying = entity.isAirborne();
         if (flying) {
             roll = entity.getRoll();
@@ -113,11 +112,12 @@ public class GlyphidVisual extends AbstractEntityVisual<EntityGlyphid> implement
                     .instancer(GemRenderInstanceTypes.SKINNED, current.drawn())
                     .createInstance();
             instance.colorArgb(0xFFFFFFFF);
-            instance.variant(current.variant(caste));
         }
 
-        if (entity.tickCount != sampledTick) {
+        if (entity.tickCount != sampledTick || entity.lost() != lost) {
             sampleTick();
+            // Caste arrives with the entity data, possibly after this visual.
+            instance.variant(current.variant(entity.caste()));
         }
 
         Vec3i origin = renderOrigin();
@@ -143,21 +143,23 @@ public class GlyphidVisual extends AbstractEntityVisual<EntityGlyphid> implement
         }
 
         matrix.scale(-1.0f, -1.0f, 1.0f);
-        if (caste == GlyphidCaste.NUCLEAR && deathStartTick >= 0) {
+        if (entity.caste().params(Capabilities.DETONATE) != null && deathStartTick >= 0) {
             swell(matrix, entity.tickCount - deathStartTick + partialTick);
         }
-        GlyphidRig.mount(matrix, scale);
+        GlyphidRig.mount(matrix, (float) entity.getGlyphidScale());
 
         layers[WALK_LAYER] = current.walk()
                 .clip();
         times[WALK_LAYER] = current.walk()
-                .timeAt(entity.walkAnimation.position(partialTick));
+                .timeAt(entity.gait(partialTick));
         layers[BITE_LAYER] = current.bite()
                 .clip();
         times[BITE_LAYER] = current.bite()
                 .timeAt(entity.getAttackAnim(partialTick));
         layers[ARMOR_LAYER] = current.armor(armor);
         times[ARMOR_LAYER] = 0.0f;
+        layers[LOST_LAYER] = current.lost(lost);
+        times[LOST_LAYER] = 0.0f;
 
         GemRenderGltfModel gltf = current.model();
         PoseCache.Pose posed = PoseCache.getInstance()
@@ -168,9 +170,7 @@ public class GlyphidVisual extends AbstractEntityVisual<EntityGlyphid> implement
 
         write(instance, matrix, posed, packedLight);
         overlay(matrix, posed, packedLight);
-        if (corpse != null) {
-            corpse.seed(origin, matrix, posed);
-        }
+        GlyphidCorpses.seed(entity.getId(), origin, matrix, posed);
     }
 
     /**

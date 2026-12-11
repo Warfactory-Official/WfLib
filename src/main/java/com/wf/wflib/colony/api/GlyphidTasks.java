@@ -10,6 +10,8 @@ public final class GlyphidTasks {
     public static final int TASK_FOLLOW = 4;
     static final int TASK_TERRAFORM = 5;
     public static final int TASK_DIG = 6;
+    /** Carrying out a squad {@code GlyphidOrder}: march to its destination, own target ignored. */
+    public static final int TASK_ORDER = 7;
 
     /** Radius of the waypoint dropped on a block a glyphid decided to dig through. */
     static final int DIG_WAYPOINT_RADIUS = 5;

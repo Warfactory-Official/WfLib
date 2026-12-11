@@ -10,23 +10,24 @@ System `ragdoll`, requires `physics`. API `ragdoll.api.Ragdolls`. Trigger: WFMed
 - Player entity: xz torso, y lowest body. Client moves dropped (`MixinServerGamePacketListenerRagdoll`), `Player.travel` off both sides.
 - Inert body (any `LivingEntity`, [corpses](corpses.md)): `Ragdolls.handOff` / `restore` / `state`; never stands, no fall damage.
 
+## Glyphid body parts
+- Rules: `GlyphidAnatomy`; numbers: pack body plan (`GlyphidBodyPlan`, shipped `wflib:standard`); damage / heal entry `EntityGlyphid.setHealth`. Dismember `k >= 1.25` (`GlyphidRagdolls.DISMEMBER`): user ruling.
+- Hit by source position alone: nearest box centre FORBIDDEN as first choice (picked raised arm over thorax); ray source -> centre current.
+- Hit boxes posed: `GlyphidMotion` = one walk/bite table for client clips + server boxes. Gait clock both sides; server phase -> client every 10 ticks, client closes 25 %/tick. Bite = head roll about mesh +z: jaw box turns in place.
+- GemRender jar `procedural(name, duration, ..)` != local GemRender tree (no overload): bite clip length 1 from the jar.
+- Parts drained by the killing blow: no sever packet, not in `DW_LOST` => stay on corpse as cut joints. Dropping them from the corpse => part vanished.
+- Gaps: sim tier draws severed parts back, takes damage without parts; part numbers unbalanced vs pack rounds (grunt leg 0.73 hp => any round severs).
+
 ## Glyphid corpses
-- Client sim, cosmetic; DIVERGES from players (server authority): nothing reads a dead bug's pose. Wire = 1 `GlyphidDeathPacket`/death.
-- `GlyphidSkeleton`: torso 3 + legs 6x2 + arms 2x3 = 21 bodies. Joint zero = walk clip base angles (`Joint.frame`); legs share one mesh + hub => yaw baked in or they overlap.
-- Body draw = `glyphid.glb` at rest, show-only clip per piece (`GlyphidPieces`) + armour clip; live-bug instancer.
-- Seed = last drawn pose (`GlyphidVisual` -> `GlyphidCorpse.seed`); none in 2 ticks => joint zero. Entity visual hidden from `started`, not `seeded` (no blank frame).
-- `k` = killing damage / max health:
-
-| blow | throw m/s | severs |
-|---|---|---|
-| round / projectile / melee | struck body `min(2+4k,10)`, all `min(0.5+k,3)` | `k>=0.75` struck body's joint (thorax => waist); `k>=2` + joint above |
-| blast | `min(3+6k,14)` away, lifted | per joint `p=min((k-0.6)/2,0.7)`, torso `p/2` |
-
+- Client sim, cosmetic; DIVERGES from players (server authority): nothing reads a dead bug's pose.
+- Legs share one mesh + hub => yaw baked in or they overlap.
+- Seed none in 2 ticks => joint zero. Entity visual hidden from `started`, not `seeded` (no blank frame).
 - Nuclear: no ragdoll (own fuse). Tag `Ragdolls.CLIENT_CORPSE`: `BlastCorpses` skips; client drops removal poof (event 60).
-- 600 ticks, last 40 sink; 64 max, oldest dropped.
 - Damping 8/s (human 2.5): arm chain propped on its tip creeps, never sleeps at scale 0.75 / 1.25.
+- Gravity 32 m/s^2 (mc mob 0.08 b/tick^2), not 9.81: user ruling. Pieces / cut limbs get rigid tumble (`v += w x r`); spin on one body => joints eat it.
+- Blood `Blood.GLYPHID` (lime, textures hue-shifted from red). Stumps drip + splat per 0.45 blocks travelled; living bug per severed bleeding part.
 - Trap: JOML 1.10.5 `getNormalizedRotation` wrong once scaled => `GlyphidSkeleton.rotation`.
-- Gaps: infested overlay not drawn; red blood; severed pieces collide with blocks only.
+- Gaps: infested overlay not drawn; severed pieces collide with blocks only; live bleed trail only for bugs in `entitiesForRendering`.
 
 ## Carry
 - `key.wflib.carry` on a running body (corpse or ragdolled player) -> fireman carry; carry system restrictions + walk x0.7. Drop key lets go, momentum kept.

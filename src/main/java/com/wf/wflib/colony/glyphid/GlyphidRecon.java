@@ -2,6 +2,8 @@ package com.wf.wflib.colony.glyphid;
 
 import com.wf.wflib.colony.api.EntityGlyphid;
 import com.wf.wflib.colony.api.GlyphidCaste;
+import com.wf.wflib.colony.glyphid.capability.Capabilities;
+import com.wf.wflib.colony.glyphid.capability.DigCapability;
 import com.wf.wflib.colony.api.GlyphidTasks;
 import com.wf.wflib.colony.api.SimGlyphid;
 import com.wf.wflib.colony.api.SimGlyphidManager;
@@ -45,13 +47,14 @@ public final class GlyphidRecon {
     public static Signature signature(GlyphidCaste caste, int armorBits) {
         double scale = caste.scale();
         float rcs = (float) (BODY_RCS * scale * scale * (1.0f + ARMOR_GAIN * armorBits));
-        float seismic = (float) (caste.stats().digStrength() * DIG_SEISMIC);
+        DigCapability.Params dig = caste.params(Capabilities.DIG);
+        float seismic = (float) ((dig != null ? dig.strength() : 0) * DIG_SEISMIC);
         float thermal = (float) (BODY_THERMAL * scale * scale);
         return new Signature(rcs, seismic, thermal, 0.0f, 0.0f);
     }
 
     public static Signature signature(EntityGlyphid glyphid) {
-        return signature(GlyphidCaste.byType(glyphid.getType()), Integer.bitCount(glyphid.armor() & 0xFF));
+        return signature(glyphid.caste(), Integer.bitCount(glyphid.armor() & 0xFF));
     }
 
     /** Loaded glyphids. */
@@ -92,7 +95,7 @@ public final class GlyphidRecon {
                 sink.accept(TargetSnapshot.of(SourceIds.ofGlyphid(glyphid.id), ContactClass.GLYPHID,
                         glyphid.x, glyphid.y, glyphid.z,
                         glyphid.x - glyphid.prevX, glyphid.y - glyphid.prevY, glyphid.z - glyphid.prevZ,
-                        signature(glyphid.caste, Integer.bitCount(glyphid.armor & EntityGlyphid.FULL_ARMOR)),
+                        signature(glyphid.caste(), Integer.bitCount(glyphid.armor & EntityGlyphid.FULL_ARMOR)),
                         0L, false));
             }
         }

@@ -50,8 +50,8 @@ public final class GlyphidBody {
             glyphid.setTarget(null);
             target = null;
         }
-        if (SwarmBench.vanillaMeleeGoal()) {
-            // Under the A/B switch vanilla owns the fight, so the brain must not see anything to chase.
+        if (SwarmBench.vanillaMeleeGoal() || glyphid.order() != null) {
+            // A/B switch: vanilla owns the fight. Order: the bug marches to it, whatever it would chase.
             target = null;
         }
 
@@ -312,8 +312,8 @@ public final class GlyphidBody {
 
     private static boolean edible(EntityGlyphid glyphid, BlockPos pos) {
         BlockState state = glyphid.level().getBlockState(pos);
-        return !EntityGlyphid.isSpawnerBlock(state)
-                && GlyphidDigging.chewable(state, glyphid.level(), pos, glyphid.getStats());
+        return !EntityGlyphid.isSpawnerBlock(state) && glyphid.digParams() != null
+                && GlyphidDigging.chewable(state, glyphid.level(), pos, glyphid.digParams());
     }
 
     /** One tick of eating a block: bank progress, advance the cracks, break it when the material runs out. */
@@ -321,7 +321,8 @@ public final class GlyphidBody {
         Level level = glyphid.level();
         BlockPos pos = new BlockPos(mind.chewX, mind.chewY, mind.chewZ);
         BlockState state = level.getBlockState(pos);
-        int ticks = GlyphidDigging.ticksToChew(state, level, pos, glyphid.getStats());
+        int ticks = glyphid.digParams() == null ? 0
+                : (int) Math.ceil(GlyphidDigging.ticksToChew(state, level, pos, glyphid.digParams()) / glyphid.digRate());
         if (ticks <= 0 || EntityGlyphid.isSpawnerBlock(state)) {
             // Somebody else broke it, or it changed into something these jaws cannot open.
             clearCracks(glyphid, mind);

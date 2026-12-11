@@ -22,6 +22,7 @@ import com.wf.wflib.mist.client.MistClientConfig;
 import com.wf.wflib.mist.lab.MistHazards;
 import com.wf.wflib.mist.api.spray.BuiltinSprayPayloads;
 import com.wf.wflib.mist.api.spray.SprayCurtainEntity;
+import com.wf.wflib.mist.api.spray.SprayJetEntity;
 import net.neoforged.fml.config.ModConfig;
 
 public final class MistSystem implements WFSystem {
@@ -37,6 +38,17 @@ public final class MistSystem implements WFSystem {
                     .noSummon()
                     .build("mist")
             );
+
+    /** Nozzle stream ({@code SprayJet}). */
+    public static final DeferredHolder<EntityType<?>, EntityType<SprayJetEntity>> SPRAY_JET =
+            ENTITY_TYPES.register("spray_jet", () -> EntityType.Builder
+                    .<SprayJetEntity>of(SprayJetEntity::new, MobCategory.MISC)
+                    .sized(0.25F, 0.25F)
+                    .clientTrackingRange(8)
+                    .updateInterval(10)
+                    .noSummon()
+                    .noSave()
+                    .build("spray_jet"));
 
     /** Falling liquid curtain ({@code Sprays}). */
     public static final DeferredHolder<EntityType<?>, EntityType<SprayCurtainEntity>> SPRAY_CURTAIN =

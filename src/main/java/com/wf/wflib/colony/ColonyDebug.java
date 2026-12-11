@@ -2,6 +2,7 @@ package com.wf.wflib.colony;
 
 import com.wf.wflib.colony.api.EntityGlyphid;
 import com.wf.wflib.colony.api.GlyphidCaste;
+import com.wf.wflib.colony.api.GlyphidCastes;
 import com.wf.wflib.colony.glyphid.GlyphidTracker;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.core.BlockPos;
@@ -69,12 +70,12 @@ public final class ColonyDebug {
                 evolution, pressure, Evolution.strength(evolution))), false);
 
         StringBuilder castes = new StringBuilder();
-        for (GlyphidCaste caste : GlyphidCaste.VALUES) {
+        for (GlyphidCaste caste : GlyphidCastes.all()) {
             if (!caste.unlockedAt(evolution)) {
                 continue;
             }
             castes.append(castes.isEmpty() ? "" : ", ")
-                    .append(caste.lowerName())
+                    .append(caste.label())
                     .append(String.format(Locale.ROOT, " %.0f%%", 100.0F * share(caste, evolution)));
         }
         source.sendSuccess(() -> Component.literal("  fielding: " + castes), false);
@@ -82,7 +83,7 @@ public final class ColonyDebug {
 
     private static float share(GlyphidCaste caste, float evolution) {
         float total = 0.0F;
-        for (GlyphidCaste other : GlyphidCaste.VALUES) {
+        for (GlyphidCaste other : GlyphidCastes.all()) {
             total += other.weightAt(evolution);
         }
         return total <= 0.0F ? 0.0F : caste.weightAt(evolution) / total;

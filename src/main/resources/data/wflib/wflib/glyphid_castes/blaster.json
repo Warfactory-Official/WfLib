@@ -1,0 +1,52 @@
+{
+  "body_plan": "wflib:standard",
+  "health": 35,
+  "speed": 1,
+  "damage": 10,
+  "power": 4,
+  "armor": {
+    "plate_unit": 2,
+    "resistance": 0.15,
+    "plate_break": 0.25
+  },
+  "size": {
+    "scale": 1.25,
+    "width": 2.0,
+    "height": 1.125
+  },
+  "skin": "wflib:textures/entity/glyphid_blaster.png",
+  "spawn": {
+    "evolution": 0.5,
+    "weight": 2,
+    "ramp": true
+  },
+  "senses": {
+    "range": 16,
+    "extended": true,
+    "ignore_creative": false,
+    "prey": true,
+    "orders": true
+  },
+  "swing_ticks": 15,
+  "fire_immune": false,
+  "tags": [],
+  "capabilities": {
+    "wflib:dig": {
+      "strength": 2,
+      "ceiling": 25,
+      "despite_config": false
+    },
+    "wflib:bombard": {
+      "interval": 60,
+      "loft_range": 20,
+      "min": 3,
+      "lead_flat": 20,
+      "lead_loft": 60,
+      "count": 4,
+      "spread": 0.5,
+      "muzzle_speed": 1.25,
+      "explosive": true,
+      "reach": 40
+    }
+  }
+}

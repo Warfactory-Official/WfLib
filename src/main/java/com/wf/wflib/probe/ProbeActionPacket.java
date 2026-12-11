@@ -6,9 +6,10 @@ import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.ResourceLocation;
 import com.wf.wflib.core.api.WFLib;
+import com.wf.wflib.probe.api.ProbeActions;
 
 /** "Do this to that." The only thing the probe ever asks the server to change. */
-public record ProbeActionPacket(BlockPos pos, int entityId, ResourceLocation action, int arg)
+public record ProbeActionPacket(BlockPos pos, int entityId, ResourceLocation action, int arg, String text)
         implements CustomPacketPayload {
 
     public static final Type<ProbeActionPacket> TYPE =
@@ -21,9 +22,10 @@ public record ProbeActionPacket(BlockPos pos, int entityId, ResourceLocation act
                         buf.writeVarInt(pkt.entityId);
                         buf.writeResourceLocation(pkt.action);
                         buf.writeVarInt(pkt.arg);
+                        buf.writeUtf(pkt.text, ProbeActions.MAX_TEXT);
                     },
                     buf -> new ProbeActionPacket(buf.readBlockPos(), buf.readVarInt(),
-                            buf.readResourceLocation(), buf.readVarInt()));
+                            buf.readResourceLocation(), buf.readVarInt(), buf.readUtf(ProbeActions.MAX_TEXT)));
 
     @Override
     public Type<ProbeActionPacket> type() {

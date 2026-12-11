@@ -1,14 +1,6 @@
 package com.wf.wflib.colony.api;
 
 import com.wf.wflib.colony.glyphid.EntityGlyphidBomb;
-import com.wf.wflib.colony.glyphid.caste.EntityGlyphidBehemoth;
-import com.wf.wflib.colony.glyphid.caste.EntityGlyphidBlaster;
-import com.wf.wflib.colony.glyphid.caste.EntityGlyphidBombardier;
-import com.wf.wflib.colony.glyphid.caste.EntityGlyphidBrawler;
-import com.wf.wflib.colony.glyphid.caste.EntityGlyphidBrenda;
-import com.wf.wflib.colony.glyphid.caste.EntityGlyphidDigger;
-import com.wf.wflib.colony.glyphid.caste.EntityGlyphidNuclear;
-import com.wf.wflib.colony.glyphid.caste.EntityGlyphidScout;
 import com.wf.wflib.colony.debug.EntityDebugDummy;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceLocation;
@@ -24,14 +16,6 @@ import net.minecraft.world.entity.Entity;
 /** Holders registered by {@code ColonySystem}: the glyphid castes, their ordnance, nest blocks. */
 public final class ColonyContent {
     public static final DeferredHolder<EntityType<?>, EntityType<EntityGlyphid>> GLYPHID = entity("glyphid");
-    public static final DeferredHolder<EntityType<?>, EntityType<EntityGlyphidScout>> GLYPHID_SCOUT = entity("glyphid_scout");
-    public static final DeferredHolder<EntityType<?>, EntityType<EntityGlyphidBombardier>> GLYPHID_BOMBARDIER = entity("glyphid_bombardier");
-    public static final DeferredHolder<EntityType<?>, EntityType<EntityGlyphidBlaster>> GLYPHID_BLASTER = entity("glyphid_blaster");
-    public static final DeferredHolder<EntityType<?>, EntityType<EntityGlyphidBrawler>> GLYPHID_BRAWLER = entity("glyphid_brawler");
-    public static final DeferredHolder<EntityType<?>, EntityType<EntityGlyphidDigger>> GLYPHID_DIGGER = entity("glyphid_digger");
-    public static final DeferredHolder<EntityType<?>, EntityType<EntityGlyphidBehemoth>> GLYPHID_BEHEMOTH = entity("glyphid_behemoth");
-    public static final DeferredHolder<EntityType<?>, EntityType<EntityGlyphidNuclear>> GLYPHID_NUCLEAR = entity("glyphid_nuclear");
-    public static final DeferredHolder<EntityType<?>, EntityType<EntityGlyphidBrenda>> GLYPHID_BRENDA = entity("glyphid_brenda");
     public static final DeferredHolder<EntityType<?>, EntityType<EntityGlyphidBomb>> GLYPHID_BOMB = entity("glyphid_bomb");
     public static final DeferredHolder<EntityType<?>, EntityType<GlyphidWaypoint>> GLYPHID_WAYPOINT = entity("glyphid_waypoint");
     public static final DeferredHolder<EntityType<?>, EntityType<EntityDebugDummy>> DEBUG_DUMMY = entity("debug_dummy");

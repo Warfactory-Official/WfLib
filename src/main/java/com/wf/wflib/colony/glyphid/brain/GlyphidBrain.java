@@ -55,7 +55,7 @@ public final class GlyphidBrain {
         if (hasTarget) {
             return ERRAND_MELEE;
         }
-        if (task == GlyphidTasks.TASK_FOLLOW && !atDestination) {
+        if ((task == GlyphidTasks.TASK_FOLLOW || task == GlyphidTasks.TASK_ORDER) && !atDestination) {
             return ERRAND_MARCH;
         }
         return ERRAND_NONE;

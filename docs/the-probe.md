@@ -154,6 +154,18 @@ info.action(ProbeAction.of(ID, arg, label).timed(200)); // row shows "(10s)"; se
 - `ProbeActions.performEntity(player, entity, id, arg)`: same path without a packet (commands, tests); `ProbeJobs.tickAll()` steps jobs by hand.
 - `ProbeAction.noted(remark)`: enabled row with a remark (a cost).
 
+### Text rows
+
+```java
+info.action(ProbeAction.of(ADD, label).withInput(prompt, 25, suggestions)); // G => text screen
+ProbeActions.registerEntity(ADD, (ProbeActions.EntityText) (p, e, arg, text) -> add(e, text));
+```
+
+- Lists = one `withInput` add row + one remove row per entry (`arg` = index).
+- Enter sends, Esc drops, Tab cycles `suggestions` matching the typed prefix.
+- Text cap `ProbeActions.MAX_TEXT` = 256 (packet). Empty text never reaches the handler; plain `perform` on a text handler = refused.
+- Tests: `performEntity(player, entity, id, arg, text)`.
+
 ### A note on the modifier
 
 **Read GLFW, not the key mapping.** `KeyMapping.isDown()` does not work for a bind whose key *is* a

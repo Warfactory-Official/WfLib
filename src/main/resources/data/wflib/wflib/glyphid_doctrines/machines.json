@@ -1,0 +1,7 @@
+{
+  "objective": "machines",
+  "wants": {
+    "wflib:sabotage": 1,
+    "wflib:siege": 2
+  }
+}

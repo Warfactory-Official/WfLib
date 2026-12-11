@@ -6,6 +6,7 @@ import net.minecraft.commands.arguments.coordinates.Vec3Argument;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import net.minecraft.commands.Commands;
 import com.wf.wflib.colony.api.GlyphidCaste;
+import com.wf.wflib.colony.api.GlyphidCastes;
 import net.minecraft.network.chat.Component;
 import net.neoforged.neoforge.event.RegisterCommandsEvent;
 
@@ -31,15 +32,15 @@ public final class SwarmBenchCommand {
                                                 .executes(ctx -> SwarmBench.spawn(ctx.getSource(),
                                                         IntegerArgumentType.getInteger(ctx, "count"),
                                                         DoubleArgumentType.getDouble(ctx, "radius")))
-                                                .then(Commands.argument("caste", StringArgumentType.word())
+                                                .then(Commands.argument("caste", StringArgumentType.string())
                                                         .suggests((c, b) -> {
-                                                            for (GlyphidCaste g : GlyphidCaste.VALUES) {
-                                                                b.suggest(g.lowerName());
+                                                            for (GlyphidCaste g : GlyphidCastes.all()) {
+                                                                b.suggest(StringArgumentType.escapeIfRequired(g.label()));
                                                             }
                                                             return b.buildFuture();
                                                         })
                                                         .executes(ctx -> {
-                                                            GlyphidCaste caste = GlyphidCaste.byName(
+                                                            GlyphidCaste caste = GlyphidCastes.byName(
                                                                     StringArgumentType.getString(ctx, "caste"));
                                                             if (caste == null) {
                                                                 ctx.getSource().sendFailure(
@@ -133,15 +134,15 @@ public final class SwarmBenchCommand {
                                         .then(Commands.argument("count", IntegerArgumentType.integer(1, 2048))
                                                 .executes(ctx -> GlyphidArena.launch(ctx.getSource(),
                                                         IntegerArgumentType.getInteger(ctx, "count")))
-                                                .then(Commands.argument("caste", StringArgumentType.word())
+                                                .then(Commands.argument("caste", StringArgumentType.string())
                                                         .suggests((c, b) -> {
-                                                            for (GlyphidCaste g : GlyphidCaste.VALUES) {
-                                                                b.suggest(g.lowerName());
+                                                            for (GlyphidCaste g : GlyphidCastes.all()) {
+                                                                b.suggest(StringArgumentType.escapeIfRequired(g.label()));
                                                             }
                                                             return b.buildFuture();
                                                         })
                                                         .executes(ctx -> {
-                                                            GlyphidCaste caste = GlyphidCaste.byName(
+                                                            GlyphidCaste caste = GlyphidCastes.byName(
                                                                     StringArgumentType.getString(ctx, "caste"));
                                                             if (caste == null) {
                                                                 ctx.getSource().sendFailure(
@@ -154,15 +155,15 @@ public final class SwarmBenchCommand {
                                                         }))))
                                 .then(Commands.literal("reinforce")
                                         .then(Commands.argument("count", IntegerArgumentType.integer(1, 2048))
-                                                .then(Commands.argument("caste", StringArgumentType.word())
+                                                .then(Commands.argument("caste", StringArgumentType.string())
                                                         .suggests((c, b) -> {
-                                                            for (GlyphidCaste g : GlyphidCaste.VALUES) {
-                                                                b.suggest(g.lowerName());
+                                                            for (GlyphidCaste g : GlyphidCastes.all()) {
+                                                                b.suggest(StringArgumentType.escapeIfRequired(g.label()));
                                                             }
                                                             return b.buildFuture();
                                                         })
                                                         .executes(ctx -> {
-                                                            GlyphidCaste caste = GlyphidCaste.byName(
+                                                            GlyphidCaste caste = GlyphidCastes.byName(
                                                                     StringArgumentType.getString(ctx, "caste"));
                                                             if (caste == null) {
                                                                 ctx.getSource().sendFailure(

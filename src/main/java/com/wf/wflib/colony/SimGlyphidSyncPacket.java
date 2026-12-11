@@ -27,7 +27,7 @@ public record SimGlyphidSyncPacket(int originX, int originY, int originZ, List<E
      *
      * @param id negative, and stable for as long as the record lives, so a client can match this update
      *      against the last one and interpolate rather than teleport
-     * @param caste index into {@code GlyphidCaste.VALUES}, which is what picks the skin and the size
+     * @param caste {@code GlyphidCaste#index}: picks the skin and the size
      */
     public record Entry(int id, short dx, short dy, short dz, byte yaw, byte caste) {
     }

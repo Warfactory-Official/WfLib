@@ -1,0 +1,55 @@
+{
+  "body_plan": "wflib:standard",
+  "health": 50,
+  "speed": 1,
+  "damage": 10,
+  "power": 4,
+  "armor": {
+    "plate_unit": 3,
+    "resistance": 0.2,
+    "plate_break": 0.25
+  },
+  "size": {
+    "scale": 1.3,
+    "width": 1.75,
+    "height": 1.0
+  },
+  "skin": "wflib:textures/entity/glyphid_digger.png",
+  "spawn": {
+    "evolution": 0.35,
+    "weight": 3,
+    "ramp": true
+  },
+  "senses": {
+    "range": 16,
+    "extended": true,
+    "ignore_creative": false,
+    "prey": true,
+    "orders": true
+  },
+  "swing_ticks": 15,
+  "fire_immune": false,
+  "tags": [],
+  "capabilities": {
+    "wflib:dig": {
+      "strength": 6.25,
+      "ceiling": 60,
+      "despite_config": true
+    },
+    "wflib:slam": {
+      "interval": 120,
+      "range": 30,
+      "min": 3,
+      "length": 6,
+      "arc_steps": 5,
+      "arc": 60,
+      "max_blocks": 8,
+      "resistance": 100,
+      "rubble_speed": 1.2,
+      "rubble_gravity": 0.04,
+      "lead": 30,
+      "damage_per_block": 2,
+      "max_damage": 40
+    }
+  }
+}

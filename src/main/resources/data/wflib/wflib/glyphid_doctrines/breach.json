@@ -1,0 +1,6 @@
+{
+  "objective": "breach",
+  "wants": {
+    "wflib:breach": 1
+  }
+}

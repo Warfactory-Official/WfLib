@@ -1,0 +1,56 @@
+{
+  "body_plan": "wflib:standard",
+  "health": 125,
+  "speed": 0.8,
+  "damage": 25,
+  "power": 10,
+  "armor": {
+    "plate_unit": 5,
+    "resistance": 0.35,
+    "plate_break": 0.15
+  },
+  "size": {
+    "scale": 1.5,
+    "width": 2.5,
+    "height": 1.5
+  },
+  "skin": "wflib:textures/entity/glyphid_behemoth.png",
+  "spawn": {
+    "evolution": 0.65,
+    "weight": 2,
+    "ramp": true
+  },
+  "senses": {
+    "range": 16,
+    "extended": true,
+    "ignore_creative": false,
+    "prey": true,
+    "orders": true
+  },
+  "swing_ticks": 100,
+  "fire_immune": false,
+  "tags": [],
+  "capabilities": {
+    "wflib:dig": {
+      "strength": 4,
+      "ceiling": 50,
+      "despite_config": false
+    },
+    "wflib:breath": {
+      "cooldown": 120,
+      "ticks": 120,
+      "range": 20,
+      "puff_interval": 10,
+      "puff_duration": 60,
+      "puff_radius": 2.5,
+      "puff_height": 2.5,
+      "near": 2,
+      "far": 9
+    },
+    "wflib:death_mist": {
+      "radius": 10,
+      "height": 4,
+      "duration": 120
+    }
+  }
+}

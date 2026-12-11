@@ -3,6 +3,7 @@ package com.wf.wflib.colony.debug;
 import com.wf.wflib.sim.api.SimTier;
 import com.wf.wflib.colony.api.EntityGlyphid;
 import com.wf.wflib.colony.api.GlyphidCaste;
+import com.wf.wflib.colony.api.GlyphidCastes;
 import com.wf.wflib.colony.glyphid.GlyphidSeparation;
 import com.wf.wflib.colony.api.GlyphidTasks;
 import com.wf.wflib.colony.glyphid.GlyphidTracker;
@@ -51,7 +52,7 @@ public final class SwarmBench {
 
     /** Ring of {@code count} glyphids around the source; clears any standing run first. */
     public static int spawn(CommandSourceStack source, int count, double radius) {
-        return spawn(source, count, radius, GlyphidCaste.GRUNT);
+        return spawn(source, count, radius, GlyphidCastes.fallback());
     }
 
     public static int spawn(CommandSourceStack source, int count, double radius, GlyphidCaste caste) {
@@ -91,10 +92,11 @@ public final class SwarmBench {
                     ? level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, (int) x, (int) z)
                     : Mth.floor(center.y);
 
-            EntityGlyphid glyphid = caste.type().create(level);
+            EntityGlyphid glyphid = ColonyContent.GLYPHID.get().create(level);
             if (glyphid == null) {
                 continue;
             }
+            glyphid.setCaste(caste);
             glyphid.moveTo(x, y, z, level.random.nextFloat() * 360F, 0F);
             glyphid.setPersistenceRequired();
             if (level.addFreshEntity(glyphid)) {
@@ -111,7 +113,7 @@ public final class SwarmBench {
         int placed = spawned;
         int live = GlyphidTracker.count(level);
         source.sendSuccess(() -> Component.literal(
-                "Spawned " + placed + " " + caste.lowerName() + " glyphids in a " + (int) radius + "-block ring"
+                "Spawned " + placed + " " + caste.label() + " glyphids in a " + (int) radius + "-block ring"
                         + (removed > 0 ? " (cleared " + removed + " first)" : "")
                         + ", " + FORCED.size() + " chunks forceloaded, " + live + " live."
                         + " Profiling on, warming up for " + WARMUP_TICKS + " ticks."), false);

@@ -4,6 +4,7 @@ import com.wf.gemrender.particle.LevelContactProbe;
 import com.wf.gemrender.particle.ParticleCollision;
 import com.wf.wflib.explosion.api.client.BlastDebris;
 import com.wf.wflib.fx.InstancedBurst;
+import com.wf.wflib.fx.api.Blood;
 import com.wf.wflib.fx.api.FlywheelEffectManager;
 import com.wf.wflib.fx.api.InstancedParticleEffect;
 import com.wf.wflib.fx.api.SkeletonBoneEffect;
@@ -357,10 +358,10 @@ public final class WFEffects {
         }
         float width = data.getFloat("width");
         FlywheelEffectManager.spawn(WFBursts.bloodSpray(
-                level, x, y, z, width, data.getFloat("speed"), level.random));
+                level, x, y, z, width, data.getFloat("speed"), Blood.RED, level.random));
         if (!data.getBoolean("water")) {
             FlywheelEffectManager.spawn(
-                    WFBursts.bloodPool(level, x, y, z, width, level.random));
+                    WFBursts.bloodPool(level, x, y, z, width, Blood.RED, level.random));
         }
     }
 

@@ -3,6 +3,7 @@ package com.wf.wflib.colony.api;
 import com.wf.wflib.colony.debug.SwarmBench;
 import com.wf.wflib.colony.glyphid.brain.GlyphidBrain;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.EntityType;
@@ -22,7 +23,8 @@ public final class SimGlyphid implements GlyphidCarrier {
 
     /** Negative, and unique per level. */
     public final int id;
-    public final GlyphidCaste caste;
+    /** {@link GlyphidCaste} id; resolved per use: packs reload. */
+    public final ResourceLocation casteId;
 
     public double x;
     public double y;
@@ -35,6 +37,8 @@ public final class SimGlyphid implements GlyphidCarrier {
 
     public float health;
     public byte armor = EntityGlyphid.FULL_ARMOR;
+    /** {@code GlyphidAnatomy} save; null = intact. */
+    public @Nullable CompoundTag anatomy;
     public byte subtype = EntityGlyphid.TYPE_NORMAL;
     public boolean persistent;
     /**
@@ -83,14 +87,20 @@ public final class SimGlyphid implements GlyphidCarrier {
     private int groundColumnZ = Integer.MIN_VALUE;
     private double ground;
 
-    SimGlyphid(int id, GlyphidCaste caste) {
+    SimGlyphid(int id, ResourceLocation casteId) {
         this.id = id;
-        this.caste = caste;
+        this.casteId = casteId;
         this.health = (float) stats().health();
     }
 
+    /** Unknown (pack removed) => grunt default. */
+    public GlyphidCaste caste() {
+        GlyphidCaste c = GlyphidCastes.get(casteId);
+        return c != null ? c : GlyphidCastes.fallback();
+    }
+
     public GlyphidStats.StatBundle stats() {
-        return caste.stats();
+        return caste().stats();
     }
 
     // --- carrier ---
@@ -127,7 +137,7 @@ public final class SimGlyphid implements GlyphidCarrier {
 
     @Override
     public double carrierWidth() {
-        return caste.type().getDimensions().width();
+        return caste().width();
     }
 
     @Override
@@ -331,13 +341,14 @@ public final class SimGlyphid implements GlyphidCarrier {
 
     /** Take everything off a live body that has to survive becoming a record and back again. */
     public static SimGlyphid fromEntity(int id, EntityGlyphid glyphid) {
-        SimGlyphid sim = new SimGlyphid(id, GlyphidCaste.byType(glyphid.getType()));
+        SimGlyphid sim = new SimGlyphid(id, glyphid.caste().id());
         sim.x = sim.prevX = glyphid.getX();
         sim.y = sim.prevY = glyphid.getY();
         sim.z = sim.prevZ = glyphid.getZ();
         sim.yRot = glyphid.getYRot();
         sim.health = glyphid.getHealth();
         sim.armor = glyphid.armor();
+        sim.anatomy = glyphid.anatomyTag();
         sim.subtype = glyphid.subtype();
         sim.persistent = glyphid.isPersistenceRequired();
         sim.garrison = glyphid.garrison;
@@ -361,12 +372,16 @@ public final class SimGlyphid implements GlyphidCarrier {
 
     /** Build the body back. */
     public @Nullable EntityGlyphid toEntity(ServerLevel level) {
-        EntityType<? extends EntityGlyphid> type = caste.type();
-        EntityGlyphid glyphid = type.create(level);
+        GlyphidCaste caste = caste();
+        EntityGlyphid glyphid = ColonyContent.GLYPHID.get().create(level);
         if (glyphid == null) {
             return null;
         }
+        glyphid.setCaste(caste);
         glyphid.moveTo(x, y, z, yRot, 0.0F);
+        if (anatomy != null) {
+            glyphid.setAnatomy(anatomy);
+        }
         glyphid.setHealth(Math.max(1.0F, health));
         glyphid.setArmor(armor);
         glyphid.setSubtype(subtype);
@@ -400,13 +415,16 @@ public final class SimGlyphid implements GlyphidCarrier {
     public CompoundTag save() {
         CompoundTag tag = new CompoundTag();
         tag.putInt("id", id);
-        tag.putString("caste", caste.name());
+        tag.putString("caste", casteId.toString());
         tag.putDouble("x", x);
         tag.putDouble("y", y);
         tag.putDouble("z", z);
         tag.putFloat("yRot", yRot);
         tag.putFloat("health", health);
         tag.putByte("armor", armor);
+        if (anatomy != null) {
+            tag.put("anatomy", anatomy);
+        }
         tag.putByte("subtype", subtype);
         tag.putBoolean("persistent", persistent);
         tag.putBoolean("garrison", garrison);
@@ -428,14 +446,15 @@ public final class SimGlyphid implements GlyphidCarrier {
     }
 
     public static SimGlyphid load(CompoundTag tag) {
-        GlyphidCaste caste = GlyphidCaste.byName(tag.getString("caste"));
-        SimGlyphid sim = new SimGlyphid(tag.getInt("id"), caste == null ? GlyphidCaste.GRUNT : caste);
+        ResourceLocation caste = ResourceLocation.tryParse(tag.getString("caste"));
+        SimGlyphid sim = new SimGlyphid(tag.getInt("id"), caste != null ? caste : GlyphidCastes.FALLBACK);
         sim.x = sim.prevX = tag.getDouble("x");
         sim.y = sim.prevY = tag.getDouble("y");
         sim.z = sim.prevZ = tag.getDouble("z");
         sim.yRot = tag.getFloat("yRot");
         sim.health = tag.getFloat("health");
         sim.armor = tag.getByte("armor");
+        sim.anatomy = tag.contains("anatomy") ? tag.getCompound("anatomy") : null;
         sim.subtype = tag.getByte("subtype");
         sim.persistent = tag.getBoolean("persistent");
         sim.garrison = tag.getBoolean("garrison");

@@ -13,6 +13,7 @@ the look-at probe, recon/sonar, and the UI widget system other mods build HUDs f
 | [magazines](magazines.md) | magazine contents, fill / unload, launch pods, shipped cans / drum / pods |
 | [barrels](barrels.md) | barrel heat, jams, cook-off, wear, quick-change spare barrels |
 | [ntm-doors](ntm-doors.md) | multiblock door roster, rendering |
+| [glyphid-castes](glyphid-castes.md) | glyphid castes, capabilities, orders, squad tactics, doctrines: pack data, load rules, gaps |
 | [ragdoll](ragdoll.md) | player ragdolls: XPBD server sim, AHF rig + jointed body |
 | [corpses](corpses.md) | player corpses on the death ragdoll, slot-aware loot, Open Persistence claim |
 | [the-probe](the-probe.md) | look-at panel: elements, providers, action list |

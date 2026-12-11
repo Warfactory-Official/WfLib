@@ -10,7 +10,7 @@ import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
- * Glyphid ragdoll: 3-piece torso, 6 two-segment legs, 2 three-segment arms. Mesh units, mesh frame = {@code glyphid.glb}
+ * Glyphid ragdoll: 3-piece torso, 6 two-segment legs, 2 three-segment arms, mandibles. Mesh units, mesh frame = {@code glyphid.glb}
  * (+x left, +y up, +z forward); 1 unit = 1 block at scale 1. Body frame: y along limb / spine (front -> back), x = hinge
  * axis. Joint zero = walk clip base angles.
  */
@@ -21,12 +21,15 @@ public final class GlyphidSkeleton {
     public static final int LEG_UPPER = 3, LEG_LOWER = 9;
     /** + side: 0 left, 1 right. */
     public static final int ARM_UPPER = 15, ARM_MID = 17, ARM_LOWER = 19;
-    public static final int BODIES = 21;
+    public static final int MANDIBLES = 21;
+    public static final int BODIES = 22;
+    /** Every body. */
+    public static final int ALL = (1 << BODIES) - 1;
 
     /** kg at scale 1; x scale^3. */
     private static final double MASS = 150.0;
     private static final double HUB_Y = 0.25, KNEE_X = 0.5625;
-    private static final double LIFT = 15.0, BEND = 60.0;
+    private static final double LIFT = GlyphidMotion.STEP, BEND = GlyphidMotion.BEND;
     /** Joint viscosity 1/s; humanoid 2.5 => arm chain propped on its tip creeps, never sleeps (scale 0.75, 1.25). */
     private static final double DAMPING = 8.0;
 
@@ -58,16 +61,22 @@ public final class GlyphidSkeleton {
     public static final int JOINTS;
 
     private static final Map<Double, Skeleton> BUILT = new ConcurrentHashMap<>();
+    private static final Map<Piece, Skeleton> PIECES = new ConcurrentHashMap<>();
+
+    private record Piece(double scale, int bodies) {
+    }
 
     static {
         // Spine: y -> -z (to the abdomen), z -> +y.
         Matrix4d spine = axes(1, 0, 0, 0, 0, -1);
         PARTS[THORAX] = new Part("body", new Vector3d(), frame(spine, 0, 0.485, 0), new Matrix4d(),
-                new double[]{0.28, 0.28, 0.295}, 0.29);
+                new double[]{0.28, 0.28, 0.295}, 0.27);
         PARTS[WAIST] = new Part("body", new Vector3d(), frame(spine, 0, 0.5, -0.375), new Matrix4d(),
                 new double[]{0.19, 0.125, 0.19}, 0.05);
         PARTS[ABDOMEN] = new Part("body", new Vector3d(), frame(spine, 0, 0.51, -0.935), new Matrix4d(),
                 new double[]{0.33, 0.455, 0.32}, 0.32);
+        PARTS[MANDIBLES] = new Part("head", new Vector3d(0, 0.5, 0.25), frame(spine, 0, 0.5, 0.4375), new Matrix4d(),
+                new double[]{0.19, 0.19, 0.19}, 0.02);
 
         Vector3d hub = new Vector3d(0, HUB_Y, 0);
         for (int i = 0; i < 6; i++) {
@@ -125,6 +134,8 @@ public final class GlyphidSkeleton {
             specs[k++] = new JointSpec(ARM_MID + s, ARM_LOWER + s, Skeleton.Kind.BALL, new Vector3d(PARTS[ARM_LOWER + s].pivot),
                     new double[]{-50, 40, -15, 15, -10, 10}, new double[]{20, 0}, 1, 20);
         }
+        specs[k++] = new JointSpec(THORAX, MANDIBLES, Skeleton.Kind.BALL, new Vector3d(PARTS[MANDIBLES].pivot),
+                new double[]{-10, 10, -10, 10, -5, 5}, new double[]{0, 0}, 5, 50);
         SPECS = specs;
         JOINTS = specs.length;
         JOINT_PARENT = new int[JOINTS];
@@ -143,6 +154,22 @@ public final class GlyphidSkeleton {
     /** Glyphid at {@code scale}: sizes x scale, masses x scale^3, joint stiffness x scale^4. */
     public static Skeleton of(double scale) {
         return BUILT.computeIfAbsent(scale, GlyphidSkeleton::build);
+    }
+
+    /** {@link #of} cut down to body mask {@code bodies}; body {@code i} = {@code indices(bodies)[i]}. */
+    public static Skeleton of(double scale, int bodies) {
+        return bodies == ALL ? of(scale) : PIECES.computeIfAbsent(new Piece(scale, bodies), p -> of(p.scale).subset(indices(p.bodies)));
+    }
+
+    /** Set bits of {@code bodies}, ascending. */
+    public static int[] indices(int bodies) {
+        int[] out = new int[Integer.bitCount(bodies)];
+        for (int i = 0, n = 0; i < BODIES; i++) {
+            if ((bodies & 1 << i) != 0) {
+                out[n++] = i;
+            }
+        }
+        return out;
     }
 
     private static Skeleton build(double s) {

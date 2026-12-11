@@ -4,6 +4,7 @@ import com.mojang.logging.LogUtils;
 import com.wf.wflib.colony.api.Colony;
 import com.wf.wflib.colony.api.EntityGlyphid;
 import com.wf.wflib.colony.api.GlyphidCaste;
+import com.wf.wflib.colony.api.GlyphidCastes;
 import com.wf.wflib.colony.api.GlyphidTasks;
 import com.wf.wflib.colony.api.SimGlyphidManager;
 import com.wf.wflib.core.api.ChunkTicketOps;
@@ -68,7 +69,7 @@ public class GlyphidSpawnerBlockEntity extends BlockEntity {
             return;
         }
 
-        GlyphidCaste caste = GlyphidCaste.roll(level.random, Evolution.of(level));
+        GlyphidCaste caste = GlyphidCastes.roll(level.random, Evolution.of(level));
         if (!place(level, pos, colony, caste)) {
             return;
         }
@@ -82,8 +83,8 @@ public class GlyphidSpawnerBlockEntity extends BlockEntity {
 
     /** Put one defender on the surface of the mound. */
     private boolean place(ServerLevel level, BlockPos pos, Colony colony, GlyphidCaste caste) {
-        EntityType<? extends EntityGlyphid> type = caste.type();
-        EntityDimensions size = type.getDimensions();
+        EntityType<EntityGlyphid> type = ColonyContent.GLYPHID.get();
+        EntityDimensions size = EntityDimensions.scalable(caste.width(), caste.height());
 
         for (int attempt = 0; attempt < PLACEMENT_ATTEMPTS; attempt++) {
             int x = pos.getX() + level.random.nextInt(SCATTER * 2 + 1) - SCATTER;
@@ -106,6 +107,7 @@ public class GlyphidSpawnerBlockEntity extends BlockEntity {
             if (bug == null) {
                 return false;
             }
+            bug.setCaste(caste);
             bug.moveTo(px, y, pz, level.random.nextFloat() * 360F, 0F);
             bug.hasHome = true;
             bug.homeX = colony.x;

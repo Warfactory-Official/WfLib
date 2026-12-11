@@ -2,6 +2,7 @@ package com.wf.wflib.colony.client;
 
 import com.wf.wflib.fx.api.FlywheelEffectManager;
 import com.wf.wflib.colony.api.GlyphidCaste;
+import com.wf.wflib.colony.api.GlyphidCastes;
 import com.wf.wflib.colony.SimGlyphidSyncPacket;
 import java.util.Arrays;
 import net.minecraft.client.Minecraft;
@@ -84,8 +85,8 @@ public final class SimGlyphids {
         Ghost[] next = new Ghost[packet.glyphids().size()];
         int i = 0;
         for (SimGlyphidSyncPacket.Entry entry : packet.glyphids()) {
-            int caste = entry.caste() & 0xFF;
-            if (caste >= GlyphidCaste.VALUES.length) {
+            GlyphidCaste caste = GlyphidCastes.byIndex(entry.caste() & 0xFF);
+            if (caste == null) {
                 continue;
             }
             double x = packet.originX() + entry.dx() * SimGlyphidSyncPacket.QUANTUM;
@@ -101,7 +102,7 @@ public final class SimGlyphids {
             float walk = was == null ? 0.0f
                     : (float) ((was.walk + Math.hypot(x - fromX, z - fromZ) * 4.0) % (Math.PI * 2.0));
 
-            next[i++] = new Ghost(entry.id(), GlyphidCaste.VALUES[caste],
+            next[i++] = new Ghost(entry.id(), caste,
                     fromX, fromY, fromZ, x, y, z, fromYaw, yaw, walk,
                     LevelRenderer.getLightColor(clientLevel, BlockPos.containing(x, y, z)));
         }
