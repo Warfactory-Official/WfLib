@@ -19,6 +19,7 @@ import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import org.jetbrains.annotations.Nullable;
+import java.util.concurrent.ThreadLocalRandom;
 
 /** Client replay of server parcels from {@link SprayPacket}: same physics, no contacts. */
 @EventBusSubscriber(modid = WFLib.MODID, value = Dist.CLIENT)
@@ -45,6 +46,7 @@ public final class ClientSprays {
             int i = BATCH.add(w[k], w[k + 1], w[k + 2], w[k + 3], w[k + 4], w[k + 5], jet, fluid, payload, null,
                     p.owner(), p.lit());
             BATCH.look[i] = SprayLooks.of(fluid, p.lit());
+            BATCH.spin[i] = ThreadLocalRandom.current().nextFloat() * 2F - 1F;
         }
     }
 

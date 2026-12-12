@@ -56,6 +56,8 @@ public final class SprayBatch {
     /** Client only. */
     @Nullable
     public SprayLook[] look = new SprayLook[64];
+    /** Client only: billboard spin seed in [-1, 1): start angle + rate ({@code SprayRenderer}). */
+    public float[] spin = new float[64];
 
     /** {@link #mix} scratch. */
     private final Long2ObjectOpenHashMap<IntArrayList> flames = new Long2ObjectOpenHashMap<>();
@@ -86,6 +88,7 @@ public final class SprayBatch {
             stream = Arrays.copyOf(stream, n);
             owner = Arrays.copyOf(owner, n);
             look = Arrays.copyOf(look, n);
+            spin = Arrays.copyOf(spin, n);
         }
         int i = size++;
         x[i] = px;
@@ -121,6 +124,7 @@ public final class SprayBatch {
         stream[i] = stream[last];
         owner[i] = owner[last];
         look[i] = look[last];
+        spin[i] = spin[last];
         look[last] = null;
         jet[last] = null;
         fluid[last] = null;
