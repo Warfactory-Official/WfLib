@@ -298,7 +298,7 @@ public final class MiningExplosion {
         double cx = center.getX() + 0.5;
         double cy = center.getY() + 0.5;
         double cz = center.getZ() + 0.5;
-        WFNetwork.sendToAllAround(level, cx, cy, cz, ViewRange.blocks(),
+        WFNetwork.sendToAllAround(level, cx, cy, cz, ViewRange.fx(),
                 AuxParticles.packet("mining_blast", cx, cy, cz, data));
     }
 

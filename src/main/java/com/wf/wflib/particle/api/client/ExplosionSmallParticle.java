@@ -10,6 +10,8 @@ import org.joml.Vector3f;
 
 public class ExplosionSmallParticle extends TextureSheetParticle {
 
+    private static final float BASE_MIN = 0.9F;
+
     private final float baseScale;
     private final float hue;
     /** Launch (damped, vent frame) apart from buoyant rise (+y, undamped). */
@@ -18,13 +20,18 @@ public class ExplosionSmallParticle extends TextureSheetParticle {
     public ExplosionSmallParticle(ClientLevel level, double x, double y, double z, float scale, float speedMult) {
         super(level, x, y, z);
         this.lifetime = 25 + this.random.nextInt(10);
-        this.baseScale = scale * 0.9F + this.random.nextFloat() * 0.2F;
+        this.baseScale = scale * BASE_MIN + this.random.nextFloat() * 0.2F;
         this.quadSize = this.baseScale;
         this.lx = this.random.nextGaussian() * speedMult;
         this.lz = this.random.nextGaussian() * speedMult;
         this.hue = 20F + this.random.nextFloat() * 20F;
         this.hasPhysics = true;
         this.roll = this.random.nextFloat() * Mth.TWO_PI;
+    }
+
+    /** Smallest quad half-size after birth, blocks. */
+    public static float radiusMin(float scale) {
+        return scale * BASE_MIN;
     }
 
     /** Launch velocity into the vent frame (+y -> open side). */

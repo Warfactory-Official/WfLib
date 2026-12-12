@@ -229,7 +229,7 @@ public final class MissileInterceptor {
 
     /** Readable at range: big burst + boom on a kill, small puff + pop on a miss. */
     private static void burst(ServerLevel level, Vec3 p, boolean kill) {
-        double range = ViewRange.blocks();
+        double range = ViewRange.fx();
         BlastParticles.burst(level, ParticleTypes.EXPLOSION, p.x, p.y, p.z, kill ? 3 : 1, 1.0, 1.0, 1.0, 0.0, range);
         BlastParticles.burst(level, ParticleTypes.FLAME, p.x, p.y, p.z, kill ? 24 : 6, 1.4, 1.4, 1.4, 0.06, range);
         BlastParticles.burst(level, ParticleTypes.LARGE_SMOKE, p.x, p.y, p.z, kill ? 14 : 5, 1.6, 1.6, 1.6, 0.02, range);

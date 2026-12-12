@@ -86,6 +86,7 @@ import com.wf.wflib.sway.SwaySystem;
 import com.wf.wflib.ui.UiSystem;
 import com.wf.wflib.view.ViewSystem;
 import com.wf.wflib.warhead.WarheadSystem;
+import com.wf.wflib.resistance.ResistanceSystem;
 import com.wf.wflib.wiki.WikiSystem;
 import com.wf.wflib.work.WorkSystem;
 import com.wf.wflib.worldstats.WorldStatsSystem;
@@ -120,6 +121,7 @@ public class WFLibMod {
             new DamageSystem(),
             new WarheadSystem(),
             new ExplosionSystem(),
+            new ResistanceSystem(),
             new FireSystem(),
             new MistSystem(),
             new MissileSystem(),

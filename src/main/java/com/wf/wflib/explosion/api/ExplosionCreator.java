@@ -41,7 +41,7 @@ public final class ExplosionCreator {
         data.putFloat("debrisVelocity", debrisVelocity);
         data.putFloat("soundRange", soundRange);
 
-        WFNetwork.sendToAllAround(level, x, y, z, ViewRange.blocks(), new AuxParticlePacket("explosion_large", x, y, z, data));
+        WFNetwork.sendToAllAround(level, x, y, z, ViewRange.fx(), new AuxParticlePacket("explosion_large", x, y, z, data));
         WfAudio.at((ServerLevel) level, new Vec3(x, y, z), AudioCategory.EXPLOSIONS, Blasts.large(soundRange));
     }
 
@@ -54,7 +54,7 @@ public final class ExplosionCreator {
         }
         CompoundTag data = new CompoundTag();
         data.putFloat("waveScale", waveScale);
-        WFNetwork.sendToAllAround(level, x, y, z, ViewRange.blocks(), new AuxParticlePacket("sonic_boom", x, y, z, data));
+        WFNetwork.sendToAllAround(level, x, y, z, ViewRange.fx(), new AuxParticlePacket("sonic_boom", x, y, z, data));
         WfAudio.at((ServerLevel) level, new Vec3(x, y, z), AudioCategory.EXPLOSIONS, Blasts.sonicBoom());
     }
 

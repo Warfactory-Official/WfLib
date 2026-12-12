@@ -103,6 +103,7 @@
   "item.wflib.door_key": "Key",
   "item.wflib.door_lock": "Padlock",
   "subtitles.wflib.door": "Door moves",
+  "tooltip.wflib.blast_resistance": "Blast Resistance: %s",
   "tooltip.wflib.door.size": "Needs %1$s wide, %2$s tall, %3$s deep",
   "tooltip.wflib.door.redstone": "Opens on redstone; no hand will move it",
   "tooltip.wflib.door.skin": "Skin %1$s of %2$s",

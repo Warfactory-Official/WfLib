@@ -65,6 +65,17 @@ public final class WFEffects {
         return Minecraft.getInstance().gameRenderer.getMainCamera().getPosition().distanceToSqr(x, y, z) > FAR_FX * FAR_FX;
     }
 
+    /** Far blast floor, projected px. > gemrender {@code particleThinPx} (3) => grown puffs never thinned. */
+    private static final double MIN_BLAST_PX = 4.0;
+
+    /** @param radius smallest puff's mid-life radius, blocks @return scale >= 1 lifting it to {@link #MIN_BLAST_PX} */
+    private static float farGrowth(double x, double y, double z, float radius) {
+        Minecraft mc = Minecraft.getInstance();
+        double d = Math.sqrt(mc.gameRenderer.getMainCamera().getPosition().distanceToSqr(x, y, z));
+        double focal = mc.getWindow().getHeight() * 0.5 / Math.tan(Math.toRadians(mc.options.fov().get()) * 0.5);
+        return (float) Math.max(1.0, MIN_BLAST_PX * d / (focal * radius));
+    }
+
     /** Multiplier on the fallback's puff count. */
     private static final int INSTANCED_SMOKE_DENSITY = 9;
 
@@ -135,6 +146,7 @@ public final class WFEffects {
         float speed = data.contains("speed") ? data.getFloat("speed") : 0.5F;
 
         boolean submerged = waterFoam(level, x, y, z, scale * 1.5F);
+        float drawn = scale * farGrowth(x, y, z, ExplosionSmallParticle.radiusMin(scale));
         Quaternionf vent = BlastFrame.of(level, x, y, z);
         if (!submerged) {
             WFLights.blast(x, y, z, vent, 6 + 4 * scale, 6);
@@ -143,7 +155,7 @@ public final class WFEffects {
         ParticleEngine engine = Minecraft.getInstance().particleEngine;
         if (!submerged && ParticleSprites.EXPLOSION_SMALL.get() != null) {
             for (int i = 0; i < count; i++) {
-                ExplosionSmallParticle particle = new ExplosionSmallParticle(level, x, y, z, scale, speed);
+                ExplosionSmallParticle particle = new ExplosionSmallParticle(level, x, y, z, drawn, speed);
                 particle.vent(vent);
                 particle.pickSprite(ParticleSprites.EXPLOSION_SMALL.get());
                 engine.add(particle);
@@ -156,6 +168,7 @@ public final class WFEffects {
     private static void explosionLarge(ClientLevel level, double x, double y, double z, CompoundTag data) {
         int cloudCount = data.getInt("cloudCount");
         float cloudScale = data.contains("cloudScale") ? data.getFloat("cloudScale") : 5F;
+        cloudScale *= farGrowth(x, y, z, WFBursts.cloudPuffRadiusMin(cloudScale));
         float cloudSpeed = data.contains("cloudSpeed") ? data.getFloat("cloudSpeed") : 1F;
         float waveScale = data.contains("waveScale") ? data.getFloat("waveScale") : 45F;
         int debrisCount = data.getInt("debrisCount");

@@ -42,6 +42,12 @@ public final class ViewRange {
         return snapshot.sim;
     }
 
+    /** Blast/burst FX send radius: render-only, no ticking => sim reach. */
+    public static double fx() {
+        Snapshot s = snapshot;
+        return Math.max(s.blocks, s.sim);
+    }
+
     public static void onLoad(ModConfigEvent event) {
         if (event.getConfig().getSpec() == SPEC) {
             snapshot = new Snapshot(VIEW_RANGE.get(), SIM_VIEW_RANGE.get());

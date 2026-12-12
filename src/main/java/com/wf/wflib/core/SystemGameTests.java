@@ -47,6 +47,7 @@ import com.wf.wflib.radiation.gametest.HazardGameTest;
 import com.wf.wflib.radiation.gametest.NeutronActivationGameTest;
 import com.wf.wflib.ragdoll.gametest.RagdollGameTest;
 import com.wf.wflib.recon.gametest.PdaTelemetryGameTest;
+import com.wf.wflib.resistance.gametest.ResistanceGameTest;
 import com.wf.wflib.round.api.RoundSweepBench;
 import com.wf.wflib.round.gametest.BlockDamageGameTest;
 import com.wf.wflib.round.gametest.BlockPenGameTest;
@@ -118,6 +119,7 @@ public final class SystemGameTests {
                     BlastTargetGameTest.class,
                     ClusterSlopeGameTest.class,
                     BlastAhfGameTest.class)),
+            Map.entry("resistance", List.of(ResistanceGameTest.class)),
             Map.entry("grenade", List.of(GrenadeGameTest.class)),
             Map.entry("fire", List.of(FireVisualsGameTest.class, FireBurnGameTest.class)),
             Map.entry("mist", List.of(SprayGameTest.class)),
