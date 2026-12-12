@@ -191,4 +191,51 @@ public final class WFFluids {
             new BaseFlowingFluid.Properties(AGENT_ORANGE_TYPE, AGENT_ORANGE, FLOWING_AGENT_ORANGE)
                     .bucket(AGENT_ORANGE_BUCKET);
 
+    /** Gelled incendiary; tint doubles as the spray colour. */
+    public static class NapalmFluidType extends FluidType {
+
+        public static final int TINT = 0xFF8A5A2B;
+
+        public NapalmFluidType() {
+            super(FluidType.Properties.create()
+                    .density(900)
+                    .viscosity(6000)
+                    .temperature(300)
+                    .canSwim(true)
+                    .canDrown(true));
+        }
+
+        @Override
+        public void initializeClient(Consumer<IClientFluidTypeExtensions> consumer) {
+            consumer.accept(new IClientFluidTypeExtensions() {
+                @Override
+                public int getTintColor() {
+                    return TINT;
+                }
+
+                @Override
+                public ResourceLocation getStillTexture() {
+                    return ResourceLocation.withDefaultNamespace("block/water_still");
+                }
+
+                @Override
+                public ResourceLocation getFlowingTexture() {
+                    return ResourceLocation.withDefaultNamespace("block/water_flow");
+                }
+            });
+        }
+    }
+
+    public static final DeferredHolder<FluidType, FluidType> NAPALM_TYPE =
+            FLUID_TYPES.register("napalm", NapalmFluidType::new);
+    public static final DeferredHolder<Fluid, BaseFlowingFluid> NAPALM =
+            FLUIDS.register("napalm", () -> new BaseFlowingFluid.Source(WFFluids.NAPALM_PROPS));
+    public static final DeferredHolder<Fluid, BaseFlowingFluid> FLOWING_NAPALM =
+            FLUIDS.register("flowing_napalm", () -> new BaseFlowingFluid.Flowing(WFFluids.NAPALM_PROPS));
+    public static final DeferredHolder<Item, Item> NAPALM_BUCKET =
+            ITEMS.register("napalm_bucket", () -> new BucketItem(NAPALM.get(),
+                    new Item.Properties().craftRemainder(Items.BUCKET).stacksTo(1)));
+    public static final BaseFlowingFluid.Properties NAPALM_PROPS =
+            new BaseFlowingFluid.Properties(NAPALM_TYPE, NAPALM, FLOWING_NAPALM).bucket(NAPALM_BUCKET);
+
 }

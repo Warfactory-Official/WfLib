@@ -1,0 +1,18 @@
+package com.wf.wflib.mist.api.spray;
+
+/**
+ * Billboard of one parcel at life fraction {@code p = age/maxAge}: colour, alpha, size (blocks, half-extent) lerp
+ * {@code 0 -> 1} over p. {@code glow}: full bright, else lit by the block light at the parcel.
+ */
+public record SprayLook(int rgb0, int rgb1, float alpha0, float alpha1, float size0, float size1, boolean glow) {
+
+    public static final SprayLook FLAME = new SprayLook(0xFFE08A, 0xB02008, 0.9F, 0F, 0.2F, 1.4F, true);
+
+    public static SprayLook drops(int rgb) {
+        return new SprayLook(rgb, rgb, 0.85F, 0.5F, 0.1F, 0.3F, false);
+    }
+
+    public static SprayLook cloud(int rgb) {
+        return new SprayLook(rgb, rgb, 0.5F, 0F, 0.4F, 3F, false);
+    }
+}

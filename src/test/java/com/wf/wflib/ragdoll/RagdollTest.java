@@ -1,9 +1,9 @@
 package com.wf.wflib.ragdoll;
 
 import com.wf.ahf.pose.PoseClip;
-import com.wf.wflib.ragdoll.sim.Ragdoll;
-import com.wf.wflib.ragdoll.sim.RagdollPose;
-import com.wf.wflib.ragdoll.sim.Skeleton;
+import com.wf.wflib.ragdoll.api.sim.Ragdoll;
+import com.wf.wflib.ragdoll.api.sim.RagdollPose;
+import com.wf.wflib.ragdoll.api.sim.Skeleton;
 import org.joml.Matrix3d;
 import org.joml.Quaterniond;
 import org.joml.Vector3d;

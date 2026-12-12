@@ -54,6 +54,7 @@ import com.wf.wflib.round.gametest.PenTableGameTest;
 import com.wf.wflib.round.gametest.RicochetGameTest;
 import com.wf.wflib.round.gametest.RocketGameTest;
 import com.wf.wflib.round.gametest.RoundGameTest;
+import com.wf.wflib.mist.gametest.SprayGameTest;
 import com.wf.wflib.round.gametest.RoundHitGameTest;
 import com.wf.wflib.round.gametest.RoundLabGameTest;
 import com.wf.wflib.round.gametest.RoundThroughGameTest;
@@ -118,6 +119,7 @@ public final class SystemGameTests {
                     BlastAhfGameTest.class)),
             Map.entry("grenade", List.of(GrenadeGameTest.class)),
             Map.entry("fire", List.of(FireVisualsGameTest.class)),
+            Map.entry("mist", List.of(SprayGameTest.class)),
             Map.entry("ammo", List.of(AmmoGameTest.class)),
             Map.entry("magazine", List.of(MagazineGameTest.class)),
             Map.entry("pda", List.of(

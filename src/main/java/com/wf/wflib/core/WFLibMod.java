@@ -70,6 +70,7 @@ import com.wf.wflib.round.gametest.PenTableGameTest;
 import com.wf.wflib.round.gametest.RicochetGameTest;
 import com.wf.wflib.round.gametest.RocketGameTest;
 import com.wf.wflib.round.gametest.RoundGameTest;
+import com.wf.wflib.mist.gametest.SprayGameTest;
 import com.wf.wflib.round.gametest.RoundHitGameTest;
 import com.wf.wflib.round.gametest.RoundThroughGameTest;
 import com.wf.wflib.round.gametest.VirtualFlightBench;
@@ -222,6 +223,7 @@ public class WFLibMod {
                 PacksGameTest.register();
             }
             PdaUplinkGameTest.register();
+            SprayGameTest.register();
             if (WFSystems.enabled("grenade")) {
                 GrenadeGameTest.register();
             }

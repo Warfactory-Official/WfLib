@@ -598,5 +598,7 @@
   "item.wflib.cache_manifest": "Cache Manifest",
   "item.wflib.intel_drive": "Hard Drive",
   "item.wflib.laptop": "Laptop",
-  "item.wflib.narcotics_brick": "Wrapped Brick"
+  "item.wflib.narcotics_brick": "Wrapped Brick",
+  "item.wflib.napalm_bucket": "Napalm Bucket",
+  "fluid_type.wflib.napalm": "Napalm"
 }

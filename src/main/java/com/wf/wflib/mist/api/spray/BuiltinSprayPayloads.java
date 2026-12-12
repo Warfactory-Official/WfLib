@@ -13,17 +13,23 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.level.material.Fluids;
 
-/** Defoliant, water, lava, kerosene. */
+/** Defoliant, water, lava, kerosene, napalm. */
 public final class BuiltinSprayPayloads {
+
+    private static final float LAVA_BURN_SECONDS = 15F;
 
     private BuiltinSprayPayloads() {
     }
 
     public static void register() {
         SprayPayloads.register(WFFluids.AGENT_ORANGE.getId(), SprayPayload.INERT.blocks(BuiltinSprayPayloads::defoliant));
-        SprayPayloads.register(id(Fluids.WATER), SprayPayload.INERT.blocks(BuiltinSprayPayloads::water));
-        SprayPayloads.register(id(Fluids.LAVA), SprayPayload.INERT.blocks(BuiltinSprayPayloads::incendiary));
-        SprayPayloads.register(WFFluids.KEROSENE.getId(), SprayPayload.INERT.blocks(BuiltinSprayPayloads::kerosene));
+        SprayPayloads.register(id(Fluids.WATER), SprayPayload.INERT.blocks(BuiltinSprayPayloads::water)
+                .entities((level, entity, fluid) -> entity.clearFire()).asDousing());
+        SprayPayloads.register(id(Fluids.LAVA), SprayPayload.INERT.blocks(BuiltinSprayPayloads::incendiary)
+                .entities((level, entity, fluid) -> entity.igniteForSeconds(LAVA_BURN_SECONDS)));
+        SprayPayloads.register(WFFluids.KEROSENE.getId(), SprayPayload.INERT.blocks(BuiltinSprayPayloads::kerosene).asFlammable());
+        SprayPayloads.register(WFFluids.NAPALM.getId(), SprayPayload.INERT.blocks(BuiltinSprayPayloads::kerosene)
+                .color(WFFluids.NapalmFluidType.TINT).asFlammable());
     }
 
     private static ResourceLocation id(Fluid fluid) {

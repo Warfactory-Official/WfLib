@@ -2,6 +2,7 @@ package com.wf.wflib.mist.api.spray;
 
 import com.wf.wflib.mist.api.GasCloud;
 import com.wf.wflib.mist.api.MistEffects;
+import com.wf.wflib.mist.spray.SprayParcels;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.phys.Vec3;
@@ -23,6 +24,15 @@ public final class Sprays {
     /** Payload {@code gas}, {@code MistEffects}-bearing or lighter-than-air => gas. */
     public static boolean isGas(Fluid fluid) {
         return MistEffects.get(fluid) != null || fluid.getFluidType().isLighterThanAir();
+    }
+
+    /**
+     * Nozzle shot: {@code count} parcels from {@code from} along {@code direction} at the stream's jet speed, each
+     * heading scattered by a gaussian of {@code spreadDeg} per axis. Server thread.
+     */
+    public static void jet(ServerLevel level, SprayStream stream, Fluid fluid, Vec3 from, Vec3 direction,
+                           float spreadDeg, int count) {
+        SprayParcels.launch(level, stream, fluid, from, direction, spreadDeg, count);
     }
 
     /** @param radius footprint (blocks); puff flood-fill reach / curtain disc radius */

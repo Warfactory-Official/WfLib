@@ -1,0 +1,105 @@
+package com.wf.wflib.mist.spray.client;
+
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.VertexConsumer;
+import com.wf.wflib.core.api.WFLib;
+import com.wf.wflib.mist.api.spray.SprayLook;
+import com.wf.wflib.mist.spray.SprayBatch;
+import net.minecraft.client.Camera;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.LevelRenderer;
+import net.minecraft.client.renderer.LightTexture;
+import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.texture.OverlayTexture;
+import net.minecraft.core.BlockPos;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.util.Mth;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
+import org.joml.Vector3f;
+
+/** Camera-facing soft billboard per parcel ({@link SprayLook}); alpha-blended, glow unlit. */
+@EventBusSubscriber(modid = WFLib.MODID, value = Dist.CLIENT)
+public final class SprayRenderer {
+
+    private static final ResourceLocation TEXTURE =
+            ResourceLocation.fromNamespaceAndPath(WFLib.MODID, "textures/particle/mist_soft.png");
+    private static final RenderType LIT = RenderType.entityTranslucent(TEXTURE);
+    private static final RenderType GLOW = RenderType.entityTranslucentEmissive(TEXTURE);
+
+    private SprayRenderer() {
+    }
+
+    @SubscribeEvent
+    public static void onRender(RenderLevelStageEvent event) {
+        SprayBatch b = ClientSprays.BATCH;
+        if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_PARTICLES || b.size == 0) {
+            return;
+        }
+        Minecraft mc = Minecraft.getInstance();
+        Camera camera = event.getCamera();
+        Vec3 cam = camera.getPosition();
+        float pt = event.getPartialTick().getGameTimeDeltaPartialTick(false);
+        Vector3f up = camera.getUpVector();
+        Vector3f left = camera.getLeftVector();
+        MultiBufferSource.BufferSource buffers = mc.renderBuffers().bufferSource();
+        PoseStack.Pose pose = event.getPoseStack().last();
+        BlockPos.MutableBlockPos at = new BlockPos.MutableBlockPos();
+        for (int pass = 0; pass < 2; pass++) {
+            boolean glow = pass == 1;
+            VertexConsumer out = null;
+            for (int i = 0; i < b.size; i++) {
+                SprayLook look = b.look[i];
+                if (look == null || look.glow() != glow) {
+                    continue;
+                }
+                if (out == null) {
+                    out = buffers.getBuffer(glow ? GLOW : LIT);
+                }
+                float p = Mth.clamp((b.age[i] + pt) / b.jet[i].maxAge(), 0F, 1F);
+                float alpha = Mth.lerp(p, look.alpha0(), look.alpha1());
+                if (alpha <= 0.004F) {
+                    continue;
+                }
+                float size = Mth.lerp(p, look.size0(), look.size1());
+                int rgb = lerpRgb(look.rgb0(), look.rgb1(), p);
+                double x = b.x[i] + b.vx[i] * pt, y = b.y[i] + b.vy[i] * pt, z = b.z[i] + b.vz[i] * pt;
+                int light = glow ? LightTexture.FULL_BRIGHT
+                        : LevelRenderer.getLightColor(mc.level, at.set(x, y, z));
+                quad(out, pose, (float) (x - cam.x), (float) (y - cam.y), (float) (z - cam.z), up, left, size, rgb,
+                        alpha, light);
+            }
+            if (out != null) {
+                buffers.endBatch(glow ? GLOW : LIT);
+            }
+        }
+    }
+
+    private static int lerpRgb(int a, int b, float p) {
+        int r = (int) Mth.lerp(p, a >> 16 & 255, b >> 16 & 255);
+        int g = (int) Mth.lerp(p, a >> 8 & 255, b >> 8 & 255);
+        int bl = (int) Mth.lerp(p, a & 255, b & 255);
+        return r << 16 | g << 8 | bl;
+    }
+
+    private static void quad(VertexConsumer out, PoseStack.Pose pose, float x, float y, float z, Vector3f up,
+                             Vector3f left, float s, int rgb, float alpha, int light) {
+        int r = rgb >> 16 & 255, g = rgb >> 8 & 255, bl = rgb & 255, a = (int) (alpha * 255);
+        float ux = up.x() * s, uy = up.y() * s, uz = up.z() * s;
+        float lx = left.x() * s, ly = left.y() * s, lz = left.z() * s;
+        vertex(out, pose, x + lx + ux, y + ly + uy, z + lz + uz, r, g, bl, a, 0, 0, light);
+        vertex(out, pose, x + lx - ux, y + ly - uy, z + lz - uz, r, g, bl, a, 0, 1, light);
+        vertex(out, pose, x - lx - ux, y - ly - uy, z - lz - uz, r, g, bl, a, 1, 1, light);
+        vertex(out, pose, x - lx + ux, y - ly + uy, z - lz + uz, r, g, bl, a, 1, 0, light);
+    }
+
+    private static void vertex(VertexConsumer out, PoseStack.Pose pose, float x, float y, float z, int r, int g,
+                               int b, int a, float u, float v, int light) {
+        out.addVertex(pose, x, y, z).setColor(r, g, b, a).setUv(u, v).setOverlay(OverlayTexture.NO_OVERLAY)
+                .setLight(light).setNormal(pose, 0F, 1F, 0F);
+    }
+}
