@@ -26,6 +26,20 @@ public final class WFParticles {
     public static final DeferredHolder<ParticleType<?>, SimpleParticleType>FLAME =
             PARTICLE_TYPES.register("flame", () -> new SimpleParticleType(true) {
             });
+    /** {@link #FLAME} tinted per fire type. */
+    public static final DeferredHolder<ParticleType<?>, ParticleType<FireFlameOptions>> FIRE_FLAME =
+            PARTICLE_TYPES.register("fire_flame", () -> new ParticleType<FireFlameOptions>(true) {
+
+                @Override
+                public MapCodec<FireFlameOptions> codec() {
+                    return FireFlameOptions.CODEC;
+                }
+
+                @Override
+                public StreamCodec<? super RegistryFriendlyByteBuf, FireFlameOptions> streamCodec() {
+                    return FireFlameOptions.STREAM_CODEC;
+                }
+            });
     public static final DeferredHolder<ParticleType<?>, SimpleParticleType>ASH =
             PARTICLE_TYPES.register("ash", () -> new SimpleParticleType(false) {
             });

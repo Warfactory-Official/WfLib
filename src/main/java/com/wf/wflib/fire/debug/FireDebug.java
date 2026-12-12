@@ -4,6 +4,7 @@ import com.mojang.brigadier.arguments.FloatArgumentType;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.wf.wflib.fire.api.FireLingeringEntity;
 import com.wf.wflib.fire.api.FireType;
+import com.wf.wflib.fire.api.FireTypes;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.commands.SharedSuggestionProvider;
@@ -20,7 +21,7 @@ public final class FireDebug {
     public static void onRegisterCommands(RegisterCommandsEvent event) {
         var type = Commands.argument("type", StringArgumentType.word())
                 .suggests((ctx, b) -> SharedSuggestionProvider.suggest(
-                        new String[]{"normal", "phosphorus", "thermite"}, b))
+                        FireTypes.all().stream().map(t -> t.name().toLowerCase(Locale.ROOT)), b))
                 .executes(ctx -> spawn(ctx.getSource(), typeOf(ctx.getArgument("type", String.class)), 3.0F, 2.0F))
                 .then(Commands.argument("width", FloatArgumentType.floatArg(0.5F, 64.0F))
                         .executes(ctx -> spawn(ctx.getSource(), typeOf(ctx.getArgument("type", String.class)),
@@ -38,7 +39,8 @@ public final class FireDebug {
     }
 
     private static FireType typeOf(String name) {
-        return FireType.valueOf(name.toUpperCase(Locale.ROOT));
+        return FireTypes.all().stream().filter(t -> t.name().equalsIgnoreCase(name)).findFirst()
+                .orElseThrow(() -> new IllegalArgumentException("no fire type " + name));
     }
 
     private static int spawn(CommandSourceStack src, FireType type, float width, float height) {

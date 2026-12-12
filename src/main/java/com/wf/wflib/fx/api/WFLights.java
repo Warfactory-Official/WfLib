@@ -22,7 +22,7 @@ import org.joml.Vector3f;
  * fire keeps the {@link WFDynamicLight} lightmap boost instead, flashes just don't happen.
  */
 public final class WFLights {
-    public static final int FIRE_RGB = 0xFF8A3A, PHOSPHORUS_RGB = 0xFFF2DC, FLASH_RGB = 0xFFC27A, EMP_RGB = 0x9FD0FF,
+    public static final int FLASH_RGB = 0xFFC27A, EMP_RGB = 0x9FD0FF,
             MUZZLE_RGB = 0xFFB860;
     /** Muzzle range cap, blocks. */
     static final float MUZZLE_RANGE = 48;
@@ -33,7 +33,7 @@ public final class WFLights {
     static final float MUZZLE_NEAR_CAP = 3;
     /** Fire: range = this + footprint radius; flicker depth. Source {@link #LIFT} over the flame tops: 1 block off
      * the floor => E ~ I/2 there, floor saturates white. */
-    static final float FIRE_RANGE = 10, FIRE_INTENSITY = 13, PHOSPHORUS_INTENSITY = 30, FLICKER = 0.2F, LIFT = 0.5F;
+    static final float FIRE_RANGE = 10, FLICKER = 0.2F, LIFT = 0.5F;
     /** Flash source this far over the blast point (usually on the ground). */
     public static final double FLASH_LIFT = 1.5;
 
@@ -143,14 +143,14 @@ public final class WFLights {
         FIRES.removeIf(f -> f.isRemoved() || f.level() != mc.level);
         for (FireLingeringEntity f : FIRES) {
             AABB box = f.getBoundingBox();
-            boolean phosphorus = f.getFireType() == FireType.PHOSPHORUS;
+            FireType.Look look = f.getFireType().look;
             // Two incommensurate sines + per-fire phase: no visible period, no shared beat between fires.
             double t = now * 0.35 + f.getId() * 1.7;
             float flicker = 1 - FLICKER * (0.5F + 0.3F * (float) Math.sin(t) + 0.2F * (float) Math.sin(t * 2.71));
             float radius = (float) Math.max(box.getXsize(), box.getZsize()) * 0.5F;
             sink.point((box.minX + box.maxX) * 0.5, box.maxY + LIFT,
-                    (box.minZ + box.maxZ) * 0.5, FIRE_RANGE + radius, phosphorus ? PHOSPHORUS_RGB : FIRE_RGB,
-                    (phosphorus ? PHOSPHORUS_INTENSITY : FIRE_INTENSITY) * Mth.clamp(flicker, 0, 1)
+                    (box.minZ + box.maxZ) * 0.5, FIRE_RANGE + radius, look.lightRgb(),
+                    look.lightIntensity() * Mth.clamp(flicker, 0, 1)
                             * Math.max(1, radius), true);
             fires++;
         }

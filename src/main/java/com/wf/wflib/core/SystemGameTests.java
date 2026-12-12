@@ -17,6 +17,7 @@ import com.wf.wflib.core.api.WFSystems;
 import com.wf.wflib.drone.gametest.DroneGameTest;
 import com.wf.wflib.drone.gametest.PdaDronesGameTest;
 import com.wf.wflib.drone.gametest.StrappedExplosiveGameTest;
+import com.wf.wflib.fire.gametest.FireBurnGameTest;
 import com.wf.wflib.fire.gametest.FireVisualsGameTest;
 import com.wf.wflib.grenade.gametest.GrenadeGameTest;
 import com.wf.wflib.labs.LabServeGameTest;
@@ -118,7 +119,7 @@ public final class SystemGameTests {
                     ClusterSlopeGameTest.class,
                     BlastAhfGameTest.class)),
             Map.entry("grenade", List.of(GrenadeGameTest.class)),
-            Map.entry("fire", List.of(FireVisualsGameTest.class)),
+            Map.entry("fire", List.of(FireVisualsGameTest.class, FireBurnGameTest.class)),
             Map.entry("mist", List.of(SprayGameTest.class)),
             Map.entry("ammo", List.of(AmmoGameTest.class)),
             Map.entry("magazine", List.of(MagazineGameTest.class)),

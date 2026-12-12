@@ -1,7 +1,8 @@
 package com.wf.wflib.fire.api;
 
+import com.wf.wflib.particle.api.FireFlameOptions;
 import com.wf.wflib.particle.api.WFParticles;
-import net.minecraft.core.particles.SimpleParticleType;
+import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.Level;
 
@@ -22,7 +23,8 @@ public final class FlameCreator {
         }
     }
 
-    private static SimpleParticleType particleFor(FireType type) {
-        return WFParticles.FLAME.get();
+    private static ParticleOptions particleFor(FireType type) {
+        FireType.Look look = type.look;
+        return look.stock() ? WFParticles.FLAME.get() : new FireFlameOptions(look.tint(), look.glow());
     }
 }

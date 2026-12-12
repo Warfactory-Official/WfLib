@@ -36,6 +36,8 @@ void flw_instanceVertex(in FlwInstance i) {
     float whiteOut = clamp((unitAge - s.coolFloor) / max(s.coolSpan, 1e-6), 0.0, 1.0);
     vec3 tint = vec3(r, g, b);
     tint += (vec3(1.0) - tint) * whiteOut;
+    // Style tint != white (FireType.Look) => tint x brightness ramp, no white-out; matches FlameParticle.
+    tint = all(greaterThanEqual(s.tint, vec3(0.999))) ? tint : s.tint * r;
 
     float alpha = s.alphaScale * pow(1.0 - unitAge, s.alphaFalloff);
 

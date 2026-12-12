@@ -23,6 +23,10 @@ public final class FireClientFX {
     public static void tick(FireLingeringEntity fire) {
         registerLight(fire);
         if (FlywheelEffectManager.isAvailable(fire.level())) {
+            // Not on join: TYPE syncs after the entity is added; emitter style fixed at creation.
+            if (fire.tickCount == 1) {
+                FlywheelEffectManager.spawn(new InstancedFlameEffect(fire));
+            }
             return;
         }
         spawnVanillaParticles(fire);

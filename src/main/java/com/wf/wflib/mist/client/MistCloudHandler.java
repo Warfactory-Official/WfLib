@@ -19,7 +19,6 @@ import java.util.WeakHashMap;
 import com.wf.wflib.fx.api.FlywheelEffectManager;
 import com.wf.wflib.core.api.WFLib;
 
-/** Mirrors {@link FireFlameHandler} for {@link MistEntity}. */
 @EventBusSubscriber(modid = WFLib.MODID, value = Dist.CLIENT)
 public final class MistCloudHandler {
 

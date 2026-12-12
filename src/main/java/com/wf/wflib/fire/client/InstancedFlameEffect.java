@@ -40,7 +40,8 @@ public class InstancedFlameEffect implements WFFlywheelEffect {
         refreshFootprint();
 
         int capacity = (int) (emitPerTick() * MAX_LIFE * RING_HEADROOM);
-        this.emitter = ParticleEmitter.create(WFParticleStyles.flame(), capacity, cx, cy, cz);
+        this.emitter = ParticleEmitter.create(WFParticleStyles.flame(source.getFireType().look.tint(),
+                source.getFireType().look.glow()), capacity, cx, cy, cz);
     }
 
     private void refreshFootprint() {

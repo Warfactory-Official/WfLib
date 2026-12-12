@@ -24,6 +24,8 @@ public class FireLingeringEntity extends Entity {
     private static final EntityDataAccessor<Float> BOX_Z = SynchedEntityData.defineId(FireLingeringEntity.class, EntityDataSerializers.FLOAT);
 
     private int maxAge = 150;
+    /** Ticks a caught entity burns; <= 0 => the type's {@link FireType#burnTicks}. Server only. */
+    private int igniteTicks;
     private final double[] drift = new double[3], wind = new double[2];
     private boolean landed;
 
@@ -57,7 +59,7 @@ public class FireLingeringEntity extends Entity {
 
     @Override
     protected void defineSynchedData(SynchedEntityData.Builder builder) {
-        builder.define(TYPE, 0);
+        builder.define(TYPE, FireType.NORMAL.index());
         builder.define(WIDTH, 1F);
         builder.define(HEIGHT, 1F);
         builder.define(BOX_X, 0F);
@@ -90,12 +92,17 @@ public class FireLingeringEntity extends Entity {
     }
 
     public FireLingeringEntity setType(FireType type) {
-        this.entityData.set(TYPE, type.id());
+        this.entityData.set(TYPE, type.index());
         return this;
     }
 
     public FireType getFireType() {
-        return FireType.byId(this.entityData.get(TYPE));
+        return FireTypes.byIndex(this.entityData.get(TYPE));
+    }
+
+    public FireLingeringEntity setIgniteTicks(int ticks) {
+        this.igniteTicks = ticks;
+        return this;
     }
 
     @Override
@@ -154,7 +161,7 @@ public class FireLingeringEntity extends Entity {
 
     private void applyFire(LivingEntity living) {
         FireType type = getFireType();
-        WFFire.ignite(living, type, type.burnTicks);
+        WFFire.ignite(living, type, igniteTicks > 0 ? igniteTicks : type.burnTicks);
     }
 
     @Override

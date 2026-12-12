@@ -1,5 +1,7 @@
 package com.wf.wflib.particle.api.client;
 
+import com.wf.wflib.particle.api.FireFlameOptions;
+
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.particle.*;
 import net.minecraft.core.particles.SimpleParticleType;
@@ -9,8 +11,18 @@ import org.jetbrains.annotations.Nullable;
 
 public class FlameParticle extends TextureSheetParticle {
 
+    /** -1 = stock ramp. */
+    private final int tint;
+    private final boolean glow;
+
     protected FlameParticle(ClientLevel level, double x, double y, double z) {
+        this(level, x, y, z, -1, true);
+    }
+
+    protected FlameParticle(ClientLevel level, double x, double y, double z, int tint, boolean glow) {
         super(level, x, y, z);
+        this.tint = tint;
+        this.glow = glow;
         this.lifetime = 8 + this.random.nextInt(8);
         this.quadSize = 0.4F + this.random.nextFloat() * 0.3F;
         this.hasPhysics = false;
@@ -36,6 +48,14 @@ public class FlameParticle extends TextureSheetParticle {
         this.move(this.xd, this.yd, this.zd);
 
         float life = (float) this.age / this.lifetime;
+        if (tint >= 0) {
+            float k = Mth.clamp(1.0F - life * 0.3F, 0F, 1F);
+            this.rCol = (tint >> 16 & 255) / 255F * k;
+            this.gCol = (tint >> 8 & 255) / 255F * k;
+            this.bCol = (tint & 255) / 255F * k;
+            this.alpha = Mth.clamp((float) Math.pow(1F - life, 0.5), 0F, 1F) * 0.85F;
+            return;
+        }
         float r = Mth.clamp(1.0F - life * 0.3F, 0F, 1F);
         float g = Mth.clamp(0.6F * (1F - life) + 0.1F, 0F, 1F);
         float b = 0.05F;
@@ -48,12 +68,12 @@ public class FlameParticle extends TextureSheetParticle {
 
     @Override
     public int getLightColor(float partialTick) {
-        return 240;
+        return glow ? 240 : super.getLightColor(partialTick);
     }
 
     @Override
     public ParticleRenderType getRenderType() {
-        return WFParticleRenderTypes.ADDITIVE;
+        return glow ? WFParticleRenderTypes.ADDITIVE : ParticleRenderType.PARTICLE_SHEET_TRANSLUCENT;
     }
 
     public static class Provider implements ParticleProvider<SimpleParticleType> {
@@ -67,6 +87,21 @@ public class FlameParticle extends TextureSheetParticle {
         public Particle createParticle(SimpleParticleType type, ClientLevel level, double x, double y, double z,
                                        double xSpeed, double ySpeed, double zSpeed) {
             FlameParticle particle = new FlameParticle(level, x, y, z);
+            particle.pickSprite(ParticleSprites.FLAME.get());
+            return particle;
+        }
+    }
+
+    public static class Tinted implements ParticleProvider<FireFlameOptions> {
+
+        public Tinted(SpriteSet sprites) {
+            ParticleSprites.FLAME.set(sprites);
+        }
+
+        @Override
+        public Particle createParticle(FireFlameOptions o, ClientLevel level, double x, double y, double z,
+                                       double xSpeed, double ySpeed, double zSpeed) {
+            FlameParticle particle = new FlameParticle(level, x, y, z, o.rgb() & 0xFFFFFF, o.glow());
             particle.pickSprite(ParticleSprites.FLAME.get());
             return particle;
         }

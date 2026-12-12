@@ -2,62 +2,64 @@ package com.wf.wflib.fire.api;
 
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.resources.ResourceLocation;
 import net.neoforged.neoforge.common.util.INBTSerializable;
 
-/** Per-entity custom-fire state: how many ticks of burning remain and which {@link FireType} is active. */
+/** Per-entity fire state: remaining ticks per {@link FireType}, all burning at once. */
 public class WFFireData implements INBTSerializable<CompoundTag> {
+    private final int[] ticks = new int[FireTypes.count()];
 
-    private int ticks;
-    private FireType type = FireType.NORMAL;
-
-    /** Sets the entity alight, or refreshes an existing burn. */
+    /** Sets the entity alight with {@code type}, or refreshes that burn ({@link FireType.Burn#ignite}). */
     public void ignite(FireType type, int ticks) {
-        if (!isBurning() || type.ordinal() > this.type.ordinal()) {
-            this.type = type;
-        }
-        if (ticks > this.ticks) {
-            this.ticks = ticks;
-        }
+        int i = type.index();
+        this.ticks[i] = type.burn.ignite(this.ticks[i], ticks);
     }
 
     public boolean isBurning() {
-        return ticks > 0;
-    }
-
-    public int getTicks() {
-        return ticks;
-    }
-
-    public FireType getType() {
-        return type;
-    }
-
-    /**
-     * Advances the burn by one tick. Call once per entity tick on the server.
-     */
-    public void tick() {
-        if (ticks > 0 && --ticks <= 0) {
-            type = FireType.NORMAL;
+        for (int t : ticks) {
+            if (t > 0) {
+                return true;
+            }
         }
+        return false;
+    }
+
+    public boolean isBurning(FireType type) {
+        return ticks[type.index()] > 0;
+    }
+
+    public int getTicks(FireType type) {
+        return ticks[type.index()];
+    }
+
+    public void setTicks(FireType type, int remaining) {
+        ticks[type.index()] = Math.max(remaining, 0);
     }
 
     public void clear() {
-        ticks = 0;
-        type = FireType.NORMAL;
+        java.util.Arrays.fill(ticks, 0);
     }
 
     @Override
     public CompoundTag serializeNBT(HolderLookup.Provider provider) {
         CompoundTag tag = new CompoundTag();
-        tag.putInt("ticks", ticks);
-        tag.putByte("type", (byte) type.ordinal());
+        for (FireType type : FireTypes.all()) {
+            if (ticks[type.index()] > 0) {
+                tag.putInt(type.id().toString(), ticks[type.index()]);
+            }
+        }
         return tag;
     }
 
+    /** Unknown ids (type no longer registered) dropped. */
     @Override
     public void deserializeNBT(HolderLookup.Provider provider, CompoundTag nbt) {
-        ticks = nbt.getInt("ticks");
-        FireType[] types = FireType.values();
-        type = types[Math.floorMod(nbt.getByte("type"), types.length)];
+        clear();
+        for (String key : nbt.getAllKeys()) {
+            FireType type = FireTypes.get(ResourceLocation.tryParse(key));
+            if (type != null) {
+                ticks[type.index()] = nbt.getInt(key);
+            }
+        }
     }
 }

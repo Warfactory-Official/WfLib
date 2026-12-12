@@ -1,6 +1,7 @@
 package com.wf.wflib.fire;
 
 import com.wf.wflib.core.api.WFSystem;
+import com.wf.wflib.fire.api.FireTypes;
 import com.wf.wflib.fire.api.WFFireData;
 import com.wf.wflib.fire.client.FireClient;
 import com.wf.wflib.fire.debug.FireDebug;
@@ -59,6 +60,7 @@ public final class FireSystem implements WFSystem {
 
     @Override
     public void register(IEventBus modBus, ModContainer container) {
+        FireTypes.bootstrap();
         ENTITY_TYPES.register(modBus);
         SOUND_EVENTS.register(modBus);
         ATTACHMENT_TYPES.register(modBus);

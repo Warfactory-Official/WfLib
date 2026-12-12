@@ -23,6 +23,7 @@ import com.wf.wflib.cam.api.CameraSpec;
 import com.wf.wflib.core.api.WFSystems;
 import com.wf.wflib.drone.exchange.Obfuscation;
 import com.wf.wflib.fire.api.FireType;
+import com.wf.wflib.fire.api.FireTypes;
 import com.wf.wflib.warhead.api.Warheads;
 import net.minecraft.nbt.CompoundTag;
 import com.wf.wflib.drone.ai.state.MineLayHandler;
@@ -1811,17 +1812,14 @@ public final class DroneSelfTest {
 
     /** Fire kinds. */
     private static void fire(List<Result> out) {
-        out.add(check("fire/ordinals-are-stable",
-                FireType.NORMAL.id() == 0 && FireType.PHOSPHORUS.id() == 1,
-                "NORMAL=" + FireType.NORMAL.id() + " PHOSPHORUS=" + FireType.PHOSPHORUS.id()));
-        out.add(check("fire/round-trips-through-its-id",
-                FireType.byId(FireType.PHOSPHORUS.id()) == FireType.PHOSPHORUS,
-                "PHOSPHORUS -> " + FireType.PHOSPHORUS.id() + " -> "
-                        + FireType.byId(FireType.PHOSPHORUS.id())));
-        int past = FireType.values().length;
-        out.add(check("fire/unknown-id-falls-back",
-                FireType.byId(-1) == FireType.NORMAL && FireType.byId(past) == FireType.NORMAL,
-                "id -1 -> " + FireType.byId(-1) + ", id " + past + " -> " + FireType.byId(past)));
+        out.add(check("fire/built-ins-register-first",
+                FireType.NORMAL.index() == 0 && FireType.PHOSPHORUS.index() == 1,
+                "NORMAL=" + FireType.NORMAL.index() + " PHOSPHORUS=" + FireType.PHOSPHORUS.index()));
+        out.add(check("fire/round-trips-through-its-index",
+                FireTypes.byIndex(FireType.PHOSPHORUS.index()) == FireType.PHOSPHORUS
+                        && FireTypes.get(FireType.PHOSPHORUS.id()) == FireType.PHOSPHORUS,
+                "PHOSPHORUS -> " + FireType.PHOSPHORUS.index() + " -> "
+                        + FireTypes.byIndex(FireType.PHOSPHORUS.index())));
         out.add(check("fire/phosphorus-is-the-nastier-one",
                 FireType.PHOSPHORUS.damage > FireType.NORMAL.damage
                         && FireType.PHOSPHORUS.burnTicks > FireType.NORMAL.burnTicks

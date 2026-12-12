@@ -43,6 +43,7 @@ public final class WFParticleStyles {
     private static final float DRAG_PLUME = ParticleStyle.dragFromPerTickFactor(0.95F);
 
     private static final Map<Integer, Integer> TRAILS = new ConcurrentHashMap<>();
+    private static final Map<Integer, Integer> FLAMES = new ConcurrentHashMap<>();
     private static final Map<Integer, Integer> MISTS = new ConcurrentHashMap<>();
     private static final Map<Integer, Integer> ASHES = new ConcurrentHashMap<>();
     private static final Map<Integer, Integer> CHIPS = new ConcurrentHashMap<>();
@@ -118,6 +119,22 @@ public final class WFParticleStyles {
             }
         }
         return flame;
+    }
+
+    /** {@link #flame()} with {@code tint} (0xFFFFFF + glow = stock); {@code glow} false => lit, not emissive. */
+    public static int flame(int tint, boolean glow) {
+        if ((tint & 0xFFFFFF) == 0xFFFFFF && glow) {
+            return flame();
+        }
+        return FLAMES.computeIfAbsent((tint & 0xFFFFFF) | (glow ? 1 << 24 : 0), k -> register(ParticleStyle.builder()
+                .drag(DRAG_09, 0.0F)
+                .gravity(ParticleStyle.gravityFromPerTickDelta(0.002F))
+                .size(1.0F, 0.0F)
+                .tint(k & 0xFFFFFF)
+                .alpha(0.7F, 0.5F)
+                .cool(0.55F, 0.45F)
+                .glow(glow ? 1.0F : 0.0F)
+                .build(), flame()));
     }
 
     /**
