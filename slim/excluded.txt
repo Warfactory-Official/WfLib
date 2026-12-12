@@ -12,7 +12,7 @@ assets/wflib/blockstates/sliding_blast_door.json
 assets/wflib/blockstates/sliding_seal_door.json
 assets/wflib/blockstates/vault_door.json
 assets/wflib/blockstates/water_door.json
-assets/wflib/models/artifact/CREDITS.md
+assets/wflib/models/artifact/credits.md
 assets/wflib/models/artifact/ball.glb
 assets/wflib/models/artifact/bat.glb
 assets/wflib/models/artifact/battery.glb
@@ -213,7 +213,7 @@ assets/wflib/sounds/door/vault_scrape.ogg
 assets/wflib/sounds/door/vault_thud.ogg
 assets/wflib/sounds/door/wgh_start.ogg
 assets/wflib/sounds/door/wgh_stop.ogg
-assets/wflib/sounds/xray/CREDITS.md
+assets/wflib/sounds/xray/credits.md
 assets/wflib/sounds/xray/ambient/fire2.ogg
 assets/wflib/sounds/xray/ambient/rnd_outdoor/rnd_fly1.ogg
 assets/wflib/sounds/xray/ambient/rnd_outdoor/rnd_fly2.ogg

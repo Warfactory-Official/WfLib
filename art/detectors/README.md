@@ -106,4 +106,4 @@ round-trip discrepancy. This validates the asset exports, not Minecraft/GemRende
 
 These are reductions/rig-preserving derivatives of the existing third-party GAMMA detector art and animations,
 not newly licensed original models. The same internal-use / unrecorded-licence limitation recorded in
-`src/main/resources/assets/wflib/models/artifact/CREDITS.md` still applies. Source game/mod art was not edited.
+`src/main/resources/assets/wflib/models/artifact/credits.md` still applies. Source game/mod art was not edited.

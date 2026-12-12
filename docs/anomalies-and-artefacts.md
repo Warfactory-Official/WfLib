@@ -388,7 +388,7 @@ anomaly system off.
 
 GAMMA: MO2 dir `~/games/gamma/GAMMA` (`mods/*` in order from `profiles/G.A.M.M.A/modlist.txt`), base
 archives `~/games/gamma/anomaly/db/`. All converted art is third-party: **internal only**, provenance in the
-`CREDITS.md` beside the models; clear or replace before anything ships.
+`credits.md` beside the models; clear or replace before anything ships.
 
 1. Extract base files the mods don't ship loose: `devtools/xray-db.py <out> '<glob>' <archive>...`
    (e.g. `'meshes/dynamics/artefacts/*'` from `anomaly/db/meshes/*.db*`, `'textures/artifact/*'`,

@@ -476,6 +476,8 @@ def nativeTargets = [
         ['macos-arm64', 'aarch64-macos', 'apple_m1', 'libwflib_physics_narrowphase.dylib'],
 ]
 def nativeOut = layout.buildDirectory.dir('natives')
+interface InjectedExecOps { @javax.inject.Inject ExecOperations getExecOps() }
+def nativeExec = objects.newInstance(InjectedExecOps).execOps
 def buildNatives = tasks.register('buildNatives') {
     inputs.files(fileTree('native') { include '*.zig' })
     inputs.property('targets', nativeTargets)
@@ -486,7 +488,7 @@ def buildNatives = tasks.register('buildNatives') {
         nativeTargets.each { platform, target, cpu, name ->
             File out = nativeOut.get().file("natives/${platform}/${name}").asFile
             out.parentFile.mkdirs()
-            project.exec {
+            nativeExec.exec {
                 workingDir project.file('native')
                 commandLine([zig, 'build-lib', '-dynamic', '-O', 'ReleaseFast', '-target', target, '-mcpu', cpu,
                              "-femit-bin=${out}", 'jni.zig'] + (project.hasProperty('nativeSymbols') ? [] : ['-fstrip']))

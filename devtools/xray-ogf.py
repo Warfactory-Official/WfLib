@@ -13,7 +13,7 @@ Usage: xray-ogf.py <in.ogf> <out.glb> <child>=<material>[:<options>] ... [--cent
 
 Reads OGF v4 skinned children (OGF_VERTICES type 1-4: 1-4 bone links, compressed) and plain ones (FVF
 0x112: position, normal, uv). X-Ray is left-handed (+Z forward): z is negated and the winding flipped. Metres.
-Third-party art: the meshes and textures are GSC's / mod authors'; keep them internal (see the CREDITS.md beside).
+Third-party art: the meshes and textures are GSC's / mod authors'; keep them internal (see the credits.md beside).
 """
 import json
 import struct

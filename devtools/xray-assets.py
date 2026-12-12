@@ -12,7 +12,7 @@ from DDS to PNG (sheets over 2048 px halved). Earlier gamedata dirs win, as a mo
 ship ElectricBlast1.dds for unrealengine\\electricblast1). Out: src/main/resources/assets/wflib/xray/particles/ and
 assets/wflib/textures/xray/, all lower case.
 
-Third-party art: these are a GAMMA mod's textures (themselves from other games). See the CREDITS.md written beside
+Third-party art: these are a GAMMA mod's textures (themselves from other games). See the credits.md written beside
 them before shipping anything.
 """
 import os
@@ -110,15 +110,15 @@ def main():
         subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', src, '-ac', '1', '-c:a', 'libvorbis', '-q:a', '5', dst],
                        check=True)
         print(f'sound {rel}')
-    if sounds and not os.path.exists(os.path.join(OUT, 'sounds/xray/CREDITS.md')):
-        write('sounds/xray/CREDITS.md', """# X-Ray sounds
+    if sounds and not os.path.exists(os.path.join(OUT, 'sounds/xray/credits.md')):
+        write('sounds/xray/credits.md', """# X-Ray sounds
 
 Converted by devtools/xray-assets.py from STALKER GAMMA's audio mods (Dark Signal Blowout and Anomalies Audio by
 Shrike, Dynamic Anomalies Overhaul, and others) and STALKER Anomaly's own archives. Licence unrecorded: for this
 internal build only; clear them before anything ships.
 """)
-    if not os.path.exists(os.path.join(OUT, 'textures/xray/CREDITS.md')):
-        write('textures/xray/CREDITS.md', """# X-Ray particle textures
+    if not os.path.exists(os.path.join(OUT, 'textures/xray/credits.md')):
+        write('textures/xray/credits.md', """# X-Ray particle textures
 
 Converted by devtools/xray-assets.py from STALKER GAMMA's particle mods ("Particles Cinematic VFX", Dynamic Anomalies
 Overhaul and others), whose textures in turn come from other games (Unreal Engine samples, Crysis 3, Far Cry 4,
