@@ -151,6 +151,16 @@ public final class Capsule {
         return support[0] * nx + support[1] * ny + support[2] * nz;
     }
 
+    /** Unit normal (box -> body) of the last {@link #entry} contact or {@link #separation} plane. */
+    public double[] normal() {
+        return normal;
+    }
+
+    /** Separation along {@link #normal}: lower bound on the distance, 0 = overlapping. */
+    public double separation(Box box) {
+        return distance(box, 0, 0, 0);
+    }
+
     public boolean overlaps(Box box) {
         return distance(box, 0, 0, 0) < TOUCH;
     }

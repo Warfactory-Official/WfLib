@@ -4,8 +4,10 @@ import com.wf.wflib.geom.api.Capsule;
 
 /**
  * Rider-vs-deck arithmetic, primitives only. Rider = {@link Capsule} upright in the carrier frame (centre, radius r,
- * half height hy, crown k). Follows vanilla's axis collision, including its rule that overlapping boxes do not block.
- * Axis-aligned boxes: closed form (box = vertical prism => widest overlapped slice decides); oriented: GJK.
+ * half height hy, crown k). Vertical: vanilla axis clip, incl. its rule that overlapping boxes do not block.
+ * Horizontal: collide-and-slide; per-axis clip FORBIDDEN: round body on a box corner => slanted normal blocks both
+ * axes (Nimitz bridge rail end: stuck). Axis-aligned boxes: closed form (box = vertical prism => widest overlapped
+ * slice decides); oriented: GJK.
  */
 public final class DeckClip {
 
@@ -21,6 +23,10 @@ public final class DeckClip {
 
     /** Below this on an axis, not worth a pass over the boxes. */
     private static final double MIN_MOVE = 1.0E-9;
+    /** Slide passes: contact, tangent remainder, crease. */
+    private static final int SLIDES = 3;
+    /** Horizontal normal part below this: contact cannot stop horizontal motion. */
+    private static final double FLAT_NORMAL = 1.0E-6;
 
     /** |w| of a frame rotation treated as none: AABB exact. */
     private static final float IDENTITY_W = 1 - 1e-6f;
@@ -28,6 +34,8 @@ public final class DeckClip {
     private static final ThreadLocal<Capsule> BODY = ThreadLocal.withInitial(Capsule::new);
     private static final ThreadLocal<Capsule.Box> PIECE = ThreadLocal.withInitial(Capsule.Box::new);
     private static final ThreadLocal<double[]> PUSH = ThreadLocal.withInitial(() -> new double[4]);
+    private static final ThreadLocal<double[]> HIT = ThreadLocal.withInitial(() -> new double[3]);
+    private static final ThreadLocal<double[]> SLID = ThreadLocal.withInitial(() -> new double[2]);
 
     private DeckClip() {}
 
@@ -94,20 +102,10 @@ public final class DeckClip {
             wantX = groundedX;
             wantZ = groundedZ;
         }
-        double runX = cx;
-        double runY = cy + gotY;
-        double runZ = cz;
-        double gotX;
-        double gotZ;
-        if (Math.abs(wantX) >= Math.abs(wantZ)) {
-            gotX = clipX(boxes, frames, count, runX, runY, runZ, r, hy, k, wantX);
-            runX += gotX;
-            gotZ = clipZ(boxes, frames, count, runX, runY, runZ, r, hy, k, wantZ);
-        } else {
-            gotZ = clipZ(boxes, frames, count, runX, runY, runZ, r, hy, k, wantZ);
-            runZ += gotZ;
-            gotX = clipX(boxes, frames, count, runX, runY, runZ, r, hy, k, wantX);
-        }
+        double[] slid = SLID.get();
+        slide(boxes, frames, count, cx, cy + gotY, cz, r, hy, k, wantX, wantZ, slid);
+        double gotX = slid[0];
+        double gotZ = slid[1];
 
         boolean blockedSide = gotX != wantX || gotZ != wantZ;
 
@@ -115,22 +113,12 @@ public final class DeckClip {
             double baseY = cy + gotY;
             double lift = clipY(boxes, frames, count, cx, baseY, cz, r, hy, k, maxUpStep);
             if (lift > EPSILON) {
-                double stepX;
-                double stepZ;
-                double sx = cx;
                 double sy = baseY + lift;
-                double sz = cz;
-                if (Math.abs(wantX) >= Math.abs(wantZ)) {
-                    stepX = clipX(boxes, frames, count, sx, sy, sz, r, hy, k, wantX);
-                    sx += stepX;
-                    stepZ = clipZ(boxes, frames, count, sx, sy, sz, r, hy, k, wantZ);
-                    sz += stepZ;
-                } else {
-                    stepZ = clipZ(boxes, frames, count, sx, sy, sz, r, hy, k, wantZ);
-                    sz += stepZ;
-                    stepX = clipX(boxes, frames, count, sx, sy, sz, r, hy, k, wantX);
-                    sx += stepX;
-                }
+                slide(boxes, frames, count, cx, sy, cz, r, hy, k, wantX, wantZ, slid);
+                double stepX = slid[0];
+                double stepZ = slid[1];
+                double sx = cx + stepX;
+                double sz = cz + stepZ;
                 if (stepX * stepX + stepZ * stepZ > gotX * gotX + gotZ * gotZ) {
                     // Farther than the flat path: step-up wins, drop back onto it.
                     double drop = clipY(boxes, frames, count, sx, sy, sz, r, hy, k, -lift);
@@ -324,51 +312,174 @@ public final class DeckClip {
         return move;
     }
 
-    public static double clipX(float[] boxes, float[] frames, int count, double cx, double cy, double cz,
-                               double r, double hy, double k, double move) {
-        return clipSide(boxes, frames, count, cx, cy, cz, r, hy, k, move, true);
-    }
-
-    public static double clipZ(float[] boxes, float[] frames, int count, double cx, double cy, double cz,
-                               double r, double hy, double k, double move) {
-        return clipSide(boxes, frames, count, cx, cy, cz, r, hy, k, move, false);
-    }
-
-    /** Horizontal clip: the disc at the lowest overlapped height is the widest; its chord across decides. */
-    private static double clipSide(float[] boxes, float[] frames, int count, double cx, double cy, double cz,
-                                   double r, double hy, double k, double move, boolean alongX) {
-        if (Math.abs(move) < MIN_MOVE) {
-            return move;
+    /**
+     * Horizontal collide-and-slide: advance to the earliest contact (EPSILON short), project the remainder onto its
+     * tangent, {@link #SLIDES} passes.
+     * @param out allowed movement {x, z}
+     */
+    public static void slide(float[] boxes, float[] frames, int count, double cx, double cy, double cz,
+                             double r, double hy, double k, double mx, double mz, double[] out) {
+        double[] hit = HIT.get();
+        double gotX = 0, gotZ = 0;
+        for (int pass = 0; pass < SLIDES; pass++) {
+            double length = Math.sqrt(mx * mx + mz * mz);
+            if (length < MIN_MOVE) {
+                break;
+            }
+            double t = contact(boxes, frames, count, cx + gotX, cy, cz + gotZ, r, hy, k, mx, mz, hit);
+            if (t >= 1) {
+                gotX += mx;
+                gotZ += mz;
+                break;
+            }
+            double advance = Math.max(t - EPSILON / length, 0);
+            gotX += mx * advance;
+            gotZ += mz * advance;
+            double restX = mx * (1 - t), restZ = mz * (1 - t);
+            double into = restX * hit[1] + restZ * hit[2];
+            if (into < 0) {
+                restX -= hit[1] * into;
+                restZ -= hit[2] * into;
+            }
+            mx = restX;
+            mz = restZ;
         }
-        int along = alongX ? 0 : 2, across = alongX ? 2 : 0;
-        double at = alongX ? cx : cz, off = alongX ? cz : cx;
+        out[0] = gotX;
+        out[1] = gotZ;
+    }
+
+    /**
+     * Earliest horizontal contact of the rider moving (mx, mz). Start inside by <= SKIN and closing => contact at 0;
+     * deeper => passes.
+     * @param hit {t, nx, nz}: unit horizontal normal, box -> rider
+     * @return contact fraction of the move, 1 = free
+     */
+    static double contact(float[] boxes, float[] frames, int count, double cx, double cy, double cz,
+                          double r, double hy, double k, double mx, double mz, double[] hit) {
+        hit[0] = 1;
         double foot = cy - hy, top = cy + hy;
+        double minX = cx - r + Math.min(mx, 0) - SKIN, maxX = cx + r + Math.max(mx, 0) + SKIN;
+        double minZ = cz - r + Math.min(mz, 0) - SKIN, maxZ = cz + r + Math.max(mz, 0) + SKIN;
         for (int i = 0; i < count; i++) {
             int o = i * 6;
             if (top <= boxes[o + 1] || foot >= boxes[o + 4]
-                    || off + r <= boxes[o + across] || off - r >= boxes[o + 3 + across]) {
+                    || maxX <= boxes[o] || minX >= boxes[o + 3] || maxZ <= boxes[o + 2] || minZ >= boxes[o + 5]) {
                 continue;
             }
             if (oriented(frames, i)) {
-                move = alongX ? clipOriented(frames, i, cx, cy, cz, r, hy, k, move, 0, 0)
-                        : clipOriented(frames, i, cx, cy, cz, r, hy, k, 0, 0, move);
+                contactOriented(frames, i, cx, cy, cz, r, hy, k, mx, mz, hit);
                 continue;
             }
             double reach = Capsule.radiusAt(cy, r, hy, k, Math.max(foot, boxes[o + 1]));
-            double gapAcross = Math.max(Math.max(boxes[o + across] - off, off - boxes[o + 3 + across]), 0);
-            if (gapAcross >= reach) {
-                continue;
+            contactRect(boxes[o], boxes[o + 2], boxes[o + 3], boxes[o + 5], reach, cx, cz, mx, mz, hit);
+        }
+        return hit[0];
+    }
+
+    /** Disc (radius reach) vs rectangle: union of two slabs grown by reach and four corner circles. */
+    private static void contactRect(double x0, double z0, double x1, double z1, double reach,
+                                    double cx, double cz, double mx, double mz, double[] hit) {
+        double dx = cx - Math.clamp(cx, x0, x1), dz = cz - Math.clamp(cz, z0, z1);
+        double d2 = dx * dx + dz * dz;
+        if (d2 < reach * reach) {
+            double d = Math.sqrt(d2);
+            if (d == 0 || reach - d > SKIN || dx * mx + dz * mz >= 0) {
+                return;
             }
-            double w = Math.sqrt(reach * reach - gapAcross * gapAcross);
-            if (move > 0 && at + w <= boxes[o + along] + SKIN) {
-                double gap = boxes[o + along] - (at + w) - EPSILON;
-                if (gap < move) move = Math.max(gap, 0);
-            } else if (move < 0 && at - w >= boxes[o + 3 + along] - SKIN) {
-                double gap = boxes[o + 3 + along] - (at - w) + EPSILON;
-                if (gap > move) move = Math.min(gap, 0);
+            take(0, dx / d, dz / d, hit);
+            return;
+        }
+        slab(x0 - reach, z0, x1 + reach, z1, cx, cz, mx, mz, hit);
+        slab(x0, z0 - reach, x1, z1 + reach, cx, cz, mx, mz, hit);
+        corner(x0, z0, reach, cx, cz, mx, mz, hit);
+        corner(x1, z0, reach, cx, cz, mx, mz, hit);
+        corner(x0, z1, reach, cx, cz, mx, mz, hit);
+        corner(x1, z1, reach, cx, cz, mx, mz, hit);
+    }
+
+    /** Ray (from outside) into rectangle; entry before hit[0] taken. */
+    private static void slab(double x0, double z0, double x1, double z1, double cx, double cz,
+                             double mx, double mz, double[] hit) {
+        double enter = 0, exit = 1;
+        double nx = 0, nz = 0;
+        if (mx == 0) {
+            if (cx <= x0 || cx >= x1) return;
+        } else {
+            double a = (x0 - cx) / mx, b = (x1 - cx) / mx;
+            double near = Math.min(a, b), far = Math.max(a, b);
+            if (near > enter) {
+                enter = near;
+                nx = mx > 0 ? -1 : 1;
+                nz = 0;
+            }
+            exit = Math.min(exit, far);
+        }
+        if (mz == 0) {
+            if (cz <= z0 || cz >= z1) return;
+        } else {
+            double a = (z0 - cz) / mz, b = (z1 - cz) / mz;
+            double near = Math.min(a, b), far = Math.max(a, b);
+            if (near > enter) {
+                enter = near;
+                nx = 0;
+                nz = mz > 0 ? -1 : 1;
+            }
+            exit = Math.min(exit, far);
+        }
+        if (enter < exit && (nx != 0 || nz != 0)) {
+            take(enter, nx, nz, hit);
+        }
+    }
+
+    private static void corner(double px, double pz, double reach, double cx, double cz,
+                               double mx, double mz, double[] hit) {
+        double fx = cx - px, fz = cz - pz;
+        double a = mx * mx + mz * mz, b = fx * mx + fz * mz, c = fx * fx + fz * fz - reach * reach;
+        if (b >= 0 || c < 0) {
+            return;
+        }
+        double disc = b * b - a * c;
+        if (disc < 0) {
+            return;
+        }
+        double t = (-b - Math.sqrt(disc)) / a;
+        if (t <= 1) {
+            take(t, (fx + t * mx) / reach, (fz + t * mz) / reach, hit);
+        }
+    }
+
+    private static void take(double t, double nx, double nz, double[] hit) {
+        if (t < hit[0]) {
+            hit[0] = Math.max(t, 0);
+            hit[1] = nx;
+            hit[2] = nz;
+        }
+    }
+
+    private static void contactOriented(float[] frames, int i, double cx, double cy, double cz,
+                                        double r, double hy, double k, double mx, double mz, double[] hit) {
+        Capsule body = BODY.get().set(cx, cy, cz, r, hy, k);
+        Capsule.Box box = piece(frames, i);
+        double t;
+        if (body.overlaps(box)) {
+            double length = Math.sqrt(mx * mx + mz * mz);
+            body.set(cx - mx / length * SKIN, cy, cz - mz / length * SKIN, r, hy, k);
+            if (body.separation(box) < Capsule.TOUCH) {
+                return;
+            }
+            t = 0;
+        } else {
+            t = body.entry(box, mx, 0, mz);
+            if (t >= 1) {
+                return;
             }
         }
-        return move;
+        double[] n = body.normal();
+        double horizontal = Math.sqrt(n[0] * n[0] + n[2] * n[2]);
+        if (horizontal < FLAT_NORMAL || n[0] * mx + n[2] * mz >= 0) {
+            return;
+        }
+        take(t, n[0] / horizontal, n[2] / horizontal, hit);
     }
 
     /** Squared horizontal distance from (cx, cz) to box o's footprint. */

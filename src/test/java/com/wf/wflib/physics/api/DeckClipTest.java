@@ -116,8 +116,9 @@ class DeckClipTest {
     void underTheRaisedEndIsOpen() {
         // Rider 0.9 tall on the ground under the high end: inside the AABB, clear of the slab.
         assertFalse(DeckClip.overlapsAny(RAMP, RAMP_FRAME, 1, 0, 0.45, -1.5, 0.3, 0.45, 0.3));
-        double got = DeckClip.clipZ(RAMP, RAMP_FRAME, 1, 0, 0.45, -1.5, 0.3, 0.45, 0.3, 0.2);
-        assertEquals(0.2, got, 0);
+        double[] got = new double[2];
+        DeckClip.slide(RAMP, RAMP_FRAME, 1, 0, 0.45, -1.5, 0.3, 0.45, 0.3, 0, 0.2, got);
+        assertEquals(0.2, got[1], 0);
     }
 
     /** Unit box x, z in [0, 1], y in [0, 2]. */
@@ -127,16 +128,39 @@ class DeckClipTest {
     @Test
     void sideSlipsPastACornerASquareFootprintWouldCatch() {
         // Square 0.6 footprint reaches z 0.05 > 0 => stopped at x = -0.1; disc chord at dz 0.25 is 0.166.
-        assertEquals(0.2, DeckClip.clipX(POST, POST_FRAME, 1, -0.4, 0.9, -0.25, 0.3, 0.9, 0.3, 0.2), 0);
-        double got = DeckClip.clipX(POST, POST_FRAME, 1, -0.4, 0.9, -0.25, 0.3, 0.9, 0.3, 0.5);
-        assertEquals(0.4 - Math.sqrt(0.3 * 0.3 - 0.25 * 0.25), got, 1e-6);
+        double[] got = new double[2];
+        DeckClip.slide(POST, POST_FRAME, 1, -0.4, 0.9, -0.25, 0.3, 0.9, 0.3, 0.2, 0, got);
+        assertEquals(0.2, got[0], 0);
+        double[] hit = new double[3];
+        double t = DeckClip.contact(POST, POST_FRAME, 1, -0.4, 0.9, -0.25, 0.3, 0.9, 0.3, 0.5, 0, hit);
+        assertEquals(0.4 - Math.sqrt(0.3 * 0.3 - 0.25 * 0.25), t * 0.5, 1e-9);
+        // Past contact: deflected round the corner, not stopped.
+        DeckClip.slide(POST, POST_FRAME, 1, -0.4, 0.9, -0.25, 0.3, 0.9, 0.3, 0.5, 0, got);
+        assertTrue(got[0] > t * 0.5 + 0.05 && got[1] < 0, "slid " + got[0] + " " + got[1]);
+    }
+
+    @Test
+    void walksRoundTheEndOfAThinRail() {
+        // Nimitz bridge rail: 0.08 thick, ends at z = 0; rider north-east of the end heading south-west past it.
+        float[] rail = {-0.04f, 0, -4, 0.04f, 1.05f, 0};
+        double x = 0.17, z = 0.29;
+        double[] got = new double[2];
+        for (int tick = 0; tick < 40 && Math.hypot(-0.7 - x, -1.3 - z) > 0.12; tick++) {
+            double dx = -0.7 - x, dz = -1.3 - z, far = Math.hypot(dx, dz), pace = Math.min(0.18, far);
+            DeckClip.slide(rail, POST_FRAME, 1, x, 0.9, z, 0.3, 0.9, 0.3, dx / far * pace, dz / far * pace, got);
+            x += got[0];
+            z += got[1];
+        }
+        assertTrue(Math.hypot(-0.7 - x, -1.3 - z) <= 0.12, "stuck at " + x + " " + z);
     }
 
     @Test
     void crownSlidesUnderAnOverhangEdge() {
         // Box bottom 1.75, rider top 1.8: square head hits; crown at the box edge (d 0.29) is ~1.57 high.
         float[] lintel = {0, 1.75f, -1, 1, 3, 1};
-        assertEquals(0.2, DeckClip.clipX(lintel, POST_FRAME, 1, -0.49, 0.9, 0, 0.3, 0.9, 0.3, 0.2), 1e-9);
+        double[] got = new double[2];
+        DeckClip.slide(lintel, POST_FRAME, 1, -0.49, 0.9, 0, 0.3, 0.9, 0.3, 0.2, 0, got);
+        assertEquals(0.2, got[0], 1e-9);
     }
 
     @Test
@@ -173,11 +197,11 @@ class DeckClipTest {
             if (closed) {
                 continue;
             }
-            double move = random.nextDouble(-2, 2);
-            double expect = DeckClip.clipX(POST, POST_FRAME, 1, cx, cy, cz, r, hy, k, move);
-            double t = body.entry(box, move, 0, 0);
-            double got = t >= 1 ? move : Math.copySign(Math.max(t * Math.abs(move) - DeckClip.EPSILON, 0), move);
-            assertEquals(expect, got, 1e-5, "pose " + cx + " " + cy + " " + cz + " r " + r + " hy " + hy + " move " + move);
+            double mx = random.nextDouble(-2, 2), mz = random.nextDouble(-2, 2);
+            double expect = DeckClip.contact(POST, POST_FRAME, 1, cx, cy, cz, r, hy, k, mx, mz, new double[3]);
+            double t = body.entry(box, mx, 0, mz);
+            assertEquals(expect * Math.hypot(mx, mz), Math.min(t, 1) * Math.hypot(mx, mz), 1e-5,
+                    "pose " + cx + " " + cy + " " + cz + " r " + r + " hy " + hy + " move " + mx + " " + mz);
         }
     }
 }
