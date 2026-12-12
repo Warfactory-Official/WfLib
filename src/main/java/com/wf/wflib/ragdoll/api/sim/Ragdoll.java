@@ -1,4 +1,4 @@
-package com.wf.wflib.ragdoll.sim;
+package com.wf.wflib.ragdoll.api.sim;
 
 import com.wf.wflib.physics.api.BoxContacts;
 

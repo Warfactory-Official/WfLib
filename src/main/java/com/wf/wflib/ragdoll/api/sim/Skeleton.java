@@ -1,4 +1,4 @@
-package com.wf.wflib.ragdoll.sim;
+package com.wf.wflib.ragdoll.api.sim;
 
 /**
  * Body + joint table. Humanoid: from the AHF rig spec {@code {ox, oy, oz, sx, sy, sz, px, py, pz}} per part, model px;

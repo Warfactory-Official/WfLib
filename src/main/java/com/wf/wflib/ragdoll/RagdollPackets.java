@@ -2,7 +2,7 @@ package com.wf.wflib.ragdoll;
 
 import com.wf.wflib.core.api.WFLib;
 import com.wf.wflib.ragdoll.client.RagdollClient;
-import com.wf.wflib.ragdoll.sim.RagdollPose;
+import com.wf.wflib.ragdoll.api.sim.RagdollPose;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;

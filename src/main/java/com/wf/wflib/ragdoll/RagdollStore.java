@@ -1,7 +1,7 @@
 package com.wf.wflib.ragdoll;
 
 import com.wf.ahf.hook.AhfHooks;
-import com.wf.wflib.ragdoll.sim.RagdollPose;
+import com.wf.wflib.ragdoll.api.sim.RagdollPose;
 import net.minecraft.world.entity.LivingEntity;
 import org.jetbrains.annotations.Nullable;
 

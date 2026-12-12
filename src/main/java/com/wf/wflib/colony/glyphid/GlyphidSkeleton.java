@@ -1,6 +1,6 @@
 package com.wf.wflib.colony.glyphid;
 
-import com.wf.wflib.ragdoll.sim.Skeleton;
+import com.wf.wflib.ragdoll.api.sim.Skeleton;
 import org.joml.Matrix3d;
 import org.joml.Matrix4d;
 import org.joml.Quaterniond;

@@ -5,7 +5,7 @@ import com.wf.wflib.colony.glyphid.GlyphidAnatomy.Part;
 import com.wf.wflib.colony.glyphid.GlyphidBodyPlan;
 import com.wf.wflib.colony.glyphid.GlyphidSkeleton;
 import com.wf.wflib.geom.api.OBB;
-import com.wf.wflib.ragdoll.sim.Skeleton;
+import com.wf.wflib.ragdoll.api.sim.Skeleton;
 import net.minecraft.world.phys.Vec3;
 import org.junit.jupiter.api.Test;
 

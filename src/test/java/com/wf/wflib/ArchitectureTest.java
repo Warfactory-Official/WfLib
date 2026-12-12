@@ -58,7 +58,7 @@ class ArchitectureTest {
             Map.entry("radiation", Set.of("hazard")),
             Map.entry("anomaly", Set.of("hazard")),
             Map.entry("artifact", Set.of("hazard")),
-            Map.entry("colony", Set.of("mine", "industry")),
+            Map.entry("colony", Set.of("mine", "industry", "ragdoll")),
             Map.entry("contract", Set.of("worldstats")),
             Map.entry("drone", Set.of("build", "mine")),
             Map.entry("mine", Set.of("probe")),
@@ -84,9 +84,7 @@ class ArchitectureTest {
                     }
                     for (Dependency d : c.getDirectDependenciesFromSelf()) {
                         String to = owner(d.getTargetClass(), s.ids);
-                        if (to == null || to.equals(from) || s.mandatory.contains(to)
-                                || s.requires.getOrDefault(from, Set.of()).contains(to)
-                                || GUARDED.getOrDefault(from, Set.of()).contains(to)) {
+                        if (to == null || to.equals(from) || s.mandatory.contains(to) || s.reaches(from).contains(to)) {
                             continue;
                         }
                         events.add(SimpleConditionEvent.violated(c, "Class <" + c.getName() + "> of system '" + from
@@ -299,6 +297,20 @@ class ArchitectureTest {
             } catch (IOException e) {
                 throw new UncheckedIOException(e);
             }
+        }
+
+        /** Required or guarded systems of {@code from}, plus what those require (on whenever they are). */
+        Set<String> reaches(String from) {
+            Set<String> seen = new HashSet<>();
+            ArrayDeque<String> work = new ArrayDeque<>(requires.getOrDefault(from, Set.of()));
+            work.addAll(GUARDED.getOrDefault(from, Set.of()));
+            while (!work.isEmpty()) {
+                String next = work.poll();
+                if (seen.add(next)) {
+                    work.addAll(requires.getOrDefault(next, Set.of()));
+                }
+            }
+            return seen;
         }
     }
 }
