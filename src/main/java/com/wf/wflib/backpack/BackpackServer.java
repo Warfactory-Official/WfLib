@@ -120,9 +120,11 @@ final class BackpackServer {
     }
 
     static void onStartTracking(PlayerEvent.StartTracking e) {
-        if ((e.getTarget() instanceof ServerPlayer || e.getTarget() instanceof ArmorStand)
-                && e.getTarget() instanceof LivingEntity target && e.getEntity() instanceof ServerPlayer viewer) {
+        if (e.getTarget() instanceof LivingEntity target && e.getEntity() instanceof ServerPlayer viewer) {
             for (WornGear gear : WornGear.values()) {
+                if (!target.hasData(gear.worn)) {
+                    continue;
+                }
                 CustomPacketPayload p = new BackpackPackets.Worn(target.getId(), gear, Backpacks.shown(gear.worn(target)));
                 PacketDistributor.sendToPlayer(viewer, p);
             }

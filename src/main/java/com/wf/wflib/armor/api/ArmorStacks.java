@@ -15,7 +15,6 @@ import com.wf.wflib.backpack.api.BackpackContainer;
 import com.wf.wflib.backpack.api.BackpackSpec;
 import com.wf.wflib.backpack.api.CarrierItem;
 import com.wf.wflib.backpack.api.WornGear;
-import net.minecraft.world.entity.player.Player;
 
 /**
  * The one place that knows how a stack stores its condition, and the only place allowed to change it.
@@ -232,10 +231,10 @@ public final class ArmorStacks {
      */
     @Nullable
     public static WornArmor carrier(LivingEntity entity, double coverage) {
-        if (!(entity instanceof Player player) || !BackpackSystem.active()) {
+        if (!BackpackSystem.active()) {
             return null;
         }
-        ItemStack garment = WornGear.CARRIER.source(player);
+        ItemStack garment = WornGear.CARRIER.source(entity);
         BackpackSpec spec = WornGear.CARRIER.spec(garment);
         if (spec == null) {
             return null;
@@ -244,7 +243,7 @@ public final class ArmorStacks {
         List<ArmorLayer> layers = new ArrayList<>();
         int[] owners = new int[1 + spec.slots()];
         int[] slots = new int[spec.slots()];
-        BackpackContainer pouches = WornGear.CARRIER.container(player);
+        BackpackContainer pouches = WornGear.CARRIER.container(entity);
         if (garment.getItem() instanceof CarrierItem) {
             ArmorLayer garmentLayer = layer(garment, coverage);
             if (garmentLayer == null) {
@@ -268,6 +267,6 @@ public final class ArmorStacks {
             }
         }
         return layers.isEmpty() ? null : new WornArmor(EquipmentSlot.CHEST, garment, inserts, layers,
-                Arrays.copyOf(owners, layers.size()), player, Arrays.copyOf(slots, inserts.size()));
+                Arrays.copyOf(owners, layers.size()), entity, Arrays.copyOf(slots, inserts.size()));
     }
 }

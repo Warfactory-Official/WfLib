@@ -12,12 +12,12 @@
 - `blocks(gear)` (built-in implies): `WornGear.clash` refuses wearing that gear; `refusedBy` -> `ArmorStacks.blocked` refuses / ejects the armour while that gear is worn or built in elsewhere.
 
 ## State
-- Worn = attachment `wflib:worn_<gear>` (ItemStack, copyOnDeath) on players + armour stands; no equipment / curio slot.
+- Worn = attachment `wflib:worn_<gear>` (ItemStack, copyOnDeath) on any `LivingEntity`; no equipment / curio slot.
 - Contents on the stack: component `wflib:<gear>_contents` (`ItemContainerContents`; per gear => one host can build in both); `wflib:backpack_locked`.
 - Capability `WornGear.handler` (`wflib:<gear>`, `IItemHandler`, players): null unworn; same rules as slots.
 - Death without keepInventory / stand broken => worn gear dropped with contents; corpse slots `wflib:backpack` / `wflib:carrier` / `wflib:mask` (all drawn on the corpse).
 - Armour stand: right-click with gear => on (clash refused); empty main hand => mask, carrier, backpack, back to hand, before vanilla's slots.
-- Sync: owner full stack; trackers contents stripped (`Worn(entity, gear, stack)` S2C).
+- Sync: owner full stack; trackers contents stripped (`Worn(entity, gear, stack)` S2C); start tracking => sent for every attached gear.
 
 ## Rules (`BackpackContainer.canPlace` / `room`)
 - No `BackpackItem` inside worn gear.
@@ -26,7 +26,7 @@
 - `maxLoadKg > 0`: per-slot stack size capped so contents (wfweight kg, before `contentWeight`) <= cap.
 
 ## Carrier armour (`ArmorStacks.carrier`)
-- Layers = worn carrier's `ArmorProfiles` spec, then `armor` pouch items with a spec; built-in rig = pouch items only. Ahead of the chest `WornArmor`.
+- Any living wearer. Layers = worn carrier's `ArmorProfiles` spec, then `armor` pouch items with a spec; built-in rig = pouch items only. Ahead of the chest `WornArmor`.
 - `resolveSlot(CHEST)`: limb null or `torso` only. `resolveWhole`: coverage 0.25. `acute`: included.
 - Wear: pouch copies -> `container.setItem`, then `WornGear.CARRIER.sync` (`WornArmor.writeBack`).
 - Gap: `ArmorExposure` sustained wear skips it (TODO there).

@@ -11,7 +11,6 @@ import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.component.ItemContainerContents;
 import org.jetbrains.annotations.Nullable;
-import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.attachment.AttachmentType;
 import net.neoforged.neoforge.capabilities.EntityCapability;
@@ -26,7 +25,7 @@ import java.util.Map;
 import java.util.WeakHashMap;
 
 /**
- * Worn container slot outside the equipment slots: attachment {@link #worn} (players, armour stands), contents on the
+ * Worn container slot outside the equipment slots: attachment {@link #worn} (any living wearer), contents on the
  * stack (component {@link #contents}), owner's {@code InventoryMenu} group {@link #slots}, probe action {@link #open},
  * item capability {@link #handler} (null when none). Item: {@link BackpackItem} whose {@link BackpackItem#gear} is this.
  * {@link #source}: worn item, else a {@link GearHost} built-in (equipped armour, other worn gear).
@@ -49,7 +48,7 @@ public enum WornGear {
     public final ResourceLocation slots;
     public final ResourceLocation open;
     public final EntityCapability<IItemHandler, Void> handler;
-    private final Map<Player, BackpackContainer> containers = new WeakHashMap<>();
+    private final Map<LivingEntity, BackpackContainer> containers = new WeakHashMap<>();
 
     WornGear(String key, int maxSlots) {
         this.key = key;
@@ -174,9 +173,9 @@ public enum WornGear {
         return c == null ? 0 : c.nonEmptyStream().mapToDouble(Backpacks.WEIGHER.get()).sum();
     }
 
-    public BackpackContainer container(Player player) {
+    public BackpackContainer container(LivingEntity wearer) {
         synchronized (containers) {
-            return containers.computeIfAbsent(player, p -> new BackpackContainer(p, this));
+            return containers.computeIfAbsent(wearer, w -> new BackpackContainer(w, this));
         }
     }
 

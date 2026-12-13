@@ -5,7 +5,7 @@ import net.minecraft.world.item.ItemStack;
 
 import com.wf.wflib.backpack.api.BackpackContainer;
 import com.wf.wflib.backpack.api.WornGear;
-import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.entity.LivingEntity;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
@@ -21,7 +21,7 @@ import java.util.List;
  * component is rebuilt.
  */
 public record WornArmor(EquipmentSlot slot, ItemStack garment, List<ItemStack> inserts,
-                        List<ArmorLayer> layers, int[] layerToInsert, @Nullable Player carrierOwner,
+                        List<ArmorLayer> layers, int[] layerToInsert, @Nullable LivingEntity carrierOwner,
                         int @Nullable [] pouchSlots) {
 
     public ItemStack stackFor(int index) {
