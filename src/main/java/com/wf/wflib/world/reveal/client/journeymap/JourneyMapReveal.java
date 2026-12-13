@@ -5,34 +5,31 @@ import com.wf.wflib.world.reveal.client.RevealClient;
 import com.wf.wflib.world.reveal.client.RevealPainter;
 
 import journeymap.client.io.FileHandler;
+import journeymap.client.model.map.MapType;
 import journeymap.client.model.region.RegionImageCache;
+import journeymap.client.task.main.InvalidateLodsTask;
 import net.minecraft.client.Minecraft;
 import net.minecraft.world.level.Level;
 import org.jetbrains.annotations.Nullable;
 
 import java.io.File;
 import java.nio.file.Path;
+import java.util.HashSet;
+import java.util.Set;
 
 /** JourneyMap region images ({@code <jm world>/<dim>/<day|night|biome>/<rx>,<rz>.png}, 512 px = 512 blocks). */
 public final class JourneyMapReveal {
 
     static final int REGION = 512;
 
+    private static volatile Set<String> regionNames = Set.of();
+    private static volatile long regionNamesHash;
+
     private JourneyMapReveal() {}
 
     /** {@code readRegionImage} result with unexplored pixels painted from the snapshot. */
     @Nullable
     public static NativeImage fill(File file, @Nullable NativeImage read) {
-        NativeImage dbgOut = fill0(file, read);
-        if (RevealClient.painter() != null && DBG.incrementAndGet() < 40) {
-            com.wf.wflib.world.WorldSystem.LOGGER.info("DBG reveal fill {} read={} out={} painter={} ow={}", file, read != null, dbgOut != read, RevealClient.painter() != null, file.getParentFile() != null && overworld(file.getParentFile().getParentFile()));
-        }
-        return dbgOut;
-    }
-
-    private static final java.util.concurrent.atomic.AtomicInteger DBG = new java.util.concurrent.atomic.AtomicInteger();
-
-    private static NativeImage fill0(File file, @Nullable NativeImage read) {
         RevealPainter painter = RevealClient.painter();
         if (painter == null || (read != null && (read.getWidth() != REGION || read.getHeight() != REGION))) {
             return read;
@@ -70,7 +67,7 @@ public final class JourneyMapReveal {
                 }
             }
         }
-        if (!painter.fill(x0, z0, REGION, kind, px)) {
+        if (!painter.fill(x0, z0, REGION, 1, kind, px)) {
             return read;
         }
         NativeImage out = read != null ? read : new NativeImage(REGION, REGION, true);
@@ -91,9 +88,38 @@ public final class JourneyMapReveal {
         return ow != null && ow.toAbsolutePath().normalize().equals(dimDir.toPath().toAbsolutePath().normalize());
     }
 
-    /** Drops loaded region textures so visible regions re-read through {@link #fill}. */
+    /** JM draws only listed regions ({@code "<rx>,<rz>.png"}): adds the snapshot's for overworld day/night/biome. */
+    public static Set<String> withSnapshot(Set<String> names, @Nullable MapType type) {
+        RevealPainter painter = RevealClient.painter();
+        if (painter == null || type == null || !Level.OVERWORLD.equals(type.dimension)
+                || !(type.isDay() || type.isNight() || type.isBiome())) {
+            return names;
+        }
+        Set<String> regions = regionNames;
+        if (regionNamesHash != painter.hash) {
+            regions = new HashSet<>();
+            int r0x = Math.floorDiv(painter.minX(), REGION);
+            int r0z = Math.floorDiv(painter.minZ(), REGION);
+            int n = Math.floorDiv(painter.span() + REGION - 1, REGION) + 1;
+            for (int rz = r0z; rz < r0z + n; rz++) {
+                for (int rx = r0x; rx < r0x + n; rx++) {
+                    if (painter.covers(rx * REGION, rz * REGION, REGION)) {
+                        regions.add(rx + "," + rz + ".png");
+                    }
+                }
+            }
+            regionNames = regions;
+            regionNamesHash = painter.hash;
+        }
+        Set<String> out = new HashSet<>(names);
+        out.addAll(regions);
+        return out;
+    }
+
+    /** Persists live edits, drops region textures and LOD caches so views re-read through {@link #fill}. */
     public static void refresh() {
         RegionImageCache.INSTANCE.flushToDisk(true);
+        InvalidateLodsTask.queue(false);
         RegionImageCache.INSTANCE.clear();
     }
 }

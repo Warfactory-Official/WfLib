@@ -37,6 +37,7 @@ import java.util.Arrays;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
  * Server: snapshot built once per world ({@code <world>/wflib/map_snapshot.bin}) on a background thread, offered to
@@ -62,7 +63,8 @@ public final class MapReveal {
     }
 
     private volatile Ready ready;
-    private volatile boolean stopping;
+    /** Per server session; a stopped session's worker never resumes on the next one. */
+    private volatile AtomicBoolean session = new AtomicBoolean();
     private final Map<UUID, Stream> streams = new ConcurrentHashMap<>();
 
     private MapReveal() {}
@@ -142,7 +144,8 @@ public final class MapReveal {
     public void onServerStarted(ServerStartedEvent event) {
         MinecraftServer server = event.getServer();
         ready = null;
-        stopping = false;
+        AtomicBoolean stopped = new AtomicBoolean();
+        session = stopped;
         if (!RevealConfig.revealMap()
                 || !(server.overworld().getChunkSource().getGenerator() instanceof NoiseBasedChunkGenerator)) {
             return;
@@ -155,13 +158,14 @@ public final class MapReveal {
         Path file = server.getWorldPath(LevelResource.ROOT).resolve(WFLib.MODID).resolve("map_snapshot.bin");
         Thread worker = new Thread(() -> {
             try {
-                byte[] bytes = Files.isRegularFile(file) ? Files.readAllBytes(file) : build(server, zone.get(), file);
+                byte[] bytes = Files.isRegularFile(file) ? Files.readAllBytes(file)
+                        : build(server, zone.get(), file, stopped);
                 if (bytes == null) {
                     return;
                 }
                 Ready r = new Ready(hash(bytes), bytes);
                 server.execute(() -> {
-                    if (!stopping) {
+                    if (!stopped.get()) {
                         ready = r;
                         server.getPlayerList().getPlayers().forEach(this::offer);
                     }
@@ -174,10 +178,11 @@ public final class MapReveal {
         worker.start();
     }
 
-    private byte[] build(MinecraftServer server, MapSnapshot.Zone zone, Path file) throws IOException {
+    private static byte[] build(MinecraftServer server, MapSnapshot.Zone zone, Path file, AtomicBoolean stopped)
+            throws IOException {
         long started = System.nanoTime();
         MapSnapshot snapshot = MapSnapshot.build(PreviewCommands.engine(server.overworld()), zone,
-                PreviewRoads.of(server.registryAccess(), Level.OVERWORLD), PreviewNet.POOL, () -> stopping);
+                PreviewRoads.of(server.registryAccess(), Level.OVERWORLD), PreviewNet.POOL, stopped::get);
         if (snapshot == null) {
             return null;
         }
@@ -198,7 +203,7 @@ public final class MapReveal {
 
     @SubscribeEvent
     public void onServerStopping(ServerStoppingEvent event) {
-        stopping = true;
+        session.set(true);
         ready = null;
         streams.clear();
     }
@@ -212,7 +217,11 @@ public final class MapReveal {
 
     @SubscribeEvent
     public void onLogout(PlayerEvent.PlayerLoggedOutEvent event) {
-        streams.remove(event.getEntity().getUUID());
+        Stream s = streams.remove(event.getEntity().getUUID());
+        if (s != null) {
+            WorldSystem.LOGGER.info("map reveal: {} left, transfer stopped at {}/{} KiB",
+                    event.getEntity().getName().getString(), s.offset / 1024, s.ready.bytes.length / 1024);
+        }
     }
 
     private void offer(ServerPlayer player) {
@@ -229,6 +238,8 @@ public final class MapReveal {
         }
         Stream s = new Stream(r);
         streams.put(player.getUUID(), s);
+        WorldSystem.LOGGER.info("map reveal: sending {} KiB to {}", r.bytes.length / 1024,
+                player.getName().getString());
         pump(player, s);
     }
 
@@ -245,6 +256,10 @@ public final class MapReveal {
     }
 
     private void pump(ServerPlayer player, Stream s) {
+        if (player.hasDisconnected()) {
+            streams.remove(player.getUUID(), s);
+            return;
+        }
         byte[] bytes = s.ready.bytes;
         while (s.inflight < WINDOW && s.offset < bytes.length) {
             int end = Math.min(bytes.length, s.offset + CHUNK);
@@ -253,8 +268,8 @@ public final class MapReveal {
             s.offset = end;
             s.inflight++;
         }
-        if (s.offset >= bytes.length && s.inflight == 0) {
-            streams.remove(player.getUUID());
+        if (s.offset >= bytes.length && s.inflight == 0 && streams.remove(player.getUUID(), s)) {
+            WorldSystem.LOGGER.info("map reveal: sent to {}", player.getName().getString());
         }
     }
 }

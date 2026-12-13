@@ -92,7 +92,7 @@ class MapSnapshotTest {
         RevealPainter p = painter(flat(80));
         int[] px = new int[16 * 16];
         px[5] = 0xFF123456;
-        assertTrue(p.fill(0, 0, 16, RevealPainter.Kind.DAY, px));
+        assertTrue(p.fill(0, 0, 16, 1, RevealPainter.Kind.DAY, px));
         assertEquals(0xFF123456, px[5]);
         assertEquals(0xFF, px[6] >>> 24);
     }
@@ -101,8 +101,8 @@ class MapSnapshotTest {
     void waterBelowSeaLevelLandAbove() {
         int[] land = new int[4];
         int[] sea = new int[4];
-        painter(flat(80)).fill(0, 0, 2, RevealPainter.Kind.DAY, land);
-        painter(flat(20)).fill(0, 0, 2, RevealPainter.Kind.DAY, sea);
+        painter(flat(80)).fill(0, 0, 2, 1, RevealPainter.Kind.DAY, land);
+        painter(flat(20)).fill(0, 0, 2, 1, RevealPainter.Kind.DAY, sea);
         assertEquals(0, (land[0] >> 16) & 0xFF, "land green, no blue");
         assertTrue(((sea[0] >> 16) & 0xFF) > 0, "sea has blue");
         assertNotEquals(land[0], sea[0]);
@@ -113,7 +113,7 @@ class MapSnapshotTest {
         RevealPainter p = painter(flat(80));
         assertFalse(p.covers(10_000, 10_000, 512));
         int[] px = new int[4];
-        assertFalse(p.fill(10_000, 10_000, 2, RevealPainter.Kind.DAY, px));
+        assertFalse(p.fill(10_000, 10_000, 2, 1, RevealPainter.Kind.DAY, px));
         assertEquals(0, px[0]);
     }
 
@@ -126,7 +126,7 @@ class MapSnapshotTest {
                 List.of(new PreviewRoads.Line(new int[] {0, 31}, new int[] {4, 4}, false)), h, new short[w * w]);
         int[] px = new int[32 * 32];
         px[4 * 32 + 10] = 0xFF000001;
-        painter(s).fill(0, 0, 32, RevealPainter.Kind.DAY, px);
+        painter(s).fill(0, 0, 32, 1, RevealPainter.Kind.DAY, px);
         assertEquals(0xFF000001, px[4 * 32 + 10]);
         assertNotEquals(px[20 * 32 + 20], px[4 * 32 + 20], "road differs from terrain");
     }

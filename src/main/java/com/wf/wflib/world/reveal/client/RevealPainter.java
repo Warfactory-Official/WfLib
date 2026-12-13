@@ -30,6 +30,19 @@ public final class RevealPainter {
         this.biome = biome;
     }
 
+    public int minX() {
+        return s.originX;
+    }
+
+    public int minZ() {
+        return s.originZ;
+    }
+
+    /** Sampled extent in blocks (square). */
+    public int span() {
+        return Math.max(s.width, s.depth) * s.spacing;
+    }
+
     /** Square {@code [x0, x0+size) x [z0, z0+size)} overlaps the sampled area. */
     public boolean covers(int x0, int z0, int size) {
         int x1 = s.originX + (s.width - 1) * s.spacing;
@@ -37,8 +50,11 @@ public final class RevealPainter {
         return x0 + size > s.originX && x0 <= x1 && z0 + size > s.originZ && z0 <= z1;
     }
 
-    /** Fills transparent pixels of {@code abgr} ({@code size}^2, row-major z) inside the sampled area; true if any. */
-    public boolean fill(int x0, int z0, int size, Kind kind, int[] abgr) {
+    /**
+     * Fills transparent pixels of {@code abgr} ({@code size}^2, row-major z, pixel = {@code step}^2 blocks from
+     * {@code (x0, z0)}) inside the sampled area; true if any.
+     */
+    public boolean fill(int x0, int z0, int size, int step, Kind kind, int[] abgr) {
         boolean[] mine = new boolean[size * size];
         boolean any = false;
         for (int pz = 0; pz < size; pz++) {
@@ -47,7 +63,7 @@ public final class RevealPainter {
                 if ((abgr[k] >>> 24) != 0) {
                     continue;
                 }
-                int rgb = color(x0 + px, z0 + pz, kind);
+                int rgb = color(x0 + px * step, z0 + pz * step, kind);
                 if (rgb < 0) {
                     continue;
                 }
@@ -59,7 +75,7 @@ public final class RevealPainter {
         if (any && kind != Kind.BIOME) {
             for (PreviewRoads.Line line : s.roads) {
                 int rgb = line.track() ? TRACK : ROAD;
-                drawLine(line, x0, z0, size, kind == Kind.NIGHT ? night(rgb) : rgb, abgr, mine);
+                drawLine(line, x0, z0, size, step, kind == Kind.NIGHT ? night(rgb) : rgb, abgr, mine);
             }
         }
         return any;
@@ -104,21 +120,22 @@ public final class RevealPainter {
         return (a * (1 - u) + b * u) * (1 - v) + (c * (1 - u) + d * u) * v;
     }
 
-    private static void drawLine(PreviewRoads.Line line, int x0, int z0, int size, int rgb, int[] abgr,
+    private static void drawLine(PreviewRoads.Line line, int x0, int z0, int size, int step, int rgb, int[] abgr,
             boolean[] mine) {
         int[] xs = line.x();
         int[] zs = line.z();
-        int r = ROAD_HALF_WIDTH;
+        int r = ROAD_HALF_WIDTH / step;
+        int span = size * step;
         for (int k = 0; k + 1 < xs.length; k++) {
             int ax = xs[k], az = zs[k], bx = xs[k + 1], bz = zs[k + 1];
-            if (Math.max(ax, bx) + r < x0 || Math.min(ax, bx) - r >= x0 + size
-                    || Math.max(az, bz) + r < z0 || Math.min(az, bz) - r >= z0 + size) {
+            if (Math.max(ax, bx) + ROAD_HALF_WIDTH < x0 || Math.min(ax, bx) - ROAD_HALF_WIDTH >= x0 + span
+                    || Math.max(az, bz) + ROAD_HALF_WIDTH < z0 || Math.min(az, bz) - ROAD_HALF_WIDTH >= z0 + span) {
                 continue;
             }
-            int steps = Math.max(1, Math.max(Math.abs(bx - ax), Math.abs(bz - az)));
+            int steps = Math.max(1, Math.max(Math.abs(bx - ax), Math.abs(bz - az)) / step);
             for (int t = 0; t <= steps; t++) {
-                int cx = ax + (int) Math.round((bx - ax) * (double) t / steps) - x0;
-                int cz = az + (int) Math.round((bz - az) * (double) t / steps) - z0;
+                int cx = Math.floorDiv(ax + (int) Math.round((bx - ax) * (double) t / steps) - x0, step);
+                int cz = Math.floorDiv(az + (int) Math.round((bz - az) * (double) t / steps) - z0, step);
                 for (int dz = -r; dz <= r; dz++) {
                     for (int dx = -r; dx <= r; dx++) {
                         int px = cx + dx;

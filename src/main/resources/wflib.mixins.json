@@ -62,7 +62,10 @@
     "world.ChunkStatusTasksRoadSweepMixin"
   ],
   "client": [
+    "world.client.journeymap.MixinLodChainRegistryReveal",
     "world.client.journeymap.MixinRegionImageHandlerReveal",
+    "world.client.xaero.minimap.MixinMinimapFBORendererReveal",
+    "world.client.xaero.worldmap.MixinGuiMapReveal",
     "cam.MixinCameraOverhaulGate",
     "drone.MixinCameraDronePilot",
     "soldier.MixinHumanoidArmorLayerLamp",

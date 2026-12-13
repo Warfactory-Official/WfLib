@@ -85,7 +85,10 @@ public final class MapSnapshot {
         return Optional.empty();
     }
 
-    /** Tiles at the level nearest {@link #SPACING}; {@code cancelled} polled per tile => null. */
+    /**
+     * Tiles at the level nearest {@link #SPACING}; {@code cancelled} polled per tile => null. Palette sorted: engine
+     * palette order = parallel first-seen => same world, different bytes.
+     */
     public static MapSnapshot build(PreviewEngine engine, Zone zone, List<PreviewRoads.Line> roads, ForkJoinPool pool,
             BooleanSupplier cancelled) {
         int level = Math.max(0, Integer.numberOfTrailingZeros(Math.max(1, SPACING / engine.cellWidth)));
@@ -116,8 +119,17 @@ public final class MapSnapshot {
                 }
             }
         }
+        List<ResourceLocation> palette = new ArrayList<>(engine.palette());
+        List<ResourceLocation> sorted = palette.stream().sorted().toList();
+        short[] remap = new short[palette.size()];
+        for (int k = 0; k < remap.length; k++) {
+            remap[k] = (short) sorted.indexOf(palette.get(k));
+        }
+        for (int k = 0; k < biome.length; k++) {
+            biome[k] = remap[biome[k]];
+        }
         return new MapSnapshot(tx0 * tileBlocks, tz0 * tileBlocks, spacing, width, depth, engine.src.seaLevel(),
-                List.copyOf(engine.palette()), roads, height, biome);
+                sorted, roads, height, biome);
     }
 
     public void write(OutputStream raw) throws IOException {

@@ -55,12 +55,14 @@ wfworld generator + editor, `wflib:warfactory` preset, rock layers (deeprock), r
 | export = dist dir or zip | zip `<gamedir>/wfworld/<ns>_worldgen.zip`; save/load `<gamedir>/wfworld/*.json` |
 
 ## Map reveal (`world/reveal/`; user 2026-12-13)
-- Ruling: new world => every player's map (JourneyMap default) fully revealed; snapshot of generated terrain, no live updates. 1 sample / 8 blocks. `wflib/world.toml` `revealMap` (SERVER, per world) default on.
+- Ruling: new world => every player's map fully revealed (JourneyMap default, Xaero too); snapshot of generated terrain, no live updates. 1 sample / 8 blocks. `wflib/world.toml` `revealMap` (SERVER, per world) default on. No pregen: preview VM columns, no chunks.
 - Extent = `<ns>:zone_distance` -> `wflib:distance` (half-width = 1/scale); absent => no reveal.
-- Server: preview tiles (`PreviewNet.POOL`) -> `<world>/wflib/map_snapshot.bin` (built once, read after) -> `Offer(hash)` per login -> chunks 256 KiB, window 4 acked. Client cache `<gamedir>/wflib/map_snapshots/<hash>.bin`.
-- JM: `RegionImageHandler.readRegionImage` RETURN fills alpha-0 pixels of overworld `day|night|biome` regions (LOD reads same path). Not written to disk; JM persists composite when it saves a region. Install mid-session => `RegionImageCache.flushToDisk + clear`.
+- Server: preview tiles (`PreviewNet.POOL`) -> `<world>/wflib/map_snapshot.bin` (built once, read after; palette sorted => stable hash) -> `Offer(hash)` per login -> chunks 256 KiB, window 4 acked; logout => stream dropped. Build cancel token per server session. Client cache `<gamedir>/wflib/map_snapshots/<hash>.bin`.
+- JM: draws only listed regions => `listImageFileNamesForMapType` + `LodChainRegistry.getKnownFilenames` RETURN add snapshot regions (overworld `day|night|biome`); `readRegionImage` RETURN fills alpha-0 pixels (LOD reads same path). No files written; JM persists composite on its own saves. Install => `flushToDisk(true)` (false skips edits < 10 s => lost on clear) + `InvalidateLodsTask` + `RegionImageCache.clear`.
+- Xaero: no region images; layer drawn before region textures. World map: `GuiMap.render` at `LeveledRegion.setComparison`, frame `block - flooredCamera`, Y mirrored => cull off. Minimap: `renderChunksToFBO` at `getBetterPVPRenderTypeBuffers`, frame `block - floored`. Overview 32 blocks/px + 2048-block tiles 4 blocks/px (< 8 blocks/screen px), LRU 48.
 - Colours: surface by biome tags (snow/sand/red sand/stone/mycelium; forest = foliage x0.55, else grass x0.75), water by depth, slope shade; roads/tracks 3 px.
-- Gap: Xaero not painted; topo/underground JM layers not painted.
+- Measured (WF2 default pack, 40,000 zone): 5120^2 samples, 9.3 MB, 204-245 s server CPU (half cores).
+- Gap: Xaero tile chunk partly explored => unexplored part shows Xaero's black, not snapshot. JM topo/underground and Xaero cave mode not painted.
 
 ## Pipeline (VM)
 `randomState.router()` (wired) -> `DfLowering` -> `DfGraph` (hash-consed) -> `VmCompiler` -> `VmProgram` -> `CpuVm` | `vm.comp`.
