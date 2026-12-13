@@ -1,0 +1,159 @@
+package com.wf.wflib.world.reveal.client;
+
+import com.wf.wflib.world.preview.PreviewRoads;
+import com.wf.wflib.world.reveal.MapSnapshot;
+
+/**
+ * Snapshot -> map pixels (ABGR, {@code NativeImage} order). Height bilinear, biome nearest sample.
+ * Per palette entry: {@code surface} (land, day), {@code water}, {@code biome} (biome map), all 0xRRGGBB.
+ */
+public final class RevealPainter {
+
+    public enum Kind { DAY, NIGHT, BIOME }
+
+    static final int DEEP = 0x0A1530;
+    static final int ROAD = 0x8C8C8C;
+    static final int TRACK = 0x6E5A46;
+    static final int ROAD_HALF_WIDTH = 1;
+
+    public final long hash;
+    private final MapSnapshot s;
+    private final int[] surface;
+    private final int[] water;
+    private final int[] biome;
+
+    public RevealPainter(long hash, MapSnapshot s, int[] surface, int[] water, int[] biome) {
+        this.hash = hash;
+        this.s = s;
+        this.surface = surface;
+        this.water = water;
+        this.biome = biome;
+    }
+
+    /** Square {@code [x0, x0+size) x [z0, z0+size)} overlaps the sampled area. */
+    public boolean covers(int x0, int z0, int size) {
+        int x1 = s.originX + (s.width - 1) * s.spacing;
+        int z1 = s.originZ + (s.depth - 1) * s.spacing;
+        return x0 + size > s.originX && x0 <= x1 && z0 + size > s.originZ && z0 <= z1;
+    }
+
+    /** Fills transparent pixels of {@code abgr} ({@code size}^2, row-major z) inside the sampled area; true if any. */
+    public boolean fill(int x0, int z0, int size, Kind kind, int[] abgr) {
+        boolean[] mine = new boolean[size * size];
+        boolean any = false;
+        for (int pz = 0; pz < size; pz++) {
+            for (int px = 0; px < size; px++) {
+                int k = pz * size + px;
+                if ((abgr[k] >>> 24) != 0) {
+                    continue;
+                }
+                int rgb = color(x0 + px, z0 + pz, kind);
+                if (rgb < 0) {
+                    continue;
+                }
+                abgr[k] = abgr(rgb);
+                mine[k] = true;
+                any = true;
+            }
+        }
+        if (any && kind != Kind.BIOME) {
+            for (PreviewRoads.Line line : s.roads) {
+                int rgb = line.track() ? TRACK : ROAD;
+                drawLine(line, x0, z0, size, kind == Kind.NIGHT ? night(rgb) : rgb, abgr, mine);
+            }
+        }
+        return any;
+    }
+
+    /** 0xRRGGBB, or -1 outside the sampled area. */
+    int color(int bx, int bz, Kind kind) {
+        double fx = (bx - s.originX) / (double) s.spacing;
+        double fz = (bz - s.originZ) / (double) s.spacing;
+        if (fx < 0 || fz < 0 || fx > s.width - 1 || fz > s.depth - 1) {
+            return -1;
+        }
+        int b = s.biome[Math.min(s.depth - 1, (int) Math.round(fz)) * s.width
+                + Math.min(s.width - 1, (int) Math.round(fx))];
+        if (kind == Kind.BIOME) {
+            return biome[b];
+        }
+        double h = height(fx, fz);
+        int waterTop = s.seaLevel - 1;
+        int rgb;
+        if (h < waterTop) {
+            rgb = mix(water[b], DEEP, Math.min(1.0, (waterTop - h) / 40.0));
+        } else {
+            double step = 1.0 / s.spacing;
+            double slope = (h - height(fx - step, fz)) + (h - height(fx, fz - step));
+            rgb = scale(surface[b], Math.clamp(1.0 + slope * 0.08, 0.6, 1.3));
+        }
+        return kind == Kind.NIGHT ? night(rgb) : rgb;
+    }
+
+    private double height(double fx, double fz) {
+        fx = Math.clamp(fx, 0, s.width - 1);
+        fz = Math.clamp(fz, 0, s.depth - 1);
+        int i = Math.min(s.width - 2, (int) fx);
+        int j = Math.min(s.depth - 2, (int) fz);
+        double u = fx - i;
+        double v = fz - j;
+        double a = s.height[j * s.width + i];
+        double b = s.height[j * s.width + i + 1];
+        double c = s.height[(j + 1) * s.width + i];
+        double d = s.height[(j + 1) * s.width + i + 1];
+        return (a * (1 - u) + b * u) * (1 - v) + (c * (1 - u) + d * u) * v;
+    }
+
+    private static void drawLine(PreviewRoads.Line line, int x0, int z0, int size, int rgb, int[] abgr,
+            boolean[] mine) {
+        int[] xs = line.x();
+        int[] zs = line.z();
+        int r = ROAD_HALF_WIDTH;
+        for (int k = 0; k + 1 < xs.length; k++) {
+            int ax = xs[k], az = zs[k], bx = xs[k + 1], bz = zs[k + 1];
+            if (Math.max(ax, bx) + r < x0 || Math.min(ax, bx) - r >= x0 + size
+                    || Math.max(az, bz) + r < z0 || Math.min(az, bz) - r >= z0 + size) {
+                continue;
+            }
+            int steps = Math.max(1, Math.max(Math.abs(bx - ax), Math.abs(bz - az)));
+            for (int t = 0; t <= steps; t++) {
+                int cx = ax + (int) Math.round((bx - ax) * (double) t / steps) - x0;
+                int cz = az + (int) Math.round((bz - az) * (double) t / steps) - z0;
+                for (int dz = -r; dz <= r; dz++) {
+                    for (int dx = -r; dx <= r; dx++) {
+                        int px = cx + dx;
+                        int pz = cz + dz;
+                        if (px >= 0 && pz >= 0 && px < size && pz < size && mine[pz * size + px]) {
+                            abgr[pz * size + px] = abgr(rgb);
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    static int night(int rgb) {
+        int r = (rgb >> 16) & 0xFF;
+        int g = (rgb >> 8) & 0xFF;
+        int b = rgb & 0xFF;
+        return ((r * 30 / 100) << 16) | ((g * 30 / 100) << 8) | (b * 45 / 100);
+    }
+
+    static int abgr(int rgb) {
+        return 0xFF000000 | ((rgb & 0xFF) << 16) | (rgb & 0xFF00) | ((rgb >> 16) & 0xFF);
+    }
+
+    static int scale(int rgb, double f) {
+        int r = (int) Math.min(255, ((rgb >> 16) & 0xFF) * f);
+        int g = (int) Math.min(255, ((rgb >> 8) & 0xFF) * f);
+        int b = (int) Math.min(255, (rgb & 0xFF) * f);
+        return (r << 16) | (g << 8) | b;
+    }
+
+    static int mix(int a, int b, double t) {
+        int r = (int) Math.round(((a >> 16) & 0xFF) * (1 - t) + ((b >> 16) & 0xFF) * t);
+        int g = (int) Math.round(((a >> 8) & 0xFF) * (1 - t) + ((b >> 8) & 0xFF) * t);
+        int bl = (int) Math.round((a & 0xFF) * (1 - t) + (b & 0xFF) * t);
+        return (r << 16) | (g << 8) | bl;
+    }
+}

@@ -1,0 +1,10 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "wflib:system",
+      "system": "world"
+    }
+  ],
+  "type": "wflib:road",
+  "config": {}
+}

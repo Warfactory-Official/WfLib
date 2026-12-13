@@ -61,13 +61,10 @@ public final class Corpses {
 
     /**
      * A dead stand-in of an offline player ({@code owner}: its loaded save, written back by the caller): every slot
-     * emptied into a corpse on {@code body}, ragdoll started from its rig. False with the system off.
+     * emptied now; returned task spawns the corpse on {@code body} (ragdoll from its rig). Caller runs it only once the
+     * save is written, else items live twice. Null with the system off.
      */
-    public static boolean claim(ServerPlayer owner, GameProfile profile, LivingEntity body) {
-        if (!WFSystems.enabled("corpse")) {
-            return false;
-        }
-        CorpseDeaths.claim(owner, profile, body);
-        return true;
+    public static @Nullable Runnable take(ServerPlayer owner, GameProfile profile, LivingEntity body) {
+        return WFSystems.enabled("corpse") ? CorpseDeaths.take(owner, profile, body) : null;
     }
 }

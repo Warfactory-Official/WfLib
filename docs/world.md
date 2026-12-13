@@ -1,0 +1,101 @@
+# World system (`world`)
+
+wfworld generator + editor, `wflib:warfactory` preset, rock layers (deeprock), roads, resource allocation, live preview. Port target: `worldgen-workspace` (Go): generator (`internal/world`, `roads`) and preview page (`web/index.html`).
+
+## Dependencies
+- `world` on => mods `lithostitched` >= 1.7.13, `mr_lithosphere` >= 1.8.1, else loading error. Optional in `neoforge.mods.toml`: wflib without `world` needs neither.
+
+## Ownership
+- wflib: everything but ore distribution. `world.api` = dependent seams.
+- Dependent registers at construction: `AllocationSystems` (ore generators), `AllocationExtensions` (extra allocation lists), `ResourceGenerators` (editor Generate tabs), `RoadClearing.EXTRA` (post-road decoration).
+- Mixins on a dependent's generator read `AllocationIndexManager.get(level)`; absolute ore heights remap via `RockLayers.oreY`.
+- Parity test with real systems lives in the dependent (Go fixtures name its systems).
+
+## Rulings (user, 2026-11-29)
+- Goal: 100% feature parity with the Go app (settings, terrain sliders, bands, resource layers/veins, zones, chunk paint, anomalies, ore-distribution generator, export/save/load).
+- Placement: Create World screen (Preview + Warfactory "Customize") + in-game. Dedicated server: viewer only, server CPU, tiles streamed (op 2).
+- Native code permitted, avoided: GL 4.3 compute + JVM.
+- Create World default world type = `wflib:warfactory`.
+- Create with preset, no `wf_worldgen`/`file/wfworld` selected => starting config at the world seed generated + applied, then create (`MixinCreateWorldScreen`). Failure => toast, vanilla-shaped world.
+- Apply (Create World) -> pack in temp datapack dir as `file/wfworld`, `wf_worldgen` deselected; vanilla copies it into the world.
+
+## Generator port (`world/gen/`)
+- Registry-free; parity `WfPackParityTest` (dependent) vs Go fixtures (`WFWORLD_JAVAPORT=1 go test ./internal/build -run JavaPort`): every pack file by value, README text, problem texts, road network; 42 cases (presets, WF2 configs, sea 120, circle, lobes 0, injectors, rock modes, relief, anomalies, invalid, 24 layouts).
+- Bit parity needs Go's amd64 math: `GoMath` = asm `Hypot`/`Log`, Cephes `Sin`/`Cos`/`Atan2`; `java.lang.Math.hypot` => 22/42 cases 1 ulp off (mutation check).
+- Go asm `log`: `cmpnlt` => `f1 <= sqrt2/2`, source says `<`.
+- Go constants fold exactly: `4/Pi`, `(0.126+0.177)/2`, `(63-136.16)/144` via BigDecimal; `java` double ops differ.
+- `GoRand` = rand/v2 PCG-DXSM (roads), `PyRandom` = CPython MT (layout).
+
+## Live session (`world/live/`, `world/client/editor/`)
+`WfConfig` -> `WfPack` (memory) -> `MemoryPack` over base packs (generated packs `wf_worldgen`, `file/wfworld` excluded) -> `RegistryDataLoader` reload of density_function, noise, noise_settings, wflib rock_layers (noise_settings refs it), lithostitched worldgen_modifier -> lithostitched wraps (private registries: no restore) -> `RandomState` -> `PreviewEngine` + `AllocationIndex` (every pack's resource_allocation + this config's).
+- Terrain reused while only resources/anomalies change (Go terrainKey); roads by Go roadKey.
+- Overview grid (Go Report): EvalIDs at `(floor x, 64, floor z)`, plain compute via `PreviewEngine.points`; classes, height stats, land/river %.
+- Roads routed on the export grid (288 over 1.22 R) => preview == exported network; Go preview routes on its overview grid.
+- SP catalog: WarforgeAPI via `server.submit`.
+- Editor allocation: `AllocationIndex.build(.., strict=false)` => unknown targets = problems only (Go); server build strict => same pack throws in-game.
+- WarForge vein `knows` off the server thread => unchecked (WarforgeAPI server-thread only); editor checks via catalog.
+- WarforgeAPI = server thread only => Create World reads `config/warforge/veins.toml` (file WarForge loads); absent => unchecked.
+- No `mushroom_fields`: generator (Go + Java) wraps router `continents` with `max(marker, -1.04)` (vanilla mushroom band [-1.2, -1.05]); router only => terrain unchanged. Go Python-parity test exempts the file; `TestMatchesJava` dumps recaptured (`mc-harness` `wf_density_recapture.mjs`).
+- Viewer fallback: engine built inside the wrap window, `captureRegistryFields` wires every registry DF before `restore` => field views wrapped; biome injectors applied.
+- Biome injectors: `LithostitchedCompat.injectBiomes` = `BiomeInjectorManager` per stem (unwraps a live `InjectorBiomeSource` first). Harness: `injectors` fixture config, preview biomes == created world at 1154 points (21 river).
+- Starting config: top generated pack's `wfworld.json`, else `layout.json` config (wfworld build), else defaults.
+
+## Divergences from Go preview
+| Go | wflib |
+|---|---|
+| height = `144*topography+136.16` | map: exact `final_density` column scan; stats/roads/chunk window: Go formula |
+| biome classes map | View `classes` (overview grid) + real biomes (`BiomeSource.getNoiseBiome`) |
+| +z up | +z down (MC); hillshade light flipped to stay NW |
+| page fields float32, JS `toFixed`, MAGMA/VIRIDIS fixed scales | doubles, Java `%.Nf`, auto-range field colours (ruling 2026-11-29: last-digit/cosmetic parity not pursued) |
+| fixed n^2 overview maps | tiled slippy map; overview grid only for stats, layer tint, contours |
+| eager spline points | lazy: only bracketing points run |
+| two maps side by side | one map, View = biomes / classes / terrain (+ layer tint) / density / richness / zone |
+| click moves chunk window | shift-click (left-drag pans) |
+| catalog file | live registries (`ResourceCommands.catalog`) |
+| export = dist dir or zip | zip `<gamedir>/wfworld/<ns>_worldgen.zip`; save/load `<gamedir>/wfworld/*.json` |
+
+## Map reveal (`world/reveal/`; user 2026-12-13)
+- Ruling: new world => every player's map (JourneyMap default) fully revealed; snapshot of generated terrain, no live updates. 1 sample / 8 blocks. `wflib/world.toml` `revealMap` (SERVER, per world) default on.
+- Extent = `<ns>:zone_distance` -> `wflib:distance` (half-width = 1/scale); absent => no reveal.
+- Server: preview tiles (`PreviewNet.POOL`) -> `<world>/wflib/map_snapshot.bin` (built once, read after) -> `Offer(hash)` per login -> chunks 256 KiB, window 4 acked. Client cache `<gamedir>/wflib/map_snapshots/<hash>.bin`.
+- JM: `RegionImageHandler.readRegionImage` RETURN fills alpha-0 pixels of overworld `day|night|biome` regions (LOD reads same path). Not written to disk; JM persists composite when it saves a region. Install mid-session => `RegionImageCache.flushToDisk + clear`.
+- Colours: surface by biome tags (snow/sand/red sand/stone/mycelium; forest = foliage x0.55, else grass x0.75), water by depth, slope shade; roads/tracks 3 px.
+- Gap: Xaero not painted; topo/underground JM layers not painted.
+
+## Pipeline (VM)
+`randomState.router()` (wired) -> `DfLowering` -> `DfGraph` (hash-consed) -> `VmCompiler` -> `VmProgram` -> `CpuVm` | `vm.comp`.
+- Stages: COLUMN (y-independent, once/column, live to end) -> CORNER/BLOCK per y of height scan -> CLIMATE, FIELD. Stages independent except COLUMN values.
+- Height = `iterateNoiseColumn` at cell corners: INTERP = `lerp(dy/cellH, lo, hi)` of corner values.
+- Climate lowered NoiseChunk mode (flat_cache y=0); FIELD plain mode (== `compute`, F3 debug).
+- Unknown DF type -> `JAVA` op (calls `compute`) => CPU only.
+
+## Measured (WF2 pack seed 0, lithosphere 1.8.1, 2026-11-29)
+| | |
+|---|---|
+| CPU VM vs vanilla | heights 512/512 == `getBaseHeight(OCEAN_FLOOR_WG)-1`; 39 fields bitwise == |
+| router DAG | 765 nodes, 41 regs, 11 column values, 2 interp, 50 noises |
+| CPU column | 97 us (1 thread) vs `getBaseHeight` 19 ms |
+| CPU tile 130^2 | 64 ms, 23 threads |
+| GPU tile 130^2 (7900 XTX, radeonsi) | 8-10 ms; 7-38x CPU |
+| Java pack build | 10-450 ms per config (layout raster dominates) |
+
+## Status
+| part | state |
+|---|---|
+| lowering, compiler, CPU VM | done, bit-exact (`/wflib_preview selftest`, harness `wf_preview_selftest.mjs`) |
+| GLSL VM `vm.comp` | done; `/wfpreview gpucheck`: biomes ==, heights <= 3/16900 off by 1 (f32) |
+| viewer: biomes/terrain/field, hillshade, roads, grid, inspector, profile, teleport | done, `wf_preview_client.mjs` |
+| generator port + roads | done, Go parity tests |
+| editor (Create World Preview/Customize, `/wfpreview edit` SP what-if) | done, harness `wf_editor_create.mjs`: build, reroll, layer+zone, 6 views, panels, anomalies, generator attempts, export, apply -> create -> in-game reads `file/wfworld` |
+| allocation fields + inspector picks | done; Create World via `AllocationIndex.build(seed, ...)` |
+| dedicated server `PreviewNet` (op 2) | written, unverified; viewer only |
+
+## Gaps
+- Dedicated server: no Create screen => preset default pack not generated; ship `wf_worldgen` (`-Dwflib.worldgenPack`).
+- README still names GT vein remap (Go parity text) even without an ore dependent.
+- FastNoise configs unbound.
+- Sample spacing >= cellWidth; corners only => exact.
+- Aquifers/lava lakes not drawn: water = top solid < seaLevel-1.
+- GPU: `JAVA` ops (unknown DF types, end islands) => whole program CPU.
+- GPU coords float: |x| > 2^24 inexact.
+- Overview/roads/chunk-window fields CPU only (`PreviewEngine.points`).

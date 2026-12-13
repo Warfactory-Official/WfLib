@@ -49,6 +49,9 @@ public class WFMixinPlugin implements IMixinConfigPlugin {
         if (mixinClassName.contains(".compat.")) {
             return isModLoaded("gtceu");
         }
+        if (mixinClassName.contains(".journeymap.")) {
+            return isModLoaded("journeymap");
+        }
         if (mixinClassName.contains(".xaero.worldmap.")) {
             return isModLoaded("xaeroworldmap");
         }

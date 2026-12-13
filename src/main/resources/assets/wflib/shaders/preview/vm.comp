@@ -1,0 +1,447 @@
+// Worldgen preview column VM. Opcodes + layouts: common/worldgen/preview/Vm.java. Prepended: #version, MAX_REGS,
+// MAX_OUT. Registers float; noise coordinate reduction (offset, floor, wrap) double => fraction exact.
+layout(local_size_x = 64) in;
+
+layout(std430, binding = 0) readonly buffer Code { int code[]; };
+layout(std430, binding = 1) readonly buffer Pool { double pool[]; };
+// octave o: xo, yo, zo, input factor, amplitude*value factor
+layout(std430, binding = 2) readonly buffer NoiseD { double nd[]; };
+// normal noise m: first0, n0, first1, n1, value factor (pool index) | blended b at uBlendBase + 41b:
+// min[16], max[16], main[8] octave (-1 none), params (pool index: xzMul, yMul, xzFactor, yFactor, smear)
+layout(std430, binding = 3) readonly buffer NoiseI { int ni[]; };
+layout(std430, binding = 4) readonly buffer Perm { uint perm[]; };
+// per sample: height, temperature, vegetation, continents, erosion, depth, ridges, field
+layout(std430, binding = 5) writeonly buffer Out { float outv[]; };
+
+uniform int uOriginX;
+uniform int uOriginZ;
+uniform int uSpacing;
+uniform int uSpan;
+uniform int uCount;
+uniform int uMinY;
+uniform int uCellBottom;
+uniform int uCells;
+uniform int uCellHeight;
+uniform int uFieldY;
+uniform int uHasField;
+uniform int uInterp;
+uniform int uBlendBase;
+uniform ivec2 uStage[5];
+
+const int SURFACE = -2147483648;
+
+float R[MAX_REGS];
+float O[MAX_OUT];
+float LO[MAX_OUT];
+float HI[MAX_OUT];
+float T;
+
+const vec3 GRAD[16] = vec3[16](
+    vec3(1, 1, 0), vec3(-1, 1, 0), vec3(1, -1, 0), vec3(-1, -1, 0),
+    vec3(1, 0, 1), vec3(-1, 0, 1), vec3(1, 0, -1), vec3(-1, 0, -1),
+    vec3(0, 1, 1), vec3(0, -1, 1), vec3(0, 1, -1), vec3(0, -1, -1),
+    vec3(1, 1, 0), vec3(0, -1, 1), vec3(-1, 1, 0), vec3(0, -1, -1));
+
+int P(int base, int i) {
+    i &= 255;
+    return int((perm[base + (i >> 2)] >> uint((i & 3) * 8)) & 255u);
+}
+
+float gdot(int h, float x, float y, float z) {
+    vec3 g = GRAD[h & 15];
+    return g.x * x + g.y * y + g.z * z;
+}
+
+float smooth5(float t) {
+    return t * t * t * (t * (t * 6.0 - 15.0) + 10.0);
+}
+
+double wrapd(double v) {
+    return v - floor(v / 33554432.0LF + 0.5LF) * 33554432.0LF;
+}
+
+float improved(int o, double x, double y, double z, double yScale, double yMax) {
+    double d0 = x + nd[o * 5];
+    double d1 = y + nd[o * 5 + 1];
+    double d2 = z + nd[o * 5 + 2];
+    double f0 = floor(d0);
+    double f1 = floor(d1);
+    double f2 = floor(d2);
+    int gx = int(f0);
+    int gy = int(f1);
+    int gz = int(f2);
+    double d3 = d0 - f0;
+    double d4 = d1 - f1;
+    double d5 = d2 - f2;
+    double d6 = 0.0LF;
+    if (yScale != 0.0LF) {
+        double d7 = (yMax >= 0.0LF && yMax < d4) ? yMax : d4;
+        d6 = floor(d7 / yScale + 1.0000000116860974E-7LF) * yScale;
+    }
+    float dx = float(d3);
+    float wy = float(d4 - d6);
+    float dz = float(d5);
+    int base = o * 64;
+    int i = P(base, gx);
+    int j = P(base, gx + 1);
+    int k = P(base, i + gy);
+    int l = P(base, i + gy + 1);
+    int i1 = P(base, j + gy);
+    int j1 = P(base, j + gy + 1);
+    float n0 = gdot(P(base, k + gz), dx, wy, dz);
+    float n1 = gdot(P(base, i1 + gz), dx - 1.0, wy, dz);
+    float n2 = gdot(P(base, l + gz), dx, wy - 1.0, dz);
+    float n3 = gdot(P(base, j1 + gz), dx - 1.0, wy - 1.0, dz);
+    float n4 = gdot(P(base, k + gz + 1), dx, wy, dz - 1.0);
+    float n5 = gdot(P(base, i1 + gz + 1), dx - 1.0, wy, dz - 1.0);
+    float n6 = gdot(P(base, l + gz + 1), dx, wy - 1.0, dz - 1.0);
+    float n7 = gdot(P(base, j1 + gz + 1), dx - 1.0, wy - 1.0, dz - 1.0);
+    float sx = smooth5(dx);
+    float sy = smooth5(float(d4));
+    float sz = smooth5(dz);
+    float a = mix(mix(n0, n1, sx), mix(n2, n3, sx), sy);
+    float b = mix(mix(n4, n5, sx), mix(n6, n7, sx), sy);
+    return mix(a, b, sz);
+}
+
+float perlin(int first, int n, double x, double y, double z) {
+    float sum = 0.0;
+    for (int i = 0; i < n; i++) {
+        int o = first + i;
+        double f = nd[o * 5 + 3];
+        sum += float(nd[o * 5 + 4]) * improved(o, wrapd(x * f), wrapd(y * f), wrapd(z * f), 0.0LF, 0.0LF);
+    }
+    return sum;
+}
+
+float normal(int m, double x, double y, double z) {
+    int h = m * 5;
+    const double F = 1.0181268882175227LF;
+    float a = perlin(ni[h], ni[h + 1], x, y, z);
+    float b = perlin(ni[h + 2], ni[h + 3], x * F, y * F, z * F);
+    return (a + b) * float(pool[ni[h + 4]]);
+}
+
+float blended(int b, double bx, double by, double bz) {
+    int h = uBlendBase + b * 41;
+    int pi = ni[h + 40];
+    double xzMul = pool[pi];
+    double yMul = pool[pi + 1];
+    double d0 = bx * xzMul;
+    double d1 = by * yMul;
+    double d2 = bz * xzMul;
+    double d3 = d0 / pool[pi + 2];
+    double d4 = d1 / pool[pi + 3];
+    double d5 = d2 / pool[pi + 2];
+    double d6 = yMul * pool[pi + 4];
+    double d7 = d6 / pool[pi + 3];
+    double d10 = 0.0LF;
+    double d11 = 1.0LF;
+    for (int i = 0; i < 8; i++) {
+        int o = ni[h + 32 + i];
+        if (o >= 0) {
+            d10 += double(improved(o, wrapd(d3 * d11), wrapd(d4 * d11), wrapd(d5 * d11), d7 * d11, d4 * d11)) / d11;
+        }
+        d11 /= 2.0LF;
+    }
+    double d16 = (d10 / 10.0LF + 1.0LF) / 2.0LF;
+    bool hiOnly = d16 >= 1.0LF;
+    bool loOnly = d16 <= 0.0LF;
+    double d8 = 0.0LF;
+    double d9 = 0.0LF;
+    d11 = 1.0LF;
+    for (int j = 0; j < 16; j++) {
+        double d12 = wrapd(d0 * d11);
+        double d13 = wrapd(d1 * d11);
+        double d14 = wrapd(d2 * d11);
+        double d15 = d6 * d11;
+        if (!hiOnly) {
+            int o = ni[h + j];
+            if (o >= 0) {
+                d8 += double(improved(o, d12, d13, d14, d15, d1 * d11)) / d11;
+            }
+        }
+        if (!loOnly) {
+            int o = ni[h + 16 + j];
+            if (o >= 0) {
+                d9 += double(improved(o, d12, d13, d14, d15, d1 * d11)) / d11;
+            }
+        }
+        d11 /= 2.0LF;
+    }
+    double lo = d8 / 512.0LF;
+    double hi = d9 / 512.0LF;
+    double v = d16 < 0.0LF ? lo : (d16 > 1.0LF ? hi : lo + d16 * (hi - lo));
+    return float(v / 128.0LF);
+}
+
+double sdf(int at, double px, double pz) {
+    double dx = px - pool[at];
+    double dz = pz - pool[at + 1];
+    return sqrt(dx * dx + dz * dz) - pool[at + 2];
+}
+
+float skeleton(int at, double px, double pz) {
+    int n = int(pool[at]);
+    at++;
+    double best = 1.0e300LF;
+    for (int ci = 0; ci < n; ci++) {
+        int solids = int(pool[at]);
+        int bites = int(pool[at + 1]);
+        double scale = pool[at + 2];
+        double cull = pool[at + 3];
+        double far = pool[at + 4];
+        int disc = at + 5;
+        double u;
+        if (!(sdf(disc, px, pz) < cull)) {
+            u = far;
+        } else {
+            double s = 1.0e300LF;
+            for (int i = 0; i < solids; i++) {
+                s = min(s, sdf(disc + 3 * (1 + i), px, pz));
+            }
+            if (bites > 0) {
+                double b = -1.0e300LF;
+                for (int i = 0; i < bites; i++) {
+                    b = max(b, -sdf(disc + 3 * (1 + solids + i), px, pz));
+                }
+                s = max(s, b);
+            }
+            u = s * scale + 1.0LF;
+        }
+        best = min(best, u);
+        at = disc + 3 * (1 + solids + bites);
+    }
+    return float(best);
+}
+
+float rarity(int type, float v) {
+    if (type == 1) {
+        return v < -0.5 ? 0.75 : (v < 0.0 ? 1.0 : (v < 0.5 ? 1.5 : 2.0));
+    }
+    return v < -0.75 ? 0.5 : (v < -0.5 ? 0.75 : (v < 0.5 ? 1.0 : (v < 0.75 ? 2.0 : 3.0)));
+}
+
+int interval(int base, float c) {
+    int n = int(pool[base]);
+    int lo = 0;
+    int len = n;
+    while (len > 0) {
+        int hh = len / 2;
+        int mid = lo + hh;
+        if (c < float(pool[base + 1 + mid])) {
+            len = hh;
+        } else {
+            lo = mid + 1;
+            len -= hh + 1;
+        }
+    }
+    return lo - 1;
+}
+
+bool needs(int idx, int n, int p) {
+    if (idx < 0) {
+        return p == 0;
+    }
+    if (idx >= n - 1) {
+        return p == n - 1;
+    }
+    return p == idx || p == idx + 1;
+}
+
+float splineFinish(int base, float c, int i, float vi, float vi1) {
+    int n = int(pool[base]);
+    int loc = base + 1;
+    int der = loc + n;
+    if (i < 0 || i == n - 1) {
+        int a = max(i, 0);
+        float d = float(pool[der + a]);
+        return d == 0.0 ? vi : vi + d * (c - float(pool[loc + a]));
+    }
+    float f1 = float(pool[loc + i]);
+    float f2 = float(pool[loc + i + 1]);
+    float f3 = (c - f1) / (f2 - f1);
+    float f8 = float(pool[der + i]) * (f2 - f1) - (vi1 - vi);
+    float f9 = -float(pool[der + i + 1]) * (f2 - f1) + (vi1 - vi);
+    return vi + f3 * (vi1 - vi) + f3 * (1.0 - f3) * (f8 + f3 * (f9 - f8));
+}
+
+float splineLeaf(int base, float c) {
+    int n = int(pool[base]);
+    int i = interval(base, c);
+    int val = base + 1 + 2 * n;
+    float vi = float(pool[val + max(i, 0)]);
+    float vi1 = (i >= 0 && i < n - 1) ? float(pool[val + i + 1]) : 0.0;
+    return splineFinish(base, c, i, vi, vi1);
+}
+
+void run(ivec2 range) {
+    int pc = range.x;
+    int end = range.y;
+    while (pc < end) {
+        int op = code[pc];
+        switch (op) {
+        case 1: R[code[pc + 1]] = float(pool[code[pc + 2]]); pc += 3; break;
+        case 2: R[code[pc + 1]] = R[code[pc + 2]] + R[code[pc + 3]]; pc += 4; break;
+        case 3: { float a = R[code[pc + 2]]; R[code[pc + 1]] = a == 0.0 ? 0.0 : a * R[code[pc + 3]]; pc += 4; break; }
+        case 4: { float a = R[code[pc + 2]]; R[code[pc + 1]] = a < float(pool[code[pc + 4]]) ? a : min(a, R[code[pc + 3]]); pc += 5; break; }
+        case 5: { float a = R[code[pc + 2]]; R[code[pc + 1]] = a > float(pool[code[pc + 4]]) ? a : max(a, R[code[pc + 3]]); pc += 5; break; }
+        case 6: R[code[pc + 1]] = R[code[pc + 2]] + float(pool[code[pc + 3]]); pc += 4; break;
+        case 7: R[code[pc + 1]] = R[code[pc + 2]] * float(pool[code[pc + 3]]); pc += 4; break;
+        case 8: R[code[pc + 1]] = abs(R[code[pc + 2]]); pc += 3; break;
+        case 9: { float a = R[code[pc + 2]]; R[code[pc + 1]] = a * a; pc += 3; break; }
+        case 10: { float a = R[code[pc + 2]]; R[code[pc + 1]] = a * a * a; pc += 3; break; }
+        case 11: { float a = R[code[pc + 2]]; R[code[pc + 1]] = a > 0.0 ? a : a * 0.5; pc += 3; break; }
+        case 12: { float a = R[code[pc + 2]]; R[code[pc + 1]] = a > 0.0 ? a : a * 0.25; pc += 3; break; }
+        case 13: { float d = clamp(R[code[pc + 2]], -1.0, 1.0); R[code[pc + 1]] = d / 2.0 - d * d * d / 24.0; pc += 3; break; }
+        case 14: { float a = R[code[pc + 2]]; int k = code[pc + 3]; float lo = float(pool[k]); R[code[pc + 1]] = a < lo ? lo : min(a, float(pool[k + 1])); pc += 4; break; }
+        case 15: { float a = R[code[pc + 2]]; R[code[pc + 1]] = a == 0.0 ? 0.0 : (a > 0.0 ? sqrt(a) : -sqrt(-a)); pc += 3; break; }
+        case 16: R[code[pc + 1]] = floor(R[code[pc + 2]]); pc += 3; break;
+        case 17: R[code[pc + 1]] = ceil(R[code[pc + 2]]); pc += 3; break;
+        case 18: R[code[pc + 1]] = sin(R[code[pc + 2]]); pc += 3; break;
+        case 19: R[code[pc + 1]] = cos(R[code[pc + 2]]); pc += 3; break;
+        case 20: R[code[pc + 1]] = float(int(R[code[pc + 2]]) & ~3); pc += 3; break;
+        case 21: R[code[pc + 1]] = float(int(R[code[pc + 2]])); pc += 3; break;
+        case 22: {
+            int k = code[pc + 3];
+            double d = (double(R[code[pc + 2]]) - pool[k]) / (pool[k + 1] - pool[k]);
+            double v = d < 0.0LF ? pool[k + 2] : (d > 1.0LF ? pool[k + 3] : pool[k + 2] + d * (pool[k + 3] - pool[k + 2]));
+            R[code[pc + 1]] = float(v);
+            pc += 4;
+            break;
+        }
+        case 23: {
+            int k = code[pc + 6];
+            double xz = pool[k];
+            R[code[pc + 1]] = normal(code[pc + 5], double(R[code[pc + 2]]) * xz, double(R[code[pc + 3]]) * pool[k + 1], double(R[code[pc + 4]]) * xz);
+            pc += 7;
+            break;
+        }
+        case 24: {
+            int k = code[pc + 9];
+            double xz = pool[k];
+            R[code[pc + 1]] = normal(code[pc + 8],
+                double(R[code[pc + 2]]) * xz + double(R[code[pc + 5]]),
+                double(R[code[pc + 3]]) * pool[k + 1] + double(R[code[pc + 6]]),
+                double(R[code[pc + 4]]) * xz + double(R[code[pc + 7]]));
+            pc += 10;
+            break;
+        }
+        case 25:
+            R[code[pc + 1]] = normal(code[pc + 5], double(R[code[pc + 2]]) * 0.25LF, double(R[code[pc + 3]]) * 0.25LF, double(R[code[pc + 4]]) * 0.25LF) * 4.0;
+            pc += 6;
+            break;
+        case 26: {
+            double d0 = double(rarity(code[pc + 7], R[code[pc + 5]]));
+            R[code[pc + 1]] = float(d0) * abs(normal(code[pc + 6], double(R[code[pc + 2]]) / d0, double(R[code[pc + 3]]) / d0, double(R[code[pc + 4]]) / d0));
+            pc += 8;
+            break;
+        }
+        case 27: R[code[pc + 1]] = blended(code[pc + 5], double(R[code[pc + 2]]), double(R[code[pc + 3]]), double(R[code[pc + 4]])); pc += 6; break;
+        case 28: R[code[pc + 1]] = skeleton(code[pc + 4], double(R[code[pc + 2]]), double(R[code[pc + 3]])); pc += 5; break;
+        case 29: {
+            int k = code[pc + 4];
+            double dx = double(R[code[pc + 2]]) - pool[k];
+            double dz = double(R[code[pc + 3]]) - pool[k + 1];
+            double v = pool[k + 3] != 0.0LF ? max(abs(dx), abs(dz)) : sqrt(dx * dx + dz * dz);
+            R[code[pc + 1]] = float(v * pool[k + 2]);
+            pc += 5;
+            break;
+        }
+        case 31: R[code[pc + 1]] = splineLeaf(code[pc + 3], R[code[pc + 2]]); pc += 4; break;
+        case 32: R[code[pc + 1]] = float(interval(code[pc + 3], R[code[pc + 2]])); pc += 4; break;
+        case 33: pc = needs(int(R[code[pc + 1]]), code[pc + 2], code[pc + 3]) ? pc + 5 : code[pc + 4]; break;
+        case 34: {
+            int base = code[pc + 4];
+            int n = code[pc + 5];
+            int i = int(R[code[pc + 3]]);
+            int val = base + 1 + 2 * n;
+            int a = max(i, 0);
+            int ra = code[pc + 6 + a];
+            float vi = ra < 0 ? float(pool[val + a]) : R[ra];
+            float vi1 = 0.0;
+            if (i >= 0 && i < n - 1) {
+                int rb = code[pc + 7 + i];
+                vi1 = rb < 0 ? float(pool[val + i + 1]) : R[rb];
+            }
+            R[code[pc + 1]] = splineFinish(base, R[code[pc + 2]], i, vi, vi1);
+            pc += 6 + n;
+            break;
+        }
+        case 35: pc = code[pc + 1]; break;
+        case 36: { float a = R[code[pc + 1]]; int k = code[pc + 2]; pc = (a >= float(pool[k]) && a < float(pool[k + 1])) ? pc + 4 : code[pc + 3]; break; }
+        case 37: { float a = R[code[pc + 1]]; int k = code[pc + 2]; pc = (float(pool[k]) <= a && a <= float(pool[k + 1])) ? pc + 4 : code[pc + 3]; break; }
+        case 38: pc = R[code[pc + 1]] <= float(pool[code[pc + 2]]) ? pc + 4 : code[pc + 3]; break;
+        case 39: pc = R[code[pc + 1]] >= float(pool[code[pc + 2]]) ? pc + 4 : code[pc + 3]; break;
+        case 40: { float in_ = R[code[pc + 2]]; R[code[pc + 1]] = R[code[pc + 3]] * (1.0 - in_) + R[code[pc + 4]] * in_; pc += 5; break; }
+        case 41: if (R[code[pc + 2]] == 0.0) { R[code[pc + 1]] = 0.0; pc = code[pc + 3]; } else { pc += 4; } break;
+        case 42: { float a = R[code[pc + 2]]; if (a < float(pool[code[pc + 3]])) { R[code[pc + 1]] = a; pc = code[pc + 4]; } else { pc += 5; } break; }
+        case 43: { float a = R[code[pc + 2]]; if (a > float(pool[code[pc + 3]])) { R[code[pc + 1]] = a; pc = code[pc + 4]; } else { pc += 5; } break; }
+        case 44: R[code[pc + 1]] = R[code[pc + 2]]; pc += 3; break;
+        case 45: { int s = code[pc + 2]; R[code[pc + 1]] = LO[s] + T * (HI[s] - LO[s]); pc += 3; break; }
+        case 46: O[code[pc + 1]] = R[code[pc + 2]]; pc += 3; break;
+        default: pc = end; break;
+        }
+    }
+}
+
+void main() {
+    int gid = int(gl_GlobalInvocationID.x);
+    if (gid >= uCount) {
+        return;
+    }
+    int si = gid % uSpan;
+    int sj = gid / uSpan;
+    int x = uOriginX + si * uSpacing;
+    int z = uOriginZ + sj * uSpacing;
+    R[0] = float(x);
+    R[1] = 0.0;
+    R[2] = float(z);
+    run(uStage[0]);
+
+    int h = uMinY - 1;
+    R[1] = float((uCellBottom + uCells) * uCellHeight);
+    run(uStage[1]);
+    for (int s = 0; s < uInterp; s++) {
+        HI[s] = O[s];
+    }
+    bool found = false;
+    for (int cell = uCells - 1; cell >= 0 && !found; cell--) {
+        int y0 = (uCellBottom + cell) * uCellHeight;
+        R[1] = float(y0);
+        run(uStage[1]);
+        for (int s = 0; s < uInterp; s++) {
+            LO[s] = O[s];
+        }
+        for (int dy = uCellHeight - 1; dy >= 0; dy--) {
+            R[1] = float(y0 + dy);
+            T = float(dy) / float(uCellHeight);
+            run(uStage[2]);
+            if (O[0] > 0.0) {
+                h = y0 + dy;
+                found = true;
+                break;
+            }
+        }
+        for (int s = 0; s < uInterp; s++) {
+            HI[s] = LO[s];
+        }
+    }
+    int o = gid * 8;
+    outv[o] = float(h);
+    bool inner = si > 0 && sj > 0 && si < uSpan - 1 && sj < uSpan - 1;
+    if (!inner) {
+        return;
+    }
+    int cy = max(h, uMinY) & ~3;
+    R[1] = float(cy);
+    run(uStage[3]);
+    for (int c = 0; c < 6; c++) {
+        outv[o + 1 + c] = O[c];
+    }
+    if (uHasField != 0) {
+        R[1] = float(uFieldY == SURFACE ? cy : uFieldY);
+        run(uStage[4]);
+        outv[o + 7] = O[0];
+    }
+}

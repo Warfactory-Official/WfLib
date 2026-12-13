@@ -140,7 +140,6 @@ neoForge {
     runs {
         client {
             client()
-            systemProperty 'neoforge.enabledGameTestNamespaces', project.mod_id
             if (systemOpenAl != null) {
                 systemProperty 'org.lwjgl.openal.libname', systemOpenAl.absolutePath
             }
@@ -161,7 +160,6 @@ neoForge {
         server {
             server()
             programArgument '--nogui'
-            systemProperty 'neoforge.enabledGameTestNamespaces', project.mod_id
             // ./gradlew runServer -Plabs=<ids|all> [-PlabsArgs="ranges=0,100 rounds=wflib:*"]: WFLabs headless run, then stop.
             if (project.hasProperty('labs')) {
                 systemProperty 'wflabs', project.property('labs').toString()
@@ -272,6 +270,8 @@ dependencies {
     // vanilla for performance, we find out immediately whether Lithium already patched it or, worse,
     // patched it a different way. Vanilla's PathTypeCache is exactly that kind of contested ground.
     localRuntime "maven.modrinth:lithium:${lithium_version}"
+    localRuntime("maven.modrinth:lithostitched:${lithostitched_version}") { transitive = false }
+    localRuntime("maven.modrinth:lithosphere:${lithosphere_version}") { transitive = false }
 
     // Sodium, behind -PwithSodium, because it is an A/B and not a baseline. The drone camera renders the
     // world a second time from a second camera, which is exactly the thing a rewritten chunk renderer is

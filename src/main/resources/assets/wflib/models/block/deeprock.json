@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:block/cube_column",
+  "textures": {
+    "end": "wflib:block/deeprock_top",
+    "side": "wflib:block/deeprock"
+  }
+}

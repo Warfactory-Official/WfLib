@@ -601,5 +601,13 @@
   "item.wflib.laptop": "Laptop",
   "item.wflib.narcotics_brick": "Wrapped Brick",
   "item.wflib.napalm_bucket": "Napalm Bucket",
-  "fluid_type.wflib.napalm": "Napalm"
+  "fluid_type.wflib.napalm": "Napalm",
+  "block.wflib.deeprock": "Deeprock",
+  "block.wflib.cobbled_deeprock": "Cobbled Deeprock",
+  "key.wflib.worldgen_preview": "Worldgen preview",
+  "screen.wflib.worldgen_preview": "Worldgen preview",
+  "screen.wflib.worldgen_preview.button": "Preview",
+  "screen.wflib.worldgen_preview.generating": "Generating Warfactory terrain...",
+  "screen.wflib.worldgen_preview.failed": "Warfactory terrain not generated",
+  "generator.wflib.warfactory": "Warfactory"
 }

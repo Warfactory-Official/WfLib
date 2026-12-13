@@ -1,0 +1,9 @@
+{
+  "replace": false,
+  "values": [
+    {
+      "id": "wflib:cobbled_deeprock",
+      "required": false
+    }
+  ]
+}

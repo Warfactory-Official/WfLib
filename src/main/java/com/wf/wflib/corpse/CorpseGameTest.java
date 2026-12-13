@@ -73,7 +73,9 @@ public class CorpseGameTest {
         ServerPlayer dead = FakePlayerFactory.get(lane.level(), new GameProfile(UUID.nameUUIDFromBytes(id.getBytes()), name));
         dead.moveTo(lane.stand(0, 0, 0));
         Ragdolls.set(dead, true);                                            // a body to hand over
-        h.assertTrue(Corpses.claim(dead, dead.getGameProfile(), dead), "the corpse system is off");
+        Runnable spawn = Corpses.take(dead, dead.getGameProfile(), dead);
+        h.assertTrue(spawn != null, "the corpse system is off");
+        spawn.run();
         var found = lane.level().getEntitiesOfClass(CorpseEntity.class, new AABB(lane.at()).inflate(6));
         h.assertTrue(!found.isEmpty(), "no corpse");
         for (int i = 1; i < found.size(); i++) {

@@ -13,7 +13,7 @@ System `corpse`, requires `ragdoll`. API `corpse.api.Corpses`. Replaces Corpse (
 ## Capture
 - `LivingDeathEvent` LOWEST uncancelled => snapshot. `LivingDropsEvent` LOWEST => every drop -> entry, `ItemStack.matches` first unclaimed snapshot stack; drops cancelled. Mods drop copies => identity match FORBIDDEN.
 - keepInventory => corpse holds only what mods still drop.
-- Open Persistence body killed => `GraveHelper.claim` -> `Corpses.claim(save, profile, body)`: every kind `take`n from the loaded save, OP writes it back.
+- Open Persistence body killed => `Corpses.take(save, profile, body)`: every kind `take`n from the loaded save; spawn task run only after OP's save write (failed write + spawned corpse => items twice).
 
 ## Traps
 - `CorpseSlot.take` MUST NOT sync: OP passes a connectionless `ServerPlayer`.

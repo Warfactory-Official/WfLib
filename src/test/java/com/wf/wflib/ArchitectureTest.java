@@ -57,12 +57,14 @@ class ArchitectureTest {
             Map.entry("hazard", Set.of("armor")),
             Map.entry("radiation", Set.of("hazard")),
             Map.entry("anomaly", Set.of("hazard")),
+            Map.entry("world", Set.of("anomaly")),
             Map.entry("artifact", Set.of("hazard")),
             Map.entry("colony", Set.of("mine", "industry", "ragdoll")),
             Map.entry("contract", Set.of("worldstats")),
             Map.entry("drone", Set.of("build", "mine")),
             Map.entry("mine", Set.of("probe")),
-            Map.entry("compat", Set.of("armor", "artifact", "backpack", "barrel", "carry", "magazine", "mine", "labs")));
+            Map.entry("compat", Set.of("armor", "artifact", "backpack", "barrel", "carry", "magazine", "mine", "labs",
+                    "world")));
 
     /** Packages that are systems without a {@link WFSystem} entry; all mandatory. */
     private static final Set<String> BARE_MANDATORY = Set.of("core", "geom", "testkit", "recoil");

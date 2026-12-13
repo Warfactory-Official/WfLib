@@ -6,7 +6,7 @@ as of 2026-10-29. Read this top to bottom before touching anything; the "Gotchas
 ## The goal (as the user put it)
 
 - STALKER (GAMMA) style anomalies in Warfactory. **Optional, off by default** (`wflib/systems.toml`
-  `anomaly = false`) until the user says otherwise.
+  `anomaly`, `artifact`, `zone_artifacts` = false) until the user says otherwise.
 - **Anomaly sites**: STALKER-scale areas, not cluttered blobs. Few anomalies, lots of terrain and obstacles
   (craters, ravines, fissures, boulder mazes...), some with **ruins based on vanilla structures** (villages,
   jungle/desert temples), **biome-fitting variants** (badlands get terracotta, not dirt). **Tiered 1-4**: higher

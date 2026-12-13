@@ -56,13 +56,18 @@
     "physics.MixinLevelChunkCollision",
     "physics.MixinLivingEntityDeck",
     "physics.MixinPlayerDeck",
-    "physics.MixinServerGamePacketListenerImplDeck"
+    "physics.MixinServerGamePacketListenerImplDeck",
+    "world.PlacedFeatureAllocationMixin",
+    "world.ConfiguredFeatureRoadSetbackMixin",
+    "world.ChunkStatusTasksRoadSweepMixin"
   ],
   "client": [
+    "world.client.journeymap.MixinRegionImageHandlerReveal",
     "cam.MixinCameraOverhaulGate",
     "drone.MixinCameraDronePilot",
     "soldier.MixinHumanoidArmorLayerLamp",
     "nvg.MixinHumanoidArmorLayerNvg",
+    "nameplate.MixinEntityRendererNameplate",
     "ragdoll.MixinCameraRagdoll",
     "geom.MixinEntityRenderDispatcher",
     "fx.MixinLevelRenderer",
@@ -97,7 +102,8 @@
     "core.AccessorContainerMenu",
     "core.MixinCreativeInventorySlots",
     "core.MixinContainerScreenFindSlot",
-    "xray.MixinGameRendererXrScreen"
+    "xray.MixinGameRendererXrScreen",
+    "world.client.MixinCreateWorldScreen"
   ],
   "injectors": {
     "defaultRequire": 1

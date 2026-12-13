@@ -3,6 +3,7 @@ package com.wf.wflib.core;
 import com.mojang.serialization.MapCodec;
 import com.wf.wflib.ammo.AmmoSystem;
 import com.wf.wflib.anomaly.AnomalySystem;
+import com.wf.wflib.world.WorldSystem;
 import com.wf.wflib.anomaly.gametest.RebounderGameTest;
 import com.wf.wflib.armor.ArmorSystem;
 import com.wf.wflib.armor.api.ProtectionType;
@@ -47,6 +48,7 @@ import com.wf.wflib.map.MapSystem;
 import com.wf.wflib.mine.MineSystem;
 import com.wf.wflib.missile.MissileSystem;
 import com.wf.wflib.mist.MistSystem;
+import com.wf.wflib.nameplate.NameplateSystem;
 import com.wf.wflib.nvg.NvgSystem;
 import com.wf.wflib.orbital.OrbitalSystem;
 import com.wf.wflib.packs.PacksSystem;
@@ -150,6 +152,7 @@ public class WFLibMod {
             new BackpackSystem(),
             new SkinSystem(),
             new SmokingSystem(),
+            new NameplateSystem(),
             new CarrySystem(),
             new RagdollSystem(),
             new CorpseSystem(),
@@ -165,6 +168,7 @@ public class WFLibMod {
             new ArtifactSystem(),
             new ZoneArtifactSystem(),
             new AnomalySystem(),
+            new WorldSystem(),
             new ColonySystem(),
             new OrbitalSystem(),
             new RailSystem(),

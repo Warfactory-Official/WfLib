@@ -33,6 +33,7 @@ the look-at probe, recon/sonar, and the UI widget system other mods build HUDs f
 | [photos](photos.md) | camera item, offscreen shot, chunked upload, server gallery, PDA gallery app, printed photos |
 | [pda](pda.md) | handheld PDA: focus/input, rendering, app API, shipped apps |
 | [smoking](smoking.md) | cigarette item, first/third person animation, near-miss round event |
+| [nameplate](nameplate.md) | player nameplate range gate (WarForge faction), see-through when aimed at and covered |
 | [nvg](nvg.md) | night vision goggles: helmet mount, flip, IR illuminator, intensifier optics JSON, sensor modes |
 | [grenades](grenades.md) | thrown charge entity, grenade warheads (frag rays, flashbang, smoke x16, thermite), smoke sight blocking, flash post chain, hearing loss |
 | [radiation](radiation.md) | NTM NEXT radiation field + item/inventory hazards: divergences, gaps |

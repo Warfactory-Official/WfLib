@@ -98,3 +98,18 @@ type = "optional"
 versionRange = "[9.5.1,10)"
 ordering = "AFTER"
 side = "BOTH"
+
+# Required by system 'world' only (checked in WorldSystem); version enforced when installed.
+[[dependencies.wflib]]
+modId = "lithostitched"
+type = "optional"
+versionRange = "[1.7.13,)"
+ordering = "NONE"
+side = "BOTH"
+
+[[dependencies.wflib]]
+modId = "mr_lithosphere"
+type = "optional"
+versionRange = "[1.8.1,)"
+ordering = "NONE"
+side = "BOTH"
