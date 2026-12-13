@@ -120,7 +120,8 @@ public final class TracerRenderer {
         for (ClientRounds.Round r : ClientRounds.live()) {
             double v = Math.sqrt(r.vx() * r.vx() + r.vy() * r.vy() + r.vz() * r.vz());
             if (v > 1.0e-9) {
-                sprite(Ammo.lookOrNull(r.preset().id()), r.ix(pt), r.iy(pt), r.iz(pt), r.vx() / v, r.vy() / v, r.vz() / v,
+                    var drawn = r.renderPosition(pt);
+                    sprite(Ammo.lookOrNull(r.preset().id()), drawn.x, drawn.y, drawn.z, r.vx() / v, r.vy() / v, r.vz() / v,
                         out, m, cam, up, left);
             }
             int rgb = r.preset().tracerColor();
@@ -131,7 +132,8 @@ public final class TracerRenderer {
             if (speed < 1.0e-4) {
                 continue;
             }
-            double hx = r.ix(pt), hy = r.iy(pt), hz = r.iz(pt);
+            var drawn = r.renderPosition(pt);
+            double hx = drawn.x, hy = drawn.y, hz = drawn.z;
             float cr = ((rgb >> 16) & 0xFF) / 255f;
             float cg = ((rgb >> 8) & 0xFF) / 255f;
             float cb = (rgb & 0xFF) / 255f;
@@ -143,7 +145,7 @@ public final class TracerRenderer {
             out.addVertex(m, px + left.x() * dot, py + left.y() * dot, pz + left.z() * dot).setColor(cr, cg, cb, 1.0f);
             out.addVertex(m, px - up.x() * dot, py - up.y() * dot, pz - up.z() * dot).setColor(cr, cg, cb, 1.0f);
             out.addVertex(m, px - left.x() * dot, py - left.y() * dot, pz - left.z() * dot).setColor(cr, cg, cb, 1.0f);
-            double flown = Math.sqrt((hx - r.ox()) * (hx - r.ox()) + (hy - r.oy()) * (hy - r.oy()) + (hz - r.oz()) * (hz - r.oz()));
+            double flown = Math.sqrt((r.ix(pt) - r.ox()) * (r.ix(pt) - r.ox()) + (r.iy(pt) - r.oy()) * (r.iy(pt) - r.oy()) + (r.iz(pt) - r.oz()) * (r.iz(pt) - r.oz()));
             double len = Math.min(Math.min(MAX_STREAK, speed * STREAK_TICKS), flown) / speed;
             if (len <= 0) {
                 continue;

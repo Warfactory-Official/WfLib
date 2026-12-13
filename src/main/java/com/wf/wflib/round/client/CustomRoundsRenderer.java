@@ -43,7 +43,8 @@ public final class CustomRoundsRenderer {
             Vec3 nose = v.lengthSqr() < 1.0e-8 ? new Vec3(0.0, -1.0, 0.0) : v.normalize();
             at.set(r.x(), r.y(), r.z());
             stack.pushPose();
-            stack.translate(r.ix(pt) - cam.x, r.iy(pt) - cam.y, r.iz(pt) - cam.z);
+            var drawn = r.renderPosition(pt);
+            stack.translate(drawn.x - cam.x, drawn.y - cam.y, drawn.z - cam.z);
             renderer.render(r, pt, stack, buffers, LevelRenderer.getLightColor(mc.level, at), nose);
             stack.popPose();
             drew = true;
