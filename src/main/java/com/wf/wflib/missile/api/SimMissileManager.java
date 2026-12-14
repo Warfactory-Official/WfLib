@@ -25,6 +25,7 @@ import com.wf.wflib.sim.api.SimTier;
 import com.wf.wflib.core.api.WFLib;
 import com.wf.wflib.missile.CollisionPredictor;
 import com.wf.wflib.missile.MissileFlightAudioPacket;
+import com.wf.wflib.platform.ids.Ids;
 
 /**
  * Off-world missiles. Advance (worker): positions from gametime deltas, fuel. Resolve (tick thread): listener
@@ -61,7 +62,7 @@ public final class SimMissileManager implements SimKind<SimMissile> {
 
     @Override
     public ResourceLocation id() {
-        return ResourceLocation.fromNamespaceAndPath(WFLib.MODID, "missile");
+        return Ids.of(WFLib.MODID, "missile");
     }
 
     @Override

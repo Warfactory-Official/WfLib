@@ -17,6 +17,8 @@ import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
+import com.wf.wflib.platform.ids.Ids;
+import com.wf.wflib.platform.nbt.Nbt;
 
 /** How a soldier's order, armour and item ids are written into saved data (shared by companions and posted soldiers). */
 final class Tags {
@@ -36,10 +38,10 @@ final class Tags {
 
     /** A saved order that no longer makes sense (an unknown kind, a patrol with no territory) reads as "follow". */
     static SoldierOrder order(CompoundTag o) {
-        var kind = SoldierOrder.Kind.of(o.getString("kind"));
+        var kind = SoldierOrder.Kind.of(Nbt.getString(o, "kind"));
         if (kind == null) return SoldierOrder.FOLLOW;
         try {
-            return new SoldierOrder(kind, o.contains("x") ? new Vec3(o.getDouble("x"), o.getDouble("y"), o.getDouble("z")) : null, o.getString("region"));
+            return new SoldierOrder(kind, Nbt.contains(o, "x") ? new Vec3(Nbt.getDouble(o, "x"), Nbt.getDouble(o, "y"), Nbt.getDouble(o, "z")) : null, Nbt.getString(o, "region"));
         } catch (IllegalArgumentException e) {
             return SoldierOrder.FOLLOW;
         }
@@ -58,7 +60,7 @@ final class Tags {
     static Map<EquipmentSlot, ItemStack> armour(CompoundTag worn, HolderLookup.Provider registries) {
         var ops = RegistryOps.create(NbtOps.INSTANCE, registries);
         Map<EquipmentSlot, ItemStack> out = new EnumMap<>(EquipmentSlot.class);
-        for (String key : worn.getAllKeys()) {
+        for (String key : Nbt.keys(worn)) {
             ItemStack.CODEC.parse(ops, worn.get(key)).result().ifPresent(stack -> out.put(SoldierCatalogue.slot(key), stack));
         }
         return out;
@@ -72,7 +74,7 @@ final class Tags {
 
     static List<ResourceLocation> ids(ListTag l) {
         List<ResourceLocation> out = new ArrayList<>();
-        for (Tag e : l) out.add(ResourceLocation.parse(e.getAsString()));
+        for (Tag e : l) out.add(Ids.parse(Nbt.getAsString(e)));
         return List.copyOf(out);
     }
 }

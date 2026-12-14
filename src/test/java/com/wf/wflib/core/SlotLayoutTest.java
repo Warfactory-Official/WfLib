@@ -6,6 +6,7 @@ import net.minecraft.resources.ResourceLocation;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
+import com.wf.wflib.platform.ids.Ids;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
@@ -13,7 +14,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 
 class SlotLayoutTest {
     private static ResourceLocation id(String p) {
-        return ResourceLocation.fromNamespaceAndPath("t", p);
+        return Ids.of("t", p);
     }
 
     @Test

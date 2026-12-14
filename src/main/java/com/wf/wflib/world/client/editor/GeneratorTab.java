@@ -23,6 +23,7 @@ import net.minecraft.util.FastColor;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Random;
+import com.wf.wflib.platform.ids.Ids;
 
 /** Go page "Generate ore distribution", over one {@link ResourceGenerator}: seeded attempts, thumbnails, load one. */
 final class GeneratorTab {
@@ -127,7 +128,7 @@ final class GeneratorTab {
             }
             for (int i = 0; i < candidates.size(); i++) {
                 DynamicTexture t = new DynamicTexture(new NativeImage(NativeImage.Format.RGBA, THUMB, THUMB, true));
-                ResourceLocation id = ResourceLocation.fromNamespaceAndPath(WFLib.MODID, "wfworld/attempt_" + i +
+                ResourceLocation id = Ids.of(WFLib.MODID, "wfworld/attempt_" + i +
                         "_" + System.identityHashCode(this));
                 minecraft.getTextureManager().register(id, t);
                 tex.add(t);

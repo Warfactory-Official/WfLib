@@ -2,7 +2,7 @@
   "required": true,
   "minVersion": "0.8",
   "package": "com.wf.wflib.mixin",
-  "compatibilityLevel": "JAVA_21",
+  "compatibilityLevel": "${mixin_compat_level}",
   "plugin": "com.wf.wflib.mixin.core.WFMixinPlugin",
   "mixins": [
     "soldier.ConnectionMixin",

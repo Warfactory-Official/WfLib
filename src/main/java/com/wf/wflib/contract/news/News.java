@@ -9,6 +9,7 @@ import net.minecraft.world.level.saveddata.SavedData;
 
 import java.util.ArrayList;
 import java.util.List;
+import com.wf.wflib.platform.nbt.Nbt;
 
 /** The war archive: the last few things that happened, kept with the world. */
 public final class News extends SavedData {
@@ -18,7 +19,7 @@ public final class News extends SavedData {
     public static News get(MinecraftServer server) {
         return server.overworld().getDataStorage().computeIfAbsent(new SavedData.Factory<>(News::new, (tag, reg) -> {
             News n = new News();
-            JsonParser.parseString(tag.getString("lines")).getAsJsonArray().forEach(e -> n.lines.add(e.getAsString()));
+            JsonParser.parseString(Nbt.getString(tag, "lines")).getAsJsonArray().forEach(e -> n.lines.add(e.getAsString()));
             return n;
         }), "wflib_news");
     }

@@ -3,10 +3,10 @@ package com.wf.wflib.probe.client;
 import com.wf.wflib.probe.api.ProbeElement;
 import com.wf.wflib.probe.api.ProbeProviders;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemStack;
 import com.wf.wflib.core.api.WFLib;
+import com.wf.wflib.platform.ids.Ids;
 
 /** What the probe says about a thing nothing else described: its name, and its icon beside it. */
 public final class ProbeDefaults {
@@ -15,7 +15,7 @@ public final class ProbeDefaults {
     }
 
     public static void register() {
-        ProbeProviders.addAnyBlock(ResourceLocation.fromNamespaceAndPath(WFLib.MODID, "default_block"), (info, ctx, state, pos, blockEntity) -> {
+        ProbeProviders.addAnyBlock(Ids.of(WFLib.MODID, "default_block"), (info, ctx, state, pos, blockEntity) -> {
             info.titleFallback(state.getBlock().getName());
             ItemStack pick = state.getCloneItemStack(ctx.hit(), ctx.level(), pos, ctx.player());
             if (!pick.isEmpty()) {
@@ -23,7 +23,7 @@ public final class ProbeDefaults {
             }
         }, ProbeProviders.DEFAULT_PRIORITY);
 
-        ProbeProviders.addAnyEntity(ResourceLocation.fromNamespaceAndPath(WFLib.MODID, "default_entity"), (info, ctx, entity) -> {
+        ProbeProviders.addAnyEntity(Ids.of(WFLib.MODID, "default_entity"), (info, ctx, entity) -> {
             info.titleFallback(entity.getDisplayName());
             if (entity instanceof LivingEntity living) {
                 float health = living.getHealth();

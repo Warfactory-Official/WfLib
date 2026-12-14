@@ -10,6 +10,7 @@ import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.List;
+import com.wf.wflib.platform.nbt.Nbt;
 
 /** Swarm membership: formation on a commander, saturation break, deconfliction between friendlies. */
 public final class MissileSwarm {
@@ -175,9 +176,9 @@ public final class MissileSwarm {
     }
 
     public void load(CompoundTag tag) {
-        this.swarmId = tag.getLong("SwarmId");
-        this.commander = tag.getBoolean("Commander");
-        this.brokeFormation = tag.getBoolean("BrokeFormation");
-        this.splitDepth = tag.getInt("SplitDepth");
+        this.swarmId = Nbt.getLong(tag, "SwarmId");
+        this.commander = Nbt.getBoolean(tag, "Commander");
+        this.brokeFormation = Nbt.getBoolean(tag, "BrokeFormation");
+        this.splitDepth = Nbt.getInt(tag, "SplitDepth");
     }
 }

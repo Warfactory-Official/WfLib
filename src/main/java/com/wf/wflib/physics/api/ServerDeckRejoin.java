@@ -3,9 +3,9 @@ package com.wf.wflib.physics.api;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.minecraft.resources.ResourceLocation;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
 import com.wf.wflib.core.api.WFLib;
+import com.wf.wflib.platform.ids.Ids;
 
 /** carrierId: HOLD => freeze; RELEASE => let go; >= 0 => hull placed on, local pose in its frame. */
 public record ServerDeckRejoin(int carrierId, double x, double y, double z, float yaw) implements CustomPacketPayload {
@@ -23,7 +23,7 @@ public record ServerDeckRejoin(int carrierId, double x, double y, double z, floa
             },
             buf -> new ServerDeckRejoin(buf.readVarInt() - 2, buf.readDouble(), buf.readDouble(), buf.readDouble(), buf.readFloat()));
     public static final CustomPacketPayload.Type<ServerDeckRejoin> TYPE =
-            new CustomPacketPayload.Type<>(ResourceLocation.fromNamespaceAndPath(WFLib.MODID, "deck_rejoin"));
+            new CustomPacketPayload.Type<>(Ids.of(WFLib.MODID, "deck_rejoin"));
 
     public static ServerDeckRejoin hold() {
         return new ServerDeckRejoin(HOLD, 0, 0, 0, 0);

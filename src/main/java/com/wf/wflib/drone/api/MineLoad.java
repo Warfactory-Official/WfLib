@@ -7,6 +7,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
+import com.wf.wflib.platform.nbt.Nbt;
 
 /**
  * A rack of mines slung under a drone: which mine, how many are left, how many it started with, and how far apart
@@ -109,10 +110,10 @@ public record MineLoad(ResourceLocation preset, int remaining, int capacity, dou
 
     @Nullable
     public static MineLoad load(CompoundTag tag) {
-        if (!tag.contains("Preset")) {
+        if (!Nbt.contains(tag, "Preset")) {
             return null;
         }
-        return new MineLoad(MinePresets.parse(tag.getString("Preset")),
-                tag.getInt("Remaining"), tag.getInt("Capacity"), tag.getDouble("Spacing"));
+        return new MineLoad(MinePresets.parse(Nbt.getString(tag, "Preset")),
+                Nbt.getInt(tag, "Remaining"), Nbt.getInt(tag, "Capacity"), Nbt.getDouble(tag, "Spacing"));
     }
 }

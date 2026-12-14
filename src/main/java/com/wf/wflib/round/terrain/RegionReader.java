@@ -18,6 +18,7 @@ import java.nio.file.Files;
 import java.nio.file.NoSuchFileException;
 import java.nio.file.Path;
 import java.nio.file.StandardOpenOption;
+import com.wf.wflib.platform.nbt.Nbt;
 
 /**
  * Anvil chunk reads beside the server's own {@code RegionFileStorage}. Channel opened {@code READ} only: vanilla's
@@ -96,9 +97,9 @@ public final class RegionReader {
      * {@code Level}) passes.
      */
     public static CompoundTag requirePosition(CompoundTag chunk, int cx, int cz) throws IOException {
-        if (!chunk.contains("Level") && (chunk.getInt("xPos") != cx || chunk.getInt("zPos") != cz)) {
-            throw new IOException("chunk " + cx + "," + cz + ": read chunk " + chunk.getInt("xPos") + ","
-                    + chunk.getInt("zPos"));
+        if (!Nbt.contains(chunk, "Level") && (Nbt.getInt(chunk, "xPos") != cx || Nbt.getInt(chunk, "zPos") != cz)) {
+            throw new IOException("chunk " + cx + "," + cz + ": read chunk " + Nbt.getInt(chunk, "xPos") + ","
+                    + Nbt.getInt(chunk, "zPos"));
         }
         return chunk;
     }

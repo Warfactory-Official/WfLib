@@ -15,6 +15,7 @@ import org.jetbrains.annotations.Nullable;
 import org.joml.Vector3d;
 
 import java.util.UUID;
+import com.wf.wflib.platform.nbt.Nbt;
 
 /**
  * A rider waiting for the hull it stood on: read back from a save, or left behind when the hull's
@@ -100,7 +101,7 @@ public final class DeckRejoin {
             return;
         }
         CompoundTag tag = new CompoundTag();
-        tag.putUUID(TAG_CARRIER, rejoin.carrier);
+        Nbt.putUUID(tag, TAG_CARRIER, rejoin.carrier);
         tag.putDouble(TAG_LOCAL + "X", rejoin.local.x);
         tag.putDouble(TAG_LOCAL + "Y", rejoin.local.y);
         tag.putDouble(TAG_LOCAL + "Z", rejoin.local.z);
@@ -110,14 +111,14 @@ public final class DeckRejoin {
     }
 
     public static void load(Entity entity, CompoundTag compound) {
-        if (!compound.contains(TAG, Tag.TAG_COMPOUND)) {
+        if (!Nbt.contains(compound, TAG, Tag.TAG_COMPOUND)) {
             return;
         }
-        CompoundTag tag = compound.getCompound(TAG);
-        DeckRejoin rejoin = new DeckRejoin(tag.getUUID(TAG_CARRIER),
-                tag.contains(TAG_CHUNK, Tag.TAG_LONG) ? tag.getLong(TAG_CHUNK) : UNKNOWN_CHUNK);
-        rejoin.local.set(tag.getDouble(TAG_LOCAL + "X"), tag.getDouble(TAG_LOCAL + "Y"), tag.getDouble(TAG_LOCAL + "Z"));
-        rejoin.yaw = tag.getFloat(TAG_YAW);
+        CompoundTag tag = Nbt.getCompound(compound, TAG);
+        DeckRejoin rejoin = new DeckRejoin(Nbt.getUUID(tag, TAG_CARRIER),
+                Nbt.contains(tag, TAG_CHUNK, Tag.TAG_LONG) ? Nbt.getLong(tag, TAG_CHUNK) : UNKNOWN_CHUNK);
+        rejoin.local.set(Nbt.getDouble(tag, TAG_LOCAL + "X"), Nbt.getDouble(tag, TAG_LOCAL + "Y"), Nbt.getDouble(tag, TAG_LOCAL + "Z"));
+        rejoin.yaw = Nbt.getFloat(tag, TAG_YAW);
         set(entity, rejoin);
     }
 

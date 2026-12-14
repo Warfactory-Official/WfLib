@@ -2,7 +2,6 @@ package com.wf.wflib.cam;
 
 import com.wf.wflib.core.api.ServerTicks;
 import com.wf.wflib.core.api.TickOrder;
-import net.minecraft.resources.ResourceLocation;
 import com.wf.wflib.cam.api.CameraNet;
 import com.wf.wflib.cam.api.CameraChannels;
 import com.wf.wflib.cam.api.CameraContent;
@@ -47,6 +46,7 @@ import com.wf.wflib.core.api.WFLib;
 import com.wf.wflib.cam.api.CameraChunkStream;
 import com.wf.wflib.cam.api.client.CameraFeedCache;
 import com.wf.wflib.core.api.CreativeTabs;
+import com.wf.wflib.platform.ids.Ids;
 
 /** Holders dependents name: {@link CameraContent}. */
 public final class CamSystem implements WFSystem {
@@ -114,7 +114,7 @@ public final class CamSystem implements WFSystem {
             out.accept(SECURITY_CAMERA_ITEM.get());
             out.accept(CAMERA_LINKER.get());
         });
-        ServerTicks.LEVEL_POST.register(ResourceLocation.fromNamespaceAndPath("wflib", "cam"), TickOrder.CAM, CameraNet::tick);
+        ServerTicks.LEVEL_POST.register(Ids.of("wflib", "cam"), TickOrder.CAM, CameraNet::tick);
         container.registerConfig(ModConfig.Type.COMMON, CamConfig.SPEC, "wflib/cam.toml");
         container.registerConfig(ModConfig.Type.CLIENT, CamClientConfig.SPEC, "wflib/cam-client.toml");
         modBus.addListener(CamConfig::onLoad);
@@ -124,7 +124,7 @@ public final class CamSystem implements WFSystem {
         BLOCK_ENTITIES.register(modBus);
         COMPONENTS.register(modBus);
         modBus.addListener(RegisterPayloadHandlersEvent.class, CamSystem::registerPayloads);
-        StreamAudience.AUDIENCES.register(ResourceLocation.fromNamespaceAndPath(WFLib.MODID, "camera_feed"), 0,
+        StreamAudience.AUDIENCES.register(Ids.of(WFLib.MODID, "camera_feed"), 0,
                 (ServerPlayer player, Entity entity) -> CameraNet.watches(player, entity));
         NeoForge.EVENT_BUS.addListener(PlayerEvent.PlayerLoggedOutEvent.class, event -> {
             if (event.getEntity() instanceof ServerPlayer player) {

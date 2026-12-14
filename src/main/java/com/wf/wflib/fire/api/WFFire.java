@@ -4,6 +4,7 @@ import com.wf.wflib.fire.FireSystem;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.LivingEntity;
 import com.wf.wflib.core.api.WFLib;
+import com.wf.wflib.platform.ids.Ids;
 
 /**
  * Public entry point for the custom-fire system: the per-entity {@link WFFireData} data attachment plus the
@@ -12,7 +13,7 @@ import com.wf.wflib.core.api.WFLib;
  */
 public final class WFFire {
 
-    public static final ResourceLocation ID = ResourceLocation.fromNamespaceAndPath(WFLib.MODID, "fire");
+    public static final ResourceLocation ID = Ids.of(WFLib.MODID, "fire");
 
     private WFFire() {
     }

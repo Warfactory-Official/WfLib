@@ -28,6 +28,8 @@ import com.wf.wflib.orbital.payload.LaserPayload;
 import com.wf.wflib.recon.api.Atmosphere;
 import com.wf.wflib.recon.api.ReconGrid;
 import net.minecraft.world.item.ItemStack;
+import com.wf.wflib.platform.ids.Ids;
+import com.wf.wflib.platform.nbt.Nbt;
 
 public final class OrbitalSelfTest {
 
@@ -302,7 +304,7 @@ public final class OrbitalSelfTest {
         if (!(ghost.payload() instanceof InertPayload)) {
             failures.add("an unknown payload did not fall back to inert mass");
         }
-        if (ghost.save().getCompound("PayloadData").getInt("Serial") != 42) {
+        if (Nbt.getInt(Nbt.getCompound(ghost.save(), "PayloadData"), "Serial") != 42) {
             failures.add("an unknown payload's own state was lost on the round trip - removing a mod should "
                     + "leave the instrument's tag untouched in case it comes back");
         }
@@ -313,7 +315,7 @@ public final class OrbitalSelfTest {
                 || !SatPayloads.contains(SatPayloads.INERT)) {
             failures.add("bootstrap did not register the shipped payloads");
         }
-        ResourceLocation missing = ResourceLocation.fromNamespaceAndPath("wflib", "not_a_payload");
+        ResourceLocation missing = Ids.of("wflib", "not_a_payload");
         if (SatPayloads.contains(missing)) {
             failures.add("contains() said yes to an id nothing registered - this is the "
                     + "BuiltInRegistries.get trap, where an unknown id hands back a default rather than null");

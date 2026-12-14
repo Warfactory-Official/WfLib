@@ -8,11 +8,12 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 import com.wf.wflib.core.api.WFLib;
 import com.wf.wflib.fire.api.FireType;
+import com.wf.wflib.platform.ids.Ids;
 
 public final class BombletWarhead {
 
-    public static final ResourceLocation ID = ResourceLocation.fromNamespaceAndPath(WFLib.MODID, "bomblet");
-    public static final ResourceLocation FIRE_ID = ResourceLocation.fromNamespaceAndPath(WFLib.MODID, "bomblet_fire");
+    public static final ResourceLocation ID = Ids.of(WFLib.MODID, "bomblet");
+    public static final ResourceLocation FIRE_ID = Ids.of(WFLib.MODID, "bomblet_fire");
 
     public static final float BLAST_RADIUS = 4.0f;
     public static final float MAX_DAMAGE = 40.0f;

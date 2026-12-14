@@ -2,11 +2,11 @@ package com.wf.wflib.audio.api.client;
 
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.client.resources.sounds.SoundInstance;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.RandomSource;
 import org.junit.jupiter.api.Test;
+import com.wf.wflib.platform.ids.Ids;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -16,7 +16,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class SoundSchedulerTest {
     private static SoundInstance sound() {
         return new SimpleSoundInstance(SoundEvent.createVariableRangeEvent(
-                ResourceLocation.fromNamespaceAndPath("wflib", "test")), SoundSource.MASTER, 1, 1,
+                Ids.of("wflib", "test")), SoundSource.MASTER, 1, 1,
                 RandomSource.create(0), 0, 0, 0);
     }
 

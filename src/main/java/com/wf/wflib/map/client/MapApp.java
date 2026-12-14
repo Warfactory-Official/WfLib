@@ -18,13 +18,14 @@ import com.wf.wflib.pda.api.client.PdaClient;
 import com.wf.wflib.pda.api.client.PdaShell;
 import com.wf.wflib.pda.api.client.PdaRenderer;
 import com.wf.wflib.core.api.WFLib;
+import com.wf.wflib.platform.ids.Ids;
 
 /**
  * The installed map mod's fullscreen map inside the PDA ({@link EmbeddedScreen}): overlays + tools via {@link WFMaps}
  * as on the real screen; cursor = its mouse, right button = its menu. Hidden without a map mod.
  */
 public final class MapApp implements PdaApp {
-    private static final ResourceLocation ID = ResourceLocation.fromNamespaceAndPath(WFLib.MODID, "map");
+    private static final ResourceLocation ID = Ids.of(WFLib.MODID, "map");
 
     private EmbeddedScreen embedded;
 

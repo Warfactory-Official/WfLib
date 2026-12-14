@@ -12,6 +12,7 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.TreeMap;
 import java.util.UUID;
+import com.wf.wflib.platform.nbt.Nbt;
 
 /** Every operator's heat with each faction, and the hunts after them. Saved with the world. */
 public final class HeatBook extends SavedData {
@@ -59,7 +60,7 @@ public final class HeatBook extends SavedData {
 
     static HeatBook load(CompoundTag tag) {
         HeatBook b = new HeatBook();
-        JsonObject j = JsonParser.parseString(tag.getString("heat")).getAsJsonObject();
+        JsonObject j = JsonParser.parseString(Nbt.getString(tag, "heat")).getAsJsonObject();
         j.getAsJsonObject("meters").entrySet().forEach(p -> {
             Map<String, HeatMeter> m = new TreeMap<>();
             p.getValue().getAsJsonObject().entrySet().forEach(f -> {

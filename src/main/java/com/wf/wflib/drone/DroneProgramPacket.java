@@ -8,18 +8,18 @@ import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.neoforge.network.PacketDistributor;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
 
 import java.util.Optional;
 import java.util.UUID;
+import com.wf.wflib.platform.ids.Ids;
 
 /** Drones app queue / typed chain -> {@link PdaDrones#program}; reply + fresh status back. */
 public record DroneProgramPacket(DroneProgram program, Optional<UUID> drone) implements CustomPacketPayload {
     public static final Type<DroneProgramPacket> TYPE =
-            new Type<>(ResourceLocation.fromNamespaceAndPath(WFLib.MODID, "pda_drone_program"));
+            new Type<>(Ids.of(WFLib.MODID, "pda_drone_program"));
     public static final StreamCodec<FriendlyByteBuf, DroneProgramPacket> STREAM_CODEC = StreamCodec.composite(
             StreamCodec.of((buf, p) -> p.write(buf), DroneProgram::read), DroneProgramPacket::program,
             ByteBufCodecs.optional(UUIDUtil.STREAM_CODEC), DroneProgramPacket::drone, DroneProgramPacket::new);

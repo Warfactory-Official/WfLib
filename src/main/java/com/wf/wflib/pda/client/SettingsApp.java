@@ -16,6 +16,7 @@ import com.wf.wflib.pda.api.client.PdaApps;
 import com.wf.wflib.pda.api.client.PdaShell;
 import com.wf.wflib.core.api.WFLib;
 import com.wf.wflib.pda.api.client.PdaTheme;
+import com.wf.wflib.platform.ids.Ids;
 
 import static com.wf.wflib.ui.api.Ui.at;
 import static com.wf.wflib.ui.api.Ui.clip;
@@ -28,7 +29,7 @@ import static com.wf.wflib.ui.api.Ui.when;
 
 /** PDA look: colours by hex code, panel opacity, background image from the server ({@link PdaTheme}); HUD key hints. */
 public final class SettingsApp implements PdaApp {
-    private static final ResourceLocation ID = ResourceLocation.fromNamespaceAndPath(WFLib.MODID, "settings");
+    private static final ResourceLocation ID = Ids.of(WFLib.MODID, "settings");
     private static final SettingsApp INSTANCE = new SettingsApp();
     private static final Subject<SettingsApp> APP = Subject.register("pda_settings", SettingsApp.class,
             () -> INSTANCE);

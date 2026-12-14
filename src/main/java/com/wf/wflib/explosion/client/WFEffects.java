@@ -15,7 +15,6 @@ import net.minecraft.client.particle.ParticleEngine;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.particles.BlockParticleOption;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
@@ -36,6 +35,7 @@ import com.wf.wflib.particle.api.client.ExplosionSmallParticle;
 import com.wf.wflib.particle.api.client.RocketFlameParticle;
 import com.wf.wflib.particle.api.client.ShockwaveParticle;
 import com.wf.wflib.fx.api.WFLights;
+import com.wf.wflib.platform.nbt.Nbt;
 
 public final class WFEffects {
 
@@ -92,9 +92,9 @@ public final class WFEffects {
 
     /** Same blast as {@link #explosionSmall}, but the cloud is drawn as one Flywheel GPU-instanced batch. */
     private static void instancedSmoke(ClientLevel level, double x, double y, double z, CompoundTag data) {
-        int count = data.getInt("count");
-        float scale = data.contains("scale") ? data.getFloat("scale") : 2F;
-        float speed = data.contains("speed") ? data.getFloat("speed") : 0.5F;
+        int count = Nbt.getInt(data, "count");
+        float scale = Nbt.contains(data, "scale") ? Nbt.getFloat(data, "scale") : 2F;
+        float speed = Nbt.contains(data, "speed") ? Nbt.getFloat(data, "speed") : 0.5F;
 
         if (FlywheelEffectManager.isAvailable(level)) {
             if (!waterFoam(level, x, y, z, scale * 1.5F)) {
@@ -141,9 +141,9 @@ public final class WFEffects {
     }
 
     private static void explosionSmall(ClientLevel level, double x, double y, double z, CompoundTag data) {
-        int count = data.getInt("count");
-        float scale = data.contains("scale") ? data.getFloat("scale") : 2F;
-        float speed = data.contains("speed") ? data.getFloat("speed") : 0.5F;
+        int count = Nbt.getInt(data, "count");
+        float scale = Nbt.contains(data, "scale") ? Nbt.getFloat(data, "scale") : 2F;
+        float speed = Nbt.contains(data, "speed") ? Nbt.getFloat(data, "speed") : 0.5F;
 
         boolean submerged = waterFoam(level, x, y, z, scale * 1.5F);
         float drawn = scale * farGrowth(x, y, z, ExplosionSmallParticle.radiusMin(scale));
@@ -166,13 +166,13 @@ public final class WFEffects {
     }
 
     private static void explosionLarge(ClientLevel level, double x, double y, double z, CompoundTag data) {
-        int cloudCount = data.getInt("cloudCount");
-        float cloudScale = data.contains("cloudScale") ? data.getFloat("cloudScale") : 5F;
+        int cloudCount = Nbt.getInt(data, "cloudCount");
+        float cloudScale = Nbt.contains(data, "cloudScale") ? Nbt.getFloat(data, "cloudScale") : 5F;
         cloudScale *= farGrowth(x, y, z, WFBursts.cloudPuffRadiusMin(cloudScale));
-        float cloudSpeed = data.contains("cloudSpeed") ? data.getFloat("cloudSpeed") : 1F;
-        float waveScale = data.contains("waveScale") ? data.getFloat("waveScale") : 45F;
-        int debrisCount = data.getInt("debrisCount");
-        float debrisVelocity = data.contains("debrisVelocity") ? data.getFloat("debrisVelocity") : 1F;
+        float cloudSpeed = Nbt.contains(data, "cloudSpeed") ? Nbt.getFloat(data, "cloudSpeed") : 1F;
+        float waveScale = Nbt.contains(data, "waveScale") ? Nbt.getFloat(data, "waveScale") : 45F;
+        int debrisCount = Nbt.getInt(data, "debrisCount");
+        float debrisVelocity = Nbt.contains(data, "debrisVelocity") ? Nbt.getFloat(data, "debrisVelocity") : 1F;
 
         ParticleEngine engine = Minecraft.getInstance().particleEngine;
         RandomSource rand = level.random;
@@ -216,8 +216,8 @@ public final class WFEffects {
     }
 
     private static void miningBlast(ClientLevel level, double x, double y, double z, CompoundTag data) {
-        int radius = data.getInt("radius");
-        int[] debris = data.getIntArray("debris");
+        int radius = Nbt.getInt(data, "radius");
+        int[] debris = Nbt.getIntArray(data, "debris");
         RandomSource rand = RandomSource.create(Double.doubleToLongBits(x) * 31L
                 + Double.doubleToLongBits(y) * 17L + Double.doubleToLongBits(z));
 
@@ -300,17 +300,17 @@ public final class WFEffects {
     }
 
     private static void sonicBoom(ClientLevel level, double x, double y, double z, CompoundTag data) {
-        float waveScale = data.contains("waveScale") ? data.getFloat("waveScale") : 12F;
+        float waveScale = Nbt.contains(data, "waveScale") ? Nbt.getFloat(data, "waveScale") : 12F;
         int waveAge = Math.max(1, (int) (12F * waveScale / 45F));
         Minecraft.getInstance().particleEngine.add(new ShockwaveParticle(level, x, y, z, waveScale, waveAge));
     }
 
     private static void skeleton(ClientLevel level, double x, double y, double z, CompoundTag data) {
         if (!FlywheelEffectManager.isAvailable(level)) return;
-        float bodyYaw = data.getFloat("bodyYaw");
-        float headYaw = data.getFloat("headYaw");
-        float height = data.contains("height") ? data.getFloat("height") : 1.8F;
-        float brightness = data.contains("brightness") ? data.getFloat("brightness") : 0.85F;
+        float bodyYaw = Nbt.getFloat(data, "bodyYaw");
+        float headYaw = Nbt.getFloat(data, "headYaw");
+        float height = Nbt.contains(data, "height") ? Nbt.getFloat(data, "height") : 1.8F;
+        float brightness = Nbt.contains(data, "brightness") ? Nbt.getFloat(data, "brightness") : 0.85F;
         FlywheelEffectManager.spawn(
                 SkeletonBoneEffect.biped(level, x, y, z, bodyYaw, headYaw, height, brightness));
     }
@@ -321,7 +321,7 @@ public final class WFEffects {
         }
         BlockState surface = nearbySurface(level, x, y, z);
         if (surface != null && !surface.isAir()) {
-            int debris = data.contains("debris") ? data.getInt("debris") : 15;
+            int debris = Nbt.contains(data, "debris") ? Nbt.getInt(data, "debris") : 15;
             if (FlywheelEffectManager.isAvailable(level)) {
                 FlywheelEffectManager.spawn(
                         WFBursts.shrapnel(level, x, y, z, debris, surface,
@@ -345,7 +345,7 @@ public final class WFEffects {
     private static final List<XrParticles.Playing> EMP_STUNS = new ArrayList<>();
 
     private static void emp(ClientLevel level, double x, double y, double z, CompoundTag data) {
-        int radius = data.contains("radius") ? data.getInt("radius") : 48;
+        int radius = Nbt.contains(data, "radius") ? Nbt.getInt(data, "radius") : 48;
         WFLights.flash(x, y + WFLights.FLASH_LIFT, z, 24, WFLights.EMP_RGB, 24 * 24 * 0.5F, 8);
         EMP_BURSTS.removeIf(XrParticles.Playing::finished);
         if (EMP_BURSTS.size() < EMP_BURST_CAP) {
@@ -369,18 +369,18 @@ public final class WFEffects {
         if (!FlywheelEffectManager.isAvailable(level)) {
             return;
         }
-        float width = data.getFloat("width");
+        float width = Nbt.getFloat(data, "width");
         FlywheelEffectManager.spawn(WFBursts.bloodSpray(
-                level, x, y, z, width, data.getFloat("speed"), Blood.RED, level.random));
-        if (!data.getBoolean("water")) {
+                level, x, y, z, width, Nbt.getFloat(data, "speed"), Blood.RED, level.random));
+        if (!Nbt.getBoolean(data, "water")) {
             FlywheelEffectManager.spawn(
                     WFBursts.bloodPool(level, x, y, z, width, Blood.RED, level.random));
         }
     }
 
     private static void ashes(ClientLevel level, double x, double y, double z, CompoundTag data) {
-        int count = data.getInt("count");
-        float scale = data.contains("scale") ? data.getFloat("scale") : 0.125F;
+        int count = Nbt.getInt(data, "count");
+        float scale = Nbt.contains(data, "scale") ? Nbt.getFloat(data, "scale") : 0.125F;
 
         boolean instanced = FlywheelEffectManager.isAvailable(level);
         if (instanced) {

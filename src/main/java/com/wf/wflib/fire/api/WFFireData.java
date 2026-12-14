@@ -2,8 +2,9 @@ package com.wf.wflib.fire.api;
 
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.resources.ResourceLocation;
 import net.neoforged.neoforge.common.util.INBTSerializable;
+import com.wf.wflib.platform.ids.Ids;
+import com.wf.wflib.platform.nbt.Nbt;
 
 /** Per-entity fire state: remaining ticks per {@link FireType}, all burning at once. */
 public class WFFireData implements INBTSerializable<CompoundTag> {
@@ -55,10 +56,10 @@ public class WFFireData implements INBTSerializable<CompoundTag> {
     @Override
     public void deserializeNBT(HolderLookup.Provider provider, CompoundTag nbt) {
         clear();
-        for (String key : nbt.getAllKeys()) {
-            FireType type = FireTypes.get(ResourceLocation.tryParse(key));
+        for (String key : Nbt.keys(nbt)) {
+            FireType type = FireTypes.get(Ids.tryParse(key));
             if (type != null) {
-                ticks[type.index()] = nbt.getInt(key);
+                ticks[type.index()] = Nbt.getInt(nbt, key);
             }
         }
     }

@@ -6,13 +6,14 @@ import net.minecraft.resources.ResourceLocation;
 import org.junit.jupiter.api.Test;
 
 import java.util.Map;
+import com.wf.wflib.platform.ids.Ids;
 
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 class SkinModelsTest {
     private static ResourceLocation rl(String s) {
-        return ResourceLocation.parse(s);
+        return Ids.parse(s);
     }
 
     @Test

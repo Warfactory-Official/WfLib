@@ -26,6 +26,8 @@ import java.util.Map;
 import com.wf.wflib.colony.glyphid.sim.SimWorldPrefetch;
 import com.wf.wflib.core.api.WFLib;
 import org.jetbrains.annotations.Nullable;
+import com.wf.wflib.platform.ids.Ids;
+import com.wf.wflib.platform.nbt.Nbt;
 
 /**
  * Glyphid tiers: <b>entity when something could interact with it, record otherwise</b>, with hysteresis.
@@ -69,7 +71,7 @@ public final class SimGlyphidManager implements SimKind<SimGlyphid> {
 
     /** Next identity, counting down; persisted so a reload cannot reissue a live id. */
     static int claimId(SimTier<SimGlyphid> tier) {
-        int id = tier.meta().contains("nextId") ? tier.meta().getInt("nextId") : -1;
+        int id = Nbt.contains(tier.meta(), "nextId") ? Nbt.getInt(tier.meta(), "nextId") : -1;
         tier.meta().putInt("nextId", id - 1);
         tier.setDirty();
         return id;
@@ -77,7 +79,7 @@ public final class SimGlyphidManager implements SimKind<SimGlyphid> {
 
     @Override
     public ResourceLocation id() {
-        return ResourceLocation.fromNamespaceAndPath(WFLib.MODID, "glyphid");
+        return Ids.of(WFLib.MODID, "glyphid");
     }
 
     @Override

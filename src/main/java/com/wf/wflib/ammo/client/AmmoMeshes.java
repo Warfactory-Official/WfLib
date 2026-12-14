@@ -18,6 +18,7 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
 import java.util.stream.IntStream;
+import com.wf.wflib.platform.ids.Ids;
 
 /**
  * Procedural cartridge, spent case + projectile meshes: surfaces of revolution about +Z (base z = 0, nose / mouth +Z),
@@ -372,7 +373,7 @@ public final class AmmoMeshes {
 
     /** One per distinct {@link #casing} mesh: variants differing only in the projectile share it. */
     public static ResourceLocation casingKey(Calibre c, CartridgeLook cl) {
-        return ResourceLocation.fromNamespaceAndPath(WFLib.MODID, String.format(Locale.ROOT,
+        return Ids.of(WFLib.MODID, String.format(Locale.ROOT,
                 "ammo/casing/%s/%s/%06x_%06x_%06x_%06x_%s%s", c.id().getNamespace(), c.id().getPath(), cl.caseRgb(),
                 cl.headRgb(), cl.primerRgb(), cl.annulusRgb(), cl.closure().name().toLowerCase(Locale.ROOT),
                 cl.rimfire() ? "_rimfire" : ""));

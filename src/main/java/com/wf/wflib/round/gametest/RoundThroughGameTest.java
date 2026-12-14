@@ -40,6 +40,7 @@ import java.util.UUID;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.function.Consumer;
 import net.minecraft.core.BlockPos;
+import com.wf.wflib.platform.ids.Ids;
 
 /**
  * What a round does after the armour owner answers its strike. The victim is a cart: a body with volume that a slow
@@ -145,7 +146,7 @@ public class RoundThroughGameTest {
         Husk near = husk(helper);
         Husk far = husk(helper);
         far.moveTo(near.getX(), near.getY(), near.getZ() - 2.0, 0.0F, 0.0F);
-        KineticPreset p = KineticPresets.get(ResourceLocation.parse(preset));
+        KineticPreset p = KineticPresets.get(Ids.parse(preset));
         Vec3 at = near.position();
         long key = Rounds.launch(level, p, at.add(0.0, 1.0, 3.0), new Vec3(0.0, 0.0, -p.muzzleSpeed()), null, null);
         try {

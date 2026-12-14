@@ -25,6 +25,7 @@ import java.util.Locale;
 import java.util.Map;
 import com.wf.wflib.core.api.WFLib;
 import com.wf.wflib.damage.api.WFDamageTypes;
+import com.wf.wflib.platform.ids.Ids;
 
 /** Registry objects of the hazard port. NTM armour sets / reacher / gas masks -> item tags here. */
 public final class HazardContent {
@@ -104,14 +105,14 @@ public final class HazardContent {
     }
 
     private static ResourceLocation id(String name) {
-        return ResourceLocation.fromNamespaceAndPath(WFLib.MODID, name);
+        return Ids.of(WFLib.MODID, name);
     }
 
     private static ResourceKey<DamageType> damage(String name) {
-        return ResourceKey.create(Registries.DAMAGE_TYPE, ResourceLocation.fromNamespaceAndPath(WFLib.MODID, name));
+        return ResourceKey.create(Registries.DAMAGE_TYPE, Ids.of(WFLib.MODID, name));
     }
 
     private static TagKey<Item> itemTag(String name) {
-        return TagKey.create(Registries.ITEM, ResourceLocation.fromNamespaceAndPath(WFLib.MODID, name));
+        return TagKey.create(Registries.ITEM, Ids.of(WFLib.MODID, name));
     }
 }

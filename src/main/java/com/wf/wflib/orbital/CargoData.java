@@ -13,6 +13,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import com.wf.wflib.platform.nbt.Nbt;
 
 public final class CargoData extends SavedData {
 
@@ -52,7 +53,7 @@ public final class CargoData extends SavedData {
         ListTag list = new ListTag();
         for (Map.Entry<UUID, List<ItemStack>> entry : manifests.entrySet()) {
             CompoundTag one = new CompoundTag();
-            one.putUUID("Id", entry.getKey());
+            Nbt.putUUID(one, "Id", entry.getKey());
             ListTag items = new ListTag();
             for (ItemStack stack : entry.getValue()) {
                 if (!stack.isEmpty()) {
@@ -68,15 +69,15 @@ public final class CargoData extends SavedData {
 
     private static CargoData load(CompoundTag tag, HolderLookup.Provider registries) {
         CargoData store = new CargoData();
-        ListTag list = tag.getList("Manifests", Tag.TAG_COMPOUND);
+        ListTag list = Nbt.getList(tag, "Manifests", Tag.TAG_COMPOUND);
         for (int i = 0; i < list.size(); i++) {
-            CompoundTag one = list.getCompound(i);
+            CompoundTag one = Nbt.getCompound(list, i);
             List<ItemStack> items = new ArrayList<>();
-            ListTag saved = one.getList("Items", Tag.TAG_COMPOUND);
+            ListTag saved = Nbt.getList(one, "Items", Tag.TAG_COMPOUND);
             for (int j = 0; j < saved.size(); j++) {
-                ItemStack.parse(registries, saved.getCompound(j)).ifPresent(items::add);
+                ItemStack.parse(registries, Nbt.getCompound(saved, j)).ifPresent(items::add);
             }
-            store.manifests.put(one.getUUID("Id"), items);
+            store.manifests.put(Nbt.getUUID(one, "Id"), items);
         }
         return store;
     }

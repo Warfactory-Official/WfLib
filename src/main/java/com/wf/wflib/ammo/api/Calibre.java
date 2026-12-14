@@ -1,6 +1,7 @@
 package com.wf.wflib.ammo.api;
 
 import net.minecraft.resources.ResourceLocation;
+import com.wf.wflib.platform.ids.Ids;
 
 /**
  * Cartridge shape + carried data. Lengths mm; case diameters: {@code caseMm} head (body at the base), {@code neckMm},
@@ -37,7 +38,7 @@ public record Calibre(ResourceLocation id, String name, CalibreKind kind, float 
 
     /** {@code <ns>:cartridge_<path>}, {@code . / -} -> {@code _}. */
     public ResourceLocation itemId() {
-        return ResourceLocation.fromNamespaceAndPath(id.getNamespace(),
+        return Ids.of(id.getNamespace(),
                 "cartridge_" + id.getPath().replace('.', '_').replace('/', '_').replace('-', '_'));
     }
 

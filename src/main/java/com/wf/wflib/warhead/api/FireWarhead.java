@@ -15,10 +15,11 @@ import com.wf.wflib.explosion.api.CustomDamageHandlerAmat;
 import com.wf.wflib.explosion.api.EntityProcessorCross;
 import com.wf.wflib.explosion.api.PlayerProcessorStandard;
 import com.wf.wflib.core.api.WFLib;
+import com.wf.wflib.platform.ids.Ids;
 
 public final class FireWarhead {
 
-    public static final ResourceLocation ID = ResourceLocation.fromNamespaceAndPath(WFLib.MODID, "fire");
+    public static final ResourceLocation ID = Ids.of(WFLib.MODID, "fire");
 
     private static final float BLAST_RADIUS = 8F;
     private static final int BLAST_RESOLUTION = 24;

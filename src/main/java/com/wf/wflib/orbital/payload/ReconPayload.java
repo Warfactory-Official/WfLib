@@ -30,6 +30,7 @@ import net.minecraft.world.phys.Vec3;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import com.wf.wflib.platform.nbt.Nbt;
 
 public final class ReconPayload implements SatPayload {
 
@@ -169,6 +170,6 @@ public final class ReconPayload implements SatPayload {
 
     @Override
     public void load(CompoundTag tag) {
-        active = !tag.contains("Active") || tag.getBoolean("Active");
+        active = !Nbt.contains(tag, "Active") || Nbt.getBoolean(tag, "Active");
     }
 }

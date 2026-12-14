@@ -4,11 +4,11 @@ import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.logging.LogUtils;
 import com.wf.wflib.core.api.WFLib;
 import net.minecraft.client.renderer.ShaderInstance;
-import net.minecraft.resources.ResourceLocation;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.client.event.RegisterShadersEvent;
 import org.jetbrains.annotations.Nullable;
 import org.slf4j.Logger;
+import com.wf.wflib.platform.ids.Ids;
 
 /** {@code wflib:skin_damage}; null after a failed compile => {@code SkinPart} plain-blit fallback. */
 public final class SkinShader {
@@ -23,7 +23,7 @@ public final class SkinShader {
         modBus.addListener(RegisterShadersEvent.class, e -> {
             try {
                 e.registerShader(new ShaderInstance(e.getResourceProvider(),
-                        ResourceLocation.fromNamespaceAndPath(WFLib.MODID, "skin_damage"),
+                        Ids.of(WFLib.MODID, "skin_damage"),
                         DefaultVertexFormat.POSITION_TEX), s -> shader = s);
             } catch (Exception x) {
                 shader = null;

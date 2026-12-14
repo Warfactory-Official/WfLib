@@ -92,6 +92,7 @@ import it.unimi.dsi.fastutil.longs.Long2IntOpenHashMap;
 import java.util.Arrays;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.world.phys.EntityHitResult;
+import com.wf.wflib.platform.ids.Ids;
 
 /**
  * Unguided rounds without entities (bullets, shells, bombs): one {@link RoundBatch} per level, stepped on the tick
@@ -405,7 +406,7 @@ public final class Rounds implements SimKind<RoundBatch> {
 
     @Override
     public ResourceLocation id() {
-        return ResourceLocation.fromNamespaceAndPath(WFLib.MODID, "round");
+        return Ids.of(WFLib.MODID, "round");
     }
 
     @Override

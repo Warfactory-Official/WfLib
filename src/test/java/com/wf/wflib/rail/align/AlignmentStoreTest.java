@@ -12,6 +12,7 @@ import com.wf.wflib.rail.api.BuildProgress;
 import com.wf.wflib.rail.api.DesignClass;
 import com.wf.wflib.rail.api.RouteStatus;
 import net.minecraft.nbt.ListTag;
+import com.wf.wflib.platform.nbt.Nbt;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
@@ -93,7 +94,7 @@ class AlignmentStoreTest {
         AlignmentData store = new AlignmentData();
         store.put(sample(id, UUID.randomUUID()));
         CompoundTag tag = store.save(new CompoundTag(), null);
-        tag.getList("alignments", 10).getCompound(0).putString("class", "MONORAIL");
+        Nbt.getCompound(Nbt.getList(tag, "alignments", 10), 0).putString("class", "MONORAIL");
 
         Alignment back = AlignmentData.load(tag).get(id);
         assertNotNull(back, "the line is still there");
@@ -136,7 +137,7 @@ class AlignmentStoreTest {
         // Everything in an older save was published, which was a commitment. Reading those back as
         // drafts would take every faction's railway off every ally's map on the first launch.
         CompoundTag tag = new CompoundTag();
-        tag.putUUID("id", UUID.randomUUID());
+        Nbt.putUUID(tag, "id", UUID.randomUUID());
         tag.putString("name", "old line");
         tag.putString("class", DesignClass.BRANCH.name());
         Alignment back = AlignmentData.load(listOf(tag)).all().iterator().next();

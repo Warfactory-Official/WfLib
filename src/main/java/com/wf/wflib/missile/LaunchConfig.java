@@ -19,6 +19,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
 import com.wf.wflib.missile.api.MissileContent;
+import com.wf.wflib.platform.nbt.Nbt;
 
 public final class LaunchConfig {
     public static final int MAX_FRAGMENTS = 256;
@@ -133,37 +134,37 @@ public final class LaunchConfig {
 
     public static LaunchConfig load(CompoundTag tag) {
         LaunchConfig c = new LaunchConfig();
-        c.modelId = MissileModels.parse(tag.getString("Model"));
-        c.warheadId = Warheads.parse(tag.getString("Warhead"));
-        c.highAltitude = tag.getBoolean("HighAltitude");
-        c.targetX = tag.getDouble("TargetX");
-        c.targetY = tag.getDouble("TargetY");
-        c.targetZ = tag.getDouble("TargetZ");
-        c.explosionOffset = tag.getFloat("ExplosionOffset");
-        c.altitudeParam = tag.getDouble("AltitudeParam");
-        c.fragmentCount = tag.getInt("FragmentCount");
-        c.cruiseSpeed = tag.getDouble("CruiseSpeed");
-        c.fuelTicks = tag.getInt("FuelTicks");
-        c.turnRate = tag.getDouble("TurnRate");
-        c.health = tag.getFloat("Health");
-        c.startInCruise = tag.getBoolean("StartInCruise");
-        c.startArmed = tag.getBoolean("StartArmed");
-        if (tag.contains("AscentStage")) {
-            c.ascentStageId = FlightStages.parse(Phase.ASCEND, tag.getString("AscentStage"));
+        c.modelId = MissileModels.parse(Nbt.getString(tag, "Model"));
+        c.warheadId = Warheads.parse(Nbt.getString(tag, "Warhead"));
+        c.highAltitude = Nbt.getBoolean(tag, "HighAltitude");
+        c.targetX = Nbt.getDouble(tag, "TargetX");
+        c.targetY = Nbt.getDouble(tag, "TargetY");
+        c.targetZ = Nbt.getDouble(tag, "TargetZ");
+        c.explosionOffset = Nbt.getFloat(tag, "ExplosionOffset");
+        c.altitudeParam = Nbt.getDouble(tag, "AltitudeParam");
+        c.fragmentCount = Nbt.getInt(tag, "FragmentCount");
+        c.cruiseSpeed = Nbt.getDouble(tag, "CruiseSpeed");
+        c.fuelTicks = Nbt.getInt(tag, "FuelTicks");
+        c.turnRate = Nbt.getDouble(tag, "TurnRate");
+        c.health = Nbt.getFloat(tag, "Health");
+        c.startInCruise = Nbt.getBoolean(tag, "StartInCruise");
+        c.startArmed = Nbt.getBoolean(tag, "StartArmed");
+        if (Nbt.contains(tag, "AscentStage")) {
+            c.ascentStageId = FlightStages.parse(Phase.ASCEND, Nbt.getString(tag, "AscentStage"));
         }
-        if (tag.contains("CruiseStage")) {
-            c.cruiseStageId = FlightStages.parse(Phase.CRUISE, tag.getString("CruiseStage"));
+        if (Nbt.contains(tag, "CruiseStage")) {
+            c.cruiseStageId = FlightStages.parse(Phase.CRUISE, Nbt.getString(tag, "CruiseStage"));
         }
-        if (tag.contains("AttackStage")) {
-            c.attackStageId = FlightStages.parse(Phase.ATTACK, tag.getString("AttackStage"));
+        if (Nbt.contains(tag, "AttackStage")) {
+            c.attackStageId = FlightStages.parse(Phase.ATTACK, Nbt.getString(tag, "AttackStage"));
         }
-        c.attackApproachX = tag.getDouble("AttackApproachX");
-        c.attackApproachZ = tag.getDouble("AttackApproachZ");
-        if (tag.contains("AttackProfile")) {
-            c.attackProfile = tag.getString("AttackProfile");
+        c.attackApproachX = Nbt.getDouble(tag, "AttackApproachX");
+        c.attackApproachZ = Nbt.getDouble(tag, "AttackApproachZ");
+        if (Nbt.contains(tag, "AttackProfile")) {
+            c.attackProfile = Nbt.getString(tag, "AttackProfile");
         }
-        if (tag.contains("ApproachJoinCap")) {
-            c.approachJoinCap = tag.getDouble("ApproachJoinCap");
+        if (Nbt.contains(tag, "ApproachJoinCap")) {
+            c.approachJoinCap = Nbt.getDouble(tag, "ApproachJoinCap");
         }
         return c;
     }

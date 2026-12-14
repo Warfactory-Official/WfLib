@@ -4,13 +4,14 @@ import com.google.gson.JsonParser;
 import com.mojang.serialization.JsonOps;
 import net.minecraft.resources.ResourceLocation;
 import org.junit.jupiter.api.Test;
+import com.wf.wflib.platform.ids.Ids;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class SoundSpecTest {
-    private static final ResourceLocation BOOM = ResourceLocation.fromNamespaceAndPath("wflib", "boom");
+    private static final ResourceLocation BOOM = Ids.of("wflib", "boom");
 
     @Test
     void gainIsFlatToRefThenFallsToZeroAtRange() {

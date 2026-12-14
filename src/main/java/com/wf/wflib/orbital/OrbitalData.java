@@ -21,6 +21,7 @@ import com.wf.wflib.orbital.api.SatId;
 import com.wf.wflib.orbital.api.SatSpec;
 import com.wf.wflib.orbital.api.Satellite;
 import com.wf.wflib.orbital.api.TrackedObject;
+import com.wf.wflib.platform.nbt.Nbt;
 
 public final class OrbitalData extends SavedData {
 
@@ -142,22 +143,22 @@ public final class OrbitalData extends SavedData {
 
     private static OrbitalData load(CompoundTag tag) {
         OrbitalData registry = new OrbitalData();
-        ListTag list = tag.getList("Satellites", Tag.TAG_COMPOUND);
+        ListTag list = Nbt.getList(tag, "Satellites", Tag.TAG_COMPOUND);
         for (int i = 0; i < list.size(); i++) {
-            Satellite sat = Satellite.load(list.getCompound(i));
+            Satellite sat = Satellite.load(Nbt.getCompound(list, i));
             registry.birds.put(sat.rawId(), sat);
         }
-        registry.nextId = Math.max(1L, tag.getLong("NextId"));
-        ListTag books = tag.getList("Catalogues", Tag.TAG_COMPOUND);
+        registry.nextId = Math.max(1L, Nbt.getLong(tag, "NextId"));
+        ListTag books = Nbt.getList(tag, "Catalogues", Tag.TAG_COMPOUND);
         for (int i = 0; i < books.size(); i++) {
-            CompoundTag book = books.getCompound(i);
+            CompoundTag book = Nbt.getCompound(books, i);
             Map<Long, TrackedObject> objects = new LinkedHashMap<>();
-            ListTag entries = book.getList("Objects", Tag.TAG_COMPOUND);
+            ListTag entries = Nbt.getList(book, "Objects", Tag.TAG_COMPOUND);
             for (int j = 0; j < entries.size(); j++) {
-                TrackedObject object = TrackedObject.load(entries.getCompound(j));
+                TrackedObject object = TrackedObject.load(Nbt.getCompound(entries, j));
                 objects.put(object.designator(), object);
             }
-            registry.catalogues.put(book.getLong("Net"), objects);
+            registry.catalogues.put(Nbt.getLong(book, "Net"), objects);
         }
         return registry;
     }

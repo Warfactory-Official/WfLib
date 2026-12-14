@@ -9,6 +9,7 @@ import java.util.function.Function;
 import java.util.function.Predicate;
 import java.util.function.ToDoubleFunction;
 import java.util.function.ToIntFunction;
+import com.wf.wflib.platform.ids.Ids;
 
 /** Global signal registry; names unique, duplicates refused. Register during client setup. */
 public final class Signals {
@@ -72,7 +73,7 @@ public final class Signals {
 
     /** Expression-language name -> registry key; shared by {@link Subject}. */
     static ResourceLocation key(String name) {
-        return ResourceLocation.fromNamespaceAndPath(NAMESPACE, name);
+        return Ids.of(NAMESPACE, name);
     }
 
     public static Signal<?> byName(String fullName) {

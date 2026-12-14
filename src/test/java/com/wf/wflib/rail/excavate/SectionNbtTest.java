@@ -12,6 +12,7 @@ import org.junit.jupiter.api.Test;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import com.wf.wflib.platform.nbt.Nbt;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -58,14 +59,14 @@ class SectionNbtTest {
 
     /** Read the section back the way the game would. */
     private static int[] decode(CompoundTag section) {
-        CompoundTag states = section.getCompound(SectionNbt.BLOCK_STATES);
-        ListTag palette = states.getList(SectionNbt.PALETTE, Tag.TAG_COMPOUND);
+        CompoundTag states = Nbt.getCompound(section, SectionNbt.BLOCK_STATES);
+        ListTag palette = Nbt.getList(states, SectionNbt.PALETTE, Tag.TAG_COMPOUND);
         int[] out = new int[SectionNbt.CELLS];
-        if (!states.contains(SectionNbt.DATA, Tag.TAG_LONG_ARRAY)) {
+        if (!Nbt.contains(states, SectionNbt.DATA, Tag.TAG_LONG_ARRAY)) {
             return out;
         }
         int bits = SectionNbt.bitsForPalette(palette.size());
-        SimpleBitStorage storage = new SimpleBitStorage(bits, SectionNbt.CELLS, states.getLongArray(SectionNbt.DATA));
+        SimpleBitStorage storage = new SimpleBitStorage(bits, SectionNbt.CELLS, Nbt.getLongArray(states, SectionNbt.DATA));
         for (int i = 0; i < SectionNbt.CELLS; i++) {
             out[i] = storage.get(i);
         }
@@ -73,10 +74,10 @@ class SectionNbtTest {
     }
 
     private static List<String> paletteNames(CompoundTag section) {
-        ListTag list = section.getCompound(SectionNbt.BLOCK_STATES).getList(SectionNbt.PALETTE, Tag.TAG_COMPOUND);
+        ListTag list = Nbt.getList(Nbt.getCompound(section, SectionNbt.BLOCK_STATES), SectionNbt.PALETTE, Tag.TAG_COMPOUND);
         List<String> names = new ArrayList<>();
         for (int i = 0; i < list.size(); i++) {
-            names.add(list.getCompound(i).getString(SectionNbt.NAME));
+            names.add(Nbt.getString(Nbt.getCompound(list, i), SectionNbt.NAME));
         }
         return names;
     }
@@ -136,7 +137,7 @@ class SectionNbtTest {
             assertNull(result.refusal());
             assertEquals(SectionNbt.CELLS, result.cleared());
             assertEquals(List.of(SectionNbt.AIR), paletteNames(section));
-            assertFalse(section.getCompound(SectionNbt.BLOCK_STATES).contains(SectionNbt.DATA, Tag.TAG_LONG_ARRAY),
+            assertFalse(Nbt.contains(Nbt.getCompound(section, SectionNbt.BLOCK_STATES), SectionNbt.DATA, Tag.TAG_LONG_ARRAY),
                     "a single-entry palette carries no data array");
         }
 
@@ -296,7 +297,7 @@ class SectionNbtTest {
         @DisplayName("is refused rather than decoded at a guessed width")
         void wrongLengthRefused() {
             CompoundTag section = section(List.of(STONE, DIRT), new int[SectionNbt.CELLS]);
-            CompoundTag states = section.getCompound(SectionNbt.BLOCK_STATES);
+            CompoundTag states = Nbt.getCompound(section, SectionNbt.BLOCK_STATES);
             long[] truncated = new long[7];
             states.put(SectionNbt.DATA, new LongArrayTag(truncated));
 
@@ -304,7 +305,7 @@ class SectionNbtTest {
 
             assertNotNull(result.refusal(), "a mismatched width must be refused, never guessed");
             assertFalse(result.rewritten());
-            assertEquals(7, states.getLongArray(SectionNbt.DATA).length, "the tag is left exactly as found");
+            assertEquals(7, Nbt.getLongArray(states, SectionNbt.DATA).length, "the tag is left exactly as found");
         }
 
         @Test

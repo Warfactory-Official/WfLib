@@ -2,7 +2,6 @@ package com.wf.wflib.orbital;
 
 import com.wf.wflib.core.api.ServerTicks;
 import com.wf.wflib.core.api.TickOrder;
-import net.minecraft.resources.ResourceLocation;
 import com.wf.wflib.orbital.api.OrbitalNet;
 import net.neoforged.neoforge.event.RegisterCommandsEvent;
 import com.wf.wflib.orbital.debug.OrbitalCommands;
@@ -47,6 +46,7 @@ import java.util.Set;
 import com.wf.wflib.core.api.WFLib;
 import com.wf.wflib.pda.api.TerminalNoun;
 import com.wf.wflib.pda.api.Uplink;
+import com.wf.wflib.platform.ids.Ids;
 
 /** Satellites: orbits, payloads, ground stations, pads and shuttles, the PDA console and the survey screen. */
 public final class OrbitalSystem implements WFSystem {
@@ -66,8 +66,8 @@ public final class OrbitalSystem implements WFSystem {
             out.accept(OrbitalContent.LANDING_PAD_ITEM.get());
             out.accept(OrbitalContent.CARGO_SHUTTLE_ITEM.get());
         });
-        ServerTicks.LEVEL_POST.register(ResourceLocation.fromNamespaceAndPath("wflib", "orbital"), TickOrder.ORBITAL, OrbitalNet::tick);
-        ServerTicks.STOPPING.register(ResourceLocation.fromNamespaceAndPath("wflib", "orbital"), TickOrder.ORBITAL_STOP, server -> OrbitalNet.shutdown());
+        ServerTicks.LEVEL_POST.register(Ids.of("wflib", "orbital"), TickOrder.ORBITAL, OrbitalNet::tick);
+        ServerTicks.STOPPING.register(Ids.of("wflib", "orbital"), TickOrder.ORBITAL_STOP, server -> OrbitalNet.shutdown());
         container.registerConfig(ModConfig.Type.COMMON, OrbitalConfig.SPEC, "wflib/orbital.toml");
         modBus.addListener(OrbitalConfig::onLoad);
 
@@ -117,7 +117,7 @@ public final class OrbitalSystem implements WFSystem {
         Warheads.register(OrbitalWarheads.CARGO_LANDING, OrbitalWarheads.detonation(OrbitalWarheads.CARGO_LANDING));
         Warheads.register(OrbitalWarheads.CARGO_LANDING_SOFT,
                 OrbitalWarheads.detonation(OrbitalWarheads.CARGO_LANDING_SOFT));
-        Uplink.RELAYS.register(ResourceLocation.fromNamespaceAndPath(WFLib.MODID, "satellites"), 0,
+        Uplink.RELAYS.register(Ids.of(WFLib.MODID, "satellites"), 0,
                 (level, netId, player) -> {
                     for (var sat : OrbitalNet.overhead(level, netId, player.getX(), player.getZ())) {
                         if (sat.inContact() && sat.payload().equals(SatPayloads.RELAY)) {
@@ -126,9 +126,9 @@ public final class OrbitalSystem implements WFSystem {
                     }
                     return false;
                 });
-        TerminalNoun.NOUNS.register(ResourceLocation.fromNamespaceAndPath(WFLib.MODID, "sats"),
+        TerminalNoun.NOUNS.register(Ids.of(WFLib.MODID, "sats"),
                 100, SatTerminal.INSTANCE);
-        VirtualFeeds.FEEDS.register(ResourceLocation.fromNamespaceAndPath(WFLib.MODID, "orbital_spots"), 0,
+        VirtualFeeds.FEEDS.register(Ids.of(WFLib.MODID, "orbital_spots"), 0,
                 SpotFeeds.FEED);
 
         modBus.addListener(RegisterPayloadHandlersEvent.class, OrbitalSystem::registerPayloads);

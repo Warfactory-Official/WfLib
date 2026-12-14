@@ -33,6 +33,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.TreeMap;
+import com.wf.wflib.platform.ids.Ids;
 
 /**
  * What an edit session layers the generated pack onto: base registries, the selected packs minus any wfworld-generated
@@ -92,7 +93,7 @@ public final class WfBase implements AutoCloseable {
         this.initialSource = from;
         this.vanilla = base.stream().filter(p -> p.packId().equals("vanilla")).findFirst()
                 .orElseThrow(() -> new IllegalStateException("vanilla data pack not selected"));
-        ResourceLocation probe = ResourceLocation.fromNamespaceAndPath("lithosphere",
+        ResourceLocation probe = Ids.of("lithosphere",
                 "worldgen/density_function/sloped_cheese.json");
         this.lithosphere = base.stream().filter(p -> p.getResource(PackType.SERVER_DATA, probe) != null).findFirst()
                 .orElseThrow(() -> new IllegalStateException("lithosphere data not in any selected pack"));
@@ -145,7 +146,7 @@ public final class WfBase implements AutoCloseable {
     static JsonElement read(PackResources p, String path) {
         String[] parts = path.split("/", 3);
         IoSupplier<InputStream> s = p.getResource(PackType.SERVER_DATA,
-                ResourceLocation.fromNamespaceAndPath(parts[1], parts[2]));
+                Ids.of(parts[1], parts[2]));
         if (s == null) {
             throw new IllegalStateException(p.packId() + " has no " + path);
         }
@@ -179,7 +180,7 @@ public final class WfBase implements AutoCloseable {
 
     /** -9 when unknown, as Go Base.FirstOctave. */
     public int firstOctave(String id) {
-        return context.registryOrThrow(Registries.NOISE).getOptional(ResourceLocation.parse(id))
+        return context.registryOrThrow(Registries.NOISE).getOptional(Ids.parse(id))
                 .map(n -> n.firstOctave()).orElse(-9);
     }
 

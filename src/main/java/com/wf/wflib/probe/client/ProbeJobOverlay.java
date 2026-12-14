@@ -14,6 +14,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 import org.jetbrains.annotations.Nullable;
+import com.wf.wflib.platform.ids.Ids;
 
 /** Progress of the player's channelled action, under the crosshair; the reason it stopped, briefly. */
 public final class ProbeJobOverlay implements LayeredDraw.Layer {
@@ -23,7 +24,7 @@ public final class ProbeJobOverlay implements LayeredDraw.Layer {
     private static final int BELOW_CROSSHAIR = 14;
     private static final int NOTICE_TICKS = 40;
     static final ResourceLocation STOP =
-            ResourceLocation.fromNamespaceAndPath(WFLib.MODID, "stop");
+            Ids.of(WFLib.MODID, "stop");
 
     @Nullable
     private static ProbeAction pending;

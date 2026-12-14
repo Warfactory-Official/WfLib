@@ -45,6 +45,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
+import com.wf.wflib.platform.ids.Ids;
 
 /**
  * Nozzle parcels ({@link SprayJet}) as one off-entity record per level, stepped in resolve (tick thread). Per tick:
@@ -142,7 +143,7 @@ public final class SprayParcels implements SimKind<SprayBatch> {
 
     @Override
     public ResourceLocation id() {
-        return ResourceLocation.fromNamespaceAndPath(WFLib.MODID, "spray");
+        return Ids.of(WFLib.MODID, "spray");
     }
 
     @Override

@@ -16,6 +16,7 @@ import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
 import java.util.List;
+import com.wf.wflib.platform.ids.Ids;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -117,8 +118,8 @@ class AmmoMeshesTest {
 
     @Test
     void tipColouredOnlyWhenSet() {
-        Calibre c = Ammo.catalogueCalibre(ResourceLocation.fromNamespaceAndPath("wflib", "5.56x45"));
-        AmmoVariant m855 = Ammo.catalogueVariant(ResourceLocation.fromNamespaceAndPath("wflib",
+        Calibre c = Ammo.catalogueCalibre(Ids.of("wflib", "5.56x45"));
+        AmmoVariant m855 = Ammo.catalogueVariant(Ids.of("wflib",
                 "5.56x45/ball"));
         RigGeometry g = AmmoMeshes.cartridge(c, ProjectileLook.resolve(c, m855), ProjectileLook.COPPER, UV);
         float tipU = UV.u(m855.tip()), tipV = UV.v(m855.tip());
@@ -253,7 +254,7 @@ class AmmoMeshesTest {
     }
 
     private static ResourceLocation rl(String path) {
-        return ResourceLocation.fromNamespaceAndPath("wflib", path);
+        return Ids.of("wflib", path);
     }
 
     private static ResourceLocation key(String variant) {

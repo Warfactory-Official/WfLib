@@ -12,6 +12,7 @@ import java.util.List;
 import java.util.UUID;
 import com.wf.wflib.geom.api.flight.FlightAttitude;
 import com.wf.wflib.work.api.WorkAssignment;
+import com.wf.wflib.platform.nbt.Nbt;
 
 /** A drone flying over unloaded terrain: the same idea as {@code SimMissile}, but it keeps running the real AI. */
 public final class SimDrone implements DroneCarrier {
@@ -242,7 +243,7 @@ public final class SimDrone implements DroneCarrier {
 
     public CompoundTag save() {
         CompoundTag tag = new CompoundTag();
-        tag.putUUID("Id", id);
+        Nbt.putUUID(tag, "Id", id);
         putVec(tag, "Pos", pos);
         putVec(tag, "Vel", velocity);
         tag.putFloat("Yaw", yaw);
@@ -284,10 +285,10 @@ public final class SimDrone implements DroneCarrier {
         tag.putDouble("ReleaseSpeed", releaseSpeed);
         tag.putLong("LastGameTime", lastGameTime);
         if (teamId != null) {
-            tag.putUUID("TeamId", teamId);
+            Nbt.putUUID(tag, "TeamId", teamId);
         }
         if (operatorId != null) {
-            tag.putUUID("Operator", operatorId);
+            Nbt.putUUID(tag, "Operator", operatorId);
         }
         if (callsign != null) {
             tag.putString("Callsign", callsign);
@@ -300,57 +301,57 @@ public final class SimDrone implements DroneCarrier {
 
     public static SimDrone load(CompoundTag tag) {
         SimDrone sd = new SimDrone();
-        sd.id = tag.getUUID("Id");
+        sd.id = Nbt.getUUID(tag, "Id");
         sd.pos = getVec(tag, "Pos");
         sd.velocity = getVec(tag, "Vel");
-        sd.yaw = tag.getFloat("Yaw");
-        sd.attitude = tag.contains("Throttle")
-                ? new FlightAttitude(tag.getDouble("TiltX"), tag.getDouble("TiltZ"), tag.getDouble("Throttle"))
+        sd.yaw = Nbt.getFloat(tag, "Yaw");
+        sd.attitude = Nbt.contains(tag, "Throttle")
+                ? new FlightAttitude(Nbt.getDouble(tag, "TiltX"), Nbt.getDouble(tag, "TiltZ"), Nbt.getDouble(tag, "Throttle"))
                 : FlightAttitude.LEVEL;
         try {
-            sd.state = DroneState.valueOf(tag.getString("State"));
+            sd.state = DroneState.valueOf(Nbt.getString(tag, "State"));
         } catch (IllegalArgumentException ignored) {
             sd.state = DroneState.TRANSIT;
         }
-        sd.stateTicks = tag.getInt("StateTicks");
-        if (tag.contains("DestX")) {
+        sd.stateTicks = Nbt.getInt(tag, "StateTicks");
+        if (Nbt.contains(tag, "DestX")) {
             sd.destination = getVec(tag, "Dest");
         }
         sd.exfil = getVec(tag, "Exfil");
-        sd.charge = tag.getDouble("Charge");
-        sd.capacity = Math.max(1.0, tag.getDouble("Capacity"));
-        sd.simY = tag.getDouble("SimY");
-        sd.squadId = tag.getLong("SquadId");
-        sd.leader = tag.getBoolean("Leader");
-        sd.formationId = Formations.parse(tag.getString("Formation"));
-        sd.formationSpacing = tag.contains("FormationSpacing")
-                ? Formation.clampSpacing(tag.getDouble("FormationSpacing")) : Formation.DEFAULT_SPACING;
-        sd.coordinationId = tag.contains("Coordination")
-                ? CoordinationModels.parse(tag.getString("Coordination")) : CoordinationModels.LEGACY;
-        sd.squadSize = Math.max(1, tag.getInt("SquadSize"));
-        sd.assignment = tag.contains("Work")
-                ? WorkAssignment.load(tag.getCompound("Work")) : null;
-        sd.cruiseSpeed = tag.getDouble("CruiseSpeed");
-        sd.cruiseAltitude = tag.getDouble("CruiseAltitude");
-        sd.climbRate = tag.getDouble("ClimbRate");
-        sd.modelId = DroneModels.parse(tag.getString("ModelId"));
-        sd.camera = tag.contains("Camera") ? DroneEntity.cameraFitOf(tag.getByte("Camera")) : null;
-        if (tag.contains("Cargo")) {
-            sd.cargo = tag.getCompound("Cargo");
+        sd.charge = Nbt.getDouble(tag, "Charge");
+        sd.capacity = Math.max(1.0, Nbt.getDouble(tag, "Capacity"));
+        sd.simY = Nbt.getDouble(tag, "SimY");
+        sd.squadId = Nbt.getLong(tag, "SquadId");
+        sd.leader = Nbt.getBoolean(tag, "Leader");
+        sd.formationId = Formations.parse(Nbt.getString(tag, "Formation"));
+        sd.formationSpacing = Nbt.contains(tag, "FormationSpacing")
+                ? Formation.clampSpacing(Nbt.getDouble(tag, "FormationSpacing")) : Formation.DEFAULT_SPACING;
+        sd.coordinationId = Nbt.contains(tag, "Coordination")
+                ? CoordinationModels.parse(Nbt.getString(tag, "Coordination")) : CoordinationModels.LEGACY;
+        sd.squadSize = Math.max(1, Nbt.getInt(tag, "SquadSize"));
+        sd.assignment = Nbt.contains(tag, "Work")
+                ? WorkAssignment.load(Nbt.getCompound(tag, "Work")) : null;
+        sd.cruiseSpeed = Nbt.getDouble(tag, "CruiseSpeed");
+        sd.cruiseAltitude = Nbt.getDouble(tag, "CruiseAltitude");
+        sd.climbRate = Nbt.getDouble(tag, "ClimbRate");
+        sd.modelId = DroneModels.parse(Nbt.getString(tag, "ModelId"));
+        sd.camera = Nbt.contains(tag, "Camera") ? DroneEntity.cameraFitOf(Nbt.getByte(tag, "Camera")) : null;
+        if (Nbt.contains(tag, "Cargo")) {
+            sd.cargo = Nbt.getCompound(tag, "Cargo");
         }
-        if (tag.contains("Payload")) {
-            sd.payloadId = Warheads.parse(tag.getString("Payload"));
+        if (Nbt.contains(tag, "Payload")) {
+            sd.payloadId = Warheads.parse(Nbt.getString(tag, "Payload"));
         }
-        if (tag.contains("Mines")) {
-            sd.mines = MineLoad.load(tag.getCompound("Mines"));
+        if (Nbt.contains(tag, "Mines")) {
+            sd.mines = MineLoad.load(Nbt.getCompound(tag, "Mines"));
         }
-        sd.teamId = tag.hasUUID("TeamId") ? tag.getUUID("TeamId") : null;
-        sd.operatorId = tag.hasUUID("Operator") ? tag.getUUID("Operator") : null;
-        sd.callsign = tag.contains("Callsign") ? tag.getString("Callsign") : null;
-        sd.releaseSpeed = tag.contains("ReleaseSpeed")
-                ? tag.getDouble("ReleaseSpeed") : DroneFlight.DEFAULT_RELEASE_SPEED;
-        sd.lastGameTime = tag.getLong("LastGameTime");
-        sd.program = tag.contains("Program") ? DroneProgram.load(tag.getCompound("Program")) : DroneProgram.EMPTY;
+        sd.teamId = Nbt.hasUUID(tag, "TeamId") ? Nbt.getUUID(tag, "TeamId") : null;
+        sd.operatorId = Nbt.hasUUID(tag, "Operator") ? Nbt.getUUID(tag, "Operator") : null;
+        sd.callsign = Nbt.contains(tag, "Callsign") ? Nbt.getString(tag, "Callsign") : null;
+        sd.releaseSpeed = Nbt.contains(tag, "ReleaseSpeed")
+                ? Nbt.getDouble(tag, "ReleaseSpeed") : DroneFlight.DEFAULT_RELEASE_SPEED;
+        sd.lastGameTime = Nbt.getLong(tag, "LastGameTime");
+        sd.program = Nbt.contains(tag, "Program") ? DroneProgram.load(Nbt.getCompound(tag, "Program")) : DroneProgram.EMPTY;
         return sd;
     }
 
@@ -361,6 +362,6 @@ public final class SimDrone implements DroneCarrier {
     }
 
     private static Vec3 getVec(CompoundTag tag, String key) {
-        return new Vec3(tag.getDouble(key + "X"), tag.getDouble(key + "Y"), tag.getDouble(key + "Z"));
+        return new Vec3(Nbt.getDouble(tag, key + "X"), Nbt.getDouble(tag, key + "Y"), Nbt.getDouble(tag, key + "Z"));
     }
 }

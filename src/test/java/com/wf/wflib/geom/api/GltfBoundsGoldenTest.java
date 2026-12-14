@@ -9,6 +9,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.stream.Stream;
+import com.wf.wflib.platform.ids.Ids;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -42,7 +43,7 @@ class GltfBoundsGoldenTest {
         int nodes = 0;
         for (Path file : files) {
             Path rel = assets.relativize(file);
-            ResourceLocation id = ResourceLocation.fromNamespaceAndPath(rel.getName(0).toString(),
+            ResourceLocation id = Ids.of(rel.getName(0).toString(),
                     rel.subpath(1, rel.getNameCount()).toString().replace('\\', '/'));
             GltfBounds g = GltfBounds.of(id);
             h = mix(h, id.toString().hashCode());

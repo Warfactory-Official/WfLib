@@ -16,6 +16,7 @@ import com.wf.wflib.ammo.api.Calibre;
 import com.wf.wflib.ammo.api.CalibreKind;
 import com.wf.wflib.ammo.api.CartridgeLook;
 import com.wf.wflib.ammo.api.CaseMaterial;
+import com.wf.wflib.platform.ids.Ids;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -32,7 +33,7 @@ class AmmoCatalogueTest {
     }
 
     private static ResourceLocation rl(String p) {
-        return ResourceLocation.fromNamespaceAndPath("wflib", p);
+        return Ids.of("wflib", p);
     }
 
     private static Map<ResourceLocation, List<AmmoVariant>> byCalibre() {

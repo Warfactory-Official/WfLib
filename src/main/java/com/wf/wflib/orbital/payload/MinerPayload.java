@@ -14,6 +14,7 @@ import net.minecraft.world.phys.Vec3;
 
 import java.util.List;
 import java.util.Locale;
+import com.wf.wflib.platform.nbt.Nbt;
 
 public final class MinerPayload implements SatPayload {
 
@@ -122,8 +123,8 @@ public final class MinerPayload implements SatPayload {
 
     @Override
     public void load(CompoundTag tag) {
-        units = tag.getDouble("Units");
-        propelled = tag.getBoolean("Propelled");
-        dropped = tag.getInt("Dropped");
+        units = Nbt.getDouble(tag, "Units");
+        propelled = Nbt.getBoolean(tag, "Propelled");
+        dropped = Nbt.getInt(tag, "Dropped");
     }
 }

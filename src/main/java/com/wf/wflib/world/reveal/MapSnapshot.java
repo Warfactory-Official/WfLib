@@ -24,6 +24,7 @@ import java.util.zip.Deflater;
 import java.util.zip.DeflaterOutputStream;
 import java.util.zip.Inflater;
 import java.util.zip.InflaterInputStream;
+import com.wf.wflib.platform.ids.Ids;
 
 /**
  * Terrain of the land zone sampled every {@link #spacing} blocks: sample (i, j) = block
@@ -200,7 +201,7 @@ public final class MapSnapshot {
             int n = in.readInt();
             List<ResourceLocation> palette = new ArrayList<>(n);
             for (int k = 0; k < n; k++) {
-                palette.add(ResourceLocation.parse(in.readUTF()));
+                palette.add(Ids.parse(in.readUTF()));
             }
             int roadCount = in.readInt();
             List<PreviewRoads.Line> roads = new ArrayList<>(roadCount);

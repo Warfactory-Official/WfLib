@@ -10,6 +10,7 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.function.Supplier;
 import com.wf.wflib.core.api.WFLib;
+import com.wf.wflib.platform.ids.Ids;
 
 /** Catalogue countermeasure items; registered iff requested. */
 public final class CountermeasureCatalogue {
@@ -29,7 +30,7 @@ public final class CountermeasureCatalogue {
     }
 
     private static void item(String path, Supplier<Item> factory) {
-        DEFS.put(ResourceLocation.fromNamespaceAndPath(WFLib.MODID, path), factory);
+        DEFS.put(Ids.of(WFLib.MODID, path), factory);
     }
 
     public static Collection<ResourceLocation> ids() {

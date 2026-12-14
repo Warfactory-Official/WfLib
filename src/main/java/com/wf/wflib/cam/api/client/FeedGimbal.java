@@ -1,11 +1,10 @@
-package com.wf.wflib.cam.client;
+package com.wf.wflib.cam.api.client;
 
 import com.wf.wflib.cam.api.CameraFeed;
 import com.wf.wflib.cam.GimbalMath;
 
 import java.util.HashMap;
 import java.util.Map;
-import com.wf.wflib.cam.api.client.CameraLink;
 
 /** Where a camera is pointed <em>right now</em>, as opposed to where it was when the server last said. */
 public final class FeedGimbal {

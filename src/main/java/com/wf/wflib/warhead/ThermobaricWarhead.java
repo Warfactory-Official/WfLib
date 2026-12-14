@@ -13,11 +13,12 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 import com.wf.wflib.warhead.api.WarheadCarrier;
 import com.wf.wflib.core.api.WFLib;
+import com.wf.wflib.platform.ids.Ids;
 
 /** Fuel-air: blast as STANDARD at size, entity reach x{@link #OVERPRESSURE_REACH}, brief fireball. */
 public final class ThermobaricWarhead {
 
-    public static final ResourceLocation ID = ResourceLocation.fromNamespaceAndPath(WFLib.MODID, "thermobaric");
+    public static final ResourceLocation ID = Ids.of(WFLib.MODID, "thermobaric");
     public static final float SIZE = 6F;
     static final float OVERPRESSURE_REACH = 2F;
     private static final int FIREBALL_TICKS = 100;

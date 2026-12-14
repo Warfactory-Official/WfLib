@@ -15,6 +15,7 @@ import java.util.function.Consumer;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.material.Fluid;
 import net.neoforged.neoforge.client.extensions.common.IClientFluidTypeExtensions;
+import com.wf.wflib.platform.ids.Ids;
 
 
 public final class WFFluids {
@@ -167,12 +168,12 @@ public final class WFFluids {
 
                 @Override
                 public ResourceLocation getStillTexture() {
-                    return ResourceLocation.withDefaultNamespace("block/water_still");
+                    return Ids.withDefaultNamespace("block/water_still");
                 }
 
                 @Override
                 public ResourceLocation getFlowingTexture() {
-                    return ResourceLocation.withDefaultNamespace("block/water_flow");
+                    return Ids.withDefaultNamespace("block/water_flow");
                 }
             });
         }
@@ -215,12 +216,12 @@ public final class WFFluids {
 
                 @Override
                 public ResourceLocation getStillTexture() {
-                    return ResourceLocation.withDefaultNamespace("block/water_still");
+                    return Ids.withDefaultNamespace("block/water_still");
                 }
 
                 @Override
                 public ResourceLocation getFlowingTexture() {
-                    return ResourceLocation.withDefaultNamespace("block/water_flow");
+                    return Ids.withDefaultNamespace("block/water_flow");
                 }
             });
         }

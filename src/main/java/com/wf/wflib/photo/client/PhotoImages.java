@@ -23,6 +23,7 @@ import org.jetbrains.annotations.Nullable;
 import org.lwjgl.stb.STBImage;
 import org.lwjgl.system.MemoryStack;
 import org.lwjgl.system.MemoryUtil;
+import com.wf.wflib.platform.ids.Ids;
 
 /** Client cache of photographs: fetched by id, decoded off the render thread, kept as dynamic textures (LRU). */
 final class PhotoImages {
@@ -132,7 +133,7 @@ final class PhotoImages {
     }
 
     private static void install(UUID id, NativeImage image) {
-        ResourceLocation location = ResourceLocation.fromNamespaceAndPath(WFLib.MODID, "photo/" + id);
+        ResourceLocation location = Ids.of(WFLib.MODID, "photo/" + id);
         DynamicTexture texture = new DynamicTexture(image);
         Minecraft.getInstance().getTextureManager().register(location, texture);
         TEX.put(id, new Tex(location, texture, image.getWidth(), image.getHeight()));

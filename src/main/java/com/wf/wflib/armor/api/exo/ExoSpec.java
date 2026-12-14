@@ -6,6 +6,7 @@ import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
 import java.util.Set;
+import com.wf.wflib.platform.ids.Ids;
 
 /**
  * Exoskeleton capabilities of one garment.
@@ -32,8 +33,8 @@ public record ExoSpec(ExoStats powered, ExoStats unpowered, double drawPerSecond
         }
     }
 
-    public static final ResourceLocation EXOSKELETON = ResourceLocation.fromNamespaceAndPath("wflib", "exoskeleton");
-    public static final ResourceLocation HEAVY = ResourceLocation.fromNamespaceAndPath("wflib", "armor/heavy");
+    public static final ResourceLocation EXOSKELETON = Ids.of("wflib", "exoskeleton");
+    public static final ResourceLocation HEAVY = Ids.of("wflib", "armor/heavy");
 
     public ExoSpec {
         if (drawPerSecond < 0) {

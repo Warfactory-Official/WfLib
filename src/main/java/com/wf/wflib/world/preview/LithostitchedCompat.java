@@ -107,8 +107,7 @@ public final class LithostitchedCompat {
             source = (net.minecraft.world.level.biome.BiomeSource) injectorType.getMethod("directDelegate").invoke(source);
         }
         Map<net.minecraft.resources.ResourceLocation, Object> injectors = new java.util.HashMap<>();
-        registries.registry(ResourceKey.createRegistryKey(net.minecraft.resources.ResourceLocation
-                .fromNamespaceAndPath("lithostitched", "biome_injector"))).ifPresent(r -> r.entrySet().forEach(e -> {
+        registries.registry(ResourceKey.createRegistryKey(com.wf.wflib.platform.ids.Ids.of("lithostitched", "biome_injector"))).ifPresent(r -> r.entrySet().forEach(e -> {
                     if (dimensionOf(e.getValue()).equals(dimension)) {
                         injectors.put(e.getKey().location(), e.getValue());
                     }
@@ -117,14 +116,13 @@ public final class LithostitchedCompat {
             return source;
         }
         Map<ResourceKey<?>, Object> regions = new java.util.HashMap<>();
-        registries.registry(ResourceKey.createRegistryKey(net.minecraft.resources.ResourceLocation
-                .fromNamespaceAndPath("lithostitched", "region"))).ifPresent(r -> r.entrySet().forEach(e -> {
+        registries.registry(ResourceKey.createRegistryKey(com.wf.wflib.platform.ids.Ids.of("lithostitched", "region"))).ifPresent(r -> r.entrySet().forEach(e -> {
                     if (dimensionOf(e.getValue()).equals(dimension)) {
                         regions.put(e.getKey(), e.getValue());
                     }
                 }));
         net.minecraft.resources.ResourceLocation dim = dimension.location();
-        var regionId = net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(
+        var regionId = com.wf.wflib.platform.ids.Ids.of(
                 dim.getNamespace().equals("minecraft") ? "lithostitched" : dim.getNamespace(), "region/" + dim.getPath());
         java.util.Optional<net.minecraft.world.level.levelgen.DensityFunction> regionFunction = registries
                 .registryOrThrow(net.minecraft.core.registries.Registries.DENSITY_FUNCTION).getOptional(regionId);

@@ -5,13 +5,13 @@ import io.netty.buffer.ByteBuf;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.minecraft.resources.ResourceLocation;
 import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
 
 import java.util.HashMap;
 import java.util.Map;
 import net.minecraft.network.codec.ByteBufCodecs;
+import com.wf.wflib.platform.ids.Ids;
 
 public final class ExoPackets {
     private ExoPackets() {
@@ -25,7 +25,7 @@ public final class ExoPackets {
 
     /** C2S: popup opened on the garment at inventory-menu index {@code index}, or closed ({@code -1}). */
     public record Popup(int index) implements CustomPacketPayload {
-        public static final Type<Popup> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(WFLib.MODID, "exo_popup"));
+        public static final Type<Popup> TYPE = new Type<>(Ids.of(WFLib.MODID, "exo_popup"));
         public static final StreamCodec<ByteBuf, Popup> STREAM_CODEC = ByteBufCodecs.VAR_INT
                 .map(i -> new Popup(i - 1), p -> p.index + 1).cast();
 
@@ -49,7 +49,7 @@ public final class ExoPackets {
 
     /** S2C: the local player's aggregate effect. */
     public record State(ExoEffect effect) implements CustomPacketPayload {
-        public static final Type<State> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(WFLib.MODID, "exo_state"));
+        public static final Type<State> TYPE = new Type<>(Ids.of(WFLib.MODID, "exo_state"));
         public static final StreamCodec<ByteBuf, State> STREAM_CODEC = StreamCodec.of(State::write, State::read);
 
         private static void write(ByteBuf raw, State s) {

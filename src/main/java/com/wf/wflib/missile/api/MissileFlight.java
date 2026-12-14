@@ -21,6 +21,7 @@ import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
+import com.wf.wflib.platform.nbt.Nbt;
 
 /** Where the missile goes and how: phase, stages, cruise altitude, terrain/seabed clearance, dive. */
 public final class MissileFlight {
@@ -543,38 +544,38 @@ public final class MissileFlight {
     }
 
     public void load(CompoundTag tag) {
-        this.target = new Vec3(tag.getDouble("TargetX"), tag.getDouble("TargetY"), tag.getDouble("TargetZ"));
-        this.phase = Phase.valueOf(tag.getString("Phase"));
-        this.cruiseMode = CruiseMode.valueOf(tag.getString("CruiseMode"));
-        this.setMedium(Medium.valueOf(tag.getString("Medium")));
-        this.cruiseAltitude = tag.getDouble("CruiseAltitude");
-        this.terrainClearance = tag.getDouble("TerrainClearance");
-        this.maxTurnRate = tag.getDouble("MaxTurnRate");
-        this.gLimit = tag.getDouble("GLimit");
-        this.gRefSpeed = tag.getDouble("GRefSpeed");
-        this.cruiseSpeed = tag.getDouble("CruiseSpeed");
-        this.ascentSpeed = tag.getDouble("AscentSpeed");
-        this.attackAngle = tag.getDouble("AttackAngle");
-        this.minDiveAngle = tag.getDouble("MinDiveAngle");
-        this.maxDiveAngle = tag.getDouble("MaxDiveAngle");
-        this.attackProfile = AttackProfile.byName(tag.getString("AttackProfile"));
-        this.approachJoinCap = tag.getDouble("ApproachJoinCap");
-        this.cruiseTicks = tag.getInt("CruiseTicks");
-        this.ascentStageId = FlightStages.parse(Phase.ASCEND, tag.getString("AscentStage"));
-        this.cruiseStageId = FlightStages.parse(Phase.CRUISE, tag.getString("CruiseStage"));
-        this.attackStageId = FlightStages.parse(Phase.ATTACK, tag.getString("AttackStage"));
+        this.target = new Vec3(Nbt.getDouble(tag, "TargetX"), Nbt.getDouble(tag, "TargetY"), Nbt.getDouble(tag, "TargetZ"));
+        this.phase = Phase.valueOf(Nbt.getString(tag, "Phase"));
+        this.cruiseMode = CruiseMode.valueOf(Nbt.getString(tag, "CruiseMode"));
+        this.setMedium(Medium.valueOf(Nbt.getString(tag, "Medium")));
+        this.cruiseAltitude = Nbt.getDouble(tag, "CruiseAltitude");
+        this.terrainClearance = Nbt.getDouble(tag, "TerrainClearance");
+        this.maxTurnRate = Nbt.getDouble(tag, "MaxTurnRate");
+        this.gLimit = Nbt.getDouble(tag, "GLimit");
+        this.gRefSpeed = Nbt.getDouble(tag, "GRefSpeed");
+        this.cruiseSpeed = Nbt.getDouble(tag, "CruiseSpeed");
+        this.ascentSpeed = Nbt.getDouble(tag, "AscentSpeed");
+        this.attackAngle = Nbt.getDouble(tag, "AttackAngle");
+        this.minDiveAngle = Nbt.getDouble(tag, "MinDiveAngle");
+        this.maxDiveAngle = Nbt.getDouble(tag, "MaxDiveAngle");
+        this.attackProfile = AttackProfile.byName(Nbt.getString(tag, "AttackProfile"));
+        this.approachJoinCap = Nbt.getDouble(tag, "ApproachJoinCap");
+        this.cruiseTicks = Nbt.getInt(tag, "CruiseTicks");
+        this.ascentStageId = FlightStages.parse(Phase.ASCEND, Nbt.getString(tag, "AscentStage"));
+        this.cruiseStageId = FlightStages.parse(Phase.CRUISE, Nbt.getString(tag, "CruiseStage"));
+        this.attackStageId = FlightStages.parse(Phase.ATTACK, Nbt.getString(tag, "AttackStage"));
         this.rebuildProfile();
         this.attackApproachDir = null;
-        if (tag.contains("AttackApproachX")) {
-            this.setAttackApproachDir(new Vec3(tag.getDouble("AttackApproachX"), 0.0, tag.getDouble("AttackApproachZ")));
+        if (Nbt.contains(tag, "AttackApproachX")) {
+            this.setAttackApproachDir(new Vec3(Nbt.getDouble(tag, "AttackApproachX"), 0.0, Nbt.getDouble(tag, "AttackApproachZ")));
         }
-        this.loiterTicks = tag.getInt("LoiterTicks");
-        this.diveCommitted = tag.getBoolean("DiveCommitted");
-        this.closing = tag.getBoolean("Closing");
-        this.passed = tag.getBoolean("PassedAimPoint");
-        this.cruiseTargetY = tag.getDouble("CruiseTargetY");
-        this.launchPos = tag.contains("LaunchX")
-                ? new Vec3(tag.getDouble("LaunchX"), tag.getDouble("LaunchY"), tag.getDouble("LaunchZ")) : null;
-        this.launchLean = tag.getDouble("LaunchLean");
+        this.loiterTicks = Nbt.getInt(tag, "LoiterTicks");
+        this.diveCommitted = Nbt.getBoolean(tag, "DiveCommitted");
+        this.closing = Nbt.getBoolean(tag, "Closing");
+        this.passed = Nbt.getBoolean(tag, "PassedAimPoint");
+        this.cruiseTargetY = Nbt.getDouble(tag, "CruiseTargetY");
+        this.launchPos = Nbt.contains(tag, "LaunchX")
+                ? new Vec3(Nbt.getDouble(tag, "LaunchX"), Nbt.getDouble(tag, "LaunchY"), Nbt.getDouble(tag, "LaunchZ")) : null;
+        this.launchLean = Nbt.getDouble(tag, "LaunchLean");
     }
 }

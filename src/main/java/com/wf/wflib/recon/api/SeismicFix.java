@@ -1,6 +1,7 @@
 package com.wf.wflib.recon.api;
 
 import net.minecraft.nbt.CompoundTag;
+import com.wf.wflib.platform.nbt.Nbt;
 
 /**
  * What a network worked out about one explosion.
@@ -121,8 +122,8 @@ public record SeismicFix(long eventId, double x, double y, double z, double posi
     }
 
     public static SeismicFix load(CompoundTag tag) {
-        return new SeismicFix(tag.getLong("Id"), tag.getDouble("X"), tag.getDouble("Y"), tag.getDouble("Z"),
-                tag.getDouble("Err"), tag.getDouble("E"), tag.getDouble("EErr"),
-                tag.getInt("N"), band(tag.getString("Band")), tag.getBoolean("Sub"), tag.getLong("T"));
+        return new SeismicFix(Nbt.getLong(tag, "Id"), Nbt.getDouble(tag, "X"), Nbt.getDouble(tag, "Y"), Nbt.getDouble(tag, "Z"),
+                Nbt.getDouble(tag, "Err"), Nbt.getDouble(tag, "E"), Nbt.getDouble(tag, "EErr"),
+                Nbt.getInt(tag, "N"), band(Nbt.getString(tag, "Band")), Nbt.getBoolean(tag, "Sub"), Nbt.getLong(tag, "T"));
     }
 }

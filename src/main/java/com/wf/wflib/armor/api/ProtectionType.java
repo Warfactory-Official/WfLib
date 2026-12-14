@@ -18,6 +18,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.function.Supplier;
+import com.wf.wflib.platform.ids.Ids;
 
 /**
  * The protection axis: what material answers a hit. NOT the wound axis (what injury a hit makes, a separate
@@ -72,7 +73,7 @@ public final class ProtectionType {
     }
 
     private static ProtectionType builtIn(String path, WearPath wear) {
-        ProtectionType t = new ProtectionType(ResourceLocation.fromNamespaceAndPath("wflib", path), wear, null, ALL.size());
+        ProtectionType t = new ProtectionType(Ids.of("wflib", path), wear, null, ALL.size());
         ALL.add(t);
         BY_ID.put(t.id, t);
         return t;
@@ -103,7 +104,7 @@ public final class ProtectionType {
     /** Bare name => {@code wflib:} built-in. */
     @Nullable
     public static ProtectionType byName(String name) {
-        ResourceLocation id = ResourceLocation.tryParse(name.contains(":") ? name : "wflib:" + name);
+        ResourceLocation id = Ids.tryParse(name.contains(":") ? name : "wflib:" + name);
         return id == null ? null : byId(id);
     }
 
@@ -125,7 +126,7 @@ public final class ProtectionType {
                     }
                     try (Reader in = Files.newBufferedReader(file)) {
                         for (Map.Entry<String, JsonElement> e : JsonParser.parseReader(in).getAsJsonObject().entrySet()) {
-                            ResourceLocation id = ResourceLocation.parse(e.getKey());
+                            ResourceLocation id = Ids.parse(e.getKey());
                             if (BY_ID.containsKey(id) || declared.put(id, e.getValue().getAsJsonObject()) != null) {
                                 throw new IllegalStateException(file + ": protection type " + id + " declared twice");
                             }
@@ -141,7 +142,7 @@ public final class ProtectionType {
                     JsonObject o = e.getValue();
                     ProtectionType parent = null;
                     if (o.has("parent")) {
-                        parent = BY_ID.get(ResourceLocation.parse(o.get("parent").getAsString()));
+                        parent = BY_ID.get(Ids.parse(o.get("parent").getAsString()));
                         if (parent == null) {
                             return false;
                         }

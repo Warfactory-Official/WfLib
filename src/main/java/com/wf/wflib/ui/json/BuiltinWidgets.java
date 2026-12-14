@@ -38,7 +38,6 @@ import com.wf.wflib.ui.api.widget.Text;
 import com.wf.wflib.ui.api.widget.Transform;
 import com.wf.wflib.ui.api.widget.Lit;
 import com.wf.wflib.ui.api.widget.When;
-import net.minecraft.resources.ResourceLocation;
 
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -52,6 +51,7 @@ import com.wf.wflib.ui.api.widget.SkinPart;
 import com.wf.wflib.ui.api.widget.Tooltip;
 import com.wf.wflib.ui.api.json.WidgetReader;
 import com.wf.wflib.core.api.WFLib;
+import com.wf.wflib.platform.ids.Ids;
 
 /** JSON readers for wflib's widgets; property names = record components in snake_case. */
 public final class BuiltinWidgets {
@@ -161,7 +161,7 @@ public final class BuiltinWidgets {
     }
 
     private static void add(String name, WidgetReader reader) {
-        UiWidgetTypes.register(ResourceLocation.fromNamespaceAndPath(WFLib.MODID, name), reader);
+        UiWidgetTypes.register(Ids.of(WFLib.MODID, name), reader);
     }
 
     private static <T> T handler(JsonProps p, String key, Class<T> type) {

@@ -11,13 +11,14 @@ import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
 import java.util.Map;
+import com.wf.wflib.platform.ids.Ids;
 
 /** {@code neoforge:obj} model json: mesh + skin it names. */
 public record ObjModelJson(ResourceLocation obj, ResourceLocation texture) {
 
     /** @param modelId registry id, e.g. {@code wflib:entity/missiles/v2} */
     public static ObjModelJson read(ResourceLocation modelId) throws IOException {
-        ResourceLocation path = ResourceLocation.fromNamespaceAndPath(modelId.getNamespace(),
+        ResourceLocation path = Ids.of(modelId.getNamespace(),
                 "models/" + modelId.getPath() + ".json");
 
         JsonObject json;
@@ -35,7 +36,7 @@ public record ObjModelJson(ResourceLocation obj, ResourceLocation texture) {
             throw new IOException(path + " names no obj; is it a " + json.get("loader") + " model?");
         }
 
-        return new ObjModelJson(ResourceLocation.parse(json.get("model")
+        return new ObjModelJson(Ids.parse(json.get("model")
                 .getAsString()), texture(json, path));
     }
 
@@ -62,8 +63,8 @@ public record ObjModelJson(ResourceLocation obj, ResourceLocation texture) {
             throw new IOException(path + " has no resolvable texture, only " + textures.keySet());
         }
 
-        ResourceLocation sprite = ResourceLocation.parse(chosen);
-        return ResourceLocation.fromNamespaceAndPath(sprite.getNamespace(),
+        ResourceLocation sprite = Ids.parse(chosen);
+        return Ids.of(sprite.getNamespace(),
                 "textures/" + sprite.getPath() + ".png");
     }
 }

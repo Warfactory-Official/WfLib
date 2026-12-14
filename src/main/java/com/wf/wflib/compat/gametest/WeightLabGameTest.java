@@ -14,7 +14,6 @@ import com.wf.wflib.labs.api.LabTable;
 import com.wf.wflib.radiation.gametest.NeutronActivationGameTest;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.item.Item;
@@ -26,6 +25,7 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import com.wf.wflib.platform.ids.Ids;
 
 /** {@code wfweight:loadout} rows == the live wfweight runtime on a real server player. Needs wfweight. */
 @PrefixGameTestTemplate(false)
@@ -77,7 +77,7 @@ public class WeightLabGameTest {
         }
         if (!kit.equals("none")) {
             int star = kit.lastIndexOf('*');
-            Item item = BuiltInRegistries.ITEM.get(ResourceLocation.parse(kit.substring(0, star)));
+            Item item = BuiltInRegistries.ITEM.get(Ids.parse(kit.substring(0, star)));
             for (int i = Integer.parseInt(kit.substring(star + 1)); i > 0; i--) {
                 p.getInventory().add(new ItemStack(item));
             }

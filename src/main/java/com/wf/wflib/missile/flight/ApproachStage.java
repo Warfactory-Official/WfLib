@@ -7,10 +7,7 @@ import org.jetbrains.annotations.Nullable;
 import com.wf.wflib.missile.api.FlightContext;
 import com.wf.wflib.missile.api.FlightStage;
 
-/**
- * Cruise-phase stage for a directional strike: get the missile onto the commanded attack bearing well before it
- * reaches the target, then run straight down that bearing into the terminal dive.
- */
+
 public final class ApproachStage implements FlightStage {
 
     public static final ApproachStage INSTANCE = new ApproachStage();
@@ -18,10 +15,8 @@ public final class ApproachStage implements FlightStage {
     private static final double JOIN_FRACTION = 0.45;
     private static final double MIN_JOIN = 64.0;
     private static final double RADIUS_SAFETY = 1.15;
-    // Carrot along the fresh path each tick: far enough to steer smoothly, floored so it never collapses.
     private static final double LOOKAHEAD_FACTOR = 2.0;
     private static final double MIN_LOOKAHEAD = 16.0;
-    // Considered "joined" (switch from curving to a straight run-in) within this lateral offset of the line.
     private static final double JOIN_TOLERANCE = 12.0;
     private static final double ALIGN_COS = 0.906; // cos(25 degrees)
 
@@ -118,20 +113,12 @@ public final class ApproachStage implements FlightStage {
         return vh > 1.0E-4 && (vel.x * -approach.x + vel.z * -approach.z) / vh >= ALIGN_COS;
     }
 
-    /**
-     * Distance from the target, along the attack line, at which the missile aims to be established on the commanded
-     * bearing: a fraction of the straight-line range (so it scales with distance), floored clear of the target and
-     * capped at {@code cap} (per-missile ceiling, see {@link MissileEntity#getApproachJoinCap()}).
-     */
+
     public static double joinDistance(double horizDistToTarget, double cap) {
         return Mth.clamp(horizDistToTarget * JOIN_FRACTION, MIN_JOIN, Math.max(MIN_JOIN, cap));
     }
 
-    /**
-     * Horizontal ground distance the missile actually covers to strike {@code target} from the {@code approachDir}
-     * side (via the join point on the attack line), versus the straight-line distance when {@code approachDir} is
-     * null.
-     */
+
     public static double approachHorizontalDistance(Vec3 from, Vec3 target, @Nullable Vec3 approachDir, double cap) {
         double dx = target.x - from.x;
         double dz = target.z - from.z;

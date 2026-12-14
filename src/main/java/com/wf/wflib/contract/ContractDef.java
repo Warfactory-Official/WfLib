@@ -8,6 +8,7 @@ import net.minecraft.resources.ResourceLocation;
 
 import java.util.ArrayList;
 import java.util.List;
+import com.wf.wflib.platform.ids.Ids;
 
 /**
  * A contract as data (a datapack file {@code data/<ns>/wflib/contracts/<name>.json}): who may take it, what stands at
@@ -110,8 +111,8 @@ public record ContractDef(ResourceLocation id, String title, String description,
                     int squad = range(o, "squad", 0, squads.size() - 1);
                     yield new KillTarget(squad);
                 }
-                case "retrieve_item" -> new RetrieveItem(ResourceLocation.parse(string(o, "item")), o.has("count") ? range(o, "count", 1, 64) : 1);
-                case "deliver_item" -> new DeliverItem(ResourceLocation.parse(string(o, "item")), o.has("count") ? range(o, "count", 1, 64) : 1);
+                case "retrieve_item" -> new RetrieveItem(Ids.parse(string(o, "item")), o.has("count") ? range(o, "count", 1, 64) : 1);
+                case "deliver_item" -> new DeliverItem(Ids.parse(string(o, "item")), o.has("count") ? range(o, "count", 1, 64) : 1);
                 case "clear_area" -> new ClearArea();
                 default -> throw new IllegalArgumentException("unknown objective type '" + type + "'");
             });
@@ -130,7 +131,7 @@ public record ContractDef(ResourceLocation id, String title, String description,
             buyIn = range(sm, "buy_in", 0, MAX_MONEY);
             for (JsonElement e : array(sm, "cargo")) {
                 JsonObject c = e.getAsJsonObject();
-                cargo.add(new Cargo(ResourceLocation.parse(string(c, "item")), range(c, "count", 1, 64)));
+                cargo.add(new Cargo(Ids.parse(string(c, "item")), range(c, "count", 1, 64)));
             }
         }
         boolean delivers = objectives.stream().anyMatch(o -> o instanceof DeliverItem);
@@ -139,7 +140,7 @@ public record ContractDef(ResourceLocation id, String title, String description,
         if (rewards.has("items")) {
             for (JsonElement e : array(rewards, "items")) {
                 JsonObject c = e.getAsJsonObject();
-                items.add(new Cargo(ResourceLocation.parse(string(c, "item")), range(c, "count", 1, 64)));
+                items.add(new Cargo(Ids.parse(string(c, "item")), range(c, "count", 1, 64)));
             }
         }
         String source = j.has("source") ? string(j, "source") : "board";

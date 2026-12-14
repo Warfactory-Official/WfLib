@@ -13,7 +13,6 @@ import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.animal.Pig;
 import net.minecraft.world.level.ChunkPos;
@@ -25,6 +24,7 @@ import org.joml.Vector3d;
 import org.joml.Vector3f;
 
 import java.util.List;
+import com.wf.wflib.platform.nbt.Nbt;
 
 /**
  * Synthetic carrier ({@link DeckHull}) under way (translating, yawing, pitching, rolling) with two riders driven by
@@ -84,13 +84,13 @@ public class DeckGameTest {
                         DeckAttachment attachment = VehicleParenting.attachmentOf(rider);
                         helper.assertTrue(attachment != null && attachment.gripped() && attachment.lastCarrySpeedSqr() > 0,
                                 "rider not carried: " + rider);
-                        helper.assertTrue(tag.contains("wflib_deck"), "no rejoin saved for " + rider);
-                        CompoundTag deck = tag.getCompound("wflib_deck");
-                        hash = mix(hash, Double.doubleToLongBits(deck.getDouble("LocalX")));
-                        hash = mix(hash, Double.doubleToLongBits(deck.getDouble("LocalY")));
-                        hash = mix(hash, Double.doubleToLongBits(deck.getDouble("LocalZ")));
-                        hash = mix(hash, Float.floatToIntBits(deck.getFloat("Yaw")));
-                        hash = mix(hash, deck.getLong("Chunk"));
+                        helper.assertTrue(Nbt.contains(tag, "wflib_deck"), "no rejoin saved for " + rider);
+                        CompoundTag deck = Nbt.getCompound(tag, "wflib_deck");
+                        hash = mix(hash, Double.doubleToLongBits(Nbt.getDouble(deck, "LocalX")));
+                        hash = mix(hash, Double.doubleToLongBits(Nbt.getDouble(deck, "LocalY")));
+                        hash = mix(hash, Double.doubleToLongBits(Nbt.getDouble(deck, "LocalZ")));
+                        hash = mix(hash, Float.floatToIntBits(Nbt.getFloat(deck, "Yaw")));
+                        hash = mix(hash, Nbt.getLong(deck, "Chunk"));
                     }
                     VehicleParenting.releaseAll(hull, false);
                     CarrierDecks.unregister(hull);

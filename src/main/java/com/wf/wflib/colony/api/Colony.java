@@ -8,6 +8,7 @@ import net.minecraft.world.level.ChunkPos;
 import java.util.UUID;
 import com.wf.wflib.colony.ColonyConfig;
 import com.wf.wflib.colony.NestCells;
+import com.wf.wflib.platform.nbt.Nbt;
 
 /** A nest, as data. */
 public final class Colony {
@@ -127,7 +128,7 @@ public final class Colony {
 
     public CompoundTag save() {
         CompoundTag tag = new CompoundTag();
-        tag.putUUID("id", id);
+        Nbt.putUUID(tag, "id", id);
         tag.putInt("x", x);
         tag.putInt("y", y);
         tag.putInt("z", z);
@@ -144,16 +145,16 @@ public final class Colony {
     }
 
     public static Colony load(CompoundTag tag) {
-        Colony colony = new Colony(tag.getUUID("id"), tag.getInt("x"), tag.getInt("y"), tag.getInt("z"),
-                tag.getInt("tier"));
-        colony.population = tag.getDouble("pop");
-        colony.aggression = tag.getDouble("aggro");
-        colony.expansionCooldown = tag.getInt("cooldown");
-        colony.built = tag.getBoolean("built");
-        colony.spawners = tag.getInt("spawners");
-        colony.garrison = tag.getInt("garrison");
-        colony.buds = tag.getInt("buds");
-        colony.budHeights.addElements(0, tag.getIntArray("budY"));
+        Colony colony = new Colony(Nbt.getUUID(tag, "id"), Nbt.getInt(tag, "x"), Nbt.getInt(tag, "y"), Nbt.getInt(tag, "z"),
+                Nbt.getInt(tag, "tier"));
+        colony.population = Nbt.getDouble(tag, "pop");
+        colony.aggression = Nbt.getDouble(tag, "aggro");
+        colony.expansionCooldown = Nbt.getInt(tag, "cooldown");
+        colony.built = Nbt.getBoolean(tag, "built");
+        colony.spawners = Nbt.getInt(tag, "spawners");
+        colony.garrison = Nbt.getInt(tag, "garrison");
+        colony.buds = Nbt.getInt(tag, "buds");
+        colony.budHeights.addElements(0, Nbt.getIntArray(tag, "budY"));
         return colony;
     }
 

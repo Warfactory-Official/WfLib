@@ -10,7 +10,6 @@ import com.wf.wflib.warhead.api.Warheads;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.NbtUtils;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
@@ -37,6 +36,7 @@ import org.joml.Vector3f;
 
 import java.util.List;
 import java.util.UUID;
+import com.wf.wflib.platform.nbt.Nbt;
 
 /**
  * Hand-thrown charge. Physics both sides (client snaps to each server update). Fuse, contact handling, attachment
@@ -648,10 +648,10 @@ public class ThrownCharge extends Projectile implements WarheadCarrier, IEntityW
         tag.putFloat("ventY", vent.y);
         tag.putFloat("ventZ", vent.z);
         if (stuckBlock != null) {
-            tag.put("stuck", NbtUtils.writeBlockPos(stuckBlock));
+            tag.put("stuck", Nbt.writeBlockPos(stuckBlock));
         }
         if (hostUuid != null) {
-            tag.putUUID("host", hostUuid);
+            Nbt.putUUID(tag, "host", hostUuid);
             tag.putInt("hostPart", entityData.get(HOST_PART));
             Vector3f local = entityData.get(LOCAL);
             tag.putFloat("localX", local.x);
@@ -663,21 +663,22 @@ public class ThrownCharge extends Projectile implements WarheadCarrier, IEntityW
     @Override
     protected void readAdditionalSaveData(CompoundTag tag) {
         super.readAdditionalSaveData(tag);
-        spec = ChargeSpec.load(tag.getCompound("spec"));
-        entityData.set(ITEM, ItemStack.parseOptional(registryAccess(), tag.getCompound("look")));
-        fuse = tag.getInt("fuse");
-        entityData.set(PHASE, (byte) Mth.clamp(tag.getByte("phase"), 0, Phase.VALUES.length - 1));
-        reactAge = tag.getInt("reactAge");
-        quiet = tag.getBoolean("quiet");
-        entityData.set(VENT, new Vector3f(tag.getFloat("ventX"), tag.getFloat("ventY"), tag.getFloat("ventZ")));
-        NbtUtils.readBlockPos(tag, "stuck").ifPresent(p -> {
-            stuckBlock = p;
+        spec = ChargeSpec.load(Nbt.getCompound(tag, "spec"));
+        entityData.set(ITEM, ItemStack.parseOptional(registryAccess(), Nbt.getCompound(tag, "look")));
+        fuse = Nbt.getInt(tag, "fuse");
+        entityData.set(PHASE, (byte) Mth.clamp(Nbt.getByte(tag, "phase"), 0, Phase.VALUES.length - 1));
+        reactAge = Nbt.getInt(tag, "reactAge");
+        quiet = Nbt.getBoolean(tag, "quiet");
+        entityData.set(VENT, new Vector3f(Nbt.getFloat(tag, "ventX"), Nbt.getFloat(tag, "ventY"), Nbt.getFloat(tag, "ventZ")));
+        BlockPos stuck = Nbt.readBlockPos(tag, "stuck");
+        if (stuck != null) {
+            stuckBlock = stuck;
             entityData.set(STUCK, true);
-        });
-        if (tag.hasUUID("host")) {
-            hostUuid = tag.getUUID("host");
-            entityData.set(HOST_PART, tag.getInt("hostPart"));
-            entityData.set(LOCAL, new Vector3f(tag.getFloat("localX"), tag.getFloat("localY"), tag.getFloat("localZ")));
+        }
+        if (Nbt.hasUUID(tag, "host")) {
+            hostUuid = Nbt.getUUID(tag, "host");
+            entityData.set(HOST_PART, Nbt.getInt(tag, "hostPart"));
+            entityData.set(LOCAL, new Vector3f(Nbt.getFloat(tag, "localX"), Nbt.getFloat(tag, "localY"), Nbt.getFloat(tag, "localZ")));
         }
     }
 

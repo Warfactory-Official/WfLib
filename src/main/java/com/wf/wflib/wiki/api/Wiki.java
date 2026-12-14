@@ -11,6 +11,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import com.wf.wflib.platform.ids.Ids;
 
 /** Loaded articles (client resources, replaced whole on reload), search, item bindings and link resolution. */
 public final class Wiki {
@@ -21,7 +22,7 @@ public final class Wiki {
         }
     }
 
-    private static final Article NONE = new Article(ResourceLocation.withDefaultNamespace("none"), "", "", null,
+    private static final Article NONE = new Article(Ids.withDefaultNamespace("none"), "", "", null,
             List.of(), List.of(), 0, true, null, "");
     private static final Comparator<Article> BY_PRIORITY = Comparator.comparingInt(Article::priority).reversed()
             .thenComparing(a -> a.title().toLowerCase(Locale.ROOT)).thenComparing(Article::id);
@@ -185,7 +186,7 @@ public final class Wiki {
         }
         String joined = normalize(base.isEmpty() ? p : base + "/" + p);
         return joined == null || !ResourceLocation.isValidNamespace(namespace) || !ResourceLocation.isValidPath(joined)
-                ? null : ResourceLocation.fromNamespaceAndPath(namespace, joined);
+                ? null : Ids.of(namespace, joined);
     }
 
     /**
@@ -196,13 +197,13 @@ public final class Wiki {
         String d = dest.strip();
         int colon = d.indexOf(':');
         if (colon >= 0) {
-            return ResourceLocation.tryParse(d);
+            return Ids.tryParse(d);
         }
         String namespace = from.id().getNamespace();
         String base = "wiki" + (from.folder().isEmpty() ? "" : "/" + from.folder());
         String joined = normalize(d.startsWith("/") ? "wiki/" + d.substring(1) : base + "/" + d);
         return joined == null || !ResourceLocation.isValidPath(joined) ? null
-                : ResourceLocation.fromNamespaceAndPath(namespace, joined);
+                : Ids.of(namespace, joined);
     }
 
     /** Collapses {@code .} / {@code ..}; null if the path climbs above its root. */

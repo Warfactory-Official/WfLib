@@ -23,6 +23,7 @@ import net.neoforged.neoforge.energy.IEnergyStorage;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.UUID;
+import com.wf.wflib.platform.nbt.Nbt;
 
 /** One remote sensor on a grid: it draws power, warms up, links home, and only then contributes anything. */
 public class ReconProbeBlockEntity extends BlockEntity implements ReconBound, NamedNode {
@@ -324,18 +325,18 @@ public class ReconProbeBlockEntity extends BlockEntity implements ReconBound, Na
             tag.putString("Name", this.name);
         }
         if (this.bound != null) {
-            tag.putUUID("BoundNet", this.bound);
+            Nbt.putUUID(tag, "BoundNet", this.bound);
         }
     }
 
     @Override
     protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.loadAdditional(tag, registries);
-        this.energy.set(tag.getInt("Energy"));
-        this.calibration = tag.getInt("Calibration");
-        this.netId = tag.getLong("NetId");
-        this.name = tag.getString("Name");
-        this.bound = tag.hasUUID("BoundNet") ? tag.getUUID("BoundNet") : null;
+        this.energy.set(Nbt.getInt(tag, "Energy"));
+        this.calibration = Nbt.getInt(tag, "Calibration");
+        this.netId = Nbt.getLong(tag, "NetId");
+        this.name = Nbt.getString(tag, "Name");
+        this.bound = Nbt.hasUUID(tag, "BoundNet") ? Nbt.getUUID(tag, "BoundNet") : null;
     }
 
     @Override

@@ -16,7 +16,7 @@ import com.wf.wflib.ui.api.widget.Point;
 import com.wf.wflib.ui.api.widget.Text;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import com.wf.wflib.platform.ids.Ids;
 
 import static com.wf.wflib.ui.api.Ui.at;
 import static com.wf.wflib.ui.api.Ui.clip;
@@ -70,7 +70,7 @@ final class HireScreen extends UiScreen {
                                     text("Recruiting here is switched off", "#FF8A8A8A")))),
                     at("8", Float.toString(H - 14), clip(W - 16, 10, text("{barracks.footer}",
                             "barracks.has_note ? #FFFFFFFF : #FF8A8A8A")))));
-            layout = Ui.layout(ResourceLocation.fromNamespaceAndPath(WFLib.MODID, "barracks"), panel).absolute().withDesignSize(W, H);
+            layout = Ui.layout(Ids.of(WFLib.MODID, "barracks"), panel).absolute().withDesignSize(W, H);
         }
         return layout;
     }

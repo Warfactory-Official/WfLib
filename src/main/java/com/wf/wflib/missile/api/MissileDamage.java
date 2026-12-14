@@ -24,6 +24,7 @@ import org.joml.Vector3f;
 
 import java.util.UUID;
 import java.util.function.Predicate;
+import com.wf.wflib.platform.nbt.Nbt;
 
 /** Health, getting shot down, and what is left afterwards: a crash, a spin-out, a dud on the ground. */
 public final class MissileDamage {
@@ -331,11 +332,11 @@ public final class MissileDamage {
     }
 
     public void load(CompoundTag tag) {
-        this.health = tag.getFloat("Health");
-        this.setResponse(MissileDamageResponses.parse(tag.getString("Response")));
-        this.downed = tag.getBoolean("Downed");
-        this.downedGrace = tag.getInt("DownedGrace");
-        this.downedAction = DownedAction.valueOf(tag.getString("DownedAction"));
-        this.dudChance = tag.getDouble("DudChance");
+        this.health = Nbt.getFloat(tag, "Health");
+        this.setResponse(MissileDamageResponses.parse(Nbt.getString(tag, "Response")));
+        this.downed = Nbt.getBoolean(tag, "Downed");
+        this.downedGrace = Nbt.getInt(tag, "DownedGrace");
+        this.downedAction = DownedAction.valueOf(Nbt.getString(tag, "DownedAction"));
+        this.dudChance = Nbt.getDouble(tag, "DudChance");
     }
 }

@@ -3,10 +3,10 @@ package com.wf.wflib.rail;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.minecraft.resources.ResourceLocation;
 
 import java.util.UUID;
 import com.wf.wflib.core.api.WFLib;
+import com.wf.wflib.platform.ids.Ids;
 
 /**
  * Marking a stretch of a route built, or no longer built, by hand.
@@ -21,7 +21,7 @@ import com.wf.wflib.core.api.WFLib;
 public record RailBuildPacket(UUID id, double from, double to, boolean laid) implements CustomPacketPayload {
 
     public static final Type<RailBuildPacket> TYPE =
-            new Type<>(ResourceLocation.fromNamespaceAndPath(WFLib.MODID, "rail_build"));
+            new Type<>(Ids.of(WFLib.MODID, "rail_build"));
 
     public static final StreamCodec<RegistryFriendlyByteBuf, RailBuildPacket> STREAM_CODEC =
             StreamCodec.of(

@@ -32,6 +32,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import com.wf.wflib.platform.ids.Ids;
 
 /** Taking, running and ending contracts. The rules are in {@link Engine}; this is the part that touches the world. */
 public final class ContractService {
@@ -66,7 +67,7 @@ public final class ContractService {
     public static List<Map.Entry<ContractDef, com.wf.wflib.contract.intel.Intel.Quality>> leads(MinecraftServer server, UUID player) {
         List<Map.Entry<ContractDef, com.wf.wflib.contract.intel.Intel.Quality>> out = new ArrayList<>();
         for (String[] lead : ProfileBook.get(server).of(player).leads) {
-            ResourceLocation id = ResourceLocation.tryParse(lead[0]);
+            ResourceLocation id = Ids.tryParse(lead[0]);
             if (id != null) Contracts.get(id).ifPresent(d -> out.add(Map.entry(d, com.wf.wflib.contract.intel.Intel.byName(lead[1]))));
         }
         return out;
@@ -202,7 +203,7 @@ public final class ContractService {
                 finish(server, s, null, Engine.Status.TIMED_OUT);
                 continue;
             }
-            ServerLevel level = server.getLevel(ResourceKey.create(Registries.DIMENSION, ResourceLocation.parse(s.dimension())));
+            ServerLevel level = server.getLevel(ResourceKey.create(Registries.DIMENSION, Ids.parse(s.dimension())));
             if (level == null) continue;
             if (HELD.add(s.id())) hold(level, s.centre(), true);       // a job taken before a restart (or before this was added) holds its ground too
             var status = Engine.evaluate(def, s.deadline(), snapshot(server, level, def, s));
@@ -243,7 +244,7 @@ public final class ContractService {
         SessionBook.get(server).remove(s.id());
         HELD.remove(s.id());
         Sites.get(server, s.siteId()).ifPresent(com.wf.wflib.soldier.api.Site::remove);
-        ServerLevel siteLevel = server.getLevel(ResourceKey.create(Registries.DIMENSION, ResourceLocation.parse(s.dimension())));
+        ServerLevel siteLevel = server.getLevel(ResourceKey.create(Registries.DIMENSION, Ids.parse(s.dimension())));
         if (siteLevel != null) hold(siteLevel, s.centre(), false);
         removeMarker(server, s);
         var profiles = ProfileBook.get(server);

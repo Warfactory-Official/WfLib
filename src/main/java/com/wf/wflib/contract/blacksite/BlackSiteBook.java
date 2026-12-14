@@ -15,6 +15,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import com.wf.wflib.platform.nbt.Nbt;
 
 /** The Black Site's state, saved with the world: where it is, who holds it, when things happen next. */
 public final class BlackSiteBook extends SavedData {
@@ -39,7 +40,7 @@ public final class BlackSiteBook extends SavedData {
 
     static BlackSiteBook load(CompoundTag tag) {
         BlackSiteBook b = new BlackSiteBook();
-        JsonObject j = JsonParser.parseString(tag.getString("bs")).getAsJsonObject();
+        JsonObject j = JsonParser.parseString(Nbt.getString(tag, "bs")).getAsJsonObject();
         b.active = j.get("active").getAsBoolean();
         b.pos = j.has("pos") ? BlockPos.of(j.get("pos").getAsLong()) : null;
         b.start = j.get("start").getAsLong();

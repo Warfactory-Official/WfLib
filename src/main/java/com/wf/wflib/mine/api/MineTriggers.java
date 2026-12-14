@@ -6,6 +6,7 @@ import net.minecraft.resources.ResourceLocation;
 import java.util.Set;
 import com.wf.wflib.mine.MineTargets;
 import com.wf.wflib.core.api.WFLib;
+import com.wf.wflib.platform.ids.Ids;
 
 /**
  * Registry of the {@link MineTrigger}s a mine can be fused with, keyed by a stable {@link ResourceLocation} exactly
@@ -32,14 +33,14 @@ public final class MineTriggers {
     }
 
     public static ResourceLocation rl(String path) {
-        return ResourceLocation.fromNamespaceAndPath(WFLib.MODID, path);
+        return Ids.of(WFLib.MODID, path);
     }
 
     public static ResourceLocation parse(String id) {
         if (id == null || id.isEmpty()) {
             return DEFAULT_ID;
         }
-        ResourceLocation parsed = id.indexOf(':') >= 0 ? ResourceLocation.tryParse(id) : rl(id);
+        ResourceLocation parsed = id.indexOf(':') >= 0 ? Ids.tryParse(id) : rl(id);
         return parsed != null ? parsed : DEFAULT_ID;
     }
 

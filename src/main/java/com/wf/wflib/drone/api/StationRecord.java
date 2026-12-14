@@ -15,6 +15,8 @@ import java.util.EnumSet;
 import java.util.LinkedHashSet;
 import java.util.Set;
 import net.minecraft.core.registries.Registries;
+import com.wf.wflib.platform.ids.Ids;
+import com.wf.wflib.platform.nbt.Nbt;
 
 /** One registered station: its code, where it actually is, and who it will accept cargo from. */
 public final class StationRecord {
@@ -127,21 +129,21 @@ public final class StationRecord {
     }
 
     public static StationRecord load(CompoundTag tag) {
-        ResourceLocation dimensionId = ResourceLocation.tryParse(tag.getString("Dimension"));
+        ResourceLocation dimensionId = Ids.tryParse(Nbt.getString(tag, "Dimension"));
         ResourceKey<Level> dimension = ResourceKey.create(Registries.DIMENSION,
                 dimensionId != null ? dimensionId : Level.OVERWORLD.location());
-        StationRecord record = new StationRecord(tag.getString("Code"), dimension,
-                BlockPos.of(tag.getLong("Pos")), tag.getLong("RegisteredAt"));
-        ListTag list = tag.getList("Allowed", Tag.TAG_STRING);
+        StationRecord record = new StationRecord(Nbt.getString(tag, "Code"), dimension,
+                BlockPos.of(Nbt.getLong(tag, "Pos")), Nbt.getLong(tag, "RegisteredAt"));
+        ListTag list = Nbt.getList(tag, "Allowed", Tag.TAG_STRING);
         for (int i = 0; i < list.size(); i++) {
-            record.allowed.add(list.getString(i));
+            record.allowed.add(Nbt.getString(list, i));
         }
-        if (tag.contains("Roles", Tag.TAG_LIST)) {
+        if (Nbt.contains(tag, "Roles", Tag.TAG_LIST)) {
             record.roles.clear();
-            ListTag roleList = tag.getList("Roles", Tag.TAG_STRING);
+            ListTag roleList = Nbt.getList(tag, "Roles", Tag.TAG_STRING);
             for (int i = 0; i < roleList.size(); i++) {
                 try {
-                    record.roles.add(StationRole.valueOf(roleList.getString(i)));
+                    record.roles.add(StationRole.valueOf(Nbt.getString(roleList, i)));
                 } catch (IllegalArgumentException ignored) {
                 }
             }

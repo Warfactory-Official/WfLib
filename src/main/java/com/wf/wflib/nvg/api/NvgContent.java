@@ -13,6 +13,7 @@ import java.util.Collection;
 import java.util.List;
 import java.util.Set;
 import com.wf.wflib.core.api.WFLib;
+import com.wf.wflib.platform.ids.Ids;
 
 /** Goggle catalogue (registered iff requested via {@link WFLibContent}) + dismount serializer; registered by {@code NvgSystem}. */
 public final class NvgContent {
@@ -24,7 +25,7 @@ public final class NvgContent {
 
     public static final DeferredHolder<RecipeSerializer<?>, SimpleCraftingRecipeSerializer<NvgDismountRecipe>> DISMOUNT =
             DeferredHolder.create(Registries.RECIPE_SERIALIZER,
-                    ResourceLocation.fromNamespaceAndPath(WFLib.MODID, "nvg_dismount"));
+                    Ids.of(WFLib.MODID, "nvg_dismount"));
 
     private static volatile List<ResourceLocation> live = List.of();
 
@@ -50,6 +51,6 @@ public final class NvgContent {
     }
 
     private static DeferredHolder<Item, NvgItem> item(String path) {
-        return DeferredHolder.create(Registries.ITEM, ResourceLocation.fromNamespaceAndPath(WFLib.MODID, path));
+        return DeferredHolder.create(Registries.ITEM, Ids.of(WFLib.MODID, path));
     }
 }

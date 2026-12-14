@@ -14,6 +14,7 @@ import net.minecraft.world.level.Level;
 import org.slf4j.Logger;
 
 import java.util.concurrent.ForkJoinPool;
+import com.wf.wflib.platform.nbt.Nbt;
 
 // NTM-next: fallout rain -> radiation.Fallout ground sources; detonation advancement not ported.
 public class EntityNukeExplosionMK5 extends EntityExplosionChunkLoading implements BombForkJoinPool.IJobCancellable {
@@ -121,9 +122,9 @@ public class EntityNukeExplosionMK5 extends EntityExplosionChunkLoading implemen
     @Override
     protected void readAdditionalSaveData(CompoundTag tag) {
         super.readAdditionalSaveData(tag);
-        radius = tag.getInt("radius");
-        strength = tag.getInt("strength");
-        algorithm = tag.getInt("algorithm");
+        radius = Nbt.getInt(tag, "radius");
+        strength = Nbt.getInt(tag, "strength");
+        algorithm = Nbt.getInt(tag, "algorithm");
     }
 
     @Override

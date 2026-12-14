@@ -15,6 +15,7 @@ import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.List;
 import com.wf.wflib.drone.api.DroneMission;
+import com.wf.wflib.platform.nbt.Nbt;
 
 /** Flights still going up: one drone leaves the pad, then the next, then the next. */
 public final class DroneLaunchQueue extends SavedData {
@@ -114,17 +115,17 @@ public final class DroneLaunchQueue extends SavedData {
 
     public static DroneLaunchQueue load(CompoundTag tag) {
         DroneLaunchQueue queue = new DroneLaunchQueue();
-        ListTag list = tag.getList("Launches", Tag.TAG_COMPOUND);
+        ListTag list = Nbt.getList(tag, "Launches", Tag.TAG_COMPOUND);
         for (int i = 0; i < list.size(); i++) {
-            CompoundTag one = list.getCompound(i);
+            CompoundTag one = Nbt.getCompound(list, i);
             Launch launch = new Launch();
-            launch.mission = DroneMission.load(one.getCompound("Mission"));
-            launch.origin = new Vec3(one.getDouble("X"), one.getDouble("Y"), one.getDouble("Z"));
-            launch.squadId = one.getLong("SquadId");
-            launch.next = one.getInt("Next");
-            launch.total = one.getInt("Total");
-            launch.interval = Math.max(1, one.getInt("Interval"));
-            launch.dueTick = one.getLong("DueTick");
+            launch.mission = DroneMission.load(Nbt.getCompound(one, "Mission"));
+            launch.origin = new Vec3(Nbt.getDouble(one, "X"), Nbt.getDouble(one, "Y"), Nbt.getDouble(one, "Z"));
+            launch.squadId = Nbt.getLong(one, "SquadId");
+            launch.next = Nbt.getInt(one, "Next");
+            launch.total = Nbt.getInt(one, "Total");
+            launch.interval = Math.max(1, Nbt.getInt(one, "Interval"));
+            launch.dueTick = Nbt.getLong(one, "DueTick");
             if (launch.next < launch.total) {
                 queue.launches.add(launch);
             }

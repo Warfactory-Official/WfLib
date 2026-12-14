@@ -6,8 +6,8 @@ import com.wf.wflib.ragdoll.api.sim.RagdollPose;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.minecraft.resources.ResourceLocation;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
+import com.wf.wflib.platform.ids.Ids;
 
 public final class RagdollPackets {
 
@@ -19,7 +19,7 @@ public final class RagdollPackets {
     /** Torso position + rotations: 24 + 4 + 88 B plus id, stamp, flag. */
     public record Pose(int id, long stamp, boolean rest, double x, double y, double z, float footDrop, short[] q)
             implements CustomPacketPayload {
-        static final Type<Pose> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(WFLib.MODID, "ragdoll_pose"));
+        static final Type<Pose> TYPE = new Type<>(Ids.of(WFLib.MODID, "ragdoll_pose"));
         static final StreamCodec<FriendlyByteBuf, Pose> STREAM_CODEC = CustomPacketPayload.codec(Pose::write, Pose::read);
 
         static Pose of(int id, long stamp, boolean rest, RagdollPose pose) {
@@ -84,7 +84,7 @@ public final class RagdollPackets {
 
     /** {@code blend} > 0: stand-up blend from the held pose; 0: gone now. */
     record Stop(int id, int blend) implements CustomPacketPayload {
-        static final Type<Stop> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(WFLib.MODID, "ragdoll_stop"));
+        static final Type<Stop> TYPE = new Type<>(Ids.of(WFLib.MODID, "ragdoll_stop"));
         static final StreamCodec<FriendlyByteBuf, Stop> STREAM_CODEC = CustomPacketPayload.codec(
                 (p, buf) -> {
                     buf.writeVarInt(p.id);

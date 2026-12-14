@@ -31,7 +31,6 @@ import com.wf.wflib.core.api.WFLibContent;
 import com.wf.wflib.core.api.WFSystem;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.item.ArmorItem;
 import net.minecraft.world.item.ArmorMaterial;
@@ -56,6 +55,7 @@ import com.wf.wflib.core.api.WFLib;
 import com.wf.wflib.core.api.WFSystems;
 import com.wf.wflib.labs.api.LabContents;
 import com.wf.wflib.labs.api.LabProducers;
+import com.wf.wflib.platform.ids.Ids;
 
 /** One DT/DR resolver for every hit, per protection type; wear and exposure on worn pieces. Catalogue items request-gated ({@code WFLibContent.armor}). */
 public final class ArmorSystem implements WFSystem {
@@ -158,7 +158,7 @@ public final class ArmorSystem implements WFSystem {
                         Map.of(ArmorItem.Type.HELMET, 0, ArmorItem.Type.CHESTPLATE, 0, ArmorItem.Type.LEGGINGS, 0,
                                 ArmorItem.Type.BOOTS, 0, ArmorItem.Type.BODY, 0), 0,
                         SoundEvents.ARMOR_EQUIP_GENERIC, () -> Ingredient.EMPTY,
-                        List.of(new ArmorMaterial.Layer(ResourceLocation.fromNamespaceAndPath(WFLib.MODID, "nvg"))),
+                        List.of(new ArmorMaterial.Layer(Ids.of(WFLib.MODID, "nvg"))),
                         0.0F, 0.0F));
                 for (ArmorPreset preset : ArmorPresets.live()) {
                     if (!preset.isInsert()) {

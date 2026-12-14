@@ -10,6 +10,7 @@ import java.util.Collections;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Set;
+import com.wf.wflib.platform.nbt.Nbt;
 
 /**
  * Wear + chip marks per {@link PlateMaterial#brittle} plate, keyed by plate id. Thickness scale
@@ -146,7 +147,7 @@ public final class PlateWear {
     }
 
     public void load(CompoundTag compound) {
-        read(compound.getCompound(TAG));
+        read(Nbt.getCompound(compound, TAG));
         dirty = true;
     }
 
@@ -165,8 +166,8 @@ public final class PlateWear {
 
     private void read(CompoundTag tag) {
         plates.clear();
-        for (String key : tag.getAllKeys()) {
-            int[] in = tag.getIntArray(key);
+        for (String key : Nbt.keys(tag)) {
+            int[] in = Nbt.getIntArray(tag, key);
             if (in.length < 2) {
                 continue;
             }

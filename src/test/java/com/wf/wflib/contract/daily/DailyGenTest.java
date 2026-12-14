@@ -8,14 +8,14 @@ import com.wf.wflib.contract.ContractDef;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Random;
-import net.minecraft.resources.ResourceLocation;
 import org.junit.jupiter.api.Test;
+import com.wf.wflib.platform.ids.Ids;
 
 class DailyGenTest {
     private static final DailyGen.Forces FORCES = (faction, grade) -> List.of(faction + "_g" + grade);
 
     private static ContractDef make(DailyGen.Kind kind, long seed, double tier) {
-        return DailyGen.generate(ResourceLocation.fromNamespaceAndPath("wflib", "daily/d0_0"), kind, new Random(seed), tier, 1.0, FORCES);
+        return DailyGen.generate(Ids.of("wflib", "daily/d0_0"), kind, new Random(seed), tier, 1.0, FORCES);
     }
 
     @Test

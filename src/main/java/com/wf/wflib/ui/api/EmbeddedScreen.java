@@ -20,6 +20,7 @@ import org.jetbrains.annotations.Nullable;
 import org.joml.Matrix4f;
 import org.joml.Matrix4fStack;
 import com.wf.wflib.core.api.WFLib;
+import com.wf.wflib.platform.ids.Ids;
 
 /**
  * Another mod's {@link Screen} drawn into a texture of the host's size instead of the window, driven by a virtual
@@ -44,7 +45,7 @@ public final class EmbeddedScreen {
     private static final int MIN_GUI_WIDTH = 320;
     private static final int MIN_GUI_HEIGHT = 180;
 
-    private final ResourceLocation id = ResourceLocation.fromNamespaceAndPath(WFLib.MODID,
+    private final ResourceLocation id = Ids.of(WFLib.MODID,
             "embedded_screen/" + counter++);
     private final FeedTexture texture = new FeedTexture();
     @Nullable

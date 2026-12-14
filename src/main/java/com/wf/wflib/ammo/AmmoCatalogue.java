@@ -23,6 +23,7 @@ import com.wf.wflib.ammo.api.CartridgeLook.Nose;
 import com.wf.wflib.ammo.api.CaseMaterial;
 import com.wf.wflib.ammo.api.ProjectileLook;
 import com.wf.wflib.core.api.WFLib;
+import com.wf.wflib.platform.ids.Ids;
 
 import static com.wf.wflib.round.api.ImpactEffects.DAMAGE;
 import static com.wf.wflib.round.api.ImpactEffects.EXPLODE;
@@ -92,7 +93,7 @@ public final class AmmoCatalogue {
     }
 
     static ResourceLocation rl(String path) {
-        return ResourceLocation.fromNamespaceAndPath(WFLib.MODID, path);
+        return Ids.of(WFLib.MODID, path);
     }
 
     /** {@code 0.5 rho Cd A / m}, 1/m. */

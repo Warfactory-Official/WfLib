@@ -27,6 +27,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Random;
 import java.util.concurrent.ConcurrentHashMap;
+import com.wf.wflib.platform.ids.Ids;
 
 /** Server-side engines per level + {@code /wflib_preview selftest|bench}. */
 public final class PreviewCommands {
@@ -115,7 +116,7 @@ public final class PreviewCommands {
                 DensityFunction df = field.startsWith("router/")
                         ? PreviewEngine.ROUTER.get(field.substring(7)).apply(router)
                         : level.registryAccess().registryOrThrow(Registries.DENSITY_FUNCTION)
-                                .get(ResourceLocation.parse(field)).mapAll(engine.src.wiring());
+                                .get(Ids.parse(field)).mapAll(engine.src.wiring());
                 int bad = 0;
                 double maxDiff = 0;
                 String first = "";

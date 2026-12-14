@@ -11,12 +11,13 @@ import org.jetbrains.annotations.Nullable;
 import java.util.Collections;
 import java.util.Map;
 import com.wf.wflib.core.api.WFLib;
+import com.wf.wflib.platform.ids.Ids;
 
 /** {@code wflib:ammo_variant} component + one {@link CartridgeItem} per live calibre; registered by {@code AmmoSystem}. */
 public final class AmmoItems {
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<ResourceLocation>> VARIANT =
             DeferredHolder.create(Registries.DATA_COMPONENT_TYPE,
-                    ResourceLocation.fromNamespaceAndPath(WFLib.MODID, "ammo_variant"));
+                    Ids.of(WFLib.MODID, "ammo_variant"));
 
     private static volatile Map<ResourceLocation, CartridgeItem> items = Map.of();
 

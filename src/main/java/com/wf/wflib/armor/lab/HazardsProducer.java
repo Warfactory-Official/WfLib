@@ -26,7 +26,6 @@ import com.wf.wflib.labs.api.LabTable;
 import com.wf.wflib.radiation.api.RadiationConfig;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.damagesource.DamageType;
@@ -40,6 +39,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.stream.IntStream;
 import net.minecraft.world.item.ItemStack;
+import com.wf.wflib.platform.ids.Ids;
 
 /**
  * Hazard x intensity x armour x shelter x duration on a player: damage hazards through the whole-entity armour door
@@ -99,7 +99,7 @@ public final class HazardsProducer implements LabProducer {
     }
 
     private static DamageSource source(ServerLevel level, String type) {
-        ResourceKey<DamageType> key = ResourceKey.create(Registries.DAMAGE_TYPE, ResourceLocation.parse(type));
+        ResourceKey<DamageType> key = ResourceKey.create(Registries.DAMAGE_TYPE, Ids.parse(type));
         return new DamageSource(level.registryAccess().registryOrThrow(Registries.DAMAGE_TYPE).getHolderOrThrow(key));
     }
 

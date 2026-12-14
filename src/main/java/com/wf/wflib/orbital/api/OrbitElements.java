@@ -4,6 +4,7 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
 import com.wf.wflib.orbital.OrbitalConfig;
+import com.wf.wflib.platform.nbt.Nbt;
 
 /**
  * Where a satellite is, as a pure function of the world clock.
@@ -117,8 +118,8 @@ public record OrbitElements(long epoch, double altitude, double trackX, double t
     }
 
     public static OrbitElements load(CompoundTag tag) {
-        return new OrbitElements(tag.getLong("Epoch"), tag.getDouble("Alt"), tag.getDouble("X"),
-                tag.getDouble("Z"), tag.getDouble("Head"), tag.getDouble("Phase"),
-                tag.getDouble("Period"), tag.getDouble("Drift"));
+        return new OrbitElements(Nbt.getLong(tag, "Epoch"), Nbt.getDouble(tag, "Alt"), Nbt.getDouble(tag, "X"),
+                Nbt.getDouble(tag, "Z"), Nbt.getDouble(tag, "Head"), Nbt.getDouble(tag, "Phase"),
+                Nbt.getDouble(tag, "Period"), Nbt.getDouble(tag, "Drift"));
     }
 }

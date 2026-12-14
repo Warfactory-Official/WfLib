@@ -24,6 +24,7 @@ import java.util.List;
 import com.wf.wflib.core.api.WFLib;
 import com.wf.wflib.pda.api.client.PdaClient;
 import com.wf.wflib.ui.api.Ui;
+import com.wf.wflib.platform.ids.Ids;
 
 import static com.wf.wflib.ui.api.Ui.at;
 import static com.wf.wflib.ui.api.Ui.clip;
@@ -39,7 +40,7 @@ import static com.wf.wflib.ui.api.Ui.when;
  * this client ({@link MusicPlayer}); files are validated by {@link com.wf.wflib.pda.music.OggAudio}.
  */
 public final class MusicApp implements PdaApp {
-    private static final ResourceLocation ID = ResourceLocation.fromNamespaceAndPath(WFLib.MODID, "music");
+    private static final ResourceLocation ID = Ids.of(WFLib.MODID, "music");
     private static final MusicApp INSTANCE = new MusicApp();
     static final Subject<MusicApp> APP = Subject.register("pda_music", MusicApp.class, () -> INSTANCE);
     static final Subject<Row> ROW = Subject.register("pda_music_row", Row.class);

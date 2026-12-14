@@ -23,6 +23,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.WeakHashMap;
+import com.wf.wflib.platform.ids.Ids;
 
 /**
  * Worn container slot outside the equipment slots: attachment {@link #worn} (any living wearer), contents on the
@@ -61,7 +62,7 @@ public enum WornGear {
     }
 
     private static ResourceLocation rl(String path) {
-        return ResourceLocation.fromNamespaceAndPath(WFLib.MODID, path);
+        return Ids.of(WFLib.MODID, path);
     }
 
     public ItemStack worn(LivingEntity wearer) {

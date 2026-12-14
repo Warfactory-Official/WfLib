@@ -18,6 +18,7 @@ import net.minecraft.world.phys.Vec3;
 
 import java.util.Set;
 import java.util.function.Predicate;
+import com.wf.wflib.platform.ids.Ids;
 
 /**
  * Brood mother: death hatches {@code count} of {@code caste} and drops a rally marker ({@code rally_radius},
@@ -40,7 +41,7 @@ public final class BroodCapability implements GlyphidCapability<BroodCapability.
 
     @Override
     public Params parse(JsonObject o) {
-        return new Params(GsonHelper.getAsInt(o, "count"), ResourceLocation.parse(GsonHelper.getAsString(o, "caste")),
+        return new Params(GsonHelper.getAsInt(o, "count"), Ids.parse(GsonHelper.getAsString(o, "caste")),
                 GsonHelper.getAsInt(o, "rally_radius"), GsonHelper.getAsInt(o, "rally_max_age"));
     }
 

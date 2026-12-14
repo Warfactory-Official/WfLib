@@ -18,13 +18,14 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import com.wf.wflib.core.api.WFLib;
+import com.wf.wflib.platform.ids.Ids;
 
 /** Spawns grouped by preset on the wire. */
 public record RoundPacket(List<RoundSpawn> spawns, List<RoundEnded> ends, List<RoundPierce> pierces, List<RoundRicochet> ricochets)
         implements CustomPacketPayload {
 
     public static final Type<RoundPacket> TYPE =
-            new Type<>(ResourceLocation.fromNamespaceAndPath(WFLib.MODID, "rounds"));
+            new Type<>(Ids.of(WFLib.MODID, "rounds"));
 
     private static final RoundEnd[] ENDS = RoundEnd.values();
     private static final RoundSurface[] SURFACES = RoundSurface.values();

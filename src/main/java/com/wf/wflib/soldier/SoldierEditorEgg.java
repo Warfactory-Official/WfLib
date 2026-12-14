@@ -16,6 +16,7 @@ import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.registries.DeferredItem;
 import net.neoforged.neoforge.registries.DeferredRegister;
 import java.util.List;
+import com.wf.wflib.platform.nbt.Nbt;
 
 /** Empty egg opens the editor; named eggs resolve their world-owned variant on every placement. */
 public final class SoldierEditorEgg extends Item {
@@ -28,7 +29,7 @@ public final class SoldierEditorEgg extends Item {
         stack.set(DataComponents.CUSTOM_DATA,CustomData.of(tag));
         stack.set(DataComponents.CUSTOM_NAME,Component.literal(u.name()+" · "+u.role().title)); return stack;
     }
-    public static String variant(ItemStack s) { return s.getOrDefault(DataComponents.CUSTOM_DATA,CustomData.EMPTY).copyTag().getString("soldier_variant"); }
+    public static String variant(ItemStack s) { return Nbt.getString(s.getOrDefault(DataComponents.CUSTOM_DATA,CustomData.EMPTY).copyTag(), "soldier_variant"); }
     @Override public InteractionResultHolder<ItemStack> use(Level level,Player player,InteractionHand hand) {
         if (!player.isCreative()) return InteractionResultHolder.fail(player.getItemInHand(hand));
         if (player instanceof ServerPlayer p) SoldierEditor.open(p);

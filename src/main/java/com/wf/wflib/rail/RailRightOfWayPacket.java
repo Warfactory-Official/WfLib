@@ -5,17 +5,17 @@ import com.wf.wflib.rail.api.RightOfWay;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.minecraft.resources.ResourceLocation;
 
 import java.util.ArrayList;
 import java.util.List;
 import com.wf.wflib.core.api.WFLib;
+import com.wf.wflib.platform.ids.Ids;
 
 /** Whose land the line crosses, as runs along it. */
 public record RailRightOfWayPacket(RightOfWay rightOfWay) implements CustomPacketPayload {
 
     public static final Type<RailRightOfWayPacket> TYPE =
-            new Type<>(ResourceLocation.fromNamespaceAndPath(WFLib.MODID, "rail_row"));
+            new Type<>(Ids.of(WFLib.MODID, "rail_row"));
 
     public static final StreamCodec<RegistryFriendlyByteBuf, RailRightOfWayPacket> STREAM_CODEC =
             StreamCodec.of(RailRightOfWayPacket::encode, RailRightOfWayPacket::decode);

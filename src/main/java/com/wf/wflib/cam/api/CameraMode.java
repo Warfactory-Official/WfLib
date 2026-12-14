@@ -2,6 +2,7 @@ package com.wf.wflib.cam.api;
 
 import net.minecraft.resources.ResourceLocation;
 import org.jetbrains.annotations.Nullable;
+import com.wf.wflib.platform.ids.Ids;
 
 /**
  * What the sensor head is looking through.
@@ -55,7 +56,7 @@ public enum CameraMode {
      *      beside the mode rather than in a switch the renderer has to remember to extend.
      */
     public ResourceLocation chain() {
-        return ResourceLocation.fromNamespaceAndPath("wflib", "shaders/post/" + this.chain + ".json");
+        return Ids.of("wflib", "shaders/post/" + this.chain + ".json");
     }
 
     /**
@@ -65,7 +66,7 @@ public enum CameraMode {
     @Nullable
     public ResourceLocation sightChain() {
         return this == OPTICAL ? null
-                : ResourceLocation.fromNamespaceAndPath("wflib", "shaders/post/wf_sight_" + this.id + ".json");
+                : Ids.of("wflib", "shaders/post/wf_sight_" + this.id + ".json");
     }
 
     public static CameraMode byOrdinal(int ordinal) {

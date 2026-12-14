@@ -9,6 +9,8 @@ import org.jetbrains.annotations.Nullable;
 
 import java.util.UUID;
 import net.minecraft.core.registries.Registries;
+import com.wf.wflib.platform.ids.Ids;
+import com.wf.wflib.platform.nbt.Nbt;
 
 /** One arranged meeting between two stations at a neutral point. */
 public final class Exchange {
@@ -141,7 +143,7 @@ public final class Exchange {
 
     public CompoundTag save() {
         CompoundTag tag = new CompoundTag();
-        tag.putUUID("Id", id);
+        Nbt.putUUID(tag, "Id", id);
         tag.putString("Dimension", dimension.location().toString());
         tag.putDouble("X", rendezvous.x);
         tag.putDouble("Y", rendezvous.y);
@@ -155,19 +157,19 @@ public final class Exchange {
     }
 
     public static Exchange load(CompoundTag tag) {
-        ResourceLocation dimensionId = ResourceLocation.tryParse(tag.getString("Dimension"));
+        ResourceLocation dimensionId = Ids.tryParse(Nbt.getString(tag, "Dimension"));
         ResourceKey<Level> dimension = ResourceKey.create(Registries.DIMENSION,
                 dimensionId != null ? dimensionId : Level.OVERWORLD.location());
-        Exchange exchange = new Exchange(tag.getUUID("Id"), dimension,
-                new Vec3(tag.getDouble("X"), tag.getDouble("Y"), tag.getDouble("Z")),
-                Party.load(tag.getCompound("Sender")), Party.load(tag.getCompound("Recipient")),
-                tag.getLong("Deadline"));
+        Exchange exchange = new Exchange(Nbt.getUUID(tag, "Id"), dimension,
+                new Vec3(Nbt.getDouble(tag, "X"), Nbt.getDouble(tag, "Y"), Nbt.getDouble(tag, "Z")),
+                Party.load(Nbt.getCompound(tag, "Sender")), Party.load(Nbt.getCompound(tag, "Recipient")),
+                Nbt.getLong(tag, "Deadline"));
         try {
-            exchange.phase = Phase.valueOf(tag.getString("Phase"));
+            exchange.phase = Phase.valueOf(Nbt.getString(tag, "Phase"));
         } catch (IllegalArgumentException ignored) {
             exchange.phase = Phase.CANCELLED;
         }
-        exchange.note = tag.getString("Note");
+        exchange.note = Nbt.getString(tag, "Note");
         return exchange;
     }
 
@@ -249,7 +251,7 @@ public final class Exchange {
             tag.putBoolean("Sending", sending);
             tag.putBoolean("Dispatched", dispatched);
             if (droppedCrate != null) {
-                tag.putUUID("Crate", droppedCrate);
+                Nbt.putUUID(tag, "Crate", droppedCrate);
             }
             tag.putBoolean("CollectorSent", collectorSent);
             tag.putBoolean("Collected", collected);
@@ -257,11 +259,11 @@ public final class Exchange {
         }
 
         public static Party load(CompoundTag tag) {
-            Party party = new Party(tag.getString("Code"), tag.getBoolean("Sending"));
-            party.dispatched = tag.getBoolean("Dispatched");
-            party.droppedCrate = tag.hasUUID("Crate") ? tag.getUUID("Crate") : null;
-            party.collectorSent = tag.getBoolean("CollectorSent");
-            party.collected = tag.getBoolean("Collected");
+            Party party = new Party(Nbt.getString(tag, "Code"), Nbt.getBoolean(tag, "Sending"));
+            party.dispatched = Nbt.getBoolean(tag, "Dispatched");
+            party.droppedCrate = Nbt.hasUUID(tag, "Crate") ? Nbt.getUUID(tag, "Crate") : null;
+            party.collectorSent = Nbt.getBoolean(tag, "CollectorSent");
+            party.collected = Nbt.getBoolean(tag, "Collected");
             return party;
         }
     }

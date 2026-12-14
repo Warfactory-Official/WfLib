@@ -19,11 +19,12 @@ import org.joml.Vector4fc;
 
 import java.util.Random;
 import com.wf.wflib.core.api.WFLib;
+import com.wf.wflib.platform.ids.Ids;
 
 /** Flash starburst at unit intensity x scale: 300 seeded cones, each fan = 3 degenerate quads. */
 final class TorexFlashMesh implements QuadMesh {
 
-    static final ResourceLocation WHITE = ResourceLocation.fromNamespaceAndPath(WFLib.MODID, "textures/effect/white.png");
+    static final ResourceLocation WHITE = Ids.of(WFLib.MODID, "textures/effect/white.png");
     static final Model MODEL = new SingleMeshModel(new TorexFlashMesh(), SimpleMaterial.builder()
             .texture(WHITE)
             .transparency(Transparency.LIGHTNING)

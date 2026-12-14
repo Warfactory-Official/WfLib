@@ -47,6 +47,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import java.util.List;
+import com.wf.wflib.platform.ids.Ids;
 
 /**
  * Bounded-continent worldgen: wfworld generator + editor, {@code wflib:warfactory} preset, rock layers (deeprock),
@@ -63,7 +64,7 @@ public final class WorldSystem implements WFSystem {
     }
 
     public static ResourceLocation id(String path) {
-        return ResourceLocation.fromNamespaceAndPath(WFLib.MODID, path);
+        return Ids.of(WFLib.MODID, path);
     }
 
     /** Lithostitched: worldgen modifier types + preview emulation; Lithosphere: base terrain the pack layers on. */

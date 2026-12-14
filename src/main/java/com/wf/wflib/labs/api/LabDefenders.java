@@ -1,12 +1,12 @@
 package com.wf.wflib.labs.api;
 
 import com.wf.wflib.core.api.WFRegistry;
-import net.minecraft.resources.ResourceLocation;
 
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.function.Supplier;
+import com.wf.wflib.platform.ids.Ids;
 
 /** Air defences for the {@code interception} table. Register at construction or common setup. */
 public final class LabDefenders {
@@ -18,12 +18,12 @@ public final class LabDefenders {
     }
 
     public static LabDefender register(LabDefender defender) {
-        return REGISTRY.register(ResourceLocation.parse(defender.id()), defender);
+        return REGISTRY.register(Ids.parse(defender.id()), defender);
     }
 
     /** {@code id} only names the supplier. */
     public static void registerLazy(String id, Supplier<List<LabDefender>> defenders) {
-        LAZY.register(ResourceLocation.parse(id), defenders);
+        LAZY.register(Ids.parse(id), defenders);
     }
 
     public static List<LabDefender> all() {

@@ -14,10 +14,11 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.phys.Vec3;
 import org.junit.jupiter.api.Test;
+import com.wf.wflib.platform.ids.Ids;
 
 class SessionTest {
     private static final UUID OWNER = UUID.randomUUID(), FRIEND = UUID.randomUUID(), STRANGER = UUID.randomUUID();
-    private static final ResourceLocation DEF = ResourceLocation.fromNamespaceAndPath("wflib", "hvt");
+    private static final ResourceLocation DEF = Ids.of("wflib", "hvt");
 
     private static Session session(BlockPos cache) {
         return new Session(UUID.randomUUID(), DEF, OWNER, Set.of(FRIEND), "site-1", "minecraft:overworld", new Vec3(10.5, 64, -300.25), 123456L, cache);

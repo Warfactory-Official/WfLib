@@ -13,12 +13,13 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 import net.minecraft.world.level.Level;
 import org.jetbrains.annotations.Nullable;
+import com.wf.wflib.platform.ids.Ids;
 
 /** The chain a moored naval mine hangs on. */
 public final class MineMooring {
     /** The chain, wrapped for a tube rather than for a block. */
     private static final ResourceLocation TEXTURE =
-            ResourceLocation.fromNamespaceAndPath("wflib", "textures/models/mines/mooring_chain.png");
+            Ids.of("wflib", "textures/models/mines/mooring_chain.png");
 
     /**
      * A mooring chain hangs straight: the mine is buoyant and pulling up on it, so there is no slack in a real one

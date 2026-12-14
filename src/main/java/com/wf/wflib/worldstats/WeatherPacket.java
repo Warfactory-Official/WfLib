@@ -4,11 +4,11 @@ import com.wf.wflib.core.api.WFLib;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.minecraft.resources.ResourceLocation;
+import com.wf.wflib.platform.ids.Ids;
 
 /** Server to client: what the weather will do, in ticks. A client cannot see its own level's weather timers. */
 public record WeatherPacket(int clear, int rain, int thunder, boolean raining, boolean thundering) implements CustomPacketPayload {
-    public static final Type<WeatherPacket> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(WFLib.MODID, "weather_timing"));
+    public static final Type<WeatherPacket> TYPE = new Type<>(Ids.of(WFLib.MODID, "weather_timing"));
     public static final StreamCodec<FriendlyByteBuf, WeatherPacket> CODEC = StreamCodec.of(
             (b, p) -> {
                 b.writeVarInt(p.clear);

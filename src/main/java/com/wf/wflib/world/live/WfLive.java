@@ -25,7 +25,6 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.RegistryDataLoader;
 import net.minecraft.resources.RegistryOps;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.packs.PackResources;
 import net.minecraft.server.packs.PackType;
 import net.minecraft.server.packs.resources.MultiPackResourceManager;
@@ -47,6 +46,7 @@ import java.util.Objects;
 import java.util.Set;
 import java.util.TreeMap;
 import java.util.stream.Stream;
+import com.wf.wflib.platform.ids.Ids;
 
 /**
  * One config made live: generated pack -> worldgen registries reloaded over the base packs -> engine, allocation.
@@ -62,9 +62,9 @@ public final class WfLive {
     static final int SAMPLE_Y = 64;
     private static final Set<ResourceKey<? extends Registry<?>>> RELOADED = Set.of(Registries.DENSITY_FUNCTION,
             Registries.NOISE, Registries.NOISE_SETTINGS, com.wf.wflib.world.api.RockLayers.REGISTRY,
-            ResourceKey.createRegistryKey(ResourceLocation.fromNamespaceAndPath("lithostitched", "worldgen_modifier")),
-            ResourceKey.createRegistryKey(ResourceLocation.fromNamespaceAndPath("lithostitched", "biome_injector")),
-            ResourceKey.createRegistryKey(ResourceLocation.fromNamespaceAndPath("lithostitched", "region")));
+            ResourceKey.createRegistryKey(Ids.of("lithostitched", "worldgen_modifier")),
+            ResourceKey.createRegistryKey(Ids.of("lithostitched", "biome_injector")),
+            ResourceKey.createRegistryKey(Ids.of("lithostitched", "region")));
 
     /** Terrain half: everything but resources/anomalies. */
     public record Terrain(String key, WfPack pack, RegistryAccess.Frozen registries, NoiseGeneratorSettings settings,

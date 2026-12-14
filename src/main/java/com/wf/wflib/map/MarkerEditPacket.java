@@ -10,12 +10,13 @@ import net.neoforged.neoforge.network.handling.IPayloadContext;
 import com.wf.wflib.map.api.Marker;
 import com.wf.wflib.core.api.PlayerGap;
 import com.wf.wflib.core.api.WFLib;
+import com.wf.wflib.platform.ids.Ids;
 
 /** {@code removeId} != 0 => remove that marker; else add {@code label} at {@code pos}. */
 public record MarkerEditPacket(long removeId, ResourceLocation dimension, BlockPos pos, String label)
         implements CustomPacketPayload {
     public static final Type<MarkerEditPacket> TYPE =
-            new Type<>(ResourceLocation.fromNamespaceAndPath(WFLib.MODID, "pda_marker_edit"));
+            new Type<>(Ids.of(WFLib.MODID, "pda_marker_edit"));
     public static final StreamCodec<RegistryFriendlyByteBuf, MarkerEditPacket> STREAM_CODEC = StreamCodec.of(
             (buf, pkt) -> {
                 buf.writeVarLong(pkt.removeId);
@@ -31,7 +32,7 @@ public record MarkerEditPacket(long removeId, ResourceLocation dimension, BlockP
     }
 
     public static MarkerEditPacket remove(long id) {
-        return new MarkerEditPacket(id, ResourceLocation.withDefaultNamespace("overworld"), BlockPos.ZERO, "");
+        return new MarkerEditPacket(id, Ids.withDefaultNamespace("overworld"), BlockPos.ZERO, "");
     }
 
     @Override

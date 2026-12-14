@@ -11,6 +11,7 @@ import net.minecraft.world.level.saveddata.SavedData;
 import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import com.wf.wflib.platform.nbt.Nbt;
 
 /** The world's supply depots, saved with it. */
 public final class DepotBook extends SavedData {
@@ -54,7 +55,7 @@ public final class DepotBook extends SavedData {
 
     static DepotBook load(CompoundTag tag) {
         DepotBook book = new DepotBook();
-        JsonParser.parseString(tag.getString("depots")).getAsJsonArray().forEach(e -> {
+        JsonParser.parseString(Nbt.getString(tag, "depots")).getAsJsonArray().forEach(e -> {
             Depot d = Depot.read(e.getAsJsonObject());
             book.depots.put(d.id(), d);
         });

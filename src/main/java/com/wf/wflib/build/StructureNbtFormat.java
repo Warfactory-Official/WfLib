@@ -14,6 +14,7 @@ import java.util.List;
 import java.util.Map;
 import com.wf.wflib.build.api.Blueprint;
 import com.wf.wflib.build.api.BlueprintFormat;
+import com.wf.wflib.platform.nbt.Nbt;
 
 /** Reads vanilla structure NBT: what a structure block saves, and what {@code /place template} loads. */
 public final class StructureNbtFormat implements BlueprintFormat {
@@ -36,7 +37,7 @@ public final class StructureNbtFormat implements BlueprintFormat {
     @Override
     public Blueprint read(CompoundTag root, HolderGetter<Block> blocks, String name)
             throws BlueprintException {
-        Vec3i size = readVec(root.getList("size", Tag.TAG_INT));
+        Vec3i size = readVec(Nbt.getList(root, "size", Tag.TAG_INT));
         if (size == null || size.getX() <= 0 || size.getY() <= 0 || size.getZ() <= 0) {
             throw new BlueprintException("not a structure template: missing or empty size");
         }
@@ -47,11 +48,11 @@ public final class StructureNbtFormat implements BlueprintFormat {
         }
 
         // Multi-palette (randomized) structures: always palette 0, not vanilla's random pick.
-        ListTag paletteTag = root.contains("palette", Tag.TAG_LIST)
-                ? root.getList("palette", Tag.TAG_COMPOUND)
-                : root.getList("palettes", Tag.TAG_LIST).isEmpty()
+        ListTag paletteTag = Nbt.contains(root, "palette", Tag.TAG_LIST)
+                ? Nbt.getList(root, "palette", Tag.TAG_COMPOUND)
+                : Nbt.getList(root, "palettes", Tag.TAG_LIST).isEmpty()
                         ? new ListTag()
-                        : (ListTag) root.getList("palettes", Tag.TAG_LIST).get(0);
+                        : (ListTag) Nbt.getList(root, "palettes", Tag.TAG_LIST).get(0);
         if (paletteTag.isEmpty()) {
             throw new BlueprintException("not a structure template: no palette");
         }
@@ -60,12 +61,12 @@ public final class StructureNbtFormat implements BlueprintFormat {
                     + " distinct block states");
         }
 
-        PaletteReader reader = new PaletteReader(blocks, root.getInt("DataVersion"));
+        PaletteReader reader = new PaletteReader(blocks, Nbt.getInt(root, "DataVersion"));
         Map<BlockState, Integer> palette = new LinkedHashMap<>();
         palette.put(Blocks.AIR.defaultBlockState(), 0);
         int[] remap = new int[paletteTag.size()];
         for (int i = 0; i < paletteTag.size(); i++) {
-            BlockState state = reader.read(paletteTag.getCompound(i));
+            BlockState state = reader.read(Nbt.getCompound(paletteTag, i));
             if (state.isAir() || state.is(Blocks.STRUCTURE_VOID)) {
                 remap[i] = 0;
                 continue;
@@ -81,18 +82,18 @@ public final class StructureNbtFormat implements BlueprintFormat {
 
         int[] cells = new int[(int) volume];
         int blockEntities = 0;
-        ListTag blocksTag = root.getList("blocks", Tag.TAG_COMPOUND);
+        ListTag blocksTag = Nbt.getList(root, "blocks", Tag.TAG_COMPOUND);
         for (int i = 0; i < blocksTag.size(); i++) {
-            CompoundTag entry = blocksTag.getCompound(i);
-            Vec3i at = readVec(entry.getList("pos", Tag.TAG_INT));
+            CompoundTag entry = Nbt.getCompound(blocksTag, i);
+            Vec3i at = readVec(Nbt.getList(entry, "pos", Tag.TAG_INT));
             if (at == null || at.getX() < 0 || at.getY() < 0 || at.getZ() < 0
                     || at.getX() >= size.getX() || at.getY() >= size.getY() || at.getZ() >= size.getZ()) {
                 continue;
             }
-            if (entry.contains("nbt", Tag.TAG_COMPOUND)) {
+            if (Nbt.contains(entry, "nbt", Tag.TAG_COMPOUND)) {
                 blockEntities++;
             }
-            int index = entry.getInt("state");
+            int index = Nbt.getInt(entry, "state");
             cells[(at.getY() * size.getZ() + at.getZ()) * size.getX() + at.getX()] =
                     index >= 0 && index < remap.length ? remap[index] : 0;
         }
@@ -102,6 +103,6 @@ public final class StructureNbtFormat implements BlueprintFormat {
     }
 
     private static Vec3i readVec(ListTag list) {
-        return list.size() == 3 ? new Vec3i(list.getInt(0), list.getInt(1), list.getInt(2)) : null;
+        return list.size() == 3 ? new Vec3i(Nbt.getInt(list, 0), Nbt.getInt(list, 1), Nbt.getInt(list, 2)) : null;
     }
 }

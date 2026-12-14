@@ -40,6 +40,7 @@ import com.wf.wflib.artifact.api.ArtifactSounds;
 import com.wf.wflib.artifact.api.ArtifactContent;
 import com.wf.wflib.core.api.WFLib;
 import net.minecraft.client.renderer.BlockEntityWithoutLevelRenderer;
+import com.wf.wflib.platform.ids.Ids;
 
 /**
  * The detector in the hand, client side: it listens for the artefacts its rank finds, beeps at STALKER's rate for the
@@ -172,7 +173,7 @@ public final class DetectorClient {
     // --- the detector item ------------------------------------------------------------------------------------------
 
     private static final Map<ResourceLocation, ModelCache.Handle<GemRenderGltfModel>> MODELS = new HashMap<>();
-    private static final ResourceLocation LIGHTS = ResourceLocation.fromNamespaceAndPath(WFLib.MODID,
+    private static final ResourceLocation LIGHTS = Ids.of(WFLib.MODID,
             "textures/detector/lights.png");
     /** Model metres to the item's unit cube, by context. */
     private static final Map<ItemDisplayContext, Float> SCALE = new EnumMap<>(ItemDisplayContext.class);

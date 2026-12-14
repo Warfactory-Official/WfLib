@@ -11,6 +11,7 @@ import net.neoforged.neoforge.items.ItemStackHandler;
 
 import java.util.List;
 import com.wf.wflib.orbital.api.OrbitalContent;
+import com.wf.wflib.platform.nbt.Nbt;
 
 public class CargoShuttleBlockEntity extends BlockEntity {
 
@@ -53,8 +54,8 @@ public class CargoShuttleBlockEntity extends BlockEntity {
     @Override
     protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.loadAdditional(tag, registries);
-        if (tag.contains("Items")) {
-            items.deserializeNBT(registries, tag.getCompound("Items"));
+        if (Nbt.contains(tag, "Items")) {
+            items.deserializeNBT(registries, Nbt.getCompound(tag, "Items"));
         }
     }
 

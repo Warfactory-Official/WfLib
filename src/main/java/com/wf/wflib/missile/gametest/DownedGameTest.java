@@ -11,7 +11,6 @@ import net.minecraft.core.SectionPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.levelgen.Heightmap;
@@ -23,6 +22,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import com.wf.wflib.core.api.WFLib;
+import com.wf.wflib.platform.ids.Ids;
 
 /** Shot-down missiles: a spin-out wanders under power until it hits something; a downed round can land as a dud. */
 @PrefixGameTestTemplate(false)
@@ -149,7 +149,7 @@ public class DownedGameTest {
     }
 
     private static MissileEntity launch(ServerLevel level, BlockPos lane, double dudChance, double speed) {
-        MissilePreset preset = MissilePreset.builder(ResourceLocation.fromNamespaceAndPath(WFLib.MODID, "test_downed"),
+        MissilePreset preset = MissilePreset.builder(Ids.of(WFLib.MODID, "test_downed"),
                         MissileModels.rl("atgm"), Warheads.rl("inert"))
                 .highAltitude(lane.getY() + ALTITUDE)
                 .cruiseSpeed(1.5)

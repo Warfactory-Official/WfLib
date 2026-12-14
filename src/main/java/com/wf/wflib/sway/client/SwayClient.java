@@ -4,11 +4,11 @@ import com.wf.wflib.core.api.WFLib;
 import com.wf.wflib.sway.api.client.CameraSway;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.common.NeoForge;
+import com.wf.wflib.platform.ids.Ids;
 
 public final class SwayClient {
     private static final CameraSwayMix MIX = new CameraSwayMix();
@@ -19,7 +19,7 @@ public final class SwayClient {
     }
 
     public static void register() {
-        CameraSway.SOURCES.register(ResourceLocation.fromNamespaceAndPath(WFLib.MODID, "pain"), 0, new PainCamera());
+        CameraSway.SOURCES.register(Ids.of(WFLib.MODID, "pain"), 0, new PainCamera());
         NeoForge.EVENT_BUS.addListener(SwayClient::onTick);
         NeoForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.LoggingOut e) -> {
             MIX.reset(CameraSway.SOURCES.values());

@@ -10,16 +10,17 @@ import net.neoforged.neoforge.registries.DeferredHolder;
 import java.util.Collection;
 import java.util.Optional;
 import com.wf.wflib.core.api.WFLib;
+import com.wf.wflib.platform.ids.Ids;
 
 /** Holders registered by {@code MineSystem}. */
 public final class MineContent {
     public static final DeferredHolder<EntityType<?>, EntityType<MineEntity>> MINE =
-            DeferredHolder.create(Registries.ENTITY_TYPE, ResourceLocation.fromNamespaceAndPath(WFLib.MODID, "mine"));
+            DeferredHolder.create(Registries.ENTITY_TYPE, Ids.of(WFLib.MODID, "mine"));
 
     /** How many canisters were left on a rack when it was lifted. */
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<Integer>> MINE_CANISTERS =
             DeferredHolder.create(Registries.DATA_COMPONENT_TYPE,
-                    ResourceLocation.fromNamespaceAndPath(WFLib.MODID, "mine_canisters"));
+                    Ids.of(WFLib.MODID, "mine_canisters"));
 
     private MineContent() {
     }

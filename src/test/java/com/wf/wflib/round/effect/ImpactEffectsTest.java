@@ -14,6 +14,7 @@ import java.util.List;
 import java.util.concurrent.atomic.AtomicInteger;
 import com.wf.wflib.round.api.ImpactEffects;
 import com.wf.wflib.round.api.ImpactTrigger;
+import com.wf.wflib.platform.ids.Ids;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -28,14 +29,14 @@ class ImpactEffectsTest {
     }
 
 
-    private static final ResourceLocation ID = ResourceLocation.fromNamespaceAndPath("wflib", "test_preset");
+    private static final ResourceLocation ID = Ids.of("wflib", "test_preset");
 
     private static JsonObject json(String s) {
         return JsonParser.parseString(s).getAsJsonObject();
     }
 
     private static KineticPreset.Builder preset() {
-        return KineticPreset.builder(ID, null, ResourceLocation.fromNamespaceAndPath("wflib", "inert"));
+        return KineticPreset.builder(ID, null, Ids.of("wflib", "inert"));
     }
 
     @Test

@@ -10,6 +10,7 @@ import net.neoforged.neoforge.registries.DeferredHolder;
 
 import java.util.List;
 import com.wf.wflib.core.api.WFLib;
+import com.wf.wflib.platform.ids.Ids;
 
 /** Holders registered by {@code AnomalySystem}: STALKER's anomalies, one block and item each. */
 public final class AnomalyContent {
@@ -55,7 +56,7 @@ public final class AnomalyContent {
     }
 
     private static ResourceLocation id(String path) {
-        return ResourceLocation.fromNamespaceAndPath(WFLib.MODID, path);
+        return Ids.of(WFLib.MODID, path);
     }
 
     private static DeferredHolder<Block, Block> block(String path) {

@@ -4,15 +4,15 @@ import io.netty.buffer.ByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
 import com.wf.wflib.core.api.WFLib;
+import com.wf.wflib.platform.ids.Ids;
 
 /** Radar app open at {@code range} blocks; 0 = closed. */
 public record PdaRadarSubscribePacket(float range) implements CustomPacketPayload {
     public static final Type<PdaRadarSubscribePacket> TYPE =
-            new Type<>(ResourceLocation.fromNamespaceAndPath(WFLib.MODID, "pda_radar_subscribe"));
+            new Type<>(Ids.of(WFLib.MODID, "pda_radar_subscribe"));
     public static final StreamCodec<ByteBuf, PdaRadarSubscribePacket> STREAM_CODEC =
             ByteBufCodecs.FLOAT.map(PdaRadarSubscribePacket::new, PdaRadarSubscribePacket::range);
 

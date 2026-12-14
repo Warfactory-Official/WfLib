@@ -22,6 +22,7 @@ import net.neoforged.neoforge.entity.IEntityWithComplexSpawn;
 
 import java.util.ArrayList;
 import com.wf.wflib.explosion.ExplosionSystem;
+import com.wf.wflib.platform.nbt.Nbt;
 
 public class EntityNukeTorex extends Entity implements IEntityWithComplexSpawn {
 
@@ -354,11 +355,11 @@ public class EntityNukeTorex extends Entity implements IEntityWithComplexSpawn {
 
     @Override
     protected void readAdditionalSaveData(CompoundTag compound) {
-        if (compound.contains("scale")) {
-            setScale(compound.getFloat("scale"));
+        if (Nbt.contains(compound, "scale")) {
+            setScale(Nbt.getFloat(compound, "scale"));
         }
-        if (compound.contains("type")) {
-            this.entityData.set(DATA_TYPE, compound.getByte("type"));
+        if (Nbt.contains(compound, "type")) {
+            this.entityData.set(DATA_TYPE, Nbt.getByte(compound, "type"));
         }
     }
 

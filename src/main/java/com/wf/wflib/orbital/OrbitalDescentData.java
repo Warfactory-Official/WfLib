@@ -14,6 +14,8 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import com.wf.wflib.platform.ids.Ids;
+import com.wf.wflib.platform.nbt.Nbt;
 
 public final class OrbitalDescentData extends SavedData {
 
@@ -58,12 +60,12 @@ public final class OrbitalDescentData extends SavedData {
         ListTag list = new ListTag();
         for (Map.Entry<UUID, Descent> entry : descents.entrySet()) {
             CompoundTag one = new CompoundTag();
-            one.putUUID("Id", entry.getKey());
+            Nbt.putUUID(one, "Id", entry.getKey());
             one.putDouble("X", entry.getValue().aimX());
             one.putDouble("Z", entry.getValue().aimZ());
             one.putString("Effect", entry.getValue().effect().toString());
             if (entry.getValue().faction() != null) {
-                one.putUUID("Faction", entry.getValue().faction());
+                Nbt.putUUID(one, "Faction", entry.getValue().faction());
             }
             list.add(one);
         }
@@ -73,15 +75,15 @@ public final class OrbitalDescentData extends SavedData {
 
     private static OrbitalDescentData load(CompoundTag tag) {
         OrbitalDescentData store = new OrbitalDescentData();
-        ListTag list = tag.getList("Descents", Tag.TAG_COMPOUND);
+        ListTag list = Nbt.getList(tag, "Descents", Tag.TAG_COMPOUND);
         for (int i = 0; i < list.size(); i++) {
-            CompoundTag one = list.getCompound(i);
-            ResourceLocation effect = ResourceLocation.tryParse(one.getString("Effect"));
+            CompoundTag one = Nbt.getCompound(list, i);
+            ResourceLocation effect = Ids.tryParse(Nbt.getString(one, "Effect"));
             if (effect == null) {
                 continue;
             }
-            store.descents.put(one.getUUID("Id"), new Descent(one.getDouble("X"), one.getDouble("Z"),
-                    effect, one.hasUUID("Faction") ? one.getUUID("Faction") : null));
+            store.descents.put(Nbt.getUUID(one, "Id"), new Descent(Nbt.getDouble(one, "X"), Nbt.getDouble(one, "Z"),
+                    effect, Nbt.hasUUID(one, "Faction") ? Nbt.getUUID(one, "Faction") : null));
         }
         return store;
     }

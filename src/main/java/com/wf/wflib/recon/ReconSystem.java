@@ -64,6 +64,7 @@ import com.wf.wflib.recon.api.PortableJammerItem;
 import com.wf.wflib.recon.api.ReconContent;
 import com.wf.wflib.recon.api.ReconHubBlockEntity;
 import net.minecraft.world.level.Explosion;
+import com.wf.wflib.platform.ids.Ids;
 
 /**
  * Sensors, radar, telemetry. Holders dependents name: {@link com.wf.wflib.recon.api.ReconContent}.
@@ -170,11 +171,11 @@ public final class ReconSystem implements WFSystem {
             out.accept(ORBITAL_JAMMER_ITEM.get());
             out.accept(GRID_KEY.get());
         });
-        ServerTicks.LEVEL_POST.register(ResourceLocation.fromNamespaceAndPath("wflib", "recon"), TickOrder.RECON, ReconNet::tick);
-        ServerTicks.LEVEL_POST.register(ResourceLocation.fromNamespaceAndPath("wflib", "recon_map"), TickOrder.RECON_MAP, ReconMapService::tick);
-        ServerTicks.STOPPING.register(ResourceLocation.fromNamespaceAndPath("wflib", "recon"), TickOrder.RECON_STOP, server -> ReconNet.shutdown());
-        ServerTicks.STOPPING.register(ResourceLocation.fromNamespaceAndPath("wflib", "recon_map"), TickOrder.RECON_MAP_STOP, server -> ReconMapService.shutdown());
-        ServerTicks.STOPPING.register(ResourceLocation.fromNamespaceAndPath("wflib", "recon_state"), TickOrder.RECON_STATE_STOP, server -> {
+        ServerTicks.LEVEL_POST.register(Ids.of("wflib", "recon"), TickOrder.RECON, ReconNet::tick);
+        ServerTicks.LEVEL_POST.register(Ids.of("wflib", "recon_map"), TickOrder.RECON_MAP, ReconMapService::tick);
+        ServerTicks.STOPPING.register(Ids.of("wflib", "recon"), TickOrder.RECON_STOP, server -> ReconNet.shutdown());
+        ServerTicks.STOPPING.register(Ids.of("wflib", "recon_map"), TickOrder.RECON_MAP_STOP, server -> ReconMapService.shutdown());
+        ServerTicks.STOPPING.register(Ids.of("wflib", "recon_state"), TickOrder.RECON_STATE_STOP, server -> {
             HubIndex.shutdown();
             Decoys.shutdown();
             Interference.shutdown();
@@ -222,23 +223,23 @@ public final class ReconSystem implements WFSystem {
     }
 
     private static void registerSources() {
-        ResourceLocation id = ResourceLocation.fromNamespaceAndPath(WFLib.MODID, "entity");
+        ResourceLocation id = Ids.of(WFLib.MODID, "entity");
         ReconTargets.SOURCES.register(id, 0, new EntityTargetSource());
-        ReconTargets.SOURCES.register(ResourceLocation.fromNamespaceAndPath(WFLib.MODID, "sim_missile"), 0,
+        ReconTargets.SOURCES.register(Ids.of(WFLib.MODID, "sim_missile"), 0,
                 new SimMissileSource());
-        ReconTargets.SOURCES.register(ResourceLocation.fromNamespaceAndPath(WFLib.MODID, "sensor"), 0,
+        ReconTargets.SOURCES.register(Ids.of(WFLib.MODID, "sensor"), 0,
                 new SensorTargetSource());
-        ReconTargets.SOURCES.register(ResourceLocation.fromNamespaceAndPath(WFLib.MODID, "interference"), 0,
+        ReconTargets.SOURCES.register(Ids.of(WFLib.MODID, "interference"), 0,
                 new Interference());
-        ReconTargets.SOURCES.register(ResourceLocation.fromNamespaceAndPath(WFLib.MODID, "decoys"), 0,
+        ReconTargets.SOURCES.register(Ids.of(WFLib.MODID, "decoys"), 0,
                 new DecoyTargetSource());
         SignatureProviders.PROVIDERS.register(id, 0, new EntityTargetSource.BuiltIn());
-        ReconOwners.SOURCES.register(ResourceLocation.fromNamespaceAndPath(WFLib.MODID, "warforge"), 0,
+        ReconOwners.SOURCES.register(Ids.of(WFLib.MODID, "warforge"), 0,
                 new ReconOwners.WarforgeOwners());
         if (!FMLEnvironment.production) {
-            SignatureProviders.PROVIDERS.register(ResourceLocation.fromNamespaceAndPath(WFLib.MODID,
+            SignatureProviders.PROVIDERS.register(Ids.of(WFLib.MODID,
                     "example_signature"), 100, new ExampleSignatureProvider());
-            CountermeasureProviders.PROVIDERS.register(ResourceLocation.fromNamespaceAndPath(WFLib.MODID,
+            CountermeasureProviders.PROVIDERS.register(Ids.of(WFLib.MODID,
                     "example_countermeasure"), 100, new ExampleCountermeasureProvider());
         }
     }

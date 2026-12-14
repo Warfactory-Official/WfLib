@@ -5,7 +5,6 @@ import com.wf.wflib.ui.*;
 import com.wf.wflib.ui.api.widget.Button;
 import com.wf.wflib.ui.api.widget.Point;
 import net.minecraft.client.Minecraft;
-import net.minecraft.resources.ResourceLocation;
 import com.wf.wflib.pda.api.client.PdaApp;
 import com.wf.wflib.pda.api.client.PdaApps;
 import com.wf.wflib.pda.api.client.PdaClient;
@@ -15,6 +14,7 @@ import com.wf.wflib.ui.api.UiEval;
 import com.wf.wflib.ui.api.Widget;
 import com.wf.wflib.ui.api.WidgetDef;
 import com.wf.wflib.ui.api.widget.Text;
+import com.wf.wflib.platform.ids.Ids;
 import static com.wf.wflib.ui.api.Ui.*;
 
 /** One global navigation row; app content below it retains its original coordinates. */
@@ -25,7 +25,7 @@ public final class GammaHeader {
                 new Button(item -> {
                     if (app == null) PdaClient.home();
                     else {
-                        PdaApp target = PdaApps.get(ResourceLocation.parse(app));
+                        PdaApp target = PdaApps.get(Ids.parse(app));
                         if (target != null && target.visible(Minecraft.getInstance().player)) PdaClient.open(target);
                     }
                 }, "true", PdaShell.PANEL, PdaShell.HOVER, PdaShell.PRESS, PdaShell.EDGE,

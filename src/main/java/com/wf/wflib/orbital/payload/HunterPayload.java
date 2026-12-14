@@ -17,6 +17,7 @@ import net.minecraft.world.phys.Vec3;
 import java.util.List;
 import java.util.Locale;
 import java.util.Objects;
+import com.wf.wflib.platform.nbt.Nbt;
 
 public final class HunterPayload implements SatPayload {
 
@@ -201,12 +202,12 @@ public final class HunterPayload implements SatPayload {
 
     @Override
     public void load(CompoundTag tag) {
-        designator = tag.getLong("Designator");
-        separation = tag.getDouble("Separation");
-        parked = tag.getBoolean("Parked");
-        parkX = tag.getDouble("ParkX");
-        parkZ = tag.getDouble("ParkZ");
-        lastReason = tag.getString("Reason");
-        solution = tag.contains("Solution") ? OrbitElements.load(tag.getCompound("Solution")) : null;
+        designator = Nbt.getLong(tag, "Designator");
+        separation = Nbt.getDouble(tag, "Separation");
+        parked = Nbt.getBoolean(tag, "Parked");
+        parkX = Nbt.getDouble(tag, "ParkX");
+        parkZ = Nbt.getDouble(tag, "ParkZ");
+        lastReason = Nbt.getString(tag, "Reason");
+        solution = Nbt.contains(tag, "Solution") ? OrbitElements.load(Nbt.getCompound(tag, "Solution")) : null;
     }
 }

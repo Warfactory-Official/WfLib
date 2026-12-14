@@ -2,7 +2,6 @@ package com.wf.wflib.round.pen;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.level.EmptyBlockGetter;
@@ -14,6 +13,7 @@ import net.neoforged.neoforge.common.Tags;
 import java.util.IdentityHashMap;
 import java.util.Map;
 import com.wf.wflib.core.api.WFLib;
+import com.wf.wflib.platform.ids.Ids;
 
 /**
  * Penetration class: {@link PenTable} fallback for blocks without a data map value. {@link #resistance} = mm
@@ -52,7 +52,7 @@ public enum PenMaterial {
         this.toughness = toughness;
         this.ricochet = ricochet;
         this.tag = TagKey.create(Registries.BLOCK,
-                ResourceLocation.fromNamespaceAndPath(WFLib.MODID, "penetration/" + name().toLowerCase()));
+                Ids.of(WFLib.MODID, "penetration/" + name().toLowerCase()));
     }
 
     /** Needs a bootstrapped game; kept off the enum init (JUnit uses {@link #VALUES}). */

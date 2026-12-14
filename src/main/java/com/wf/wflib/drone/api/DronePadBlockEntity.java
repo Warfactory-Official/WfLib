@@ -41,6 +41,7 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 import com.wf.wflib.drone.DroneSystem;
+import com.wf.wflib.platform.nbt.Nbt;
 
 public class DronePadBlockEntity extends BlockEntity implements MenuProvider, DroneDispatcher {
 
@@ -455,11 +456,11 @@ public class DronePadBlockEntity extends BlockEntity implements MenuProvider, Dr
         super.loadAdditional(tag, registries);
         this.cargo.clear();
         ContainerHelper.loadAllItems(tag, this.cargo, registries);
-        if (tag.contains("Mission")) {
-            this.mission = DroneMission.load(tag.getCompound("Mission"));
+        if (Nbt.contains(tag, "Mission")) {
+            this.mission = DroneMission.load(Nbt.getCompound(tag, "Mission"));
         }
-        this.stationCode = tag.contains("StationCode") ? tag.getString("StationCode") : null;
-        this.wasPowered = tag.getBoolean("WasPowered");
+        this.stationCode = Nbt.contains(tag, "StationCode") ? Nbt.getString(tag, "StationCode") : null;
+        this.wasPowered = Nbt.getBoolean(tag, "WasPowered");
     }
 
     @Override

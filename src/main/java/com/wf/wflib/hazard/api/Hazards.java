@@ -15,6 +15,7 @@ import java.util.IdentityHashMap;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import com.wf.wflib.core.api.WFLib;
+import com.wf.wflib.platform.ids.Ids;
 
 
 // IHazardType singletons: identity-by-reference. Divergence: no item rows (NTM content); packs ship
@@ -64,7 +65,7 @@ public final class Hazards {
             Hazards::idOf);
 
     private static void nameType(String name, IHazardType type) {
-        ResourceLocation id = ResourceLocation.fromNamespaceAndPath(WFLib.MODID, name);
+        ResourceLocation id = Ids.of(WFLib.MODID, name);
         TYPES_BY_ID.put(id, type);
         IDS_BY_TYPE.put(type, id);
     }
@@ -158,6 +159,6 @@ public final class Hazards {
 
     // One spelling of hazard/<name>; two could drift apart.
     public static TagKey<Item> hazardTag(String name) {
-        return TagKey.create(Registries.ITEM, ResourceLocation.fromNamespaceAndPath(WFLib.MODID, "hazard/" + name));
+        return TagKey.create(Registries.ITEM, Ids.of(WFLib.MODID, "hazard/" + name));
     }
 }

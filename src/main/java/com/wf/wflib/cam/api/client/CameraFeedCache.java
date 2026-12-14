@@ -17,7 +17,6 @@ import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
 import com.wf.wflib.cam.client.FeedAudit;
-import com.wf.wflib.cam.client.FeedGimbal;
 import com.wf.wflib.cam.client.FeedGraphs;
 import com.wf.wflib.cam.client.FeedMotion;
 import com.wf.wflib.cam.client.FeedProbe;
@@ -139,7 +138,7 @@ public final class CameraFeedCache {
             return;
         }
         RenderSystem.assertOnRenderThread();
-        GlMarkers.push("wf feeds frame " + frame);
+        GlMarkers.push("wf feeds frame ", frame, "");
         try {
             renderFeeds(delta, FeedProbe.begin(frame));
         } finally {
@@ -154,7 +153,7 @@ public final class CameraFeedCache {
 
     private static void renderFeeds(DeltaTracker delta, @Nullable FeedProbe.Mode forced) {
         if (forced != null) {
-            GlMarkers.push("wf forced cull " + forced);
+            GlMarkers.push("wf forced cull ", forced.name());
             GlMarkers.pop();
         }
         if (forced == FeedProbe.Mode.EVICT) {
@@ -231,7 +230,7 @@ public final class CameraFeedCache {
             Map.Entry<Integer, CameraTarget> entry = it.next();
             Request request = REQUESTS.get(entry.getKey());
             if (request == null || frame - request.frame > STALE_FRAMES) {
-                GlMarkers.push("wf feed " + entry.getKey() + " evict");
+                GlMarkers.push("wf feed ", entry.getKey(), " evict");
                 entry.getValue().close();
                 GlMarkers.pop();
                 it.remove();

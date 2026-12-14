@@ -15,6 +15,7 @@ import java.util.Map;
 import com.wf.wflib.door.api.DoorBlockEntity;
 import com.wf.wflib.door.api.DoorType;
 import com.wf.wflib.core.api.WFLib;
+import com.wf.wflib.platform.ids.Ids;
 
 /** Holders registered by {@code DoorSystem}: fifteen blocks and items, the one block entity type, lock and key. */
 public final class DoorContent {
@@ -31,13 +32,13 @@ public final class DoorContent {
 
     /** One block entity type for every door, because they differ by table entry rather than by class. */
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<DoorBlockEntity>> DOOR =
-            DeferredHolder.create(Registries.BLOCK_ENTITY_TYPE, ResourceLocation.fromNamespaceAndPath(WFLib.MODID, "door"));
+            DeferredHolder.create(Registries.BLOCK_ENTITY_TYPE, Ids.of(WFLib.MODID, "door"));
 
     public static final DeferredHolder<Item, DoorKeyItem> DOOR_KEY =
-            DeferredHolder.create(Registries.ITEM, ResourceLocation.fromNamespaceAndPath(WFLib.MODID, "door_key"));
+            DeferredHolder.create(Registries.ITEM, Ids.of(WFLib.MODID, "door_key"));
 
     public static final DeferredHolder<Item, DoorLockItem> DOOR_LOCK =
-            DeferredHolder.create(Registries.ITEM, ResourceLocation.fromNamespaceAndPath(WFLib.MODID, "door_lock"));
+            DeferredHolder.create(Registries.ITEM, Ids.of(WFLib.MODID, "door_lock"));
 
     private DoorContent() {
     }
@@ -52,7 +53,7 @@ public final class DoorContent {
     }
 
     public static ResourceLocation id(DoorType type) {
-        return ResourceLocation.fromNamespaceAndPath(WFLib.MODID, type.id());
+        return Ids.of(WFLib.MODID, type.id());
     }
 
     /** Every door in the creative tab, one entry per skin it can wear. */

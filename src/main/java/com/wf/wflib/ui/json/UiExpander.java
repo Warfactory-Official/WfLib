@@ -22,6 +22,7 @@ import com.wf.wflib.ui.api.json.PropsHost;
 import com.wf.wflib.ui.api.json.UiJsonException;
 import com.wf.wflib.ui.api.json.UiWidgetTypes;
 import com.wf.wflib.ui.api.json.WidgetReader;
+import com.wf.wflib.platform.ids.Ids;
 
 /**
  * Turns layout JSON into a {@link WidgetDef} tree. Components expand in place (no runtime node); a
@@ -157,7 +158,7 @@ public final class UiExpander {
             throw new UiJsonException(file + "/use", "needs an array of palette ids");
         }
         for (JsonElement e : json.getAsJsonArray("use")) {
-            ResourceLocation id = ResourceLocation.tryParse(e.getAsString());
+            ResourceLocation id = Ids.tryParse(e.getAsString());
             if (id == null) {
                 throw new UiJsonException(file + "/use", "bad id `" + e.getAsString() + "`");
             }

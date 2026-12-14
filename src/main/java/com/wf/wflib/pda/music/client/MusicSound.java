@@ -14,13 +14,14 @@ import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.util.concurrent.CompletableFuture;
 import com.wf.wflib.core.api.WFLib;
+import com.wf.wflib.platform.ids.Ids;
 
 /**
  * Head-locked, unattenuated, local-only sound. {@code wflib:pda_music} (sounds.json, stream) only routes to
  * {@link #getStream}; gain = {@link MusicPlayer#volume}, set every tick. Source MASTER.
  */
 final class MusicSound extends AbstractTickableSoundInstance {
-    private static final ResourceLocation EVENT = ResourceLocation.fromNamespaceAndPath(WFLib.MODID, "pda_music");
+    private static final ResourceLocation EVENT = Ids.of(WFLib.MODID, "pda_music");
 
     private final PcmSource source;
     private final long start;

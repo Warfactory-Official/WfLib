@@ -16,7 +16,6 @@ import com.wf.wflib.labs.api.LabTable;
 import com.wf.wflib.labs.api.LabTicks;
 import com.wf.wflib.round.api.KineticPreset;
 import com.wf.wflib.round.api.KineticPresets;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.level.Level;
@@ -49,6 +48,7 @@ import java.util.concurrent.Future;
 import java.util.function.Predicate;
 import java.util.regex.Pattern;
 import java.util.stream.DoubleStream;
+import com.wf.wflib.platform.ids.Ids;
 
 /** One lab run: producers over one grid into {@code <gameDir>/lab/<timestamp>/}. */
 public final class LabRun {
@@ -86,7 +86,7 @@ public final class LabRun {
         List<LabProducer> out = new ArrayList<>();
         for (String want : what.split(",")) {
             List<LabProducer> hits = all.stream().filter(p -> p.id().equals(want)
-                    || ResourceLocation.parse(p.id()).getPath().equals(want)).toList();
+                    || Ids.parse(p.id()).getPath().equals(want)).toList();
             if (hits.isEmpty()) {
                 throw new IllegalArgumentException("no lab producer " + want + "; have "
                         + all.stream().map(LabProducer::id).toList());
@@ -428,7 +428,7 @@ public final class LabRun {
             List<LabLauncher> registered = new ArrayList<>(LabLaunchers.REGISTRY.values());
             LabLaunchers.LAZY.values().forEach(sup -> registered.addAll(sup.get()));
             for (LabLauncher l : registered) {
-                if (KineticPresets.exists(ResourceLocation.parse(l.roundId())) && rounds.test(l.roundId())) {
+                if (KineticPresets.exists(Ids.parse(l.roundId())) && rounds.test(l.roundId())) {
                     out.add(l);
                 }
             }

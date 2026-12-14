@@ -13,6 +13,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.client.event.RenderFrameEvent;
 import org.jetbrains.annotations.Nullable;
+import com.wf.wflib.platform.ids.Ids;
 
 /**
  * The live picture on a camera's back screen: what the lens sees, drawn into a small texture each frame while
@@ -22,7 +23,7 @@ import org.jetbrains.annotations.Nullable;
 public final class CameraScreen {
     public static final int WIDTH = 256;
     public static final int HEIGHT = 144;
-    private static final ResourceLocation TEXTURE = ResourceLocation.fromNamespaceAndPath(WFLib.MODID, "photo/live_screen");
+    private static final ResourceLocation TEXTURE = Ids.of(WFLib.MODID, "photo/live_screen");
     private static final long ALIVE_NANOS = 250_000_000L;
 
     private static final BorrowedTexture ALIAS = new BorrowedTexture(TEXTURE);

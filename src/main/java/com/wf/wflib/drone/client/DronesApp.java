@@ -64,6 +64,7 @@ import com.wf.wflib.core.api.WFLib;
 import com.wf.wflib.pda.api.client.PdaPopup;
 import com.wf.wflib.pda.api.client.PdaSounds;
 import com.wf.wflib.ui.api.widget.Text;
+import com.wf.wflib.platform.ids.Ids;
 
 import static com.wf.wflib.ui.api.Ui.at;
 import static com.wf.wflib.ui.api.Ui.drag;
@@ -82,7 +83,7 @@ import static com.wf.wflib.ui.api.Ui.when;
  * Server state polled while open, slower while a PDA is carried (map routes).
  */
 public final class DronesApp implements PdaApp {
-    private static final ResourceLocation ID = ResourceLocation.fromNamespaceAndPath(WFLib.MODID, "drones");
+    private static final ResourceLocation ID = Ids.of(WFLib.MODID, "drones");
     private static final int REFRESH_TICKS = 10;
     /** PDA carried, app closed: keeps map routes current. */
     private static final int CARRIED_REFRESH_TICKS = 40;

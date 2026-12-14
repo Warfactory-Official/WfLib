@@ -20,6 +20,7 @@ import java.util.UUID;
 import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
+import com.wf.wflib.platform.ids.Ids;
 
 import static com.wf.wflib.ui.api.Ui.at;
 import static com.wf.wflib.ui.api.Ui.button;
@@ -31,8 +32,8 @@ import static com.wf.wflib.ui.api.Ui.when;
 
 /** Full-screen viewer for one photograph; the owner also gets print and delete (delete asks twice). */
 final class PhotoScreen {
-    private static final ResourceLocation LAYOUT = ResourceLocation.fromNamespaceAndPath(WFLib.MODID, "photo_view");
-    private static final ResourceLocation SHOWN = ResourceLocation.fromNamespaceAndPath(WFLib.MODID, "photo/view_shown");
+    private static final ResourceLocation LAYOUT = Ids.of(WFLib.MODID, "photo_view");
+    private static final ResourceLocation SHOWN = Ids.of(WFLib.MODID, "photo/view_shown");
     private static final DateTimeFormatter WHEN = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm")
             .withZone(ZoneId.systemDefault());
     private static final long CONFIRM_MS = 3000;

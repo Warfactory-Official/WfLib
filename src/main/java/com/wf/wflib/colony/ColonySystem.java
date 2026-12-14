@@ -64,10 +64,11 @@ import net.neoforged.neoforge.registries.DeferredRegister;
 
 import java.util.Set;
 import com.wf.wflib.core.api.WFLib;
+import com.wf.wflib.platform.ids.Ids;
 
 /** Glyphid colonies: the off-world simulation, the castes that walk out of it, and the nests they leave behind. */
 public final class ColonySystem implements WFSystem {
-    private static final ResourceLocation GLYPHIDS = ResourceLocation.fromNamespaceAndPath(WFLib.MODID, "glyphids");
+    private static final ResourceLocation GLYPHIDS = Ids.of(WFLib.MODID, "glyphids");
 
     private static volatile boolean active;
 
@@ -93,18 +94,18 @@ public final class ColonySystem implements WFSystem {
             out.accept(ColonyContent.GLYPHID_NEST_REINFORCED_ITEM.get());
             out.accept(ColonyContent.GLYPHID_SPAWNER_ITEM.get());
         });
-        ServerTicks.LEVEL_POST.register(ResourceLocation.fromNamespaceAndPath("wflib", "colony"), TickOrder.COLONY, ColonyManager::tick);
-        ServerTicks.LEVEL_POST.register(ResourceLocation.fromNamespaceAndPath("wflib", "colony_squads"), TickOrder.COLONY_SQUADS, GlyphidSquads::tick);
-        ServerTicks.LEVEL_POST.register(ResourceLocation.fromNamespaceAndPath("wflib", "colony_tracking"), TickOrder.COLONY_TRACKING, SimGlyphidTracking::tick);
-        ServerTicks.LEVEL_POST.register(ResourceLocation.fromNamespaceAndPath("wflib", "colony_separation"), TickOrder.COLONY_SEPARATION, GlyphidSeparation::tick);
-        ServerTicks.LEVEL_POST.register(ResourceLocation.fromNamespaceAndPath("wflib", "colony_bridges"), TickOrder.COLONY_BRIDGES, GlyphidBridges::tick);
-        ServerTicks.LEVEL_POST.register(ResourceLocation.fromNamespaceAndPath("wflib", "colony_flow"), TickOrder.COLONY_FLOW, GlyphidFlowFields::tick);
-        ServerTicks.STOPPING.register(ResourceLocation.fromNamespaceAndPath("wflib", "colony"), TickOrder.COLONY_STOP, server -> ColonyEvents.shutdown());
-        ServerTicks.STOPPING.register(ResourceLocation.fromNamespaceAndPath("wflib", "colony_nav"), TickOrder.COLONY_NAV_STOP, server -> {
+        ServerTicks.LEVEL_POST.register(Ids.of("wflib", "colony"), TickOrder.COLONY, ColonyManager::tick);
+        ServerTicks.LEVEL_POST.register(Ids.of("wflib", "colony_squads"), TickOrder.COLONY_SQUADS, GlyphidSquads::tick);
+        ServerTicks.LEVEL_POST.register(Ids.of("wflib", "colony_tracking"), TickOrder.COLONY_TRACKING, SimGlyphidTracking::tick);
+        ServerTicks.LEVEL_POST.register(Ids.of("wflib", "colony_separation"), TickOrder.COLONY_SEPARATION, GlyphidSeparation::tick);
+        ServerTicks.LEVEL_POST.register(Ids.of("wflib", "colony_bridges"), TickOrder.COLONY_BRIDGES, GlyphidBridges::tick);
+        ServerTicks.LEVEL_POST.register(Ids.of("wflib", "colony_flow"), TickOrder.COLONY_FLOW, GlyphidFlowFields::tick);
+        ServerTicks.STOPPING.register(Ids.of("wflib", "colony"), TickOrder.COLONY_STOP, server -> ColonyEvents.shutdown());
+        ServerTicks.STOPPING.register(Ids.of("wflib", "colony_nav"), TickOrder.COLONY_NAV_STOP, server -> {
             GlyphidBridges.clear();
             GlyphidFlowFields.clear();
         });
-        ServerTicks.STOPPING.register(ResourceLocation.fromNamespaceAndPath("wflib", "colony_bench"), TickOrder.BENCH_STOP, server -> BenchPlayer.clear());
+        ServerTicks.STOPPING.register(Ids.of("wflib", "colony_bench"), TickOrder.BENCH_STOP, server -> BenchPlayer.clear());
         NeoForge.EVENT_BUS.addListener(ServerTickEvent.Post.class, event -> SwarmBench.tick(event.getServer()));
         active = true;
         container.registerConfig(ModConfig.Type.COMMON, ColonyConfig.SPEC, "wflib/colony.toml");
@@ -164,13 +165,13 @@ public final class ColonySystem implements WFSystem {
         });
 
         SimKinds.register(SimGlyphidManager.KIND);
-        ReconTargets.SOURCES.register(ResourceLocation.fromNamespaceAndPath(WFLib.MODID, "glyphid"), 0,
+        ReconTargets.SOURCES.register(Ids.of(WFLib.MODID, "glyphid"), 0,
                 new GlyphidRecon.Loaded());
-        ReconTargets.SOURCES.register(ResourceLocation.fromNamespaceAndPath(WFLib.MODID, "sim_glyphid"), 0,
+        ReconTargets.SOURCES.register(Ids.of(WFLib.MODID, "sim_glyphid"), 0,
                 new GlyphidRecon.Simulated());
-        SignatureProviders.PROVIDERS.register(ResourceLocation.fromNamespaceAndPath(WFLib.MODID, "glyphid"), 0,
+        SignatureProviders.PROVIDERS.register(Ids.of(WFLib.MODID, "glyphid"), 0,
                 new GlyphidRecon.Signatures());
-        BlastDamageHooks.HOOKS.register(ResourceLocation.fromNamespaceAndPath(WFLib.MODID, "sim_glyphid"), 0,
+        BlastDamageHooks.HOOKS.register(Ids.of(WFLib.MODID, "sim_glyphid"), 0,
                 SimGlyphidBlast::damage);
         MistEffects.register(WFFluids.GLYPHID_ACID.getId(), new GlyphidAcidMistEffect());
         if (WFSystems.enabled("mine")) {

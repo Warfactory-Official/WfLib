@@ -17,6 +17,7 @@ import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.saveddata.SavedData;
 
 import java.util.List;
+import com.wf.wflib.platform.nbt.Nbt;
 
 /**
  * A major engagement: two forces fight over a patch of ground a few hundred blocks from a player, announced on the map.
@@ -43,13 +44,13 @@ public final class EngagementService {
         static State get(MinecraftServer server) {
             return server.overworld().getDataStorage().computeIfAbsent(new SavedData.Factory<>(State::new, (tag, reg) -> {
                 State s = new State();
-                s.site = tag.getString("site");
-                s.fightEnd = tag.getLong("fightEnd");
-                s.end = tag.getLong("end");
-                s.nextAt = tag.getLong("nextAt");
-                s.dim = tag.getString("dim");
-                s.x = tag.getDouble("x");
-                s.z = tag.getDouble("z");
+                s.site = Nbt.getString(tag, "site");
+                s.fightEnd = Nbt.getLong(tag, "fightEnd");
+                s.end = Nbt.getLong(tag, "end");
+                s.nextAt = Nbt.getLong(tag, "nextAt");
+                s.dim = Nbt.getString(tag, "dim");
+                s.x = Nbt.getDouble(tag, "x");
+                s.z = Nbt.getDouble(tag, "z");
                 return s;
             }), "wflib_engagement");
         }
@@ -158,7 +159,7 @@ public final class EngagementService {
     private static void hold(MinecraftServer server, State state, boolean on) {
         if (state.dim.isEmpty()) return;
         var level = server.getLevel(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.DIMENSION,
-                net.minecraft.resources.ResourceLocation.parse(state.dim)));
+                com.wf.wflib.platform.ids.Ids.parse(state.dim)));
         if (level != null) com.wf.wflib.contract.ContractService.hold(level, new net.minecraft.world.phys.Vec3(state.x, 64, state.z), on);
     }
 }

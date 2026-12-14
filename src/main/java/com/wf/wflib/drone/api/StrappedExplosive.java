@@ -13,7 +13,6 @@ import com.wf.wflib.round.api.Rounds;
 import com.wf.wflib.warhead.api.WarheadCarrier;
 import com.wf.wflib.warhead.api.Warheads;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.entity.Entity;
@@ -24,12 +23,13 @@ import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.UUID;
+import com.wf.wflib.platform.ids.Ids;
 
 /** One explosive cartridge strapped to a drone as a contact charge; warhead = its round's. */
 public record StrappedExplosive(ItemStack stack, float massKg) {
 
     public static final TagKey<Item> TAG = TagKey.create(Registries.ITEM,
-            ResourceLocation.fromNamespaceAndPath("wflib", "drone_explosive"));
+            Ids.of("wflib", "drone_explosive"));
 
     /** @return null unless tagged and its variant explosive */
     @Nullable

@@ -15,6 +15,7 @@ import com.wf.wflib.pda.api.client.PdaShell;
 import com.wf.wflib.pda.api.client.PdaText;
 import com.wf.wflib.core.api.WFLib;
 import com.wf.wflib.pda.api.client.PdaTheme;
+import com.wf.wflib.platform.ids.Ids;
 
 import static com.wf.wflib.ui.api.Ui.at;
 import static com.wf.wflib.ui.api.Ui.list;
@@ -24,7 +25,7 @@ import static com.wf.wflib.ui.api.Ui.when;
 
 /** {@link PdaAlerts} history, newest first; badge = unread. */
 public final class AlertsApp implements PdaApp {
-    private static final ResourceLocation ID = ResourceLocation.fromNamespaceAndPath(WFLib.MODID, "alerts");
+    private static final ResourceLocation ID = Ids.of(WFLib.MODID, "alerts");
     static final Subject<AlertsApp> APP = Subject.register("pda_alerts", AlertsApp.class, () -> AlertsApp.instance);
     static final Subject<PdaAlerts.Entry> ENTRY = Subject.register("pda_alert", PdaAlerts.Entry.class);
     private static final AlertsApp instance = new AlertsApp();

@@ -3,14 +3,14 @@ package com.wf.wflib.orbital.api;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.minecraft.resources.ResourceLocation;
 import com.wf.wflib.core.api.WFLib;
+import com.wf.wflib.platform.ids.Ids;
 
 public record SurveyTilePacket(long netId, int tileX, int tileZ, long stamped, int imaged,
                                byte[] material, byte[] height, byte[] changed) implements CustomPacketPayload {
 
     public static final Type<SurveyTilePacket> TYPE =
-            new Type<>(ResourceLocation.fromNamespaceAndPath(WFLib.MODID, "survey_tile"));
+            new Type<>(Ids.of(WFLib.MODID, "survey_tile"));
 
     public static final StreamCodec<RegistryFriendlyByteBuf, SurveyTilePacket> STREAM_CODEC =
             StreamCodec.of(SurveyTilePacket::encode, SurveyTilePacket::decode);

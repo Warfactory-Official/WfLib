@@ -3,7 +3,6 @@ package com.wf.wflib.world.reveal;
 import com.wf.wflib.world.preview.PreviewRoads;
 import com.wf.wflib.world.reveal.client.RevealPainter;
 
-import net.minecraft.resources.ResourceLocation;
 import org.junit.jupiter.api.Test;
 
 import java.io.ByteArrayInputStream;
@@ -11,6 +10,7 @@ import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.util.List;
 import java.util.Random;
+import com.wf.wflib.platform.ids.Ids;
 
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -31,8 +31,8 @@ class MapSnapshotTest {
             b[k] = (short) r.nextInt(3);
         }
         return new MapSnapshot(-1024, 2048, 8, w, d, SEA,
-                List.of(ResourceLocation.withDefaultNamespace("plains"), ResourceLocation.withDefaultNamespace("ocean"),
-                        ResourceLocation.fromNamespaceAndPath("mod", "x")),
+                List.of(Ids.withDefaultNamespace("plains"), Ids.withDefaultNamespace("ocean"),
+                        Ids.of("mod", "x")),
                 List.of(new PreviewRoads.Line(new int[] {-1000, -900}, new int[] {2100, 2100}, false)), h, b);
     }
 
@@ -83,7 +83,7 @@ class MapSnapshotTest {
         int w = 16;
         short[] h = new short[w * w];
         java.util.Arrays.fill(h, (short) y);
-        return new MapSnapshot(0, 0, 8, w, w, SEA, List.of(ResourceLocation.withDefaultNamespace("plains")),
+        return new MapSnapshot(0, 0, 8, w, w, SEA, List.of(Ids.withDefaultNamespace("plains")),
                 List.of(), h, new short[w * w]);
     }
 
@@ -122,7 +122,7 @@ class MapSnapshotTest {
         int w = 16;
         short[] h = new short[w * w];
         java.util.Arrays.fill(h, (short) 80);
-        MapSnapshot s = new MapSnapshot(0, 0, 8, w, w, SEA, List.of(ResourceLocation.withDefaultNamespace("plains")),
+        MapSnapshot s = new MapSnapshot(0, 0, 8, w, w, SEA, List.of(Ids.withDefaultNamespace("plains")),
                 List.of(new PreviewRoads.Line(new int[] {0, 31}, new int[] {4, 4}, false)), h, new short[w * w]);
         int[] px = new int[32 * 32];
         px[4 * 32 + 10] = 0xFF000001;

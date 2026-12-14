@@ -2,6 +2,7 @@ package com.wf.wflib.orbital.api;
 
 import java.util.Arrays;
 import net.minecraft.nbt.CompoundTag;
+import com.wf.wflib.platform.nbt.Nbt;
 
 /** One square kilometre of imaged ground. */
 public final class SurveyTile {
@@ -94,12 +95,12 @@ public final class SurveyTile {
     }
 
     public static SurveyTile load(CompoundTag tag) {
-        SurveyTile tile = new SurveyTile(tag.getInt("X"), tag.getInt("Z"));
-        tile.stamped = tag.getLong("Stamped");
-        tile.imaged = tag.getInt("Imaged");
-        copy(tag.getByteArray("Material"), tile.material);
-        copy(tag.getByteArray("Height"), tile.height);
-        copy(tag.getByteArray("Changed"), tile.changed);
+        SurveyTile tile = new SurveyTile(Nbt.getInt(tag, "X"), Nbt.getInt(tag, "Z"));
+        tile.stamped = Nbt.getLong(tag, "Stamped");
+        tile.imaged = Nbt.getInt(tag, "Imaged");
+        copy(Nbt.getByteArray(tag, "Material"), tile.material);
+        copy(Nbt.getByteArray(tag, "Height"), tile.height);
+        copy(Nbt.getByteArray(tag, "Changed"), tile.changed);
         return tile;
     }
 

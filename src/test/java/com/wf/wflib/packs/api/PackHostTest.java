@@ -18,6 +18,7 @@ import java.util.OptionalInt;
 import java.util.Set;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipOutputStream;
+import com.wf.wflib.platform.ids.Ids;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
@@ -163,11 +164,11 @@ class PackHostTest {
         PackHost h = host(null, dir);
         h.rescan();
         Map<ResourceLocation, PackHost.Def> defs = h.defs("guns");
-        JsonObject json = defs.get(ResourceLocation.fromNamespaceAndPath("ns", "sub/x")).json();
+        JsonObject json = defs.get(Ids.of("ns", "sub/x")).json();
         assertEquals(1, json.get("v").getAsInt());
         assertTrue(h.defs("none").isEmpty());
-        assertEquals("bin", new String(h.asset(ResourceLocation.fromNamespaceAndPath("ns", "models/m.bin")).orElseThrow()));
-        assertTrue(h.asset(ResourceLocation.fromNamespaceAndPath("ns", "nope")).isEmpty());
+        assertEquals("bin", new String(h.asset(Ids.of("ns", "models/m.bin")).orElseThrow()));
+        assertTrue(h.asset(Ids.of("ns", "nope")).isEmpty());
         pack(dir, "b", "{\"id\":\"b\"}");
         write(dir.resolve("b/fakemod/ns/guns/sub/x.json"), "{}");
         h.rescan();

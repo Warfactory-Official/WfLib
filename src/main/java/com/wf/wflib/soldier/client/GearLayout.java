@@ -22,10 +22,10 @@ import com.wf.wflib.ui.api.widget.Tooltip;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
 
 import java.util.List;
+import com.wf.wflib.platform.ids.Ids;
 
 import static com.wf.wflib.ui.api.Ui.at;
 import static com.wf.wflib.ui.api.Ui.column;
@@ -67,7 +67,7 @@ final class GearLayout {
 
     static UiLayout layout() {
         if (layout == null) {
-            layout = com.wf.wflib.ui.api.Ui.layout(ResourceLocation.fromNamespaceAndPath(WFLib.MODID, "gear_screen"),
+            layout = com.wf.wflib.ui.api.Ui.layout(Ids.of(WFLib.MODID, "gear_screen"),
                     stack(rect("ui.width", "ui.height", "#99000000"),
                             place("ui.width / 2", "ui.height / 2", Point.CENTER, new Sized(PW, PH, Point.TOP_LEFT, false, panel()))));
         }

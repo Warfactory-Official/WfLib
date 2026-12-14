@@ -8,6 +8,8 @@ import org.jetbrains.annotations.Nullable;
 
 import java.util.UUID;
 import com.wf.wflib.orbital.OrbitalConfig;
+import com.wf.wflib.platform.ids.Ids;
+import com.wf.wflib.platform.nbt.Nbt;
 
 /** One bird, live. */
 public final class Satellite {
@@ -383,7 +385,7 @@ public final class Satellite {
         tag.putString("Payload", payloadId.toString());
         tag.putLong("Net", netId);
         if (owner != null) {
-            tag.putUUID("Owner", owner);
+            Nbt.putUUID(tag, "Owner", owner);
         }
         if (station != null) {
             tag.putLong("Station", station.asLong());
@@ -408,10 +410,10 @@ public final class Satellite {
     }
 
     public static Satellite load(CompoundTag tag) {
-        Satellite sat = new Satellite(tag.getLong("Id"));
-        ResourceLocation id = ResourceLocation.tryParse(tag.getString("Payload"));
+        Satellite sat = new Satellite(Nbt.getLong(tag, "Id"));
+        ResourceLocation id = Ids.tryParse(Nbt.getString(tag, "Payload"));
         sat.payloadId = id == null ? SatPayloads.INERT : id;
-        CompoundTag data = tag.getCompound("PayloadData");
+        CompoundTag data = Nbt.getCompound(tag, "PayloadData");
         if (SatPayloads.contains(sat.payloadId)) {
             sat.payload = SatPayloads.create(sat.payloadId);
             sat.payload.load(data);
@@ -420,24 +422,24 @@ public final class Satellite {
             sat.payload = SatPayloads.create(SatPayloads.INERT);
             sat.orphanTag = data.copy();
         }
-        sat.netId = tag.getLong("Net");
-        sat.owner = tag.hasUUID("Owner") ? tag.getUUID("Owner") : null;
-        sat.station = tag.contains("Station") ? BlockPos.of(tag.getLong("Station")) : null;
-        sat.callsign = tag.getString("Callsign");
-        sat.elements = OrbitElements.load(tag.getCompound("Elements"));
-        sat.parked = tag.getBoolean("Parked");
-        sat.parkX = tag.getDouble("ParkX");
-        sat.parkZ = tag.getDouble("ParkZ");
-        sat.fuel = tag.getDouble("Fuel");
-        sat.fuelCapacity = tag.getDouble("FuelCap");
-        sat.power = tag.getDouble("Power");
-        sat.powerCapacity = tag.getDouble("PowerCap");
-        sat.solarRate = tag.getDouble("Solar");
-        sat.swath = tag.getDouble("Swath");
-        sat.resolution = tag.getDouble("Resolution");
-        sat.magazine = tag.getInt("Magazine");
-        sat.pointDefence = tag.getInt("PointDefence");
-        sat.reply = tag.getString("Reply");
+        sat.netId = Nbt.getLong(tag, "Net");
+        sat.owner = Nbt.hasUUID(tag, "Owner") ? Nbt.getUUID(tag, "Owner") : null;
+        sat.station = Nbt.contains(tag, "Station") ? BlockPos.of(Nbt.getLong(tag, "Station")) : null;
+        sat.callsign = Nbt.getString(tag, "Callsign");
+        sat.elements = OrbitElements.load(Nbt.getCompound(tag, "Elements"));
+        sat.parked = Nbt.getBoolean(tag, "Parked");
+        sat.parkX = Nbt.getDouble(tag, "ParkX");
+        sat.parkZ = Nbt.getDouble(tag, "ParkZ");
+        sat.fuel = Nbt.getDouble(tag, "Fuel");
+        sat.fuelCapacity = Nbt.getDouble(tag, "FuelCap");
+        sat.power = Nbt.getDouble(tag, "Power");
+        sat.powerCapacity = Nbt.getDouble(tag, "PowerCap");
+        sat.solarRate = Nbt.getDouble(tag, "Solar");
+        sat.swath = Nbt.getDouble(tag, "Swath");
+        sat.resolution = Nbt.getDouble(tag, "Resolution");
+        sat.magazine = Nbt.getInt(tag, "Magazine");
+        sat.pointDefence = Nbt.getInt(tag, "PointDefence");
+        sat.reply = Nbt.getString(tag, "Reply");
         return sat;
     }
 }

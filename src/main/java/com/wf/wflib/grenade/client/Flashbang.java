@@ -20,6 +20,7 @@ import net.neoforged.neoforge.client.event.RenderGuiEvent;
 import org.jetbrains.annotations.Nullable;
 import org.slf4j.Logger;
 import com.wf.wflib.core.api.WFLib;
+import com.wf.wflib.platform.ids.Ids;
 
 /**
  * Flashbang on the receiving client. Post chain after the hand, before the GUI: veil + dazzle ({@code White}),
@@ -35,7 +36,7 @@ import com.wf.wflib.core.api.WFLib;
 public final class Flashbang {
 
     private static final Logger LOGGER = LogUtils.getLogger();
-    private static final ResourceLocation CHAIN = ResourceLocation.fromNamespaceAndPath(WFLib.MODID,
+    private static final ResourceLocation CHAIN = Ids.of(WFLib.MODID,
             "shaders/post/wf_flashbang.json");
 
     private static float whitePeak;

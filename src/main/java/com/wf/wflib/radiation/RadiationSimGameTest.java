@@ -33,6 +33,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.concurrent.atomic.AtomicLong;
 import com.wf.wflib.core.api.WFLib;
+import com.wf.wflib.platform.ids.Ids;
 
 /** NTM NEXT EmissionServerTests / UniformDecayServerTests / RadiationSettingsServerTests et al.: no world field. */
 @PrefixGameTestTemplate(false)
@@ -579,7 +580,7 @@ public class RadiationSimGameTest {
 
     private static void verifyResetRejectsInflightRead() {
         ResourceKey<Level> dimension = ResourceKey.create(Registries.DIMENSION,
-                ResourceLocation.fromNamespaceAndPath(WFLib.MODID, "persistence_epoch_test"));
+                Ids.of(WFLib.MODID, "persistence_epoch_test"));
         AtomicLong epoch = RadiationSystemNT.sidecarEpochs.computeIfAbsent(dimension, ignored -> new AtomicLong());
         byte[] carry = RadiationSystemNT.wrapSidecarCarry(epoch.get(), new byte[]{RadiationSystemNT.MAGIC_0,
                 RadiationSystemNT.MAGIC_1, RadiationSystemNT.MAGIC_2, RadiationSystemNT.FMT, 1});

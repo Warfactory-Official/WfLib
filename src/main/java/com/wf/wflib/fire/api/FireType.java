@@ -6,6 +6,7 @@ import net.minecraft.world.entity.LivingEntity;
 
 import java.util.Locale;
 import java.util.Objects;
+import com.wf.wflib.platform.ids.Ids;
 
 /**
  * A kind of burning, registered in {@link FireTypes}. Each kind burns on its own counter ({@link WFFireData}); damage
@@ -85,7 +86,7 @@ public final class FireType {
     }
 
     private static ResourceLocation wflib(String path) {
-        return ResourceLocation.fromNamespaceAndPath(WFLib.MODID, path);
+        return Ids.of(WFLib.MODID, path);
     }
 
     /**

@@ -1,6 +1,7 @@
 package com.wf.wflib.missile.flight;
 
 import com.wf.wflib.missile.api.MissileEntity;
+import com.wf.wflib.missile.api.MissileMotor;
 import net.minecraft.world.phys.Vec3;
 
 /**
@@ -39,7 +40,8 @@ public final class ArrivalEstimator {
         double horiz = ApproachStage.approachHorizontalDistance(from, target, approachDir, approachCap);
         double speed = Math.max(0.05, cruiseSpeed);
 
-        double climb = Math.max(0.0, cruiseAltitude - from.y) / Math.max(0.05, ascentSpeed);
+        double climbSpeed = MissileMotor.governedSpeed(Math.max(0.05, ascentSpeed), 1.0, 0.0);
+        double climb = Math.max(0.0, cruiseAltitude - from.y) / climbSpeed;
         double transit = horiz / speed;
         double descent = Math.max(0.0, cruiseAltitude - target.y) / DESCENT_SPEED;
         double total = climb + transit + descent + Math.max(0, loiterTicks);

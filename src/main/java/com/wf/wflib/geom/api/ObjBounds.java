@@ -11,6 +11,7 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
+import com.wf.wflib.platform.ids.Ids;
 
 /**
  * Reads the bounding-box size of a Wavefront {@code .obj} bundled in the mod jar by scanning its vertex lines for
@@ -87,7 +88,7 @@ public final class ObjBounds {
             JsonObject json = JsonParser.parseReader(new InputStreamReader(in, StandardCharsets.UTF_8)).getAsJsonObject();
             JsonElement modelEl = json.get("model");
             if (modelEl == null) return null;
-            ResourceLocation objId = ResourceLocation.parse(modelEl.getAsString());
+            ResourceLocation objId = Ids.parse(modelEl.getAsString());
             return "/assets/" + objId.getNamespace() + "/" + objId.getPath();
         } catch (Exception e) {
             return null;

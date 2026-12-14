@@ -21,11 +21,11 @@ import com.wf.wflib.ui.api.widget.Text;
 import com.wf.wflib.ui.api.widget.Tile;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
 import org.lwjgl.glfw.GLFW;
 
 import java.util.List;
 import java.util.UUID;
+import com.wf.wflib.platform.ids.Ids;
 
 import static com.wf.wflib.ui.api.Ui.at;
 import static com.wf.wflib.ui.api.Ui.list;
@@ -120,7 +120,7 @@ final class SquadScreen extends UiScreen {
 
     static UiLayout build() {
         if (layout == null) {
-            layout = new UiLayout(ResourceLocation.fromNamespaceAndPath(WFLib.MODID, "squad_manage"), root(), 0);
+            layout = new UiLayout(Ids.of(WFLib.MODID, "squad_manage"), root(), 0);
         }
         return layout;
     }

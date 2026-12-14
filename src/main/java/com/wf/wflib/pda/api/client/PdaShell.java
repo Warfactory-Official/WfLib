@@ -18,7 +18,6 @@ import com.wf.wflib.ui.api.widget.Image;
 import com.wf.wflib.ui.api.widget.Point;
 import com.wf.wflib.ui.api.widget.ScrollBox;
 import com.wf.wflib.ui.api.widget.Sized;
-import net.minecraft.resources.ResourceLocation;
 
 import java.util.ArrayList;
 import java.util.IdentityHashMap;
@@ -28,6 +27,7 @@ import com.wf.wflib.pda.client.PdaBackground;
 import com.wf.wflib.core.api.WFLib;
 import com.wf.wflib.pda.client.theme.PdaControls;
 import com.wf.wflib.ui.api.widget.Text;
+import com.wf.wflib.platform.ids.Ids;
 
 import static com.wf.wflib.ui.api.Ui.at;
 import static com.wf.wflib.ui.api.Ui.grid;
@@ -121,7 +121,7 @@ public final class PdaShell {
             for (PdaApp app : apps) {
                 roots.add(app.build());
             }
-          layout = new UiLayout(ResourceLocation.fromNamespaceAndPath(WFLib.MODID, "pda"), new ThemeScope(stack(
+          layout = new UiLayout(Ids.of(WFLib.MODID, "pda"), new ThemeScope(stack(
                     rect(WIDTH, HEIGHT, BACK),
                     when("pda.has_bg", new Image(PdaBackground.TEXTURE, WIDTH, HEIGHT, 0, 0, 1, 1, "#ffffffff", "0")),
                     rect(WIDTH, BAR, "pda.th_bar"),

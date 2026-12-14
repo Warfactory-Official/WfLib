@@ -12,6 +12,7 @@ import net.neoforged.neoforge.registries.DeferredHolder;
 import com.wf.wflib.colony.GlyphidSpawnerBlockEntity;
 import com.wf.wflib.core.api.WFLib;
 import net.minecraft.world.entity.Entity;
+import com.wf.wflib.platform.ids.Ids;
 
 /** Holders registered by {@code ColonySystem}: the glyphid castes, their ordnance, nest blocks. */
 public final class ColonyContent {
@@ -33,7 +34,7 @@ public final class ColonyContent {
     }
 
     private static ResourceLocation id(String path) {
-        return ResourceLocation.fromNamespaceAndPath(WFLib.MODID, path);
+        return Ids.of(WFLib.MODID, path);
     }
 
     private static <T extends Entity> DeferredHolder<EntityType<?>, EntityType<T>> entity(String path) {

@@ -12,6 +12,7 @@ import net.minecraft.nbt.Tag;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.level.saveddata.SavedData;
 import org.jetbrains.annotations.Nullable;
+import com.wf.wflib.platform.nbt.Nbt;
 
 /** Index of stored photographs (the bytes live in files, {@link PhotoFiles}); overworld data. */
 public final class PhotoBook extends SavedData {
@@ -91,8 +92,8 @@ public final class PhotoBook extends SavedData {
         ListTag list = new ListTag();
         for (PhotoEntry e : byId.values()) {
             CompoundTag t = new CompoundTag();
-            t.putUUID("id", e.id());
-            t.putUUID("owner", e.owner());
+            Nbt.putUUID(t, "id", e.id());
+            Nbt.putUUID(t, "owner", e.owner());
             t.putString("name", e.ownerName());
             t.putLong("time", e.time());
             t.putString("dim", e.dimension());
@@ -111,11 +112,11 @@ public final class PhotoBook extends SavedData {
 
     static PhotoBook load(CompoundTag tag) {
         PhotoBook book = new PhotoBook();
-        for (Tag raw : tag.getList("photos", Tag.TAG_COMPOUND)) {
+        for (Tag raw : Nbt.getList(tag, "photos", Tag.TAG_COMPOUND)) {
             CompoundTag t = (CompoundTag) raw;
-            PhotoEntry e = new PhotoEntry(t.getUUID("id"), t.getUUID("owner"), t.getString("name"), t.getLong("time"),
-                    t.getString("dim"), t.getInt("x"), t.getInt("y"), t.getInt("z"), t.getFloat("yaw"),
-                    t.getFloat("pitch"), t.getInt("size"), t.getBoolean("shared"));
+            PhotoEntry e = new PhotoEntry(Nbt.getUUID(t, "id"), Nbt.getUUID(t, "owner"), Nbt.getString(t, "name"), Nbt.getLong(t, "time"),
+                    Nbt.getString(t, "dim"), Nbt.getInt(t, "x"), Nbt.getInt(t, "y"), Nbt.getInt(t, "z"), Nbt.getFloat(t, "yaw"),
+                    Nbt.getFloat(t, "pitch"), Nbt.getInt(t, "size"), Nbt.getBoolean(t, "shared"));
             book.byId.put(e.id(), e);
         }
         return book;

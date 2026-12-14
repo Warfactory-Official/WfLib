@@ -4,7 +4,6 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.FloatTag;
 import net.minecraft.nbt.ListTag;
-import net.minecraft.nbt.NbtUtils;
 import net.minecraft.nbt.Tag;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
@@ -31,6 +30,7 @@ import org.joml.Vector3f;
 
 import java.util.function.Predicate;
 import com.wf.wflib.artifact.detect.Detection;
+import com.wf.wflib.platform.nbt.Nbt;
 
 /**
  * An artefact lying in the world, X-Ray's {@code CArtefact} out of anyone's hands: a body that falls, bounces and
@@ -391,12 +391,12 @@ public class ZoneArtifact extends Entity {
 
     @Override
     protected void readAdditionalSaveData(CompoundTag tag) {
-        setItem(ItemStack.parseOptional(registryAccess(), tag.getCompound("item")));
-        entityData.set(DROPPED, tag.getBoolean("dropped"));
-        home = NbtUtils.readBlockPos(tag, "home").orElse(null);
-        ListTag q = tag.getList("orientation", Tag.TAG_FLOAT);
+        setItem(ItemStack.parseOptional(registryAccess(), Nbt.getCompound(tag, "item")));
+        entityData.set(DROPPED, Nbt.getBoolean(tag, "dropped"));
+        home = Nbt.readBlockPos(tag, "home");
+        ListTag q = Nbt.getList(tag, "orientation", Tag.TAG_FLOAT);
         if (q.size() == 4) {
-            entityData.set(ORIENTATION, new Quaternionf(q.getFloat(0), q.getFloat(1), q.getFloat(2), q.getFloat(3)));
+            entityData.set(ORIENTATION, new Quaternionf(Nbt.getFloat(q, 0), Nbt.getFloat(q, 1), Nbt.getFloat(q, 2), Nbt.getFloat(q, 3)));
         }
     }
 
@@ -407,7 +407,7 @@ public class ZoneArtifact extends Entity {
         }
         tag.putBoolean("dropped", isDropped());
         if (home != null) {
-            tag.put("home", NbtUtils.writeBlockPos(home));
+            tag.put("home", Nbt.writeBlockPos(home));
         }
         Quaternionf q = entityData.get(ORIENTATION);
         ListTag ql = new ListTag();

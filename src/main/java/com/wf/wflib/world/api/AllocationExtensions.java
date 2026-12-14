@@ -2,10 +2,10 @@ package com.wf.wflib.world.api;
 
 import com.wf.wflib.core.api.WFRegistry;
 
-import net.minecraft.resources.ResourceLocation;
 
 import java.util.Comparator;
 import java.util.List;
+import com.wf.wflib.platform.ids.Ids;
 
 /** Every {@link AllocationExtension}, keyed by its JSON key. */
 public final class AllocationExtensions {
@@ -15,7 +15,7 @@ public final class AllocationExtensions {
     private AllocationExtensions() {}
 
     public static <T> AllocationExtension<T> register(AllocationExtension<T> extension) {
-        REGISTRY.register(ResourceLocation.withDefaultNamespace(extension.key()), extension);
+        REGISTRY.register(Ids.withDefaultNamespace(extension.key()), extension);
         return extension;
     }
 

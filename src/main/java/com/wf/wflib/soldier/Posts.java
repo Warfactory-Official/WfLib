@@ -6,7 +6,6 @@ import com.wf.wflib.soldier.api.Soldiers;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.EquipmentSlot;
@@ -20,6 +19,7 @@ import java.util.Deque;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
+import com.wf.wflib.platform.ids.Ids;
 
 /**
  * Soldiers that belong to no roster survive a restart. Their state is captured into the {@link PostBook} every half minute
@@ -103,7 +103,7 @@ final class Posts {
 
     /** Puts one soldier back where it stood, loading the chunk to receive it. A post in a dimension that is gone is dropped. */
     static void restore(MinecraftServer server, PostBook.Post post) {
-        var level = server.getLevel(ResourceKey.create(Registries.DIMENSION, ResourceLocation.parse(post.dimension())));
+        var level = server.getLevel(ResourceKey.create(Registries.DIMENSION, Ids.parse(post.dimension())));
         if (level == null) return;
         var at = net.minecraft.core.BlockPos.containing(post.pos());
         level.getChunk(at.getX() >> 4, at.getZ() >> 4);

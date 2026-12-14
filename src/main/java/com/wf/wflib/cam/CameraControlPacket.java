@@ -4,10 +4,10 @@ import com.wf.wflib.cam.api.CameraNet;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
 import com.wf.wflib.core.api.WFLib;
+import com.wf.wflib.platform.ids.Ids;
 
 /** An operator's hands on the camera: which feed they are watching, and where they would like it pointed. */
 public record CameraControlPacket(int feedId, float yaw, float pitch, float zoom, byte mode,
@@ -17,7 +17,7 @@ public record CameraControlPacket(int feedId, float yaw, float pitch, float zoom
     public static final int RENEW_INTERVAL = 20;
 
     public static final Type<CameraControlPacket> TYPE =
-            new Type<>(ResourceLocation.fromNamespaceAndPath(WFLib.MODID, "camera_control"));
+            new Type<>(Ids.of(WFLib.MODID, "camera_control"));
 
     public static final StreamCodec<RegistryFriendlyByteBuf, CameraControlPacket> STREAM_CODEC =
             StreamCodec.of(CameraControlPacket::write, CameraControlPacket::read);

@@ -17,10 +17,11 @@ import java.util.List;
 import java.util.Optional;
 import java.util.function.LongSupplier;
 import com.wf.wflib.core.api.WFLib;
+import com.wf.wflib.platform.ids.Ids;
 
 /** Spare barrel component + item ({@link WFLibContent.Kind#BARREL}: registered iff requested). */
 public final class Barrels {
-    public static final ResourceLocation SPARE_ID = ResourceLocation.fromNamespaceAndPath(WFLib.MODID, "spare_barrel");
+    public static final ResourceLocation SPARE_ID = Ids.of(WFLib.MODID, "spare_barrel");
 
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<SpareBarrel>> SPARE =
             DeferredHolder.create(Registries.DATA_COMPONENT_TYPE, SPARE_ID);

@@ -26,6 +26,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 import java.util.function.BiConsumer;
+import com.wf.wflib.platform.nbt.Nbt;
 
 /**
  * A killed soldier leaves a corpse; a lead drags it, hauls it up, flint and steel burns it away. Each test gets its own
@@ -164,7 +165,7 @@ public class CorpseGameTest {
             var corpse = makeCorpse(h, lane, "save_corpse", "SaveCorpse");
             corpse.setLeashedTo(holder(lane, "SaveHolder", 0, 0, 2), true);
             var tag = corpse.saveWithoutId(new net.minecraft.nbt.CompoundTag());
-            h.assertTrue(tag.contains("leash"), "the lead is written: " + tag.getAllKeys());
+            h.assertTrue(Nbt.contains(tag, "leash"), "the lead is written: " + Nbt.keys(tag));
             release(lane);
         }).thenSucceed());
     }

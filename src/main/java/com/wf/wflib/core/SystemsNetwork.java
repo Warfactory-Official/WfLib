@@ -6,7 +6,6 @@ import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.PacketFlow;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.network.ConfigurationTask;
 import net.neoforged.neoforge.network.configuration.ICustomConfigurationTask;
 import net.neoforged.neoforge.network.event.RegisterConfigurationTasksEvent;
@@ -20,16 +19,17 @@ import java.util.TreeSet;
 import java.util.function.Consumer;
 import com.wf.wflib.core.api.WFLib;
 import net.minecraft.network.FriendlyByteBuf;
+import com.wf.wflib.platform.ids.Ids;
 
 /** Configuration phase: server asks, client answers with its effective set, mismatch => disconnect. */
 public final class SystemsNetwork {
     private static final ConfigurationTask.Type TASK = new ConfigurationTask.Type(
-            ResourceLocation.fromNamespaceAndPath(WFLib.MODID, "systems").toString());
+            Ids.of(WFLib.MODID, "systems").toString());
 
     private SystemsNetwork() {}
 
     public record SystemsPayload(List<String> ids) implements CustomPacketPayload {
-        static final Type<SystemsPayload> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(WFLib.MODID, "systems"));
+        static final Type<SystemsPayload> TYPE = new Type<>(Ids.of(WFLib.MODID, "systems"));
         static final StreamCodec<FriendlyByteBuf, SystemsPayload> CODEC = StreamCodec.composite(
                 ByteBufCodecs.STRING_UTF8.apply(ByteBufCodecs.list()), SystemsPayload::ids, SystemsPayload::new);
 

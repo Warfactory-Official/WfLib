@@ -9,29 +9,30 @@ import net.minecraft.world.InteractionResult;
 import net.minecraft.world.item.ItemStack;
 import com.wf.wflib.mine.api.MineEntity;
 import com.wf.wflib.core.api.WFLib;
+import com.wf.wflib.platform.ids.Ids;
 
 /** What the probe's mine actions actually do. */
 public final class MineProbeActions {
 
     /** Dig a mine in ({@code arg} 1) or back out ({@code arg} 0). */
     public static final ResourceLocation BURY =
-            ResourceLocation.fromNamespaceAndPath(WFLib.MODID, "mine_bury");
+            Ids.of(WFLib.MODID, "mine_bury");
 
     /** Make a safe mine live. The only way there is, now that a click does not. */
     public static final ResourceLocation ARM =
-            ResourceLocation.fromNamespaceAndPath(WFLib.MODID, "mine_arm");
+            Ids.of(WFLib.MODID, "mine_arm");
 
     /** Begin defusing. */
     public static final ResourceLocation DEFUSE =
-            ResourceLocation.fromNamespaceAndPath(WFLib.MODID, "mine_defuse");
+            Ids.of(WFLib.MODID, "mine_defuse");
 
     /** Wire this mine to the detonator in hand ({@code arg} 1) or take it off ({@code arg} 0). */
     public static final ResourceLocation LINK =
-            ResourceLocation.fromNamespaceAndPath(WFLib.MODID, "mine_link");
+            Ids.of(WFLib.MODID, "mine_link");
 
     /** Put one canister back on a rack from the hand. */
     public static final ResourceLocation RELOAD =
-            ResourceLocation.fromNamespaceAndPath(WFLib.MODID, "mine_reload");
+            Ids.of(WFLib.MODID, "mine_reload");
 
     private MineProbeActions() {
     }

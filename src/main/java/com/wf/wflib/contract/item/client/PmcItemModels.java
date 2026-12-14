@@ -9,12 +9,12 @@ import com.wf.gemrender.direct.ItemAppearance;
 import com.wf.gemrender.gltf.GemRenderGltfModel;
 import com.wf.wflib.contract.item.PmcItems;
 import net.minecraft.client.renderer.BlockEntityWithoutLevelRenderer;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.client.extensions.common.IClientItemExtensions;
 import net.neoforged.neoforge.client.extensions.common.RegisterClientExtensionsEvent;
+import com.wf.wflib.platform.ids.Ids;
 
 /**
  * The contract items drawn from their Blender models ({@code models/item/<name>.glb}, source in {@code art/}): real size in metres,
@@ -45,7 +45,7 @@ public final class PmcItemModels {
     private static void add(RegisterClientExtensionsEvent event, Item item, String name, Shape shape) {
         NAMES.put(item, name);
         ModelCache.Handle<GemRenderGltfModel> model = GemRenderModels.handle(
-                ResourceLocation.fromNamespaceAndPath(com.wf.wflib.core.api.WFLib.MODID, "models/item/" + name + ".glb"));
+                Ids.of(com.wf.wflib.core.api.WFLib.MODID, "models/item/" + name + ".glb"));
         GemRenderItemRenderer renderer = new GemRenderItemRenderer(new ItemAppearance() {
             @Override
             public GemRenderGltfModel model(ItemStack stack, ItemDisplayContext context) {

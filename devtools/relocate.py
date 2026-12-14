@@ -1,5 +1,10 @@
 #!/usr/bin/env python3
-"""Applies docs/relocations.tsv to a repo's Java/resource sources. Subcommands: apply, verify, census, transplant."""
+"""Applies docs/relocations.tsv to a repo's Java/resource sources. Subcommands: apply, verify, census, transplant, sites.
+
+Row kind `call`: `Owner#m` -> `NewOwner#n` rewrites `recv.m(args)` to `NewOwner.n(recv, args)` at attributed sites only. The new owner's own file is never rewritten.
+`sites` runs devtools/CallSites.java (javac) to list them; `apply --sites FILE` consumes the list. Nested sites defer
+to the next sites+apply pass; repeat until `sites` reports 0.
+"""
 import argparse
 import os
 import re
@@ -224,9 +229,117 @@ def rewrite_extra_roots(dirs, moves, dry_run):
     return changed
 
 
+def apply_calls(root, rows, sites_path, dry_run):
+    call_rows = {r.old: r for r in rows if r.kind == 'call'}
+    out = {'changed': set(), 'applied': 0, 'deferred': 0, 'manual': []}
+    if not call_rows:
+        return out
+    by_file = defaultdict(list)
+    refs = defaultdict(list)
+    for line in read(sites_path).splitlines():
+        f = line.split('\t')
+        if len(f) < 3 or f[1] not in call_rows:
+            continue
+        if f[2] == 'REF':
+            if f[7] == 'T':
+                refs[f[0]].append((f[1], int(f[3]), int(f[4]), int(f[5]), int(f[6])))
+            else:
+                out['manual'].append(f'{os.path.relpath(f[0], root)}: bound method reference {f[1]} needs manual fix')
+            continue
+        by_file[f[0]].append((f[1], *[int(x) for x in f[2:8]], f[8] == '1'))
+    for path in sorted(set(by_file) | set(refs)):
+        text = orig = read(path)
+        own = f'{package_of(text)}.{os.path.basename(path)[:-5]}'
+        sites = [s for s in by_file[path] if call_rows[s[0]].new.split('#')[0] != own]
+        refsites = [s for s in refs[path] if call_rows[s[0]].new.split('#')[0] != own]
+        spans = [(s[1], s[6] + 1) for s in sites]
+        outer = [s for s, sp in zip(sites, spans)
+                 if not any(o != sp and o[0] <= sp[0] and sp[1] <= o[1] for o in spans)]
+        out['deferred'] += len(sites) - len(outer)
+        used = set()
+        free_refs = []
+        for rf in refsites:
+            if any(sp[0] <= rf[1] and rf[4] <= sp[1] for sp in spans):
+                out['deferred'] += 1
+            else:
+                free_refs.append(rf)
+        edits = [('c', s[1], s) for s in outer] + [('r', s[1], s) for s in free_refs]
+        for kind, _, st in sorted(edits, key=lambda e: -e[1]):
+            if kind == 'r':
+                key, qs, qe, ns, ne = st
+                nc, nname = call_rows[key].new.split('#')
+                if text[ns:ne] != key.split('#')[1]:
+                    out['manual'].append(f'{os.path.relpath(path, root)}: stale ref at {ns} for {key}; rerun sites')
+                    continue
+                text = text[:qs] + f'{split_fqcn(nc)[1]}::{nname}' + text[ne:]
+                used.add(nc)
+                out['applied'] += 1
+                continue
+            key, rs, re_, ns, ne, op, cl, has = st
+            r = call_rows[key]
+            name = key.split('#')[1]
+            if text[ns:ne] != name or text[op:op + 1] != '(' or text[cl:cl + 1] != ')':
+                out['manual'].append(f'{os.path.relpath(path, root)}: stale site at {ns} for {key}; rerun sites')
+                continue
+            nc, nname = r.new.split('#')
+            args = text[op + 1:cl].strip()
+            new = f'{split_fqcn(nc)[1]}.{nname}({text[rs:re_]}' + (f', {args}' if has else '') + ')'
+            text = text[:rs] + new + text[cl + 1:]
+            used.add(nc)
+            out['applied'] += 1
+        pkg = package_of(text)
+        for nc in sorted(used):
+            if split_fqcn(nc)[0] != pkg:
+                text = add_imports(text, pkg, [nc])
+        if text != orig:
+            out['changed'].add(path)
+            if not dry_run:
+                write(path, text)
+    return out
+
+
+def find_java(min_major=21):
+    """CallSites needs javac >= 21 (switch patterns); bare `java` on PATH is often older."""
+    import glob
+    cands = [os.path.join(os.environ['JAVA_HOME'], 'bin', 'java')] if os.environ.get('JAVA_HOME') else []
+    cands += [shutil.which('java')] + sorted(glob.glob('/usr/lib/jvm/*/bin/java'), reverse=True)
+    for c in cands:
+        if not c or not os.path.exists(c):
+            continue
+        out = subprocess.run([c, '-version'], capture_output=True, text=True).stderr
+        m = re.search(r'version "(\d+)', out)
+        if m and int(m.group(1)) >= min_major:
+            return c
+    raise SystemExit(f'sites needs a JDK >= {min_major}; set JAVA_HOME')
+
+
+def cmd_sites(args):
+    import tempfile
+    rows = [r for r in load_rows(args.tsv, set(args.pieces.split(','))) if r.kind == 'call']
+    if not rows:
+        raise SystemExit('no call rows in the selected pieces')
+    root = os.path.abspath(args.repo_root)
+    with tempfile.NamedTemporaryFile('w', suffix='.txt', delete=False) as f:
+        f.write('\n'.join(r.old for r in rows) + '\n')
+    dirs = list(args.src) or [os.path.join(root, 'src', s, 'java') for s in ('main', 'test')]
+    cmd = [find_java(), os.path.join(os.path.dirname(os.path.abspath(__file__)), 'CallSites.java'),
+           '--classpath', args.classpath, '--rows', f.name, '--out', args.out] + dirs
+    try:
+        return subprocess.call(cmd)
+    finally:
+        os.unlink(f.name)
+
+
 def cmd_apply(args):
     root = os.path.abspath(args.repo_root)
     rows = load_rows(args.tsv, set(args.pieces.split(',')))
+    if any(r.kind == 'call' for r in rows):
+        if not args.sites:
+            raise SystemExit('call rows need --sites FILE (run `sites` first)')
+        calls = apply_calls(root, rows, args.sites, args.dry_run)
+        print(f'call: {calls["applied"]} sites in {len(calls["changed"])} files; {calls["deferred"]} nested deferred (rerun sites+apply)')
+        for m in calls['manual']:
+            print('  ' + m)
     res = run_apply(root, rows, args)
     extra = rewrite_extra_roots([os.path.abspath(d) for d in args.extra_root],
                                 {r.old: Move(r.old, r.new) for r in rows if r.kind == 'class'}, args.dry_run)
@@ -303,6 +416,8 @@ def run_apply(root, rows, args, git=True, guard=True):
             nc, expr = r.new.split('#')
             opkg, osimple = split_fqcn(oc)
             npkg, nsimple = split_fqcn(nc)
+            if pkg == npkg and os.path.basename(path)[:-5] == nsimple:
+                continue
             imported = re.search(r'^import\s+' + re.escape(oc) + r'\s*;', text, re.M) is not None \
                 or re.search(r'^import\s+' + re.escape(opkg) + r'\.\*\s*;', text, re.M) is not None
             simple_scope = imported or pkg == opkg
@@ -317,12 +432,27 @@ def run_apply(root, rows, args, git=True, guard=True):
                     manual.append(f'{rel}: static import of {r.old} needs manual fix ({expr})')
                 hit_static = True
             before = text
-            text = re.sub(r'(?<![\w$.])' + re.escape(oc) + r'\.' + re.escape(name) + r'(?![\w$])',
+            text = re.sub(r'(?<![\w$.])' + re.escape(oc) + r'\s*\.\s*' + re.escape(name) + r'(?![\w$])',
                           lambda _: f'{nc}.{expr}', text)
+            if re.fullmatch(r'[\w$]+', expr):
+                text = re.sub(r'(?<![\w$.])' + re.escape(oc) + r'\s*::\s*' + re.escape(name) + r'(?![\w$])',
+                              lambda _: f'{nc}::{expr}', text)
             hit = hit_static or text != before
+            if simple_scope and re.fullmatch(r'[\w$]+', expr):
+                code = code_only(text)
+                refpat = re.compile(r'(?<![\w$.])' + re.escape(osimple) + r'\s*::\s*' + re.escape(name) + r'(?![\w$])')
+                if refpat.search(code):
+                    for m in reversed(list(refpat.finditer(code))):
+                        text = text[:m.start()] + f'{nsimple}::{expr}' + text[m.end():]
+                    hit = True
+                    if npkg != pkg and nc != oc:
+                        text = add_imports(text, pkg, [nc])
+                        code = code_only(text)
+                        if not uses_simple(code, osimple):
+                            text = re.sub(r'^import\s+' + re.escape(oc) + r'\s*;[ \t]*\r?\n?', '', text, flags=re.M)
             if simple_scope:
                 code = code_only(text)
-                pat = re.compile(r'(?<![\w$.])' + re.escape(osimple) + r'\.' + re.escape(name) + r'(?![\w$])')
+                pat = re.compile(r'(?<![\w$.])' + re.escape(osimple) + r'\s*\.\s*' + re.escape(name) + r'(?![\w$])')
                 if pat.search(code):
                     spans = [m.span() for m in pat.finditer(code)]
                     for a, b in reversed(spans):
@@ -492,7 +622,6 @@ def find_hits(root, rows, exclude=(), renames=None):
         if path in exclude:
             continue
         text = read(path)
-        lines = text.split('\n')
         is_java = path.endswith('.java')
         rel = os.path.relpath(path, root)
         pkg = package_of(text) if is_java else ''
@@ -504,6 +633,9 @@ def find_hits(root, rows, exclude=(), renames=None):
             elif r.kind in ('member', 'manual') and is_java:
                 oc, name = r.old.split('#')
                 opkg, osimple = split_fqcn(oc)
+                if r.kind == 'member' and pkg == split_fqcn(r.new.split('#')[0])[0] \
+                        and os.path.basename(path)[:-5] == split_fqcn(r.new.split('#')[0])[1]:
+                    continue
                 if r.kind == 'manual':
                     alt = re.escape(oc) + r'|' + re.escape(osimple)
                     if oc in renames:
@@ -512,13 +644,16 @@ def find_hits(root, rows, exclude=(), renames=None):
                     scoped = pkg == opkg or re.search(r'^import\s+' + re.escape(oc) + r'\s*;', text, re.M) \
                         or re.search(r'^import\s+' + re.escape(opkg) + r'\.\*\s*;', text, re.M)
                     alt = re.escape(oc) + (r'|' + re.escape(osimple) if scoped else '')
-                pat = re.compile(r'(?<![\w$.])(?:' + alt + r')\.' + re.escape(name) + r'(?![\w$])' + new_call_guard(r, name))
+                pat = re.compile(r'(?<![\w$.])(?:' + alt + r')\s*\.\s*' + re.escape(name) + r'(?![\w$])' + new_call_guard(r, name))
             elif r.kind in ('resource', 'id'):
                 pat = re.compile(re.escape(r.old))
             else:
                 continue
-            for i, line in enumerate(lines, 1):
-                if pat.search(line):
+            seen = set()
+            for m in pat.finditer(text):
+                i = text.count('\n', 0, m.start()) + 1
+                if i not in seen:
+                    seen.add(i)
                     hits.append(f'{rel}:{i}: {r.kind} {r.old}')
     return hits
 
@@ -655,8 +790,16 @@ def main(argv=None):
     a.add_argument('--pieces', required=True)
     a.add_argument('--dry-run', action='store_true')
     a.add_argument('--extra-root', action='append', default=[], metavar='DIR')
+    a.add_argument('--sites', metavar='FILE')
     a.add_argument('repo_root')
     a.set_defaults(fn=cmd_apply)
+    s = sub.add_parser('sites', parents=[common])
+    s.add_argument('--pieces', required=True)
+    s.add_argument('--classpath', required=True, metavar='FILE|PATH')
+    s.add_argument('--out', required=True)
+    s.add_argument('--src', action='append', default=[], metavar='DIR')
+    s.add_argument('repo_root')
+    s.set_defaults(fn=cmd_sites)
     t = sub.add_parser('transplant', parents=[common])
     t.add_argument('--pieces', required=True)
     t.add_argument('--src', required=True)

@@ -17,6 +17,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 
 import java.util.List;
+import com.wf.wflib.platform.ids.Ids;
 
 import static com.wf.wflib.ui.api.Ui.at;
 import static com.wf.wflib.ui.api.Ui.clip;
@@ -32,7 +33,7 @@ import static com.wf.wflib.ui.api.Ui.when;
  * are some: they come from the server's config and from an economy mod's wallet, such as Pluginless.
  */
 public final class HireApp implements PdaApp {
-    private static final ResourceLocation ID = ResourceLocation.fromNamespaceAndPath(WFLib.MODID, "reinforcements");
+    private static final ResourceLocation ID = Ids.of(WFLib.MODID, "reinforcements");
     private static final HireApp INSTANCE = new HireApp();
     private static final Subject<HireApp> APP = Subject.register("pda_hire", HireApp.class, () -> INSTANCE);
     static final Subject<View> OFFER = Subject.register("pda_hire_offer", View.class);

@@ -3,13 +3,13 @@ package com.wf.wflib.orbital;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.minecraft.resources.ResourceLocation;
 import com.wf.wflib.core.api.WFLib;
+import com.wf.wflib.platform.ids.Ids;
 
 public record SurveyOpenPacket(long netId, int centreX, int centreZ) implements CustomPacketPayload {
 
     public static final Type<SurveyOpenPacket> TYPE =
-            new Type<>(ResourceLocation.fromNamespaceAndPath(WFLib.MODID, "survey_open"));
+            new Type<>(Ids.of(WFLib.MODID, "survey_open"));
 
     public static final StreamCodec<RegistryFriendlyByteBuf, SurveyOpenPacket> STREAM_CODEC =
             StreamCodec.of((buf, pkt) -> {

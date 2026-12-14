@@ -2,7 +2,6 @@ package com.wf.wflib.missile.api;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.SectionPos;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.phys.Vec3;
@@ -13,6 +12,7 @@ import java.util.Queue;
 import java.util.concurrent.ConcurrentLinkedQueue;
 import com.wf.wflib.core.api.ChunkTicketOps;
 import com.wf.wflib.core.api.WFLib;
+import com.wf.wflib.platform.ids.Ids;
 
 /**
  * Grace-holds chunks after a detonation's missile is gone: a multi-tick effect it spawned (fire boxes, gas
@@ -23,7 +23,7 @@ public final class DetonationChunkGuard {
     static final int DEFAULT_GRACE_TICKS = 60;
 
     public static final TicketController CONTROLLER = new TicketController(
-            ResourceLocation.fromNamespaceAndPath(WFLib.MODID, "chunk_guard"),
+            Ids.of(WFLib.MODID, "chunk_guard"),
             WFChunkValidation::validateTickets
     );
 

@@ -16,6 +16,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.resources.ResourceLocation;
 import com.wf.wflib.core.api.WFLib;
+import com.wf.wflib.platform.ids.Ids;
 
 import static com.wf.wflib.ui.api.Ui.layout;
 import static com.wf.wflib.ui.api.Ui.place;
@@ -25,7 +26,7 @@ import static com.wf.wflib.ui.api.Ui.place;
  * Rate = synced {@code radBuf} (field, unshielded); dose = {@code radiation}.
  */
 public final class GeigerHud {
-    private static final ResourceLocation LAYOUT = ResourceLocation.fromNamespaceAndPath(WFLib.MODID, "geiger");
+    private static final ResourceLocation LAYOUT = Ids.of(WFLib.MODID, "geiger");
     private static UiInstance instance;
 
     private GeigerHud() {
@@ -33,7 +34,7 @@ public final class GeigerHud {
 
     public static void register() {
         UiLayout layout = layout(LAYOUT, place("4", "ui.height - 4", Point.BOTTOM_LEFT, new Lcd()));
-        UiHud.addSource(UiHud.Layer.MAIN, ResourceLocation.fromNamespaceAndPath(WFLib.MODID, "geiger"), 0, out -> {
+        UiHud.addSource(UiHud.Layer.MAIN, Ids.of(WFLib.MODID, "geiger"), 0, out -> {
             LocalPlayer player = Minecraft.getInstance().player;
             if (player == null || !player.getInventory().contains(HazardContent.GEIGER_COUNTER)) return;
             if (instance == null) instance = layout.instantiate();

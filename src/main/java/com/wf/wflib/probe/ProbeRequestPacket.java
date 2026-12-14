@@ -4,8 +4,8 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.minecraft.resources.ResourceLocation;
 import com.wf.wflib.core.api.WFLib;
+import com.wf.wflib.platform.ids.Ids;
 
 /**
  * "What else do you know about this?": sent only while the player is actually looking at something a
@@ -16,7 +16,7 @@ import com.wf.wflib.core.api.WFLib;
 public record ProbeRequestPacket(BlockPos pos, int entityId) implements CustomPacketPayload {
 
     public static final Type<ProbeRequestPacket> TYPE =
-            new Type<>(ResourceLocation.fromNamespaceAndPath(WFLib.MODID, "probe_request"));
+            new Type<>(Ids.of(WFLib.MODID, "probe_request"));
 
     public static final StreamCodec<RegistryFriendlyByteBuf, ProbeRequestPacket> STREAM_CODEC =
             StreamCodec.of(

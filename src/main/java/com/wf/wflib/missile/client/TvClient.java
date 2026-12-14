@@ -4,6 +4,9 @@ import com.wf.wflib.missile.api.MissileSeeker;
 import com.wf.wflib.missile.api.MissileEntity;
 import com.wf.wflib.cam.api.client.CameraFeedCache;
 import com.wf.wflib.cam.api.client.CameraLink;
+import com.wf.wflib.cam.api.client.CameraTarget;
+import com.wf.wflib.cam.api.client.FeedGimbal;
+import net.minecraft.util.Mth;
 import com.wf.wflib.cam.api.CameraFeed;
 import com.wf.wflib.pda.api.client.PdaClient;
 import com.wf.wflib.missile.tv.TvConnectPacket;
@@ -32,13 +35,23 @@ public final class TvClient {
     static final double GIMBAL_LIMIT = 60.0;
     /** Ticks the signal-lost card stays after the round is gone. */
     private static final int LOST_HOLD = 20;
-    /** {@code LocalPlayer.turn}'s own mouse-to-degrees factor. */
-    private static final double TURN_SCALE = 0.15;
+    /** Mouse turn units ({@code LocalPlayer.turn} scale) for full stick deflection. */
+    private static final double STICK_RANGE = 60.0;
+    /** Aim slew at full deflection and 1x zoom, degrees/tick. */
+    private static final double MAX_SLEW = 2.5;
+    /** Share of the stick returning to centre per tick. */
+    private static final double STICK_RETURN = 0.02;
+    /** Expo blend: 0 linear, 1 quadratic. */
+    private static final double EXPO = 0.5;
+    /** Desired-heading marker stays inside this fraction of the half-picture. */
+    private static final double MARKER_LIMIT = 0.85;
 
     private static int missileId;
     private static boolean full = true;
     private static int lostTicks;
     private static int linkedTicks;
+    private static double stickX;
+    private static double stickY;
 
     private TvClient() {
     }
@@ -82,6 +95,8 @@ public final class TvClient {
         missileId = id;
         lostTicks = 0;
         linkedTicks = 0;
+        stickX = 0.0;
+        stickY = 0.0;
         Vec3 seed = heading(mc.level == null ? null : mc.level.getEntity(id));
         if (seed == null) {
             CameraLink.open(id, mc.player.getYRot(), mc.player.getXRot());
@@ -103,17 +118,76 @@ public final class TvClient {
         }
         missileId = 0;
         lostTicks = 0;
+        stickX = 0.0;
+        stickY = 0.0;
     }
 
-    /** Mouse turn, as {@code LocalPlayer.turn} would take it. @return true if the TV link consumed it. */
+    /** Raw stick, unit disc; +x right, +y down. */
+    static double stickX() {
+        return stickX;
+    }
+
+    static double stickY() {
+        return stickY;
+    }
+
+    /** Desired heading in picture NDC (+x right), clamped inside {@link #MARKER_LIMIT}. */
+    static double markerX() {
+        return marker(true);
+    }
+
+    /** Desired heading in picture NDC (+y up), clamped inside {@link #MARKER_LIMIT}. */
+    static double markerY() {
+        return marker(false);
+    }
+
+    private static double marker(boolean horizontal) {
+        CameraFeed feed = CameraFeedCache.feed(missileId);
+        if (feed == null || !CameraLink.active()) {
+            return 0.0;
+        }
+        double yaw = Math.toRadians(FeedGimbal.yaw(feed));
+        double pitch = Math.toRadians(FeedGimbal.pitch(feed));
+        Vec3 forward = new Vec3(-Math.sin(yaw) * Math.cos(pitch), -Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch));
+        Vec3 right = new Vec3(-Math.cos(yaw), 0.0, -Math.sin(yaw));
+        Vec3 want = MissileSeeker.sight(CameraLink.yaw(), CameraLink.pitch());
+        double depth = Math.max(want.dot(forward), 0.05);
+        double half = Math.tan(Math.toRadians(FeedGimbal.fov(feed)) / 2.0);
+        double ndc = horizontal ? want.dot(right) / (depth * half * CameraTarget.ASPECT)
+                : want.dot(right.cross(forward)) / (depth * half);
+        return Mth.clamp(ndc, -MARKER_LIMIT, MARKER_LIMIT);
+    }
+
+    /** Mouse turn, as {@code LocalPlayer.turn} would take it: moves the stick. @return true if the TV link consumed it. */
     public static boolean steer(double yaw, double pitch) {
         if (!active()) {
             return false;
         }
-        double gain = TURN_SCALE / Math.max(1.0, CameraLink.zoom());
-        CameraLink.pan(yaw * gain, pitch * gain);
-        clampToGimbal();
+        stickX += yaw / STICK_RANGE;
+        stickY += pitch / STICK_RANGE;
+        double len = Math.hypot(stickX, stickY);
+        if (len > 1.0) {
+            stickX /= len;
+            stickY /= len;
+        }
         return true;
+    }
+
+    private static double expo(double v) {
+        return v * (1.0 - EXPO + EXPO * Math.abs(v));
+    }
+
+    private static void slewAim() {
+        CameraLink.stickRoll(stickX);
+        if (stickX == 0.0 && stickY == 0.0) {
+            return;
+        }
+        double gain = MAX_SLEW / Math.max(1.0, CameraLink.zoom());
+        double len = Math.hypot(stickX, stickY);
+        double shaped = expo(len) / len;
+        CameraLink.pan(stickX * shaped * gain, stickY * shaped * gain);
+        stickX *= 1.0 - STICK_RETURN;
+        stickY *= 1.0 - STICK_RETURN;
     }
 
     /** Keep the order inside {@link #GIMBAL_LIMIT} of the heading the client sees. */
@@ -196,6 +270,7 @@ public final class TvClient {
             lose();
             return;
         }
+        slewAim();
         clampToGimbal();
     }
 
@@ -211,6 +286,8 @@ public final class TvClient {
     public static void onLoggedOut(ClientPlayerNetworkEvent.LoggingOut event) {
         missileId = 0;
         lostTicks = 0;
+        stickX = 0.0;
+        stickY = 0.0;
     }
 
 }

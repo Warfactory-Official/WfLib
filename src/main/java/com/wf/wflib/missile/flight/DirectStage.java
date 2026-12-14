@@ -6,11 +6,7 @@ import net.minecraft.world.phys.Vec3;
 import com.wf.wflib.missile.api.FlightContext;
 import com.wf.wflib.missile.api.FlightStage;
 
-/**
- * Pure pursuit on the aim point, no terrain profile: a line-of-sight round (TV, ATGM). No seeker track and aim point
- * passed => straight on (sky aim point = sight line end: pursuit looped around it). Aim point in a collidable block
- * never latches: straight on can parallel the face forever (45 degree slope, leaf spawned beside its aim point).
- */
+
 public final class DirectStage implements FlightStage {
 
     public static final DirectStage INSTANCE = new DirectStage();

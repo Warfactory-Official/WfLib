@@ -10,6 +10,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import com.wf.wflib.platform.ids.Ids;
 
 /**
  * STALKER (X-Ray) particle definitions as their SDK text exports them: {@code .pe} effects and {@code .pg} groups
@@ -277,7 +278,7 @@ public final class XrDefs {
                     : XrBlend.ALPHA_ADD;
             // "sprite, distortion map": the sprite only.
             String tex = sprite.get("texture") == null ? null : sprite.get("texture").split(",")[0].trim();
-            ResourceLocation texture = tex == null || tex.isEmpty() ? null : ResourceLocation.fromNamespaceAndPath(
+            ResourceLocation texture = tex == null || tex.isEmpty() ? null : Ids.of(
                     "wflib", "textures/xray/" + tex.replace('\\', '/').toLowerCase(Locale.ROOT) + ".png");
             float[] texSize = frame.containsKey("tex_size") ? split2(frame.get("tex_size")) : new float[]{1, 1};
             List<Action> actions = new ArrayList<>();
@@ -346,7 +347,7 @@ public final class XrDefs {
 
     /** {@code effect\name} -> {@code wflib:xray/particles/effect/name.pe} (lower case, as the asset tool writes). */
     public static ResourceLocation location(String name, String extension) {
-        return ResourceLocation.fromNamespaceAndPath("wflib",
+        return Ids.of("wflib",
                 "xray/particles/" + name.replace('\\', '/').toLowerCase(Locale.ROOT) + "." + extension);
     }
 }

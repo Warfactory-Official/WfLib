@@ -30,6 +30,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
+import com.wf.wflib.platform.ids.Ids;
 
 /** The missile airframe rigs, assembled from loose objs, with the parts that move hung off the parts that do not. */
 public final class MissileRigs {
@@ -67,7 +68,7 @@ public final class MissileRigs {
             this.rotorReference = rotors.isEmpty() ? 0.0f : Math.abs(rotors.get(0).degreesPerTick());
             float reference = this.rotorReference;
             this.handle = GemRenderModels.built(
-                    ResourceLocation.fromNamespaceAndPath(WFLib.MODID, "rig/missile/" + id.getPath()),
+                    Ids.of(WFLib.MODID, "rig/missile/" + id.getPath()),
                     key -> buildMissile(id, MissileModels.model(id), rotors, reference));
         }
 

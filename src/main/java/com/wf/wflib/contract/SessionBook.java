@@ -13,6 +13,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
+import com.wf.wflib.platform.nbt.Nbt;
 
 /** The contracts in progress, saved with the world. */
 public final class SessionBook extends SavedData {
@@ -43,7 +44,7 @@ public final class SessionBook extends SavedData {
 
     static SessionBook load(CompoundTag tag) {
         SessionBook book = new SessionBook();
-        JsonArray list = JsonParser.parseString(tag.getString("sessions")).getAsJsonArray();
+        JsonArray list = JsonParser.parseString(Nbt.getString(tag, "sessions")).getAsJsonArray();
         list.forEach(e -> {
             Session s = Session.read(e.getAsJsonObject());
             book.sessions.put(s.id(), s);

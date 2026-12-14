@@ -14,6 +14,7 @@ import net.minecraft.world.phys.Vec3;
 import java.util.UUID;
 import com.wf.wflib.core.api.WFNetwork;
 import com.wf.wflib.core.api.WFLib;
+import com.wf.wflib.platform.ids.Ids;
 
 
 public record MissileFlightAudioPacket(UUID id, double x, double y, double z,
@@ -27,7 +28,7 @@ public record MissileFlightAudioPacket(UUID id, double x, double y, double z,
     public static final int CLIENT_TIMEOUT = 8;
 
     public static final Type<MissileFlightAudioPacket> TYPE =
-            new Type<>(ResourceLocation.fromNamespaceAndPath(WFLib.MODID, "missile_flight_audio"));
+            new Type<>(Ids.of(WFLib.MODID, "missile_flight_audio"));
 
     public static final StreamCodec<RegistryFriendlyByteBuf, MissileFlightAudioPacket> STREAM_CODEC =
             StreamCodec.of(MissileFlightAudioPacket::encode, MissileFlightAudioPacket::decode);

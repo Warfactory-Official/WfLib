@@ -15,6 +15,7 @@ import org.joml.Vector3f;
 import java.util.List;
 import com.wf.wflib.drone.DroneDebrisEntity;
 import com.wf.wflib.geom.api.flight.FlightAttitude;
+import com.wf.wflib.platform.nbt.Nbt;
 
 /** Health, lost rotor discs, and the way down: shot down, broken up, crashed. */
 public final class DroneDamage {
@@ -193,8 +194,8 @@ public final class DroneDamage {
     }
 
     void load(CompoundTag tag) {
-        this.health = tag.contains("Health") ? tag.getFloat("Health") : DEFAULT_HEALTH;
-        this.drone.getEntityData().set(DroneEntity.ROTORS_OUT, tag.getByte("RotorsOut"));
-        this.crashed = tag.getBoolean("Crashed");
+        this.health = Nbt.contains(tag, "Health") ? Nbt.getFloat(tag, "Health") : DEFAULT_HEALTH;
+        this.drone.getEntityData().set(DroneEntity.ROTORS_OUT, Nbt.getByte(tag, "RotorsOut"));
+        this.crashed = Nbt.getBoolean(tag, "Crashed");
     }
 }

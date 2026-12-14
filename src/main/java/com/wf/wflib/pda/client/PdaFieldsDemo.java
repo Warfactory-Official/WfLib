@@ -11,6 +11,7 @@ import com.wf.wflib.pda.api.client.PdaApp;
 import com.wf.wflib.pda.api.client.PdaApps;
 import com.wf.wflib.pda.api.client.PdaShell;
 import com.wf.wflib.core.api.WFLib;
+import com.wf.wflib.platform.ids.Ids;
 
 import static com.wf.wflib.ui.api.Ui.at;
 import static com.wf.wflib.ui.api.Ui.stack;
@@ -21,7 +22,7 @@ import static com.wf.wflib.ui.api.Ui.text;
  * production with {@code -Dwflib.pda.fieldsDemo=true}, so the PDA test harness can type into real fields.
  */
 public final class PdaFieldsDemo implements PdaApp {
-    private static final ResourceLocation ID = ResourceLocation.fromNamespaceAndPath(WFLib.MODID, "fields_demo");
+    private static final ResourceLocation ID = Ids.of(WFLib.MODID, "fields_demo");
     private static final PdaFieldsDemo INSTANCE = new PdaFieldsDemo();
     private static String submitted = "NOTHING SUBMITTED";
     private static final TextBox COUNT = TextBox.integer(5, 1, 100).onSubmit(s -> submitted = "COUNT " + s);

@@ -2,7 +2,6 @@ package com.wf.wflib.industry;
 
 import com.wf.wflib.core.api.ServerTicks;
 import com.wf.wflib.core.api.TickOrder;
-import net.minecraft.resources.ResourceLocation;
 import com.wf.wflib.industry.api.IndustryClusters;
 import net.neoforged.neoforge.event.RegisterCommandsEvent;
 import com.wf.wflib.core.api.WFSystem;
@@ -11,6 +10,7 @@ import net.neoforged.fml.ModContainer;
 import net.neoforged.fml.config.ModConfig;
 import net.neoforged.fml.event.lifecycle.FMLLoadCompleteEvent;
 import net.neoforged.neoforge.common.NeoForge;
+import com.wf.wflib.platform.ids.Ids;
 
 /** What a block is worth as provocation, and where the bases are. */
 public final class IndustrySystem implements WFSystem {
@@ -21,8 +21,8 @@ public final class IndustrySystem implements WFSystem {
 
     @Override
     public void register(IEventBus modBus, ModContainer container) {
-        ServerTicks.LEVEL_POST.register(ResourceLocation.fromNamespaceAndPath("wflib", "industry"), TickOrder.INDUSTRY, IndustryClusters::tick);
-        ServerTicks.STOPPING.register(ResourceLocation.fromNamespaceAndPath("wflib", "industry"), TickOrder.INDUSTRY_STOP, server -> IndustryClusters.clear());
+        ServerTicks.LEVEL_POST.register(Ids.of("wflib", "industry"), TickOrder.INDUSTRY, IndustryClusters::tick);
+        ServerTicks.STOPPING.register(Ids.of("wflib", "industry"), TickOrder.INDUSTRY_STOP, server -> IndustryClusters.clear());
         container.registerConfig(ModConfig.Type.COMMON, IndustryConfig.SPEC, "wflib/industry.toml");
         modBus.addListener(IndustryConfig::onLoad);
         modBus.addListener(FMLLoadCompleteEvent.class, event -> event.enqueueWork(IndustryValues::rebuild));

@@ -11,6 +11,7 @@ import java.util.Set;
 import com.wf.wflib.core.api.WFLib;
 import java.util.Collections;
 import java.util.List;
+import com.wf.wflib.platform.ids.Ids;
 
 /**
  * Authored piece (garment or insert); same preset shape as this mod's missile/mine presets.
@@ -53,7 +54,7 @@ public record ArmorPreset(ResourceLocation id, @Nullable ArmorItem.Type type, in
     }
 
     public static ResourceLocation rl(String path) {
-        return ResourceLocation.fromNamespaceAndPath(WFLib.MODID, path);
+        return Ids.of(WFLib.MODID, path);
     }
 
     public static Builder piece(String path, ArmorItem.Type type, int durability) {

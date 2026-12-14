@@ -34,6 +34,7 @@ import com.wf.wflib.door.client.DoorLoops;
 import net.minecraft.nbt.Tag;
 import net.minecraft.network.Connection;
 import net.minecraft.world.InteractionHand;
+import com.wf.wflib.platform.nbt.Nbt;
 
 /**
  * The one block of a door that thinks: its state machine, the blocks it clears as it swings, its lock, and the
@@ -388,18 +389,18 @@ public class DoorBlockEntity extends BlockEntity {
     @Override
     protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.loadAdditional(tag, registries);
-        state = DoorState.of(tag.getInt("State"));
-        openTicks = tag.getInt("OpenTicks");
-        skin = tag.getByte("Skin");
-        redstone = tag.getInt("Redstone");
-        locked = tag.getBoolean("Locked");
-        pins = tag.getInt("Pins");
-        pickChance = tag.contains("PickChance") ? tag.getDouble("PickChance") : 0.1;
+        state = DoorState.of(Nbt.getInt(tag, "State"));
+        openTicks = Nbt.getInt(tag, "OpenTicks");
+        skin = Nbt.getByte(tag, "Skin");
+        redstone = Nbt.getInt(tag, "Redstone");
+        locked = Nbt.getBoolean(tag, "Locked");
+        pins = Nbt.getInt(tag, "Pins");
+        pickChance = Nbt.contains(tag, "PickChance") ? Nbt.getDouble(tag, "PickChance") : 0.1;
         poweredBy.clear();
-        ListTag list = tag.getList("PoweredBy", Tag.TAG_COMPOUND);
+        ListTag list = Nbt.getList(tag, "PoweredBy", Tag.TAG_COMPOUND);
         for (int i = 0; i < list.size(); i++) {
-            CompoundTag entry = list.getCompound(i);
-            poweredBy.add(new BlockPos(entry.getInt("x"), entry.getInt("y"), entry.getInt("z")));
+            CompoundTag entry = Nbt.getCompound(list, i);
+            poweredBy.add(new BlockPos(Nbt.getInt(entry, "x"), Nbt.getInt(entry, "y"), Nbt.getInt(entry, "z")));
         }
     }
 

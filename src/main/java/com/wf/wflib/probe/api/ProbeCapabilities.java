@@ -4,6 +4,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.neoforged.neoforge.capabilities.BlockCapability;
 import net.neoforged.neoforge.capabilities.EntityCapability;
 import com.wf.wflib.core.api.WFLib;
+import com.wf.wflib.platform.ids.Ids;
 
 /**
  * The registry route into the probe: four capabilities, so anything at all can be given a panel without
@@ -31,6 +32,6 @@ public final class ProbeCapabilities {
     }
 
     private static ResourceLocation id(String path) {
-        return ResourceLocation.fromNamespaceAndPath(WFLib.MODID, "probe/" + path);
+        return Ids.of(WFLib.MODID, "probe/" + path);
     }
 }

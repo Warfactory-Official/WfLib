@@ -9,9 +9,10 @@ import com.wf.wflib.contract.profile.Rank;
 import java.util.Map;
 import net.minecraft.resources.ResourceLocation;
 import org.junit.jupiter.api.Test;
+import com.wf.wflib.platform.ids.Ids;
 
 class ContractCoreTest {
-    private static final ResourceLocation ID = ResourceLocation.fromNamespaceAndPath("wflib", "hvt");
+    private static final ResourceLocation ID = Ids.of("wflib", "hvt");
     private static final String GOOD = """
             { "title": "High Value Target", "gate": { "rank": "contractor" },
               "offer": { "distance": [300, 600], "time_limit_min": 30 },
@@ -106,7 +107,7 @@ class ContractCoreTest {
 
     @Test
     void retrievingAnItemNeedsTheFullCount() {
-        var drive = ResourceLocation.fromNamespaceAndPath("wflib", "data_drive");
+        var drive = Ids.of("wflib", "data_drive");
         var def = parse(GOOD.replace("{ \"type\": \"kill_target\", \"squad\": 0 }", "{ \"type\": \"retrieve_item\", \"item\": \"wflib:data_drive\", \"count\": 2 }"));
         assertEquals(Engine.Status.ACTIVE, Engine.evaluate(def, 500, new Engine.Snapshot(1, Map.of(), Map.of(drive, 1))));
         assertEquals(Engine.Status.COMPLETE, Engine.evaluate(def, 500, new Engine.Snapshot(1, Map.of(), Map.of(drive, 2))));
@@ -143,7 +144,7 @@ class ContractCoreTest {
 
     @Test
     void goodsOnlyCountWhereTheyAreDelivered() {
-        var gold = ResourceLocation.fromNamespaceAndPath("minecraft", "gold_ingot");
+        var gold = Ids.of("minecraft", "gold_ingot");
         var def = parse(RUN);
         var carried = new Engine.Snapshot(1, Map.of(0, 4), Map.of(gold, 16), Map.of());
         var delivered = new Engine.Snapshot(1, Map.of(0, 4), Map.of(gold, 16), Map.of(gold, 16));

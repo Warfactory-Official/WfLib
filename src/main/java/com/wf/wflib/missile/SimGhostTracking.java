@@ -27,6 +27,7 @@ import java.util.function.Supplier;
 import com.wf.wflib.missile.api.SimMissile;
 import com.wf.wflib.core.api.WFLib;
 import com.wf.wflib.missile.api.SimMissileManager;
+import com.wf.wflib.platform.nbt.Nbt;
 
 /** {@link SimGhosts#SOURCES} -> {@link SimGhostSyncPacket} for players within {@link ViewRange#sim()}. */
 @EventBusSubscriber(modid = WFLib.MODID)
@@ -136,7 +137,7 @@ public final class SimGhostTracking {
     }
 
     private static int exhaust(SimMissile sm) {
-        return sm.body != null && sm.body.contains("ExhaustColor") ? sm.body.getInt("ExhaustColor")
+        return sm.body != null && Nbt.contains(sm.body, "ExhaustColor") ? Nbt.getInt(sm.body, "ExhaustColor")
                 : MissileEntity.DEFAULT_EXHAUST_COLOR;
     }
 

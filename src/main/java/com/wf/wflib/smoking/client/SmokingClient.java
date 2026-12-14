@@ -13,14 +13,15 @@ import net.neoforged.neoforge.client.event.RenderHandEvent;
 import net.neoforged.neoforge.client.event.ViewportEvent;
 import org.jetbrains.annotations.Nullable;
 import com.wf.wflib.core.api.WFLib;
+import com.wf.wflib.platform.ids.Ids;
 
 /** First person while {@link Smoking}: GAMMA's hand and cigarette tracks replace the vanilla hands. */
 public final class SmokingClient {
-    private static final ResourceLocation CLIP = ResourceLocation.fromNamespaceAndPath(WFLib.MODID, "smoking/cigarette.json");
+    private static final ResourceLocation CLIP = Ids.of(WFLib.MODID, "smoking/cigarette.json");
     private static final HandClipView.Prop CIGARETTE = new HandClipView.Prop("cig",
-            ResourceLocation.fromNamespaceAndPath(WFLib.MODID, "models/smoking/cigarette.glb"));
+            Ids.of(WFLib.MODID, "models/smoking/cigarette.glb"));
     private static final HandClipView.Prop LIGHTER = new HandClipView.Prop("lighter",
-            ResourceLocation.fromNamespaceAndPath(WFLib.MODID, "models/smoking/lighter.glb"));
+            Ids.of(WFLib.MODID, "models/smoking/lighter.glb"));
 
     @Nullable
     private static HandClip clip;

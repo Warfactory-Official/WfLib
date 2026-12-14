@@ -10,6 +10,7 @@ import org.jetbrains.annotations.Nullable;
 
 import java.util.Comparator;
 import java.util.List;
+import com.wf.wflib.platform.ids.Ids;
 
 /** Every {@link AllocationSystem}; register at mod construction. Key = {@link AllocationSystem#id()}. */
 public final class AllocationSystems {
@@ -26,12 +27,12 @@ public final class AllocationSystems {
     private AllocationSystems() {}
 
     public static AllocationSystem register(AllocationSystem system) {
-        return REGISTRY.register(ResourceLocation.parse(system.id()), system);
+        return REGISTRY.register(Ids.parse(system.id()), system);
     }
 
     @Nullable
     public static AllocationSystem byId(String id) {
-        ResourceLocation key = ResourceLocation.tryParse(id);
+        ResourceLocation key = Ids.tryParse(id);
         return key == null ? null : REGISTRY.get(key);
     }
 

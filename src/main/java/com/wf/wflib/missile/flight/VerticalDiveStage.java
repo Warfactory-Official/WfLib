@@ -5,10 +5,7 @@ import net.minecraft.world.phys.Vec3;
 import com.wf.wflib.missile.api.FlightContext;
 import com.wf.wflib.missile.api.FlightStage;
 
-/**
- * Near-vertical top-attack dive: the same resolved-angle pure-pursuit approach as {@link AttackStage} but with a
- * faster terminal speed - a drone / loitering-munition strike that keeps its speed through the pivot.
- */
+
 public final class VerticalDiveStage implements FlightStage {
 
     public static final VerticalDiveStage INSTANCE = new VerticalDiveStage();
@@ -16,6 +13,11 @@ public final class VerticalDiveStage implements FlightStage {
     private static final double DIVE_SPEED = 18.0;
 
     private VerticalDiveStage() {
+    }
+
+    @Override
+    public double terminalSpeed(MissileEntity missile) {
+        return Math.max(missile.flight().getCruiseSpeed(), DIVE_SPEED);
     }
 
     @Override

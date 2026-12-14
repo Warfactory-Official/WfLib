@@ -35,6 +35,7 @@ import com.wf.wflib.world.alloc.AllocationHash;
 import com.wf.wflib.world.alloc.AnomalyCaveQuota;
 import com.wf.wflib.world.alloc.ResourceAllocation;
 import com.wf.wflib.world.alloc.Zone;
+import com.wf.wflib.platform.ids.Ids;
 
 /**
  * Every {@link ResourceAllocation} for one level, compiled: zones wired to this level's noise, targets checked.
@@ -406,7 +407,7 @@ public final class AllocationIndex {
             }
             allocation.extensions().forEach((key, entries) -> {
                 AllocationExtension<?> ext = AllocationExtensions.REGISTRY.require(
-                        ResourceLocation.withDefaultNamespace(key));
+                        Ids.withDefaultNamespace(key));
                 extensions.computeIfAbsent(ext, e -> new ArrayList<>())
                         .addAll(ext.compile(source, entries, dimension, access, strict));
             });
@@ -434,12 +435,12 @@ public final class AllocationIndex {
         IdentityHashMap<PlacedFeature, String> featureIds = new IdentityHashMap<>();
         Registry<PlacedFeature> placed = access.registryOrThrow(Registries.PLACED_FEATURE);
         weights.getOrDefault(PlacedFeatures.SYSTEM, Map.of()).forEach((target, t) ->
-                features.put(placed.get(ResourceLocation.parse(target)), t));
+                features.put(placed.get(Ids.parse(target)), t));
         Target anyFeature = wildcard.get(PlacedFeatures.SYSTEM);
         if (anyFeature != null) {
             placed.forEach(f -> features.putIfAbsent(f, anyFeature));
         }
-        decidedFeatures.forEach(id -> featureIds.put(placed.get(ResourceLocation.parse(id)), id));
+        decidedFeatures.forEach(id -> featureIds.put(placed.get(Ids.parse(id)), id));
         AllocationIndex index = new AllocationIndex(seed, weights, wildcard, assign, paint, grids, features,
                 featureIds, Map.copyOf(extensions), List.copyOf(caveSlots), sources);
         index.zoneFields = allZones;

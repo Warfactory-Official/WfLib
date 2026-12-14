@@ -17,6 +17,7 @@ import net.minecraft.world.phys.Vec3;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import com.wf.wflib.platform.ids.Ids;
 
 /**
  * Drones on every map host: each linked body's planned route (status), the PDA's unsent queue; right-click menu
@@ -25,7 +26,7 @@ import java.util.Locale;
 final class DroneMapLayer implements MapTool {
     static final String LAYER = "wflib:drone_routes";
     private static final String GROUP = "WF Drone Routes";
-    private static final ResourceLocation ICON = ResourceLocation.fromNamespaceAndPath(WFLib.MODID,
+    private static final ResourceLocation ICON = Ids.of(WFLib.MODID,
             "textures/map/pda_marker.png");
     private static final int PLANNED = 0x6CC24A;
     private static final int SELECTED = 0x4FC3F7;

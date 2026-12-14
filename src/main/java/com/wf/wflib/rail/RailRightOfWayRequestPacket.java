@@ -6,18 +6,18 @@ import com.wf.wflib.rail.api.DesignClass;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.minecraft.resources.ResourceLocation;
 
 import java.util.ArrayList;
 import java.util.List;
 import com.wf.wflib.core.api.WFLib;
+import com.wf.wflib.platform.ids.Ids;
 
 /** A surveyor asking whose land the line they are drawing crosses. */
 public record RailRightOfWayRequestPacket(DesignClass designClass, List<AlignPoint> points)
         implements CustomPacketPayload {
 
     public static final Type<RailRightOfWayRequestPacket> TYPE =
-            new Type<>(ResourceLocation.fromNamespaceAndPath(WFLib.MODID, "rail_row_request"));
+            new Type<>(Ids.of(WFLib.MODID, "rail_row_request"));
 
     public static final StreamCodec<RegistryFriendlyByteBuf, RailRightOfWayRequestPacket> STREAM_CODEC =
             StreamCodec.of(RailRightOfWayRequestPacket::encode, RailRightOfWayRequestPacket::decode);

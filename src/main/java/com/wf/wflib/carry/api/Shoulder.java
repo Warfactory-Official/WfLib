@@ -19,6 +19,7 @@ import org.jetbrains.annotations.Nullable;
 import java.util.List;
 import java.util.function.Predicate;
 import net.minecraft.world.item.Items;
+import com.wf.wflib.platform.ids.Ids;
 
 /**
  * A carried item that becomes a real hand-held gun while its carrier may shoulder it (an exoskeleton with a powered
@@ -42,11 +43,11 @@ public final class Shoulder {
 
     /** Live synthetic gun of a shouldering carrier (mutated in place by the gun's own code), synced with the carried stack. */
     public static final DeferredHolder<AttachmentType<?>, AttachmentType<ItemStack>> HELD = DeferredHolder.create(
-            NeoForgeRegistries.Keys.ATTACHMENT_TYPES, ResourceLocation.fromNamespaceAndPath(WFLib.MODID, "shouldered_gun"));
+            NeoForgeRegistries.Keys.ATTACHMENT_TYPES, Ids.of(WFLib.MODID, "shouldered_gun"));
     /** The gun's state, kept on the carried stack while nobody shoulders it (drop, storage, pickup). */
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<ItemContainerContents>> STATE =
             DeferredHolder.create(Registries.DATA_COMPONENT_TYPE,
-                    ResourceLocation.fromNamespaceAndPath(WFLib.MODID, "shouldered_gun"));
+                    Ids.of(WFLib.MODID, "shouldered_gun"));
 
     private Shoulder() {
     }

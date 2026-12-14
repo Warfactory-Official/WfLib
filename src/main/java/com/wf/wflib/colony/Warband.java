@@ -11,6 +11,8 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.level.ChunkPos;
 
 import java.util.UUID;
+import com.wf.wflib.platform.ids.Ids;
+import com.wf.wflib.platform.nbt.Nbt;
 
 /** An attack in transit: one record standing in for however many glyphids are marching. */
 public final class Warband {
@@ -79,8 +81,8 @@ public final class Warband {
 
     public CompoundTag save() {
         CompoundTag tag = new CompoundTag();
-        tag.putUUID("id", id);
-        tag.putUUID("origin", origin);
+        Nbt.putUUID(tag, "id", id);
+        Nbt.putUUID(tag, "origin", origin);
         tag.putDouble("x", x);
         tag.putDouble("z", z);
         tag.putInt("tx", targetX);
@@ -99,17 +101,17 @@ public final class Warband {
     }
 
     public static Warband load(CompoundTag tag) {
-        Warband warband = new Warband(tag.getUUID("id"), tag.getUUID("origin"),
-                tag.getDouble("x"), tag.getDouble("z"),
-                tag.getInt("tx"), tag.getInt("tz"),
-                tag.getInt("count"), tag.getInt("tier"));
-        warband.age = tag.getInt("age");
-        warband.arrived = tag.getBoolean("arrived");
-        warband.flying = tag.getBoolean("flying");
-        if (tag.contains("roster")) {
+        Warband warband = new Warband(Nbt.getUUID(tag, "id"), Nbt.getUUID(tag, "origin"),
+                Nbt.getDouble(tag, "x"), Nbt.getDouble(tag, "z"),
+                Nbt.getInt(tag, "tx"), Nbt.getInt(tag, "tz"),
+                Nbt.getInt(tag, "count"), Nbt.getInt(tag, "tier"));
+        warband.age = Nbt.getInt(tag, "age");
+        warband.arrived = Nbt.getBoolean(tag, "arrived");
+        warband.flying = Nbt.getBoolean(tag, "flying");
+        if (Nbt.contains(tag, "roster")) {
             warband.roster = new ArrayList<>();
-            for (Tag t : tag.getList("roster", Tag.TAG_STRING)) {
-                warband.roster.add(ResourceLocation.parse(t.getAsString()));
+            for (Tag t : Nbt.getList(tag, "roster", Tag.TAG_STRING)) {
+                warband.roster.add(Ids.parse(Nbt.getAsString(t)));
             }
         }
         return warband;

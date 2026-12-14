@@ -9,7 +9,6 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.network.ConfigurationTask;
 import net.neoforged.neoforge.network.configuration.ICustomConfigurationTask;
 import net.neoforged.neoforge.network.event.RegisterConfigurationTasksEvent;
@@ -23,6 +22,7 @@ import java.util.Map;
 import java.util.function.Consumer;
 import java.util.function.BiFunction;
 import java.util.stream.Collectors;
+import com.wf.wflib.platform.ids.Ids;
 
 /**
  * Configuration task: server sends every host's {@code (packId, sha256)} list, client reconciles each through its
@@ -45,7 +45,7 @@ public final class PackHandshake {
     }
 
     public record ServerPacks(List<HostPacks> hosts) implements CustomPacketPayload {
-        public static final Type<ServerPacks> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath("wflib", "server_packs"));
+        public static final Type<ServerPacks> TYPE = new Type<>(Ids.of("wflib", "server_packs"));
         public static final StreamCodec<ByteBuf, ServerPacks> CODEC = HostPacks.CODEC.apply(ByteBufCodecs.list())
                 .map(ServerPacks::new, ServerPacks::hosts);
 
@@ -56,7 +56,7 @@ public final class PackHandshake {
     }
 
     public record ClientPacks(List<HostPacks> hosts) implements CustomPacketPayload {
-        public static final Type<ClientPacks> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath("wflib", "client_packs"));
+        public static final Type<ClientPacks> TYPE = new Type<>(Ids.of("wflib", "client_packs"));
         static final StreamCodec<ByteBuf, ClientPacks> CODEC = HostPacks.CODEC.apply(ByteBufCodecs.list())
                 .map(ClientPacks::new, ClientPacks::hosts);
 

@@ -5,12 +5,12 @@ import io.netty.buffer.ByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
 import com.wf.wflib.core.api.WFLib;
+import com.wf.wflib.platform.ids.Ids;
 
 /**
  * C2S: wear skin {@code index}. {@code slot} = the player's inventory menu slot (hovered in the inventory, armour
@@ -18,7 +18,7 @@ import com.wf.wflib.core.api.WFLib;
  */
 public record SkinChoose(int slot, int index) implements CustomPacketPayload {
     public static final int MAIN_HAND = -1;
-    public static final Type<SkinChoose> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(WFLib.MODID, "skin_choose"));
+    public static final Type<SkinChoose> TYPE = new Type<>(Ids.of(WFLib.MODID, "skin_choose"));
     public static final StreamCodec<ByteBuf, SkinChoose> STREAM_CODEC = StreamCodec.composite(
             ByteBufCodecs.VAR_INT, SkinChoose::slot, ByteBufCodecs.VAR_INT, SkinChoose::index, SkinChoose::new);
 

@@ -10,6 +10,7 @@ import com.wf.wflib.core.api.WFRegistry;
 import org.slf4j.Logger;
 
 import java.util.List;
+import com.wf.wflib.platform.ids.Ids;
 
 /** What a block is worth as a provocation. */
 public final class IndustryValues {
@@ -89,7 +90,7 @@ public final class IndustryValues {
             }
         }
 
-        ResourceLocation id = ResourceLocation.tryParse(rawId);
+        ResourceLocation id = Ids.tryParse(rawId);
         if (id == null) {
             LOGGER.warn("[wflib] industry whitelist entry '{}' is not a valid block id, skipped", entry);
             return;

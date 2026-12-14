@@ -25,6 +25,7 @@ import java.util.Map;
 import com.wf.wflib.ammo.client.AmmoMeshes;
 import com.wf.wflib.ammo.client.AmmoPalette;
 import com.wf.wflib.core.api.WFLib;
+import com.wf.wflib.platform.ids.Ids;
 
 /**
  * GemRender models per variant: cartridge (item; caseless with a look model => that model) + spent case (one per
@@ -32,7 +33,7 @@ import com.wf.wflib.core.api.WFLib;
  * Palette built at client setup from every registered colour; models built lazily by GemRender off-thread.
  */
 public final class AmmoModels {
-    static final ResourceLocation PALETTE = ResourceLocation.fromNamespaceAndPath(WFLib.MODID, "dynamic/ammo_palette");
+    static final ResourceLocation PALETTE = Ids.of(WFLib.MODID, "dynamic/ammo_palette");
     private static AmmoPalette palette;
     private static Material material;
     private static boolean anyTrail;
@@ -87,7 +88,7 @@ public final class AmmoModels {
     }
 
     private static ResourceLocation id(ResourceLocation variant, String kind) {
-        return ResourceLocation.fromNamespaceAndPath(WFLib.MODID, "ammo/" + kind + "/" + variant.getNamespace()
+        return Ids.of(WFLib.MODID, "ammo/" + kind + "/" + variant.getNamespace()
                 + "/" + variant.getPath());
     }
 

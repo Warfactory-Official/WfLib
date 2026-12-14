@@ -8,6 +8,7 @@ import net.minecraft.resources.ResourceLocation;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Random;
+import com.wf.wflib.platform.ids.Ids;
 
 /**
  * Makes one randomised contract: a kind (assassination, raid, laptop or drive recovery, clearance, a narcotics run), with a codename, a
@@ -70,7 +71,7 @@ public final class DailyGen {
                 title = code + ": supply raid";
                 description = "A cache manifest sits in a guarded depot. Take it out.";
                 squads.add(squad(forces, enemy, grade, Tier.squadSize(4 + rnd.nextInt(3), tier), "guard"));
-                objectives.add(new ContractDef.RetrieveItem(ResourceLocation.parse("wflib:cache_manifest"), 1));
+                objectives.add(new ContractDef.RetrieveItem(Ids.parse("wflib:cache_manifest"), 1));
                 baseMoney = 520;
                 baseRep = 20;
             }
@@ -79,7 +80,7 @@ public final class DailyGen {
                 description = "A company laptop was left at a hideout. Bring it back intact.";
                 squads.add(squad(forces, enemy, grade, Tier.squadSize(4 + rnd.nextInt(3), tier), "guard"));
                 squads.add(squad(forces, enemy, grade, Tier.squadSize(2 + rnd.nextInt(2), tier), "patrol"));
-                objectives.add(new ContractDef.RetrieveItem(ResourceLocation.parse("wflib:laptop"), 1));
+                objectives.add(new ContractDef.RetrieveItem(Ids.parse("wflib:laptop"), 1));
                 baseMoney = 850;
                 baseRep = 32;
             }
@@ -87,7 +88,7 @@ public final class DailyGen {
                 title = code + ": data recovery";
                 description = "Drives with the other side's accounts are at a site. Recover " + (1 + rnd.nextInt(2)) + ".";
                 squads.add(squad(forces, enemy, grade, Tier.squadSize(3 + rnd.nextInt(4), tier), rnd.nextBoolean() ? "guard" : "patrol"));
-                objectives.add(new ContractDef.RetrieveItem(ResourceLocation.parse("wflib:data_drive"), 1));
+                objectives.add(new ContractDef.RetrieveItem(Ids.parse("wflib:data_drive"), 1));
                 baseMoney = 580;
                 baseRep = 22;
             }
@@ -106,7 +107,7 @@ public final class DailyGen {
                 title = code + ": delivery run";
                 description = "Carry " + bricks + " wrapped bricks to the drop. You pay for the goods up front, and nothing is refunded.";
                 squads.add(squad(forces, enemy, grade, Tier.squadSize(3 + rnd.nextInt(3), tier), "patrol"));
-                ResourceLocation brick = ResourceLocation.parse("wflib:narcotics_brick");
+                ResourceLocation brick = Ids.parse("wflib:narcotics_brick");
                 objectives.add(new ContractDef.DeliverItem(brick, bricks));
                 cargo.add(new ContractDef.Cargo(brick, bricks));
                 buyIn = bricks * 150;

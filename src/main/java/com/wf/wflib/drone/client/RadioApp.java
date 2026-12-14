@@ -25,6 +25,7 @@ import com.wf.wflib.pda.api.client.PdaClient;
 import com.wf.wflib.pda.api.client.PdaShell;
 import com.wf.wflib.drone.DroneStatusRequestPacket;
 import com.wf.wflib.core.api.WFLib;
+import com.wf.wflib.platform.ids.Ids;
 
 import static com.wf.wflib.ui.api.Ui.at;
 import static com.wf.wflib.ui.api.Ui.list;
@@ -34,7 +35,7 @@ import static com.wf.wflib.ui.api.Ui.when;
 
 /** Linked bodies carrying a radio set ({@link DronesApp} status): tune the selected one, off between last and first. */
 public final class RadioApp implements PdaApp {
-    private static final ResourceLocation ID = ResourceLocation.fromNamespaceAndPath(WFLib.MODID, "radio");
+    private static final ResourceLocation ID = Ids.of(WFLib.MODID, "radio");
     private static final int REFRESH_TICKS = 10;
     private static final RadioApp INSTANCE = new RadioApp();
     static final Subject<RadioApp> APP = Subject.register("pda_radio", RadioApp.class, () -> INSTANCE);

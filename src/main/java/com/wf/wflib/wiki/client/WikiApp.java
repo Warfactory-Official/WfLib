@@ -26,13 +26,14 @@ import java.util.Map;
 import com.wf.wflib.core.api.WFLib;
 import com.wf.wflib.pda.api.client.PdaPopup;
 import com.wf.wflib.pda.api.client.PdaText;
+import com.wf.wflib.platform.ids.Ids;
 
 /**
  * Searchable article list and markdown reader over {@link Wiki}. State is static (one PDA screen): current article
  * (null = list), back stack, scrolls.
  */
 public final class WikiApp implements PdaApp {
-    public static final ResourceLocation ID = ResourceLocation.fromNamespaceAndPath(WFLib.MODID, "wiki");
+    public static final ResourceLocation ID = Ids.of(WFLib.MODID, "wiki");
 
     private static final WikiApp instance = new WikiApp();
     private static final TextLine QUERY = new TextLine(48, WikiApp::submit);

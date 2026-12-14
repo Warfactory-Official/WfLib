@@ -26,6 +26,7 @@ import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ForkJoinPool;
 import java.util.concurrent.atomic.AtomicInteger;
+import com.wf.wflib.platform.ids.Ids;
 
 /** Dedicated-server preview: op 2, tiles computed on {@link #POOL} (half the cores), streamed per request. */
 public final class PreviewNet {
@@ -37,7 +38,7 @@ public final class PreviewNet {
     private PreviewNet() {}
 
     private static <T extends CustomPacketPayload> CustomPacketPayload.Type<T> payloadType(String path) {
-        return new CustomPacketPayload.Type<>(ResourceLocation.fromNamespaceAndPath(WFLib.MODID, path));
+        return new CustomPacketPayload.Type<>(Ids.of(WFLib.MODID, path));
     }
 
     public record Open(ResourceLocation dimension) implements CustomPacketPayload {

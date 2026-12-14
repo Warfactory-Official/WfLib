@@ -102,13 +102,13 @@ import net.neoforged.fml.loading.FMLLoader;
 import net.neoforged.neoforge.registries.RegisterEvent;
 
 import java.util.List;
-import net.minecraft.resources.ResourceLocation;
 import net.neoforged.fml.event.lifecycle.FMLLoadCompleteEvent;
 import net.neoforged.fml.loading.FMLEnvironment;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.common.conditions.ICondition;
 import net.neoforged.neoforge.registries.DeferredRegister;
 import net.neoforged.neoforge.registries.NeoForgeRegistries;
+import com.wf.wflib.platform.ids.Ids;
 
 @Mod(WFLibMod.MODID)
 public class WFLibMod {
@@ -187,10 +187,10 @@ public class WFLibMod {
         NeoForge.EVENT_BUS.register(ServerTicks.Listeners.class);
         NeoForge.EVENT_BUS.register(PlayerGap.class);
         ServerTicks.STARTING.register(
-                ResourceLocation.fromNamespaceAndPath(MODID, "workers"),
+                Ids.of(MODID, "workers"),
                 TickOrder.WORKERS_START, server -> WorkerPool.startup());
         ServerTicks.STOPPING.register(
-                ResourceLocation.fromNamespaceAndPath(MODID, "workers"),
+                Ids.of(MODID, "workers"),
                 TickOrder.WORKERS_STOP, server -> WorkerPool.shutdown());
         WFSystems.define(MODID, modEventBus, modContainer, SYSTEMS);
         if (LabsSystem.headlessRequested() && !FMLEnvironment.production) {

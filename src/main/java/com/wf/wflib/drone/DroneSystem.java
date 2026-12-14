@@ -72,6 +72,7 @@ import com.wf.wflib.missile.api.SimGhosts;
 import com.wf.wflib.pda.api.TerminalNoun;
 import com.wf.wflib.radio.api.RadioTuning;
 import java.util.Set;
+import com.wf.wflib.platform.ids.Ids;
 
 /** Holders dependents name: {@link com.wf.wflib.drone.api.DroneContent}. */
 public final class DroneSystem implements WFSystem {
@@ -115,7 +116,7 @@ public final class DroneSystem implements WFSystem {
 
     /** A quadcopter holding an unladen hover, looped. */
     public static final DeferredHolder<SoundEvent, SoundEvent> DRONE_ROTOR_LOOP = SOUNDS.register("drone.rotor_loop",
-            () -> SoundEvent.createVariableRangeEvent(ResourceLocation.fromNamespaceAndPath(WFLib.MODID, "drone.rotor_loop")));
+            () -> SoundEvent.createVariableRangeEvent(Ids.of(WFLib.MODID, "drone.rotor_loop")));
 
     private static volatile boolean active;
 
@@ -140,11 +141,11 @@ public final class DroneSystem implements WFSystem {
             out.accept(DroneContent.DRONE_PAD_ITEM.get());
             out.accept(DroneContent.DRONE_NET_ITEM.get());
         });
-        ServerTicks.LEVEL_POST.register(ResourceLocation.fromNamespaceAndPath("wflib", "drone"), TickOrder.DRONE, level -> {
+        ServerTicks.LEVEL_POST.register(Ids.of("wflib", "drone"), TickOrder.DRONE, level -> {
             DroneLaunchQueue.tick(level);
             DroneAiScheduler.tick(level);
         });
-        ServerTicks.LEVEL_POST.register(ResourceLocation.fromNamespaceAndPath("wflib", "exchange"), TickOrder.EXCHANGE, ExchangeManager::tick);
+        ServerTicks.LEVEL_POST.register(Ids.of("wflib", "exchange"), TickOrder.EXCHANGE, ExchangeManager::tick);
         active = true;
         BLOCKS.register("drone_net", () -> new DroneNetBlock(BlockBehaviour.Properties.of()
                 .mapColor(MapColor.WOOL).strength(0.8f).sound(SoundType.WOOL).noOcclusion()));
@@ -162,7 +163,7 @@ public final class DroneSystem implements WFSystem {
         SOUNDS.register(modBus);
         modBus.addListener(RegisterPayloadHandlersEvent.class, DroneSystem::registerPayloads);
 
-        ResourceLocation id = ResourceLocation.fromNamespaceAndPath(WFLib.MODID, "drone");
+        ResourceLocation id = Ids.of(WFLib.MODID, "drone");
         FeedHost.HOSTS.register(id, 0, new DroneFeedHost());
         CameraSources.PROVIDERS.register(id, 0, entity -> {
             if (entity instanceof DroneEntity drone && drone.isAlive() && drone.cameraSpec() != null) {
@@ -173,9 +174,9 @@ public final class DroneSystem implements WFSystem {
         RemoteBody.PROVIDERS.register(id, 0, PdaDrones::bodyOf);
         TerminalNoun.NOUNS.register(id, 300, DronePdaLinks.TERMINAL);
         RadioTuning.LINKS.register(id, 0, DronePdaLinks.RADIO);
-        DroneAiScheduler.SOURCES.register(ResourceLocation.fromNamespaceAndPath(WFLib.MODID, "tracker"), 100,
+        DroneAiScheduler.SOURCES.register(Ids.of(WFLib.MODID, "tracker"), 100,
                 DroneTracker::collect);
-        DroneAiScheduler.SOURCES.register(ResourceLocation.fromNamespaceAndPath(WFLib.MODID, "sim"), 0,
+        DroneAiScheduler.SOURCES.register(Ids.of(WFLib.MODID, "sim"), 0,
                 SimDroneManager::collect);
         SimKinds.register(SimDroneManager.KIND);
         SimGhosts.SOURCES.register(id, (level, sink) -> {
@@ -188,9 +189,9 @@ public final class DroneSystem implements WFSystem {
         DroneModels.define();
         DroneStateHandlers.define();
 
-        ReconTargets.SOURCES.register(ResourceLocation.fromNamespaceAndPath(WFLib.MODID, "drone"), 0,
+        ReconTargets.SOURCES.register(Ids.of(WFLib.MODID, "drone"), 0,
                 new DroneTargetSource());
-        ReconTargets.SOURCES.register(ResourceLocation.fromNamespaceAndPath(WFLib.MODID, "sim_drone"), 0,
+        ReconTargets.SOURCES.register(Ids.of(WFLib.MODID, "sim_drone"), 0,
                 new SimDroneSource());
         SignatureProviders.PROVIDERS.register(id, 0, new SignatureProvider() {
             @Nullable

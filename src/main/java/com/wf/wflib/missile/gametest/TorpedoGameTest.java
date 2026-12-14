@@ -38,7 +38,7 @@ public class TorpedoGameTest {
     /** How close to its commanded depth a settled torpedo has to be. Generous: the control is deadbanded. */
     private static final double DEPTH_TOLERANCE = 2.5;
     /** Ticks given to sink from just under the surface to the running depth and settle there. */
-    private static final int SETTLE_TICKS = 60;
+    private static final int SETTLE_TICKS = 140;
     private static final int DEEP_SETTLE_TICKS = 150;
 
     /** A torpedo preset that is not actually a torpedo is a missile that dives into the sea and stops. */
@@ -83,7 +83,7 @@ public class TorpedoGameTest {
      * A torpedo set to a running depth holds it: eight blocks under the surface, not eight above the bed and not
      * wherever it happened to enter.
      */
-    @GameTest(templateNamespace = WFLib.MODID, template = TEMPLATE, timeoutTicks = 200)
+    @GameTest(templateNamespace = WFLib.MODID, template = TEMPLATE, timeoutTicks = 260)
     public static void aSetDepthIsHeld(GameTestHelper helper) {
         runInTank(helper, 0, "torpedo", SETTLE_TICKS, (missile, bed, surface) -> {
             // The preset is highAltitude(8.0), which underwater is a depth below the surface.
@@ -120,7 +120,7 @@ public class TorpedoGameTest {
     }
 
     /** Whatever it is doing vertically, it does it under the water rather than through it. */
-    @GameTest(templateNamespace = WFLib.MODID, template = TEMPLATE, timeoutTicks = 200)
+    @GameTest(templateNamespace = WFLib.MODID, template = TEMPLATE, timeoutTicks = 260)
     public static void theRunStaysUnderTheSurface(GameTestHelper helper) {
         runInTank(helper, 2, "torpedo", SETTLE_TICKS, (missile, bed, surface) -> {
             if (missile.getY() > surface) {

@@ -4,17 +4,17 @@ import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.neoforge.network.PacketDistributor;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
 import com.wf.wflib.drone.api.PdaDrones;
 import com.wf.wflib.core.api.WFLib;
+import com.wf.wflib.platform.ids.Ids;
 
 /** Drones app SELECT / CONNECT / REMOVE on the held PDA's channel {@code index}; fresh status back. */
 public record DroneActionPacket(PdaDrones.Action action, int index) implements CustomPacketPayload {
     public static final Type<DroneActionPacket> TYPE =
-            new Type<>(ResourceLocation.fromNamespaceAndPath(WFLib.MODID, "pda_drone_action"));
+            new Type<>(Ids.of(WFLib.MODID, "pda_drone_action"));
     public static final StreamCodec<FriendlyByteBuf, DroneActionPacket> STREAM_CODEC = StreamCodec.composite(
             ByteBufCodecs.idMapper(i -> PdaDrones.Action.values()[i], PdaDrones.Action::ordinal),
             DroneActionPacket::action, ByteBufCodecs.VAR_INT, DroneActionPacket::index, DroneActionPacket::new);

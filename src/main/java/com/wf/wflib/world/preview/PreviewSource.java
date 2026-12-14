@@ -5,7 +5,6 @@ import com.wf.wflib.world.api.AllocationIndexManager;
 
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.biome.BiomeSource;
@@ -20,6 +19,7 @@ import net.minecraft.world.level.levelgen.RandomState;
 import net.minecraft.world.level.levelgen.synth.BlendedNoise;
 import net.minecraft.world.level.levelgen.synth.NormalNoise;
 import org.jetbrains.annotations.Nullable;
+import com.wf.wflib.platform.ids.Ids;
 
 /**
  * What a preview samples. {@code settings.noiseRouter()} unwired, {@code randomState.router()} wired; both after
@@ -52,7 +52,7 @@ public record PreviewSource(String label, long seed, NoiseGeneratorSettings sett
             public DensityFunction apply(DensityFunction df) {
                 if (df instanceof BlendedNoise b) {
                     return b.withNewRandom(legacy ? new LegacyRandomSource(seed)
-                            : randomState.random.fromHashOf(ResourceLocation.withDefaultNamespace("terrain")));
+                            : randomState.random.fromHashOf(Ids.withDefaultNamespace("terrain")));
                 }
                 if (df instanceof DensityFunctions.EndIslandDensityFunction) {
                     return new DensityFunctions.EndIslandDensityFunction(seed);

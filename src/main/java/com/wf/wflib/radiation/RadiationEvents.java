@@ -2,7 +2,6 @@ package com.wf.wflib.radiation;
 
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.server.level.ServerLevel;
@@ -14,12 +13,14 @@ import net.neoforged.neoforge.event.server.ServerStoppingEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 import net.neoforged.neoforge.registries.DataPackRegistryEvent;
 import com.wf.wflib.core.api.WFLib;
+import com.wf.wflib.platform.ids.Ids;
+import com.wf.wflib.platform.nbt.Nbt;
 
 /** Radiation lifecycle handlers; NTM's Services hooks -> NeoForge events. */
 public final class RadiationEvents {
 
     public static final TagKey<Block> RAD_RESISTANT =
-            TagKey.create(Registries.BLOCK, ResourceLocation.fromNamespaceAndPath(WFLib.MODID, "rad_resistant"));
+            TagKey.create(Registries.BLOCK, Ids.of(WFLib.MODID, "rad_resistant"));
 
     private RadiationEvents() {
     }
@@ -54,8 +55,8 @@ public final class RadiationEvents {
     static void chunkData(ChunkDataEvent.Load event) {
         if (!RadiationSystem.active()) return;
         if (!(event.getChunk() instanceof LevelChunk chunk)) return;
-        if (!event.getData().contains(RadiationCarrier.NBT_KEY)) return;
-        ((RadiationCarrier) chunk).wflib$setRadiation(event.getData().getByteArray(RadiationCarrier.NBT_KEY));
+        if (!Nbt.contains(event.getData(), RadiationCarrier.NBT_KEY)) return;
+        ((RadiationCarrier) chunk).wflib$setRadiation(Nbt.getByteArray(event.getData(), RadiationCarrier.NBT_KEY));
     }
 
     static void chunkLoad(ChunkEvent.Load event) {

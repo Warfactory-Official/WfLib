@@ -16,6 +16,7 @@ import org.jetbrains.annotations.Nullable;
 import java.util.Collection;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import com.wf.wflib.platform.ids.Ids;
 
 /**
  * Player death => {@link CorpseEntity} holding every drop (any mod's {@code LivingDropsEvent} additions), each stack
@@ -41,7 +42,7 @@ public final class Corpses {
     }
 
     private static ResourceLocation id(String path) {
-        return ResourceLocation.fromNamespaceAndPath(WFLib.MODID, path);
+        return Ids.of(WFLib.MODID, path);
     }
 
     /** Mod construction; snapshot + restore order = registration order. */

@@ -5,7 +5,6 @@ import com.wf.wflib.round.api.KineticPreset;
 import com.wf.wflib.round.api.KineticPresets;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
-import net.minecraft.resources.ResourceLocation;
 
 import java.util.List;
 import java.util.Map;
@@ -19,6 +18,7 @@ import java.util.function.BiConsumer;
 import java.util.function.Consumer;
 import net.minecraft.server.level.ServerLevel;
 import net.neoforged.neoforge.common.util.FakePlayer;
+import com.wf.wflib.platform.ids.Ids;
 
 /** Shared producer plumbing. */
 public final class LabRows {
@@ -34,7 +34,7 @@ public final class LabRows {
     }
 
     public static KineticPreset preset(LabLauncher l) {
-        return KineticPresets.get(ResourceLocation.parse(l.roundId()));
+        return KineticPresets.get(Ids.parse(l.roundId()));
     }
 
     public static String origin(LabLauncher l) {

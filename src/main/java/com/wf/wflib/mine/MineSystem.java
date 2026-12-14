@@ -33,6 +33,7 @@ import net.minecraft.core.BlockPos;
 import java.util.Set;
 import com.wf.wflib.core.api.WFLib;
 import com.wf.wflib.mine.api.MineItem;
+import com.wf.wflib.platform.ids.Ids;
 
 /** Land and naval mines: presets, triggers, models, the entity, and the section revisions they sleep on. */
 public final class MineSystem implements WFSystem {
@@ -90,7 +91,7 @@ public final class MineSystem implements WFSystem {
         components.register(modBus);
         modBus.addListener(RegisterEvent.class, MineSystem::onRegister);
 
-        BlockChangeWatchers.WATCHERS.register(ResourceLocation.fromNamespaceAndPath(WFLib.MODID, "mine_sections"), 0,
+        BlockChangeWatchers.WATCHERS.register(Ids.of(WFLib.MODID, "mine_sections"), 0,
                 new BlockChangeWatchers.Watcher() {
                     @Override
                     public boolean isWatching() {

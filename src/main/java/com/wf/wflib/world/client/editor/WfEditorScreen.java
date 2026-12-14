@@ -54,6 +54,7 @@ import java.util.Random;
 import java.util.Set;
 import java.util.TreeMap;
 import java.util.function.Consumer;
+import com.wf.wflib.platform.ids.Ids;
 
 /** wfworld editor: Go preview page's controls over the exact in-game preview. */
 public final class WfEditorScreen extends WorldPreviewScreen {
@@ -272,7 +273,7 @@ public final class WfEditorScreen extends WorldPreviewScreen {
                 minecraft.getTextureManager().release(classId);
             }
             classTex = new DynamicTexture(new NativeImage(NativeImage.Format.RGBA, n, n, true));
-            classId = ResourceLocation.fromNamespaceAndPath(WFLib.MODID, "wfworld/classes_" +
+            classId = Ids.of(WFLib.MODID, "wfworld/classes_" +
                     System.identityHashCode(this));
             minecraft.getTextureManager().register(classId, classTex);
         }
@@ -1872,7 +1873,7 @@ public final class WfEditorScreen extends WorldPreviewScreen {
                 minecraft.getTextureManager().release(tintId);
             }
             tint = new DynamicTexture(new NativeImage(NativeImage.Format.RGBA, n, n, false));
-            tintId = ResourceLocation.fromNamespaceAndPath(WFLib.MODID, "wfworld/tint_" + System.identityHashCode(
+            tintId = Ids.of(WFLib.MODID, "wfworld/tint_" + System.identityHashCode(
                     this));
             minecraft.getTextureManager().register(tintId, tint);
         }
@@ -1961,7 +1962,7 @@ public final class WfEditorScreen extends WorldPreviewScreen {
                 minecraft.getTextureManager().release(winTexId);
             }
             winTex = new DynamicTexture(new NativeImage(NativeImage.Format.RGBA, n, n, false));
-            winTexId = ResourceLocation.fromNamespaceAndPath(WFLib.MODID, "wfworld/window_" +
+            winTexId = Ids.of(WFLib.MODID, "wfworld/window_" +
                     System.identityHashCode(this));
             minecraft.getTextureManager().register(winTexId, winTex);
         }

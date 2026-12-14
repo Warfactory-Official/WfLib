@@ -7,13 +7,14 @@ import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.ResourceLocation;
 import com.wf.wflib.core.api.WFLib;
 import com.wf.wflib.probe.api.ProbeActions;
+import com.wf.wflib.platform.ids.Ids;
 
 /** "Do this to that." The only thing the probe ever asks the server to change. */
 public record ProbeActionPacket(BlockPos pos, int entityId, ResourceLocation action, int arg, String text)
         implements CustomPacketPayload {
 
     public static final Type<ProbeActionPacket> TYPE =
-            new Type<>(ResourceLocation.fromNamespaceAndPath(WFLib.MODID, "probe_action"));
+            new Type<>(Ids.of(WFLib.MODID, "probe_action"));
 
     public static final StreamCodec<RegistryFriendlyByteBuf, ProbeActionPacket> STREAM_CODEC =
             StreamCodec.of(

@@ -23,6 +23,7 @@ import java.util.Random;
 import com.wf.wflib.fx.api.FlywheelEffectManager;
 import com.wf.wflib.fx.api.WFFlywheelEffect;
 import com.wf.wflib.core.api.WFLib;
+import com.wf.wflib.platform.ids.Ids;
 
 /**
  * Cloudlets simulated on the CPU per tick (no closed form) => every live cloudlet rewritten into its GemRender slot
@@ -31,12 +32,12 @@ import com.wf.wflib.core.api.WFLib;
 @EventBusSubscriber(modid = WFLib.MODID, value = Dist.CLIENT)
 public final class TorexEffect implements WFFlywheelEffect {
 
-    static final ResourceLocation VERTEX = ResourceLocation.fromNamespaceAndPath(WFLib.MODID, "instance/torex.vert");
-    static final ResourceLocation CULL = ResourceLocation.fromNamespaceAndPath(WFLib.MODID, "instance/cull/torex.glsl");
+    static final ResourceLocation VERTEX = Ids.of(WFLib.MODID, "instance/torex.vert");
+    static final ResourceLocation CULL = Ids.of(WFLib.MODID, "instance/cull/torex.glsl");
     static final ResourceLocation TEXTURE_CLOUDLET =
-            ResourceLocation.fromNamespaceAndPath(WFLib.MODID, "textures/particle/particle_base.png");
+            Ids.of(WFLib.MODID, "textures/particle/particle_base.png");
     static final ResourceLocation TEXTURE_FLARE =
-            ResourceLocation.fromNamespaceAndPath(WFLib.MODID, "textures/particle/flare.png");
+            Ids.of(WFLib.MODID, "textures/particle/flare.png");
 
     static final int FLASH_BASE_DURATION = 30;
     static final int FLARE_BASE_DURATION = 100;

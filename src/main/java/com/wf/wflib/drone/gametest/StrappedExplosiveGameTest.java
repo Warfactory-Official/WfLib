@@ -10,6 +10,7 @@ import net.minecraft.world.entity.animal.IronGolem;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import com.wf.wflib.core.api.WFLib;
+import com.wf.wflib.platform.ids.Ids;
 
 /** Strapped cartridge mass; released cartridge falls onto a victim. */
 @PrefixGameTestTemplate(false)
@@ -17,7 +18,7 @@ public class StrappedExplosiveGameTest {
     private static final String TEMPLATE = "empty";
 
     private static ResourceLocation wflib(String path) {
-        return ResourceLocation.fromNamespaceAndPath(WFLib.MODID, path);
+        return Ids.of(WFLib.MODID, path);
     }
 
     /** Strapped mass = calibre - default projectile + variant's; tag covers rocket + mortar + VOG. */

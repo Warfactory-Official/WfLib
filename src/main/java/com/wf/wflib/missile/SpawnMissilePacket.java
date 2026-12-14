@@ -4,13 +4,13 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
 import com.wf.wflib.core.api.WFLib;
+import com.wf.wflib.platform.ids.Ids;
 
 
 public record SpawnMissilePacket(BlockPos pos, LaunchConfig config, boolean launch) implements CustomPacketPayload {
@@ -18,7 +18,7 @@ public record SpawnMissilePacket(BlockPos pos, LaunchConfig config, boolean laun
     private static final double MAX_USE_DISTANCE_SQR = 64.0 * 64.0;
 
     public static final Type<SpawnMissilePacket> TYPE =
-            new Type<>(ResourceLocation.fromNamespaceAndPath(WFLib.MODID, "spawn_missile"));
+            new Type<>(Ids.of(WFLib.MODID, "spawn_missile"));
 
     public static final StreamCodec<RegistryFriendlyByteBuf, SpawnMissilePacket> STREAM_CODEC =
             StreamCodec.of(

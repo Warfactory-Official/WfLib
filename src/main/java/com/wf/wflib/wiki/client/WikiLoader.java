@@ -16,6 +16,7 @@ import org.slf4j.Logger;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.TreeMap;
+import com.wf.wflib.platform.ids.Ids;
 
 /**
  * {@code assets/<ns>/wiki/<path>.md} -> article {@code <ns>:<path>}. Unreadable / unparsable file => logged, skipped.
@@ -31,7 +32,7 @@ public final class WikiLoader extends SimplePreparableReloadListener<Map<Resourc
         for (Map.Entry<ResourceLocation, Resource> e : files.entrySet()) {
             ResourceLocation file = e.getKey();
             String path = file.getPath();
-            ResourceLocation id = ResourceLocation.tryBuild(file.getNamespace(),
+            ResourceLocation id = Ids.tryBuild(file.getNamespace(),
                     path.substring(ROOT.length() + 1, path.length() - 3));
             if (id == null) {
                 LOGGER.warn("Wiki {}: invalid article id: skipped", file);

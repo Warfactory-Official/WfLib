@@ -8,12 +8,13 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 import net.neoforged.neoforge.network.registration.PayloadRegistrar;
+import com.wf.wflib.platform.ids.Ids;
 
 /** The PDA app's three messages: ask for the state, do something, and the state itself. */
 public final class PmcNet {
-    private static final ResourceLocation REQUEST = ResourceLocation.fromNamespaceAndPath(com.wf.wflib.core.api.WFLib.MODID, "contract_request");
-    private static final ResourceLocation ACT = ResourceLocation.fromNamespaceAndPath(com.wf.wflib.core.api.WFLib.MODID, "contract_act");
-    private static final ResourceLocation STATE = ResourceLocation.fromNamespaceAndPath(com.wf.wflib.core.api.WFLib.MODID, "contract_state");
+    private static final ResourceLocation REQUEST = Ids.of(com.wf.wflib.core.api.WFLib.MODID, "contract_request");
+    private static final ResourceLocation ACT = Ids.of(com.wf.wflib.core.api.WFLib.MODID, "contract_act");
+    private static final ResourceLocation STATE = Ids.of(com.wf.wflib.core.api.WFLib.MODID, "contract_state");
     /** A snapshot is small; this bounds what a client will accept. */
     private static final int MAX_JSON = 1 << 18;
 
@@ -44,7 +45,7 @@ public final class PmcNet {
 
     /** What the world-stats overlay shows as {@code {threat}}: the operator's tier today. */
     public record Threat(String text) implements CustomPacketPayload {
-        public static final Type<Threat> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(com.wf.wflib.core.api.WFLib.MODID, "contract_threat"));
+        public static final Type<Threat> TYPE = new Type<>(Ids.of(com.wf.wflib.core.api.WFLib.MODID, "contract_threat"));
         public static final StreamCodec<FriendlyByteBuf, Threat> CODEC = StreamCodec.composite(ByteBufCodecs.stringUtf8(96), Threat::text, Threat::new);
 
         @Override

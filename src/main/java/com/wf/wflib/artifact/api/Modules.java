@@ -29,6 +29,7 @@ import java.util.Map;
 import java.util.WeakHashMap;
 import java.util.function.BiConsumer;
 import java.util.function.Function;
+import com.wf.wflib.platform.ids.Ids;
 
 /**
  * Worn modules at work: Curios {@code artifact} slots and armour pieces' module slots ({@link ModuleSlots}), plus
@@ -37,7 +38,7 @@ import java.util.function.Function;
  */
 public final class Modules {
     /** Armour module slot kind taking any artefact ({@link ArtifactItem}). */
-    public static final ResourceLocation ARTIFACT_SLOT = ResourceLocation.fromNamespaceAndPath("wflib", "artifact");
+    public static final ResourceLocation ARTIFACT_SLOT = Ids.of("wflib", "artifact");
     private static final EquipmentSlot[] ARMOR = {EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS,
             EquipmentSlot.FEET};
 

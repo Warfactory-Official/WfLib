@@ -20,6 +20,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.function.Function;
+import com.wf.wflib.platform.ids.Ids;
 
 /**
  * One widget object being read. Strings pass through {@code $name} substitution (params, constants);
@@ -140,7 +141,7 @@ public final class JsonProps {
 
     public ResourceLocation id(String key) {
         String text = required(key, expr(key, null));
-        ResourceLocation id = ResourceLocation.tryParse(text);
+        ResourceLocation id = Ids.tryParse(text);
         if (id == null) {
             throw error(key, "bad id `" + text + "`");
         }

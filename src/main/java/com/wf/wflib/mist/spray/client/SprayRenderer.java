@@ -21,13 +21,14 @@ import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 import org.joml.Vector3f;
+import com.wf.wflib.platform.ids.Ids;
 
 /** Camera-facing billboard per parcel ({@link SprayLook}), ash / NTM chemical speckle; alpha-blended, glow unlit. */
 @EventBusSubscriber(modid = WFLib.MODID, value = Dist.CLIENT)
 public final class SprayRenderer {
 
     private static final ResourceLocation TEXTURE =
-            ResourceLocation.fromNamespaceAndPath(WFLib.MODID, "textures/particle/particle_base.png");
+            Ids.of(WFLib.MODID, "textures/particle/particle_base.png");
     private static final RenderType LIT = RenderType.entityTranslucent(TEXTURE);
     private static final RenderType GLOW = RenderType.entityTranslucentEmissive(TEXTURE);
 

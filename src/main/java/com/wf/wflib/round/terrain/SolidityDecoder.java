@@ -16,6 +16,7 @@ import org.jetbrains.annotations.Nullable;
 
 import java.io.IOException;
 import java.util.Arrays;
+import com.wf.wflib.platform.nbt.Nbt;
 
 /**
  * Saved chunk NBT (1.18+ {@code sections} layout, no DataFixer) -> sections. Missing section or
@@ -35,25 +36,25 @@ public final class SolidityDecoder {
     /** @return {@code sections} entries, index {@code sectionY - minSection} */
     public static SectionSolidity[] decode(CompoundTag chunk, HolderGetter<Block> blocks, int minSection,
                                            int sections) throws IOException {
-        if (chunk.contains("Level", Tag.TAG_COMPOUND)) {
+        if (Nbt.contains(chunk, "Level", Tag.TAG_COMPOUND)) {
             throw new IOException("pre-1.18 chunk layout");
         }
         SectionSolidity[] out = new SectionSolidity[sections];
         Arrays.fill(out, SectionSolidity.AIR);
-        ListTag list = chunk.getList("sections", Tag.TAG_COMPOUND);
+        ListTag list = Nbt.getList(chunk, "sections", Tag.TAG_COMPOUND);
         for (int s = 0; s < list.size(); s++) {
-            CompoundTag section = list.getCompound(s);
-            int slot = section.getByte("Y") - minSection;
-            if (slot < 0 || slot >= sections || !section.contains("block_states", Tag.TAG_COMPOUND)) {
+            CompoundTag section = Nbt.getCompound(list, s);
+            int slot = Nbt.getByte(section, "Y") - minSection;
+            if (slot < 0 || slot >= sections || !Nbt.contains(section, "block_states", Tag.TAG_COMPOUND)) {
                 continue;
             }
-            out[slot] = section(section.getCompound("block_states"), blocks);
+            out[slot] = section(Nbt.getCompound(section, "block_states"), blocks);
         }
         return out;
     }
 
     private static SectionSolidity section(CompoundTag states, HolderGetter<Block> blocks) throws IOException {
-        ListTag palette = states.getList("palette", Tag.TAG_COMPOUND);
+        ListTag palette = Nbt.getList(states, "palette", Tag.TAG_COMPOUND);
         int n = palette.size();
         if (n == 0) {
             return SectionSolidity.AIR;
@@ -63,7 +64,7 @@ public final class SolidityDecoder {
         boolean[] wet = new boolean[n];
         float[] resistance = new float[n];
         for (int p = 0; p < n; p++) {
-            state[p] = NbtUtils.readBlockState(blocks, palette.getCompound(p));
+            state[p] = NbtUtils.readBlockState(blocks, Nbt.getCompound(palette, p));
             VoxelShape shape = state[p].getCollisionShape(EmptyBlockGetter.INSTANCE, BlockPos.ZERO);
             kind[p] = shape.isEmpty() ? AIR : Block.isShapeFullBlock(shape) ? SOLID : PARTIAL;
             wet[p] = !state[p].getFluidState().isEmpty();
@@ -79,7 +80,7 @@ public final class SolidityDecoder {
             return SectionSolidity.of(solidBits, wetBits, all, null,
                     kind[0] == SOLID ? new float[]{resistance[0]} : new float[0]);
         }
-        long[] data = states.getLongArray("data");
+        long[] data = Nbt.getLongArray(states, "data");
         int bits = bitsFor(n);
         if (data.length != longsFor(bits)) {
             throw new IOException("block_states: " + data.length + " longs for " + bits + " bits");

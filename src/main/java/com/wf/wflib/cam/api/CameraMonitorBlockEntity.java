@@ -19,6 +19,7 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.UUID;
 import com.wf.wflib.cam.CamSystem;
+import com.wf.wflib.platform.nbt.Nbt;
 
 public class CameraMonitorBlockEntity extends BlockEntity {
 
@@ -189,7 +190,7 @@ public class CameraMonitorBlockEntity extends BlockEntity {
     protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.saveAdditional(tag, registries);
         if (this.bound != null) {
-            tag.putUUID("Bound", this.bound);
+            Nbt.putUUID(tag, "Bound", this.bound);
         }
         if (!this.channels.isEmpty()) {
             CameraChannels.CODEC.encodeStart(NbtOps.INSTANCE, this.channels).result()
@@ -200,14 +201,14 @@ public class CameraMonitorBlockEntity extends BlockEntity {
     @Override
     protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.loadAdditional(tag, registries);
-        this.bound = tag.hasUUID("Bound") ? tag.getUUID("Bound") : null;
-        this.channels = tag.contains("Channels")
+        this.bound = Nbt.hasUUID(tag, "Bound") ? Nbt.getUUID(tag, "Bound") : null;
+        this.channels = Nbt.contains(tag, "Channels")
                 ? CameraChannels.CODEC.parse(NbtOps.INSTANCE, tag.get("Channels"))
                 .result().orElse(CameraChannels.EMPTY)
                 : CameraChannels.EMPTY;
-        this.feedId = tag.getInt("Feed");
-        this.feedIds = tag.getIntArray("Feeds");
-        this.selectedChannel = tag.getInt("Selected");
+        this.feedId = Nbt.getInt(tag, "Feed");
+        this.feedIds = Nbt.getIntArray(tag, "Feeds");
+        this.selectedChannel = Nbt.getInt(tag, "Selected");
     }
 
     @Override

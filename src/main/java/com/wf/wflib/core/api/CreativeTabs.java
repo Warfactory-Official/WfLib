@@ -1,7 +1,7 @@
 package com.wf.wflib.core.api;
 
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.CreativeModeTab;
+import com.wf.wflib.platform.ids.Ids;
 
 /**
  * Creative tab contents, contributed by each system in {@code register}; an off system adds nothing. Descending
@@ -21,7 +21,7 @@ public final class CreativeTabs {
 
     /** Registers {@code contributor} under {@code wflib:<system>}. */
     public static void contribute(String system, int priority, Contributor contributor) {
-        WFLIB.register(ResourceLocation.fromNamespaceAndPath(WFLib.MODID, system), priority,
+        WFLIB.register(Ids.of(WFLib.MODID, system), priority,
                 contributor);
     }
 }

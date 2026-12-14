@@ -14,9 +14,9 @@ import com.wf.wflib.ui.api.widget.Box;
 import com.wf.wflib.ui.api.widget.Point;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.phys.Vec3;
 import org.lwjgl.glfw.GLFW;
+import com.wf.wflib.platform.ids.Ids;
 
 import static com.wf.wflib.ui.api.Ui.place;
 import static com.wf.wflib.ui.api.Ui.shadowed;
@@ -67,7 +67,7 @@ final class CommandWheel extends UiScreen {
             }
             parts[ORDERS.length + 1] = place("ui.width / 2", "ui.height / 2 + " + (RADIUS + H + 6), Point.TOP,
                     shadowed("{tr:wflib.squad.wheel_hint}", "#FFB0B0B0"));
-            layout = Ui.layout(ResourceLocation.fromNamespaceAndPath(WFLib.MODID, "squad_wheel"), stack(parts)).absolute();
+            layout = Ui.layout(Ids.of(WFLib.MODID, "squad_wheel"), stack(parts)).absolute();
         }
         return layout;
     }

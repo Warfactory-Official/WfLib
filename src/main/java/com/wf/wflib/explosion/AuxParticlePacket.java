@@ -4,8 +4,8 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.minecraft.resources.ResourceLocation;
 import com.wf.wflib.core.api.WFLib;
+import com.wf.wflib.platform.ids.Ids;
 
 /**
  * A generic "play this named particle effect here" packet.
@@ -14,7 +14,7 @@ public record AuxParticlePacket(String effect, double x, double y, double z, Com
         implements CustomPacketPayload {
 
     public static final Type<AuxParticlePacket> TYPE =
-            new Type<>(ResourceLocation.fromNamespaceAndPath(WFLib.MODID, "aux_particle"));
+            new Type<>(Ids.of(WFLib.MODID, "aux_particle"));
 
     public static final StreamCodec<RegistryFriendlyByteBuf, AuxParticlePacket> STREAM_CODEC =
             StreamCodec.of(

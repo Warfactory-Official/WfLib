@@ -57,6 +57,7 @@ import java.util.concurrent.Future;
 import java.util.function.Predicate;
 import net.minecraft.core.particles.ParticleTypes;
 import net.neoforged.neoforge.server.ServerLifecycleHooks;
+import com.wf.wflib.platform.ids.Ids;
 
 /**
  * Squad AI for scripted players (server thread): Carpet fakes in a filming world, and {@link SoldierPlayer}s from the
@@ -388,18 +389,18 @@ public final class SoldierAi {
             b.spawnYaw = s.size() > 3 ? s.get(3).getAsFloat() : 0;
         }
         if (a.has("respawn_ticks")) b.respawnTicks = a.get("respawn_ticks").getAsInt();
-        if (a.has("gun")) b.gun = ResourceLocation.parse(a.get("gun").getAsString());
+        if (a.has("gun")) b.gun = Ids.parse(a.get("gun").getAsString());
         if (a.has("mags")) b.mags = a.get("mags").getAsInt();
         if (a.has("arm") && a.get("arm").getAsBoolean()) b.arm = true;
         if (a.has("posts")) b.posts = points(a.get("posts"));
         if (a.has("grenades")) {
             List<ResourceLocation> g = new ArrayList<>();
-            a.getAsJsonArray("grenades").forEach(e -> g.add(ResourceLocation.parse(e.getAsString())));
+            a.getAsJsonArray("grenades").forEach(e -> g.add(Ids.parse(e.getAsString())));
             b.grenades = g;
             issue(b, g);
         }
         if (a.has("throw")) {
-            b.throwItem = ResourceLocation.parse(a.get("throw").getAsString());
+            b.throwItem = Ids.parse(a.get("throw").getAsString());
             b.throwAt = point(a.getAsJsonArray("at"));
             b.throwPhase = 0;
         }

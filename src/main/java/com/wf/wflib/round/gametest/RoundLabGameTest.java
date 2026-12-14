@@ -12,7 +12,6 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.block.Block;
@@ -24,6 +23,7 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
+import com.wf.wflib.platform.ids.Ids;
 
 /** WFLabs rows == live rounds: flight recurrence and block penetration. */
 @PrefixGameTestTemplate(false)
@@ -53,8 +53,8 @@ public class RoundLabGameTest {
                 new Case("wflib:12.7x99/ball", "minecraft:dirt", 2),
                 new Case("wflib:12.7x99/ap", "minecraft:iron_block", 1)};
         for (Case c : cases) {
-            KineticPreset p = KineticPresets.get(ResourceLocation.parse(c.round()));
-            Block block = BuiltInRegistries.BLOCK.get(ResourceLocation.parse(c.block()));
+            KineticPreset p = KineticPresets.get(Ids.parse(c.round()));
+            Block block = BuiltInRegistries.BLOCK.get(Ids.parse(c.block()));
             BlockPos wall = BlockPos.containing(centre(helper, 10.0));
             for (int i = 0; i < c.blocks(); i++) {
                 level.setBlockAndUpdate(wall.above(i), block.defaultBlockState());
@@ -93,7 +93,7 @@ public class RoundLabGameTest {
     @GameTest(templateNamespace = WFLib.MODID, template = TEMPLATE, batch = "wflib_labs", timeoutTicks = 300)
     public static void flightRowsEqualLiveSteps(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
-        KineticPreset p = KineticPresets.get(ResourceLocation.parse("wflib:7.62x51/ball"));
+        KineticPreset p = KineticPresets.get(Ids.parse("wflib:7.62x51/ball"));
         double muzzle = 120.0;
         Vec3 from = new Vec3(helper.absolutePos(BlockPos.ZERO).getX() + 0.5, helper.absolutePos(BlockPos.ZERO).getY() + 60,
                 helper.absolutePos(BlockPos.ZERO).getZ() + 20000.5);

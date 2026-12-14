@@ -18,6 +18,7 @@ import java.util.ArrayList;
 import java.util.List;
 import com.wf.wflib.round.api.Rounds;
 import com.wf.wflib.round.api.DeferredImpact;
+import com.wf.wflib.platform.nbt.Nbt;
 
 /**
  * {@link DeferredImpact}s by chunk, saved with the level (a chunk may stay unloaded across restarts). Chunk load
@@ -117,10 +118,10 @@ public final class DeferredImpacts extends SavedData {
 
     private static DeferredImpacts load(CompoundTag tag, HolderLookup.Provider registries) {
         DeferredImpacts store = new DeferredImpacts();
-        ListTag list = tag.getList("impacts", Tag.TAG_COMPOUND);
+        ListTag list = Nbt.getList(tag, "impacts", Tag.TAG_COMPOUND);
         for (int k = 0; k < list.size(); k++) {
-            CompoundTag t = list.getCompound(k);
-            store.byChunk.computeIfAbsent(t.getLong("chunk"), c -> new ArrayList<>(2)).add(DeferredImpact.load(t));
+            CompoundTag t = Nbt.getCompound(list, k);
+            store.byChunk.computeIfAbsent(Nbt.getLong(t, "chunk"), c -> new ArrayList<>(2)).add(DeferredImpact.load(t));
             store.count++;
         }
         return store;

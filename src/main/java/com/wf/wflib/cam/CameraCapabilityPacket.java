@@ -3,17 +3,17 @@ package com.wf.wflib.cam;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
 import com.wf.wflib.core.api.WFLib;
 import com.wf.wflib.cam.api.CameraChunkStream;
+import com.wf.wflib.platform.ids.Ids;
 
 /** What this client can do with a camera feed, told to the server once at login. */
 public record CameraCapabilityPacket(boolean streamedTerrain) implements CustomPacketPayload {
 
     public static final Type<CameraCapabilityPacket> TYPE =
-            new Type<>(ResourceLocation.fromNamespaceAndPath(WFLib.MODID, "camera_capability"));
+            new Type<>(Ids.of(WFLib.MODID, "camera_capability"));
 
     public static final StreamCodec<RegistryFriendlyByteBuf, CameraCapabilityPacket> STREAM_CODEC =
             StreamCodec.of(CameraCapabilityPacket::write, CameraCapabilityPacket::read);

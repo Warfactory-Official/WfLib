@@ -10,7 +10,6 @@ import com.wf.wflib.world.reveal.client.RevealClient;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.Level;
@@ -38,6 +37,7 @@ import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicBoolean;
+import com.wf.wflib.platform.ids.Ids;
 
 /**
  * Server: snapshot built once per world ({@code <world>/wflib/map_snapshot.bin}) on a background thread, offered to
@@ -70,7 +70,7 @@ public final class MapReveal {
     private MapReveal() {}
 
     private static <T extends CustomPacketPayload> CustomPacketPayload.Type<T> payloadType(String path) {
-        return new CustomPacketPayload.Type<>(ResourceLocation.fromNamespaceAndPath(WFLib.MODID, path));
+        return new CustomPacketPayload.Type<>(Ids.of(WFLib.MODID, path));
     }
 
     public record Offer(long hash, int size) implements CustomPacketPayload {

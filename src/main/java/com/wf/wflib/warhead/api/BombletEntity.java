@@ -14,6 +14,8 @@ import net.minecraft.network.syncher.SynchedEntityData;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.api.distmarker.OnlyIn;
 import com.wf.wflib.warhead.WarheadSystem;
+import com.wf.wflib.platform.ids.Ids;
+import com.wf.wflib.platform.nbt.Nbt;
 
 /**
  * A bomblet: a small, tumbling orange fragment flung out by a fragmentation warhead (see {@link
@@ -153,14 +155,14 @@ public class BombletEntity extends Projectile implements WarheadCarrier {
     @Override
     protected void readAdditionalSaveData(CompoundTag tag) {
         super.readAdditionalSaveData(tag);
-        if (tag.contains("Detonation")) {
-            ResourceLocation parsed = ResourceLocation.tryParse(tag.getString("Detonation"));
+        if (Nbt.contains(tag, "Detonation")) {
+            ResourceLocation parsed = Ids.tryParse(Nbt.getString(tag, "Detonation"));
             this.detonationId = parsed != null ? parsed : BombletWarhead.ID;
             this.detonation = Warheads.get(this.detonationId, BombletWarhead.STANDARD);
         }
-        if (tag.contains("MaxFuse")) {
-            this.maxFuse = tag.getInt("MaxFuse");
+        if (Nbt.contains(tag, "MaxFuse")) {
+            this.maxFuse = Nbt.getInt(tag, "MaxFuse");
         }
-        this.detonated = tag.getBoolean("Detonated");
+        this.detonated = Nbt.getBoolean(tag, "Detonated");
     }
 }

@@ -5,10 +5,11 @@ import net.minecraft.network.chat.Style;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.FormattedCharSequence;
 import com.wf.wflib.ui.api.UiSkin;
+import com.wf.wflib.platform.ids.Ids;
 
 /** Only the PDA opts into the bundled, unmodified OFL Liberation Sans. */
 public final class PdaFont {
-    public static final ResourceLocation FONT = ResourceLocation.fromNamespaceAndPath("wflib", "gamma");
+    public static final ResourceLocation FONT = Ids.of("wflib", "gamma");
     private static boolean measuring;
     private PdaFont() { }
     public static boolean active() { return (UiSkin.current().inPda() || measuring) && UiSkin.current().theme() == PdaTheme.GAMMA; }

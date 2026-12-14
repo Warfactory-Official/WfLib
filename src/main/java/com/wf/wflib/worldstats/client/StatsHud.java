@@ -36,6 +36,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import com.wf.wflib.platform.ids.Ids;
 
 import static com.wf.wflib.ui.api.Ui.layout;
 import static com.wf.wflib.ui.api.Ui.place;
@@ -50,7 +51,7 @@ public final class StatsHud {
     private static final String[] MOON = {"Full Moon", "Waning Gibbous", "Last Quarter", "Waning Crescent", "New Moon", "Waxing Crescent", "First Quarter", "Waxing Gibbous"};
     private static final Pattern ENTITY_STATS = Pattern.compile("E: (\\d+)/(\\d+)");
 
-    private static final ResourceLocation LAYOUT = ResourceLocation.fromNamespaceAndPath(WFLib.MODID, "worldstats");
+    private static final ResourceLocation LAYOUT = Ids.of(WFLib.MODID, "worldstats");
     private static final List<String> CORNERS = List.of("top_left", "top_right", "bottom_left", "bottom_right");
     private static final int LINE_MAX = 256;
     private static final StatsHud INSTANCE = new StatsHud();

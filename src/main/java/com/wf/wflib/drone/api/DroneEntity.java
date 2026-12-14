@@ -56,6 +56,7 @@ import com.wf.wflib.recon.api.Telemetry;
 import com.wf.wflib.recon.api.TelemetryKind;
 import com.wf.wflib.recon.api.TelemetryLog;
 import com.wf.wflib.work.api.WorkData;
+import com.wf.wflib.platform.nbt.Nbt;
 
 /** An autonomous rotor drone. */
 public class DroneEntity extends Entity implements OBBEntity, InterceptTarget, ControllableDrone, DetachedBodyHost {
@@ -901,22 +902,22 @@ public class DroneEntity extends Entity implements OBBEntity, InterceptTarget, C
 
     @Override
     protected void readAdditionalSaveData(CompoundTag tag) {
-        this.setModelId(DroneModels.parse(tag.getString("ModelId")));
+        this.setModelId(DroneModels.parse(Nbt.getString(tag, "ModelId")));
         // /summon reads an empty tag: keep the full pack.
-        if (tag.contains("Battery")) {
-            this.battery = DroneBattery.load(tag.getCompound("Battery"));
+        if (Nbt.contains(tag, "Battery")) {
+            this.battery = DroneBattery.load(Nbt.getCompound(tag, "Battery"));
         }
-        this.camera = cameraFitOf(tag.getByte("Camera"));
-        this.teamId = tag.hasUUID("TeamId") ? tag.getUUID("TeamId") : null;
-        this.operatorId = tag.hasUUID("Operator") ? tag.getUUID("Operator") : null;
-        this.callsign = tag.contains("Callsign") ? tag.getString("Callsign") : null;
-        this.flight.load(tag.getCompound("Flight"));
+        this.camera = cameraFitOf(Nbt.getByte(tag, "Camera"));
+        this.teamId = Nbt.hasUUID(tag, "TeamId") ? Nbt.getUUID(tag, "TeamId") : null;
+        this.operatorId = Nbt.hasUUID(tag, "Operator") ? Nbt.getUUID(tag, "Operator") : null;
+        this.callsign = Nbt.contains(tag, "Callsign") ? Nbt.getString(tag, "Callsign") : null;
+        this.flight.load(Nbt.getCompound(tag, "Flight"));
         this.entityData.set(STATE, (byte) this.flight.getDroneState().ordinal());
-        this.route.load(tag.getCompound("Route"));
-        this.orders.load(tag.getCompound("Orders"));
-        this.hold.load(tag.getCompound("Hold"));
-        this.damage.load(tag.getCompound("Damage"));
-        this.squad.load(tag.getCompound("Squad"));
+        this.route.load(Nbt.getCompound(tag, "Route"));
+        this.orders.load(Nbt.getCompound(tag, "Orders"));
+        this.hold.load(Nbt.getCompound(tag, "Hold"));
+        this.damage.load(Nbt.getCompound(tag, "Damage"));
+        this.squad.load(Nbt.getCompound(tag, "Squad"));
     }
 
     @Override
@@ -927,10 +928,10 @@ public class DroneEntity extends Entity implements OBBEntity, InterceptTarget, C
         tag.put("Battery", batteryTag);
         tag.putByte("Camera", cameraFitByte(this.camera));
         if (this.teamId != null) {
-            tag.putUUID("TeamId", this.teamId);
+            Nbt.putUUID(tag, "TeamId", this.teamId);
         }
         if (this.operatorId != null) {
-            tag.putUUID("Operator", this.operatorId);
+            Nbt.putUUID(tag, "Operator", this.operatorId);
         }
         if (this.callsign != null) {
             tag.putString("Callsign", this.callsign);

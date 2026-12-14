@@ -14,6 +14,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
+import com.wf.wflib.platform.nbt.Nbt;
 
 /** What the drone was told to do: the program queue, an arranged exchange, a work assignment, surveillance. */
 public final class DroneOrders {
@@ -186,7 +187,7 @@ public final class DroneOrders {
         tag.putBoolean("Classified", this.classified);
         tag.putBoolean("Collecting", this.collecting);
         if (this.exchangeId != null) {
-            tag.putUUID("Exchange", this.exchangeId);
+            Nbt.putUUID(tag, "Exchange", this.exchangeId);
         }
         if (this.stationCode != null) {
             tag.putString("Station", this.stationCode);
@@ -201,11 +202,11 @@ public final class DroneOrders {
     }
 
     public void load(CompoundTag tag) {
-        this.classified = tag.getBoolean("Classified");
-        this.collecting = tag.getBoolean("Collecting");
-        this.exchangeId = tag.hasUUID("Exchange") ? tag.getUUID("Exchange") : null;
-        this.stationCode = tag.contains("Station") ? tag.getString("Station") : null;
-        this.assignment = tag.contains("Work") ? WorkAssignment.load(tag.getCompound("Work")) : null;
-        this.program = tag.contains("Program") ? DroneProgram.load(tag.getCompound("Program")) : DroneProgram.EMPTY;
+        this.classified = Nbt.getBoolean(tag, "Classified");
+        this.collecting = Nbt.getBoolean(tag, "Collecting");
+        this.exchangeId = Nbt.hasUUID(tag, "Exchange") ? Nbt.getUUID(tag, "Exchange") : null;
+        this.stationCode = Nbt.contains(tag, "Station") ? Nbt.getString(tag, "Station") : null;
+        this.assignment = Nbt.contains(tag, "Work") ? WorkAssignment.load(Nbt.getCompound(tag, "Work")) : null;
+        this.program = Nbt.contains(tag, "Program") ? DroneProgram.load(Nbt.getCompound(tag, "Program")) : DroneProgram.EMPTY;
     }
 }

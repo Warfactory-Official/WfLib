@@ -9,6 +9,7 @@ import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import com.wf.wflib.platform.nbt.Nbt;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -54,8 +55,8 @@ class StoredChunkCarverTest {
     }
 
     private static void blockEntity(CompoundTag chunk, int x, int y, int z) {
-        ListTag list = chunk.contains(StoredChunkCarver.BLOCK_ENTITIES, Tag.TAG_LIST)
-                ? chunk.getList(StoredChunkCarver.BLOCK_ENTITIES, Tag.TAG_COMPOUND)
+        ListTag list = Nbt.contains(chunk, StoredChunkCarver.BLOCK_ENTITIES, Tag.TAG_LIST)
+                ? Nbt.getList(chunk, StoredChunkCarver.BLOCK_ENTITIES, Tag.TAG_COMPOUND)
                 : new ListTag();
         CompoundTag be = new CompoundTag();
         be.putString("id", "minecraft:chest");
@@ -91,9 +92,9 @@ class StoredChunkCarverTest {
         StoredChunkCarver.Outcome outcome =
                 StoredChunkCarver.carve(chunk, ORIGIN, box(0, 0, 0, 3, 3, 3), LightingPolicy.DEFERRED);
         assertEquals(1, outcome.blockEntitiesRemoved());
-        ListTag left = chunk.getList(StoredChunkCarver.BLOCK_ENTITIES, Tag.TAG_COMPOUND);
+        ListTag left = Nbt.getList(chunk, StoredChunkCarver.BLOCK_ENTITIES, Tag.TAG_COMPOUND);
         assertEquals(1, left.size());
-        assertEquals(9, left.getCompound(0).getInt("x"));
+        assertEquals(9, Nbt.getInt(Nbt.getCompound(left, 0), "x"));
     }
 
     @Test
@@ -101,7 +102,7 @@ class StoredChunkCarverTest {
     void dropsHeightmaps() {
         CompoundTag chunk = chunk();
         StoredChunkCarver.carve(chunk, ORIGIN, box(0, 0, 0, 3, 3, 3), LightingPolicy.DEFERRED);
-        assertFalse(chunk.contains(StoredChunkCarver.HEIGHTMAPS));
+        assertFalse(Nbt.contains(chunk, StoredChunkCarver.HEIGHTMAPS));
     }
 
     @Test
@@ -109,11 +110,11 @@ class StoredChunkCarverTest {
     void lightingPolicyDecidesTheLitFlag() {
         CompoundTag deferred = chunk();
         StoredChunkCarver.carve(deferred, ORIGIN, box(0, 0, 0, 3, 3, 3), LightingPolicy.DEFERRED);
-        assertFalse(deferred.getBoolean(StoredChunkCarver.IS_LIGHT_ON));
+        assertFalse(Nbt.getBoolean(deferred, StoredChunkCarver.IS_LIGHT_ON));
 
         CompoundTag kept = chunk();
         StoredChunkCarver.carve(kept, ORIGIN, box(0, 0, 0, 3, 3, 3), LightingPolicy.KEEP);
-        assertTrue(kept.getBoolean(StoredChunkCarver.IS_LIGHT_ON));
+        assertTrue(Nbt.getBoolean(kept, StoredChunkCarver.IS_LIGHT_ON));
     }
 
     @Test
@@ -123,8 +124,8 @@ class StoredChunkCarverTest {
         StoredChunkCarver.Outcome outcome =
                 StoredChunkCarver.carve(chunk, ORIGIN, box(64, 0, 64, 70, 3, 70), LightingPolicy.DEFERRED);
         assertFalse(outcome.changed());
-        assertTrue(chunk.contains(StoredChunkCarver.HEIGHTMAPS));
-        assertTrue(chunk.getBoolean(StoredChunkCarver.IS_LIGHT_ON));
+        assertTrue(Nbt.contains(chunk, StoredChunkCarver.HEIGHTMAPS));
+        assertTrue(Nbt.getBoolean(chunk, StoredChunkCarver.IS_LIGHT_ON));
     }
 
     @Test
@@ -141,8 +142,8 @@ class StoredChunkCarverTest {
         StoredChunkCarver.Outcome again =
                 StoredChunkCarver.carve(chunk, ORIGIN, box(0, 0, 0, 3, 3, 3), LightingPolicy.DEFERRED);
         assertFalse(again.changed());
-        assertTrue(chunk.contains(StoredChunkCarver.HEIGHTMAPS));
-        assertTrue(chunk.getBoolean(StoredChunkCarver.IS_LIGHT_ON));
+        assertTrue(Nbt.contains(chunk, StoredChunkCarver.HEIGHTMAPS));
+        assertTrue(Nbt.getBoolean(chunk, StoredChunkCarver.IS_LIGHT_ON));
     }
 
     @Test
@@ -202,7 +203,7 @@ class StoredChunkCarverTest {
         StoredChunkCarver.Outcome outcome =
                 StoredChunkCarver.carve(chunk, ORIGIN, plan.at(CarvePlan.Stage.DEWATER));
         assertFalse(outcome.changed(), "a chunk on disk has no fluid simulation to settle");
-        assertTrue(chunk.contains(StoredChunkCarver.HEIGHTMAPS), "and so nothing to invalidate");
+        assertTrue(Nbt.contains(chunk, StoredChunkCarver.HEIGHTMAPS), "and so nothing to invalidate");
     }
 
     @Test
@@ -228,15 +229,15 @@ class StoredChunkCarverTest {
 
     /** The block name stored at one cell of the chunk's y=0 section. */
     private static String nameAt(CompoundTag chunk, int x, int y, int z) {
-        CompoundTag section = chunk.getList(StoredChunkCarver.SECTIONS, Tag.TAG_COMPOUND).getCompound(0);
-        CompoundTag states = section.getCompound(SectionNbt.BLOCK_STATES);
-        ListTag palette = states.getList(SectionNbt.PALETTE, Tag.TAG_COMPOUND);
-        if (!states.contains(SectionNbt.DATA, Tag.TAG_LONG_ARRAY)) {
-            return palette.getCompound(0).getString(SectionNbt.NAME);
+        CompoundTag section = Nbt.getCompound(Nbt.getList(chunk, StoredChunkCarver.SECTIONS, Tag.TAG_COMPOUND), 0);
+        CompoundTag states = Nbt.getCompound(section, SectionNbt.BLOCK_STATES);
+        ListTag palette = Nbt.getList(states, SectionNbt.PALETTE, Tag.TAG_COMPOUND);
+        if (!Nbt.contains(states, SectionNbt.DATA, Tag.TAG_LONG_ARRAY)) {
+            return Nbt.getString(Nbt.getCompound(palette, 0), SectionNbt.NAME);
         }
-        long[] data = states.getLongArray(SectionNbt.DATA);
+        long[] data = Nbt.getLongArray(states, SectionNbt.DATA);
         int bits = SectionNbt.bitsForPalette(palette.size());
         SimpleBitStorage storage = new SimpleBitStorage(bits, SectionNbt.CELLS, data);
-        return palette.getCompound(storage.get(SectionNbt.index(x, y, z))).getString(SectionNbt.NAME);
+        return Nbt.getString(Nbt.getCompound(palette, storage.get(SectionNbt.index(x, y, z))), SectionNbt.NAME);
     }
 }

@@ -30,6 +30,11 @@ public interface FlightStage {
         return false;
     }
 
+    /** Speed this stage commands during its terminal run; used by {@link CruiseStage} for handoff geometry. */
+    default double terminalSpeed(MissileEntity missile) {
+        return missile.flight().getCruiseSpeed();
+    }
+
     /**
      * @return a short stable id (for debugging / logging).
      */

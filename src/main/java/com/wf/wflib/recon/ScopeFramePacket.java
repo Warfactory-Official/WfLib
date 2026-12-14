@@ -4,15 +4,15 @@ import com.wf.wflib.recon.api.ScopeFrame;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.minecraft.resources.ResourceLocation;
 
 import com.wf.wflib.core.api.WFLib;
+import com.wf.wflib.platform.ids.Ids;
 
 /** One network's scope picture, sent to the players who can see a display for it. */
 public record ScopeFramePacket(ScopeFrame frame) implements CustomPacketPayload {
 
     public static final Type<ScopeFramePacket> TYPE =
-            new Type<>(ResourceLocation.fromNamespaceAndPath(WFLib.MODID, "scope_frame"));
+            new Type<>(Ids.of(WFLib.MODID, "scope_frame"));
 
     public static final StreamCodec<RegistryFriendlyByteBuf, ScopeFramePacket> STREAM_CODEC =
             StreamCodec.of(ScopeFramePacket::encode, ScopeFramePacket::decode);

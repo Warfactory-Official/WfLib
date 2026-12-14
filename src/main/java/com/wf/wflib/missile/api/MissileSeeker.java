@@ -26,6 +26,7 @@ import it.unimi.dsi.fastutil.ints.IntSet;
 
 import java.util.List;
 import java.util.UUID;
+import com.wf.wflib.platform.nbt.Nbt;
 
 /**
  * What the missile homes on: a {@link SeekerMode} lock (lead-pursued), or an operator flying it through its camera
@@ -399,7 +400,7 @@ public final class MissileSeeker {
             tag.put("Spec", CameraSpec.CODEC.encodeStart(NbtOps.INSTANCE, this.spec).getOrThrow());
         }
         if (this.designatedTargetId != null) {
-            tag.putUUID("Designated", this.designatedTargetId);
+            Nbt.putUUID(tag, "Designated", this.designatedTargetId);
         }
         tag.putString("Mode", this.mode.name());
         tag.putFloat("Fov", this.fov);
@@ -413,14 +414,14 @@ public final class MissileSeeker {
     }
 
     public void load(CompoundTag tag) {
-        this.spec = tag.contains("Spec") ? CameraSpec.CODEC.parse(NbtOps.INSTANCE, tag.get("Spec")).getOrThrow() : null;
-        this.designatedTargetId = tag.hasUUID("Designated") ? tag.getUUID("Designated") : null;
-        this.mode = SeekerMode.valueOf(tag.getString("Mode"));
-        this.fov = tag.getFloat("Fov");
-        this.radarRange = tag.getDouble("RadarRange");
-        this.radarOn = tag.getBoolean("RadarOn");
-        this.lostTicks = tag.getInt("LostTicks");
-        this.decoyChance = tag.contains("DecoyChance") ? tag.getFloat("DecoyChance") : Float.NaN;
+        this.spec = Nbt.contains(tag, "Spec") ? CameraSpec.CODEC.parse(NbtOps.INSTANCE, tag.get("Spec")).getOrThrow() : null;
+        this.designatedTargetId = Nbt.hasUUID(tag, "Designated") ? Nbt.getUUID(tag, "Designated") : null;
+        this.mode = SeekerMode.valueOf(Nbt.getString(tag, "Mode"));
+        this.fov = Nbt.getFloat(tag, "Fov");
+        this.radarRange = Nbt.getDouble(tag, "RadarRange");
+        this.radarOn = Nbt.getBoolean(tag, "RadarOn");
+        this.lostTicks = Nbt.getInt(tag, "LostTicks");
+        this.decoyChance = Nbt.contains(tag, "DecoyChance") ? Nbt.getFloat(tag, "DecoyChance") : Float.NaN;
     }
 
     /** NaN = per-decoy strength race. */

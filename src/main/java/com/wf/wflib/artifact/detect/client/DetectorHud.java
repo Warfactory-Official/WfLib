@@ -20,6 +20,7 @@ import net.neoforged.neoforge.client.gui.VanillaGuiLayers;
 
 import java.util.ArrayList;
 import java.util.List;
+import com.wf.wflib.platform.ids.Ids;
 
 import static com.wf.wflib.ui.api.Ui.at;
 import static com.wf.wflib.ui.api.Ui.layout;
@@ -36,7 +37,7 @@ import static com.wf.wflib.ui.api.Ui.when;
  * device's own face; moves onto the model when a viewmodel draws the detector in hand.
  */
 public final class DetectorHud {
-    private static final ResourceLocation LAYOUT = ResourceLocation.fromNamespaceAndPath(WFLib.MODID, "detector");
+    private static final ResourceLocation LAYOUT = Ids.of(WFLib.MODID, "detector");
     private static final int SIZE = 56;
     private static final int C = SIZE / 2;
 

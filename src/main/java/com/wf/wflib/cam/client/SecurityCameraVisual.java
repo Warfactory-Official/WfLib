@@ -15,11 +15,11 @@ import dev.engine_room.flywheel.api.instance.Instance;
 import dev.engine_room.flywheel.api.visualization.VisualizationContext;
 import dev.engine_room.flywheel.lib.visual.AbstractBlockEntityVisual;
 import dev.engine_room.flywheel.lib.visual.SimpleDynamicVisual;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 import org.joml.Matrix4f;
 
 import java.util.function.Consumer;
+import com.wf.wflib.platform.ids.Ids;
 
 /**
  * Draws a wall camera as three parts that move against each other: the bracket (fixed), the pan head (turns about the vertical
@@ -44,7 +44,7 @@ public class SecurityCameraVisual extends AbstractBlockEntityVisual<SecurityCame
     }
 
     private static ModelCache.Handle<GemRenderGltfModel> handle(String name) {
-        return GemRenderModels.handle(ResourceLocation.fromNamespaceAndPath(WFLib.MODID, "models/block/" + name + ".glb"));
+        return GemRenderModels.handle(Ids.of(WFLib.MODID, "models/block/" + name + ".glb"));
     }
 
     @Override

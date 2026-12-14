@@ -8,6 +8,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.phys.Vec3;
 import com.wf.wflib.core.api.WFLib;
+import com.wf.wflib.platform.ids.Ids;
 
 /**
  * Chemical warhead: instead of a blast, it disperses a wall-respecting cloud of gas over the target area (see
@@ -18,7 +19,7 @@ public final class GasWarhead {
     /**
      * Registered warhead id (also selectable from the dispenser GUI).
      */
-    public static final ResourceLocation ID = ResourceLocation.fromNamespaceAndPath(WFLib.MODID, "gas");
+    public static final ResourceLocation ID = Ids.of(WFLib.MODID, "gas");
 
     private GasWarhead() {
     }

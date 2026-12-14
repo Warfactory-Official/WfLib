@@ -19,6 +19,7 @@ import net.minecraft.world.phys.Vec3;
 
 import java.util.List;
 import java.util.Locale;
+import com.wf.wflib.platform.nbt.Nbt;
 
 public final class LaserPayload implements SatPayload {
 
@@ -143,8 +144,8 @@ public final class LaserPayload implements SatPayload {
 
     @Override
     public void load(CompoundTag tag) {
-        charge = tag.getDouble("Charge");
-        charging = !tag.contains("Charging") || tag.getBoolean("Charging");
-        shots = tag.getInt("Shots");
+        charge = Nbt.getDouble(tag, "Charge");
+        charging = !Nbt.contains(tag, "Charging") || Nbt.getBoolean(tag, "Charging");
+        shots = Nbt.getInt(tag, "Shots");
     }
 }

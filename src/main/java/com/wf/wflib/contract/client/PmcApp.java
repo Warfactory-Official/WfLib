@@ -20,6 +20,7 @@ import java.util.Locale;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import org.jetbrains.annotations.Nullable;
+import com.wf.wflib.platform.ids.Ids;
 
 /**
  * The PDA contracts terminal: four tabs (offers, profile, heat, news) over the latest {@link Snapshot}. Everything is
@@ -27,7 +28,7 @@ import org.jetbrains.annotations.Nullable;
  */
 final class PmcApp implements PdaApp {
     static final PmcApp INSTANCE = new PmcApp();
-    private static final ResourceLocation ID = ResourceLocation.fromNamespaceAndPath(com.wf.wflib.core.api.WFLib.MODID, "contracts");
+    private static final ResourceLocation ID = Ids.of(com.wf.wflib.core.api.WFLib.MODID, "contracts");
     private static final long CONFIRM_MS = 3000;
     private static final String[] TABS = {"OFFERS", "PROFILE", "HEAT", "NEWS"};
 

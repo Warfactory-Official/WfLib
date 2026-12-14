@@ -14,6 +14,7 @@ import org.jetbrains.annotations.Nullable;
 import com.wf.wflib.door.api.DoorBlockEntity;
 import com.wf.wflib.door.api.DoorSounds;
 import com.wf.wflib.core.api.WFLib;
+import com.wf.wflib.platform.ids.Ids;
 
 /** What the probe's door actions actually do. */
 public final class DoorProbeActions {
@@ -27,7 +28,7 @@ public final class DoorProbeActions {
     }
 
     private static ResourceLocation id(String path) {
-        return ResourceLocation.fromNamespaceAndPath(WFLib.MODID, path);
+        return Ids.of(WFLib.MODID, path);
     }
 
     public static void register() {

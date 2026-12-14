@@ -12,12 +12,13 @@ import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.ResourceLocation;
 import com.wf.wflib.core.api.WFLib;
+import com.wf.wflib.platform.ids.Ids;
 
 
 public class BombletRenderer extends EntityRenderer<BombletEntity> {
 
     private static final ResourceLocation TEXTURE =
-            ResourceLocation.fromNamespaceAndPath(WFLib.MODID, "textures/entity/bomblet.png");
+            Ids.of(WFLib.MODID, "textures/entity/bomblet.png");
     private static final float HALF = 0.15f;
 
     public BombletRenderer(EntityRendererProvider.Context context) {

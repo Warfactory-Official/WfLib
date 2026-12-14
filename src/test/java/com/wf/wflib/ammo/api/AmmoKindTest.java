@@ -1,9 +1,9 @@
 package com.wf.wflib.ammo.api;
 
 import com.wf.wflib.ammo.AmmoCatalogue;
-import net.minecraft.resources.ResourceLocation;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
+import com.wf.wflib.platform.ids.Ids;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
@@ -14,7 +14,7 @@ class AmmoKindTest {
     }
 
     private static AmmoKind kind(String path) {
-        return AmmoKind.of(AmmoCatalogue.variant(ResourceLocation.fromNamespaceAndPath("wflib", path)));
+        return AmmoKind.of(AmmoCatalogue.variant(Ids.of("wflib", path)));
     }
 
     @Test

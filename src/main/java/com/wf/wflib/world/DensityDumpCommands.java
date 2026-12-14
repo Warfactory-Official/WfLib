@@ -5,7 +5,6 @@ import net.minecraft.commands.Commands;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.levelgen.DensityFunction;
 import net.minecraft.world.level.levelgen.Heightmap;
@@ -28,6 +27,7 @@ import java.nio.file.Path;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Function;
+import com.wf.wflib.platform.ids.Ids;
 
 /**
  * {@code /wflib_density dump}: parity oracle for {@code worldgen-workspace}'s Go evaluator.
@@ -73,7 +73,7 @@ public final class DensityDumpCommands {
             var registry = level.registryAccess().registryOrThrow(Registries.DENSITY_FUNCTION);
             var wiring = new AllocationIndex.Wiring(randomState);
             for (var id : array(request, "functions")) {
-                var key = ResourceKey.create(Registries.DENSITY_FUNCTION, ResourceLocation.parse(id));
+                var key = ResourceKey.create(Registries.DENSITY_FUNCTION, Ids.parse(id));
                 DensityFunction function = registry.getHolderOrThrow(key).value().mapAll(wiring);
                 values.add(id, sample(function, points));
             }

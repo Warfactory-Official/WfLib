@@ -6,11 +6,7 @@ import org.jetbrains.annotations.Nullable;
 import com.wf.wflib.missile.api.FlightContext;
 import com.wf.wflib.missile.api.FlightStage;
 
-/**
- * {@link MissileEntity.Phase#ASCEND} for a round fired off a rail or pylon: it falls clear of the launcher on the
- * velocity it was given, motor cold, then goes straight to {@link MissileEntity.Phase#ATTACK}. The launcher sets
- * that velocity.
- */
+
 public final class AirLaunchStage implements FlightStage {
 
     public static final AirLaunchStage INSTANCE = new AirLaunchStage();

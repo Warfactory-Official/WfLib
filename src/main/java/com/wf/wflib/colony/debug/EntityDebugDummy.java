@@ -11,6 +11,7 @@ import net.minecraft.world.entity.ai.navigation.PathNavigation;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.Vec3;
+import com.wf.wflib.platform.nbt.Nbt;
 
 /** A target that exists only to be hit. */
 public class EntityDebugDummy extends Mob {
@@ -131,10 +132,10 @@ public class EntityDebugDummy extends Mob {
     @Override
     public void readAdditionalSaveData(CompoundTag compound) {
         super.readAdditionalSaveData(compound);
-        drift = compound.getFloat("drift");
+        drift = Nbt.getFloat(compound, "drift");
         homeX = getX();
         homeZ = getZ();
-        hits = compound.getInt("hits");
-        damageTaken = compound.getFloat("damageTaken");
+        hits = Nbt.getInt(compound, "hits");
+        damageTaken = Nbt.getFloat(compound, "damageTaken");
     }
 }

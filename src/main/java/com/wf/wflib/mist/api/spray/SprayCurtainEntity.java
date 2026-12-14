@@ -10,7 +10,6 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
@@ -29,6 +28,8 @@ import java.util.BitSet;
 import java.util.HashSet;
 import java.util.List;
 import java.util.UUID;
+import com.wf.wflib.platform.ids.Ids;
+import com.wf.wflib.platform.nbt.Nbt;
 
 /**
  * Liquid sinking over a disc of columns, {@code speed} layers per tick. Per column: {@link SprayEffect} of the fluid
@@ -104,7 +105,7 @@ public class SprayCurtainEntity extends Entity {
     }
 
     public Fluid fluid() {
-        return BuiltInRegistries.FLUID.get(ResourceLocation.parse(this.entityData.get(FLUID)));
+        return BuiltInRegistries.FLUID.get(Ids.parse(this.entityData.get(FLUID)));
     }
 
     @Override
@@ -222,12 +223,12 @@ public class SprayCurtainEntity extends Entity {
 
     @Override
     protected void readAdditionalSaveData(CompoundTag tag) {
-        setRadius(tag.getInt("Radius"));
-        this.entityData.set(FALLEN, tag.getInt("Fallen"));
-        this.entityData.set(FLUID, tag.getString("Fluid"));
-        this.speed = Math.max(1, tag.getInt("Speed"));
-        this.stopped = BitSet.valueOf(tag.getLongArray("Stopped"));
-        this.igniterFaction = tag.hasUUID("Faction") ? tag.getUUID("Faction") : null;
+        setRadius(Nbt.getInt(tag, "Radius"));
+        this.entityData.set(FALLEN, Nbt.getInt(tag, "Fallen"));
+        this.entityData.set(FLUID, Nbt.getString(tag, "Fluid"));
+        this.speed = Math.max(1, Nbt.getInt(tag, "Speed"));
+        this.stopped = BitSet.valueOf(Nbt.getLongArray(tag, "Stopped"));
+        this.igniterFaction = Nbt.hasUUID(tag, "Faction") ? Nbt.getUUID(tag, "Faction") : null;
     }
 
     @Override
@@ -238,7 +239,7 @@ public class SprayCurtainEntity extends Entity {
         tag.putInt("Speed", this.speed);
         tag.putLongArray("Stopped", this.stopped.toLongArray());
         if (this.igniterFaction != null) {
-            tag.putUUID("Faction", this.igniterFaction);
+            Nbt.putUUID(tag, "Faction", this.igniterFaction);
         }
     }
 }

@@ -25,6 +25,7 @@ import java.util.concurrent.ForkJoinWorkerThread;
 import java.util.function.Function;
 import java.util.function.Supplier;
 import java.util.stream.IntStream;
+import com.wf.wflib.platform.ids.Ids;
 
 /**
  * Compiled preview of one {@link PreviewSource}: CPU tiles, exact column inspection, biome palette. Backend-free
@@ -35,7 +36,7 @@ public final class PreviewEngine {
     /** Field y = climate sample y (surface quart). */
     public static final int SURFACE = Integer.MIN_VALUE;
     public static final String NO_FIELD = "";
-    public static final ResourceLocation UNKNOWN = ResourceLocation.withDefaultNamespace("plains");
+    public static final ResourceLocation UNKNOWN = Ids.withDefaultNamespace("plains");
 
     public static final Map<String, Function<NoiseRouter, DensityFunction>> ROUTER = new LinkedHashMap<>();
 
@@ -151,7 +152,7 @@ public final class PreviewEngine {
             return lowering.lower(wired, false);
         }
         var registry = src.registries().registryOrThrow(Registries.DENSITY_FUNCTION);
-        var holder = registry.getHolder(ResourceLocation.parse(id))
+        var holder = registry.getHolder(Ids.parse(id))
                 .orElseThrow(() -> new IllegalArgumentException("unknown density function " + id));
         return lowering.lower(holder.value().mapAll(src.wiring()), false);
     }

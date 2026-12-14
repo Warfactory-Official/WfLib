@@ -61,7 +61,7 @@ public final class ArtifactSystem implements WFSystem {
         com.wf.wflib.artifact.api.Modules.register();
         if (com.wf.wflib.core.api.WFSystems.enabled("hazard")) {
             com.wf.wflib.hazard.api.DoseShields.SHIELDS.register(
-                    net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(WFLib.MODID, "modules"), 0,
+                    com.wf.wflib.platform.ids.Ids.of(WFLib.MODID, "modules"), 0,
                     com.wf.wflib.artifact.api.Modules::shieldDose);
         }
     }

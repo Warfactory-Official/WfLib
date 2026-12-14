@@ -13,12 +13,12 @@ import dev.engine_room.flywheel.api.visualization.EntityVisualizer;
 import dev.engine_room.flywheel.api.visualization.VisualizationContext;
 import dev.engine_room.flywheel.api.visualization.VisualizerRegistry;
 import net.minecraft.client.renderer.entity.NoopRenderer;
-import net.minecraft.resources.ResourceLocation;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.event.lifecycle.FMLClientSetupEvent;
 import net.neoforged.neoforge.client.event.EntityRenderersEvent;
 import net.neoforged.neoforge.client.event.RegisterMenuScreensEvent;
 import net.neoforged.neoforge.common.NeoForge;
+import com.wf.wflib.platform.ids.Ids;
 
 /** Client wiring of {@link DroneSystem}; Flywheel types stay out of the entry class. */
 public final class DroneClientSetup {
@@ -56,12 +56,12 @@ public final class DroneClientSetup {
                 }
             });
             DronesApp.register();
-            WFMaps.TOOLS.register(ResourceLocation.fromNamespaceAndPath(WFLib.MODID, "drone_orders"), 0,
+            WFMaps.TOOLS.register(Ids.of(WFLib.MODID, "drone_orders"), 0,
                     new DroneMapLayer());
             RadioApp.register();
         }));
         SimGhostEntities.KINDS.register(
-                ResourceLocation.fromNamespaceAndPath(WFLib.MODID, "drone"),
+                Ids.of(WFLib.MODID, "drone"),
                 (level, model, exhaust) -> {
                     DroneEntity d = new DroneEntity(DroneSystem.DRONE.get(), level);
                     d.setModelId(model);

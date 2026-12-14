@@ -1,10 +1,10 @@
 package com.wf.wflib.labs.api;
 
 import com.wf.wflib.core.api.WFRegistry;
-import net.minecraft.resources.ResourceLocation;
 
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
+import com.wf.wflib.platform.ids.Ids;
 
 /** Provenance sources and dev-content flags. */
 public final class LabContents {
@@ -18,7 +18,7 @@ public final class LabContents {
     }
 
     public static LabContent register(LabContent content) {
-        return REGISTRY.register(ResourceLocation.parse(content.id()), content);
+        return REGISTRY.register(Ids.parse(content.id()), content);
     }
 
     /** Test fixtures call this for ids they add. */

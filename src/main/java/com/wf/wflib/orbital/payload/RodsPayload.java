@@ -12,6 +12,7 @@ import net.minecraft.world.phys.Vec3;
 
 import java.util.List;
 import java.util.Locale;
+import com.wf.wflib.platform.nbt.Nbt;
 
 public final class RodsPayload implements SatPayload {
 
@@ -108,7 +109,7 @@ public final class RodsPayload implements SatPayload {
 
     @Override
     public void load(CompoundTag tag) {
-        salvo = Math.max(1, tag.getInt("Salvo"));
-        fired = tag.getInt("Fired");
+        salvo = Math.max(1, Nbt.getInt(tag, "Salvo"));
+        fired = Nbt.getInt(tag, "Fired");
     }
 }

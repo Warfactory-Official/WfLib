@@ -6,7 +6,6 @@ import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.neoforge.network.PacketDistributor;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
@@ -16,6 +15,7 @@ import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import com.wf.wflib.platform.ids.Ids;
 
 /**
  * Wire format of the voice menu. Optional channel: a client without WFLib's menu still joins, it just has no screen.
@@ -44,7 +44,7 @@ public final class VoicePackets {
 
     /** Packs and speakers installed on the server, and what allies / enemies currently use ("" = silent). */
     public record Menu(List<Pack> packs, String allies, String enemies) implements CustomPacketPayload {
-        public static final Type<Menu> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(WFLib.MODID, "voice_menu"));
+        public static final Type<Menu> TYPE = new Type<>(Ids.of(WFLib.MODID, "voice_menu"));
         static final StreamCodec<FriendlyByteBuf, Menu> CODEC = CustomPacketPayload.codec(Menu::write, Menu::read);
 
         static Menu current() {
@@ -78,7 +78,7 @@ public final class VoicePackets {
 
     /** Menu choice. {@code team} is "allies" or "enemies"; {@code binding} is a pack, {@code pack/speaker}, or "". */
     public record Set(boolean allies, String binding) implements CustomPacketPayload {
-        public static final Type<Set> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(WFLib.MODID, "voice_set"));
+        public static final Type<Set> TYPE = new Type<>(Ids.of(WFLib.MODID, "voice_set"));
         static final StreamCodec<FriendlyByteBuf, Set> CODEC = CustomPacketPayload.codec(
                 (p, buf) -> { buf.writeBoolean(p.allies); buf.writeUtf(p.binding, 129); },
                 buf -> new Set(buf.readBoolean(), buf.readUtf(129)));
@@ -101,7 +101,7 @@ public final class VoicePackets {
 
     /** Plays one sample line of a voice next to the sender. */
     public record Sample(String binding) implements CustomPacketPayload {
-        public static final Type<Sample> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(WFLib.MODID, "voice_sample"));
+        public static final Type<Sample> TYPE = new Type<>(Ids.of(WFLib.MODID, "voice_sample"));
         static final StreamCodec<FriendlyByteBuf, Sample> CODEC = CustomPacketPayload.codec(
                 (p, buf) -> buf.writeUtf(p.binding, 129), buf -> new Sample(buf.readUtf(129)));
 

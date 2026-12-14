@@ -8,6 +8,7 @@ import java.util.EnumMap;
 import java.util.Map;
 import java.util.Set;
 import com.wf.wflib.core.api.WFLib;
+import com.wf.wflib.platform.ids.Ids;
 
 /** {@link FlightStage}s per {@link Phase}; the phase's first registration is its default. */
 public final class FlightStages {
@@ -24,7 +25,7 @@ public final class FlightStages {
     }
 
     public static ResourceLocation rl(String path) {
-        return ResourceLocation.fromNamespaceAndPath(WFLib.MODID, path);
+        return Ids.of(WFLib.MODID, path);
     }
 
     public static ResourceLocation keyOf(FlightStage stage) {
@@ -35,7 +36,7 @@ public final class FlightStages {
         if (id == null || id.isEmpty()) {
             return defaultId(phase);
         }
-        ResourceLocation parsed = id.indexOf(':') >= 0 ? ResourceLocation.tryParse(id) : rl(id);
+        ResourceLocation parsed = id.indexOf(':') >= 0 ? Ids.tryParse(id) : rl(id);
         return parsed != null ? parsed : defaultId(phase);
     }
 

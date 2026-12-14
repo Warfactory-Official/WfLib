@@ -4,16 +4,16 @@ import com.wf.wflib.missile.api.WFEventType;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.minecraft.resources.ResourceLocation;
 
 import java.util.ArrayList;
 import java.util.List;
 import com.wf.wflib.core.api.WFLib;
+import com.wf.wflib.platform.ids.Ids;
 
 /** Datalink events this player hears; pushed as they happen, history on request. */
 public record TelemetryLogPacket(List<Entry> entries) implements CustomPacketPayload {
     public static final Type<TelemetryLogPacket> TYPE =
-            new Type<>(ResourceLocation.fromNamespaceAndPath(WFLib.MODID, "telemetry_log"));
+            new Type<>(Ids.of(WFLib.MODID, "telemetry_log"));
     public static final StreamCodec<FriendlyByteBuf, TelemetryLogPacket> STREAM_CODEC =
             StreamCodec.of(TelemetryLogPacket::encode, TelemetryLogPacket::decode);
 

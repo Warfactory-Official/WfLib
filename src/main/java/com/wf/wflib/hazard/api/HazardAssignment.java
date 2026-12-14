@@ -1,6 +1,5 @@
 package com.wf.wflib.hazard.api;
 
-import net.minecraft.resources.ResourceLocation;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import net.minecraft.core.HolderSet;
@@ -12,6 +11,7 @@ import net.minecraft.world.item.Item;
 
 import java.util.List;
 import com.wf.wflib.core.api.WFLib;
+import com.wf.wflib.platform.ids.Ids;
 
 /**
  * One hazard binding, as a datapack registry element. A pack replaces a binding by shipping a file at the
@@ -23,7 +23,7 @@ import com.wf.wflib.core.api.WFLib;
 public record HazardAssignment(HolderSet<Item> targets, List<Entry> entries, int mutex, int priority) {
 
     public static final ResourceKey<Registry<HazardAssignment>> REGISTRY =
-            ResourceKey.createRegistryKey(ResourceLocation.fromNamespaceAndPath(WFLib.MODID, "hazard"));
+            ResourceKey.createRegistryKey(Ids.of(WFLib.MODID, "hazard"));
 
     public static final Codec<HazardAssignment> CODEC = RecordCodecBuilder.create(
             instance -> instance.group(

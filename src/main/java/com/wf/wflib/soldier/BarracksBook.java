@@ -10,6 +10,7 @@ import net.minecraft.world.level.saveddata.SavedData;
 
 import java.util.LinkedHashSet;
 import java.util.Set;
+import com.wf.wflib.platform.nbt.Nbt;
 
 /** The blocks marked as barracks, saved with the world. */
 public final class BarracksBook extends SavedData {
@@ -46,7 +47,7 @@ public final class BarracksBook extends SavedData {
 
     static BarracksBook load(CompoundTag tag) {
         BarracksBook book = new BarracksBook();
-        for (Tag t : tag.getList("marked", Tag.TAG_STRING)) book.marked.add(t.getAsString());
+        for (Tag t : Nbt.getList(tag, "marked", Tag.TAG_STRING)) book.marked.add(Nbt.getAsString(t));
         return book;
     }
 

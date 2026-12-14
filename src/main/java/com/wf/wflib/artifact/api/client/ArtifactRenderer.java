@@ -42,6 +42,7 @@ import com.wf.wflib.view.api.ArmLimits;
 import net.minecraft.client.Camera;
 import net.minecraft.client.renderer.BlockEntityWithoutLevelRenderer;
 import net.minecraft.client.renderer.MultiBufferSource;
+import com.wf.wflib.platform.ids.Ids;
 
 /**
  * Artefacts as seen: held, the right hand is held out palm up and the artefact floats a hand's breadth over it,
@@ -67,7 +68,7 @@ public final class ArtifactRenderer {
     /** A core's bloom across, over the core: the blurred core spills well past it. */
     private static final float CORE_BLOOM = 1.8F;
     /** One quad (XY, facing +Z), glow slot: an artefact's core sprite. */
-    private static final ResourceLocation CORE = ResourceLocation.fromNamespaceAndPath(WFLib.MODID,
+    private static final ResourceLocation CORE = Ids.of(WFLib.MODID,
             "models/artifact/core.glb");
 
     /** Inventory, ground, others' hands: every part as it is, the glowing ones unlit. */

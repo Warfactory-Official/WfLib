@@ -15,12 +15,13 @@ import java.util.ArrayList;
 import java.util.List;
 
 import com.wf.wflib.core.api.WFLib;
+import com.wf.wflib.platform.ids.Ids;
 
 /** The glyphid's motion: procedural clips on {@code glyphid.glb}'s bones. */
 public final class GlyphidRig {
 
     public static final ResourceLocation MESH =
-            ResourceLocation.fromNamespaceAndPath(WFLib.MODID, "models/entity/glyphid.glb");
+            Ids.of(WFLib.MODID, "models/entity/glyphid.glb");
 
     /** The walk clip, scrubbed by accumulated limb swing in radians. */
     public static final String WALK = "walk";

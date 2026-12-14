@@ -27,6 +27,7 @@ import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
+import com.wf.wflib.platform.ids.Ids;
 
 /** Spray parcels: dose ledger, surface slide, burning contact, ignition in flight, stream crossings, payload contact. */
 @PrefixGameTestTemplate(false)
@@ -39,8 +40,8 @@ public class SprayGameTest {
     private static final int FLOOR = 6;
     private static final int WALL = 5;
 
-    private static final ResourceLocation COUNT = ResourceLocation.fromNamespaceAndPath(WFLib.MODID, "test_spray_count");
-    private static final ResourceLocation SLIDE = ResourceLocation.fromNamespaceAndPath(WFLib.MODID, "test_spray_slide");
+    private static final ResourceLocation COUNT = Ids.of(WFLib.MODID, "test_spray_count");
+    private static final ResourceLocation SLIDE = Ids.of(WFLib.MODID, "test_spray_slide");
 
     /** {@code (owner id, game time, target id or block pos)}. */
     private record Contact(int owner, long tick, long what) {

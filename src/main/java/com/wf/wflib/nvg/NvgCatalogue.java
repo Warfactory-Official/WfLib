@@ -10,6 +10,7 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.function.Supplier;
 import com.wf.wflib.core.api.WFLib;
+import com.wf.wflib.platform.ids.Ids;
 
 /** Catalogue goggles; registered iff requested. Optics {@code wflib:nvg/<path>.json}, model {@code wflib:models/nvg/<path>.glb}. */
 public final class NvgCatalogue {
@@ -17,7 +18,7 @@ public final class NvgCatalogue {
 
     static {
         for (String path : new String[] {"nvg_gen1", "nvg_pvs7", "nvg_pvs14", "nvg_pvs31", "nvg_gpnvg18"}) {
-            DEFS.put(ResourceLocation.fromNamespaceAndPath(WFLib.MODID, path),
+            DEFS.put(Ids.of(WFLib.MODID, path),
                     () -> new NvgItem(new Item.Properties().stacksTo(1)));
         }
     }

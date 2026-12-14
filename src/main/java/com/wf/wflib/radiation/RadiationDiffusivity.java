@@ -6,13 +6,13 @@ import it.unimi.dsi.fastutil.objects.Reference2FloatOpenHashMap;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 
 import java.util.List;
 import com.wf.wflib.core.api.WFLib;
+import com.wf.wflib.platform.ids.Ids;
 
 /**
  * How readily radiation crosses a block, loaded as named classes - a block list and one value each. An entry
@@ -24,7 +24,7 @@ import com.wf.wflib.core.api.WFLib;
 public record RadiationDiffusivity(List<Block> blocks, float value) {
 
     public static final ResourceKey<Registry<RadiationDiffusivity>> REGISTRY =
-            ResourceKey.createRegistryKey(ResourceLocation.fromNamespaceAndPath(WFLib.MODID, "rad_diffusivity"));
+            ResourceKey.createRegistryKey(Ids.of(WFLib.MODID, "rad_diffusivity"));
 
     /**
      * The identity of the edge law: {@code (la+lb)/(la/da+lb/db)} collapses to 1.0 exactly for two sides at

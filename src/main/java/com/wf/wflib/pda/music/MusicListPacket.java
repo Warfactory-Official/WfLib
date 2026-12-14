@@ -4,15 +4,15 @@ import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.minecraft.resources.ResourceLocation;
 
 import java.util.List;
 import com.wf.wflib.core.api.WFLib;
+import com.wf.wflib.platform.ids.Ids;
 
 /** Validated server library; capped at {@link ServerMusic#MAX_ENTRIES}. */
 public record MusicListPacket(List<Entry> entries) implements CustomPacketPayload {
     public static final Type<MusicListPacket> TYPE =
-            new Type<>(ResourceLocation.fromNamespaceAndPath(WFLib.MODID, "pda_music_list"));
+            new Type<>(Ids.of(WFLib.MODID, "pda_music_list"));
 
     public record Entry(String name, String title, String artist, String album, long millis, int size) {
         static final StreamCodec<FriendlyByteBuf, Entry> CODEC = StreamCodec.composite(

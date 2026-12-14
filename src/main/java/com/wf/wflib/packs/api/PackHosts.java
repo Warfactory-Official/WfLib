@@ -19,6 +19,7 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
+import com.wf.wflib.platform.ids.Ids;
 
 /** Hosts by mod id, keyed {@code <modId>:packs}. Register in the mod constructor: jar roots are fixed until restart. */
 public final class PackHosts {
@@ -62,7 +63,7 @@ public final class PackHosts {
     }
 
     private static ResourceLocation key(String modId) {
-        return ResourceLocation.fromNamespaceAndPath(modId, "packs");
+        return Ids.of(modId, "packs");
     }
 
     private static List<PackHost.Provider> providers(String jarDir) {

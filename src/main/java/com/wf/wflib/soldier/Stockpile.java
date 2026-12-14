@@ -130,7 +130,7 @@ public final class Stockpile {
         }
         for (Depot d : DepotBook.get(server).all().values()) {
             if (d.infinite() || !d.team().equals(team)) continue;
-            ServerLevel level = server.getLevel(ResourceKey.create(net.minecraft.core.registries.Registries.DIMENSION, net.minecraft.resources.ResourceLocation.parse(d.dimension())));
+            ServerLevel level = server.getLevel(ResourceKey.create(net.minecraft.core.registries.Registries.DIMENSION, com.wf.wflib.platform.ids.Ids.parse(d.dimension())));
             Container box = level == null ? null : Resupply.containerAt(level, d.pos());
             if (box == null) continue;
             for (int i = 0; i < box.getContainerSize(); i++) out.add(box.getItem(i), d.dimension(), d.pos());

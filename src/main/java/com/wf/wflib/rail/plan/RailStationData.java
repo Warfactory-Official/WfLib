@@ -13,6 +13,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import net.minecraft.core.HolderLookup;
+import com.wf.wflib.platform.nbt.Nbt;
 
 /**
  * The named places a railway is dispatched from and to.
@@ -105,13 +106,13 @@ public final class RailStationData extends SavedData {
 
     private static RailStationData load(CompoundTag tag) {
         RailStationData stations = new RailStationData();
-        ListTag list = tag.getList("stations", Tag.TAG_COMPOUND);
+        ListTag list = Nbt.getList(tag, "stations", Tag.TAG_COMPOUND);
         for (int i = 0; i < list.size(); i++) {
-            CompoundTag one = list.getCompound(i);
-            String name = one.getString("name");
+            CompoundTag one = Nbt.getCompound(list, i);
+            String name = Nbt.getString(one, "name");
             if (!name.isEmpty()) {
                 stations.stations.put(key(name), new Station(name,
-                        new BlockPos(one.getInt("x"), one.getInt("y"), one.getInt("z"))));
+                        new BlockPos(Nbt.getInt(one, "x"), Nbt.getInt(one, "y"), Nbt.getInt(one, "z"))));
             }
         }
         return stations;

@@ -8,7 +8,6 @@ import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
 import net.neoforged.neoforge.network.PacketDistributor;
@@ -17,6 +16,7 @@ import net.neoforged.neoforge.network.registration.PayloadRegistrar;
 
 import java.util.ArrayList;
 import java.util.List;
+import com.wf.wflib.platform.ids.Ids;
 
 /**
  * The hire menu's wire format. {@code where} names the source: {@code pda}, or {@code barracks@x,y,z}. The client only asks to see
@@ -55,7 +55,7 @@ public final class RecruitPackets {
 
     /** What the player can hire from {@code where}; {@code open} asks the client to show the barracks screen. {@code on}: the source is switched on. */
     public record Offers(String where, boolean open, boolean on, int arriving, String header, String note, List<View> list) implements CustomPacketPayload {
-        public static final Type<Offers> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(WFLib.MODID, "recruit_offers"));
+        public static final Type<Offers> TYPE = new Type<>(Ids.of(WFLib.MODID, "recruit_offers"));
         static final StreamCodec<FriendlyByteBuf, Offers> CODEC = CustomPacketPayload.codec(
                 (p, b) -> {
                     b.writeUtf(p.where, 64);
@@ -76,7 +76,7 @@ public final class RecruitPackets {
     }
 
     public record Request(String where) implements CustomPacketPayload {
-        public static final Type<Request> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(WFLib.MODID, "recruit_request"));
+        public static final Type<Request> TYPE = new Type<>(Ids.of(WFLib.MODID, "recruit_request"));
         static final StreamCodec<FriendlyByteBuf, Request> CODEC = CustomPacketPayload.codec((p, b) -> b.writeUtf(p.where, 64), b -> new Request(b.readUtf(64)));
 
         @Override public Type<Request> type() { return TYPE; }
@@ -89,7 +89,7 @@ public final class RecruitPackets {
     }
 
     public record Hire(String where, String offer) implements CustomPacketPayload {
-        public static final Type<Hire> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(WFLib.MODID, "recruit_hire"));
+        public static final Type<Hire> TYPE = new Type<>(Ids.of(WFLib.MODID, "recruit_hire"));
         static final StreamCodec<FriendlyByteBuf, Hire> CODEC = CustomPacketPayload.codec(
                 (p, b) -> {
                     b.writeUtf(p.where, 64);

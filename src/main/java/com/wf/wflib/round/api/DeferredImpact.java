@@ -8,6 +8,8 @@ import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.UUID;
+import com.wf.wflib.platform.ids.Ids;
+import com.wf.wflib.platform.nbt.Nbt;
 
 /**
  * World effect owed to an unloaded chunk: a virtual round's block impact ({@code landed == false}: impact event,
@@ -31,10 +33,10 @@ public record DeferredImpact(boolean landed, ResourceLocation preset, Vec3 at, V
         tag.putLong("block", block.asLong());
         tag.putByte("face", (byte) face.get3DDataValue());
         if (shooter != null) {
-            tag.putUUID("shooter", shooter);
+            Nbt.putUUID(tag, "shooter", shooter);
         }
         if (faction != null) {
-            tag.putUUID("faction", faction);
+            Nbt.putUUID(tag, "faction", faction);
         }
         tag.putInt("fuse", fuse);
         tag.putFloat("burrow", burrow);
@@ -43,12 +45,12 @@ public record DeferredImpact(boolean landed, ResourceLocation preset, Vec3 at, V
     }
 
     public static DeferredImpact load(CompoundTag tag) {
-        return new DeferredImpact(tag.getBoolean("landed"), ResourceLocation.parse(tag.getString("preset")),
-                new Vec3(tag.getDouble("x"), tag.getDouble("y"), tag.getDouble("z")),
-                new Vec3(tag.getDouble("vx"), tag.getDouble("vy"), tag.getDouble("vz")),
-                BlockPos.of(tag.getLong("block")), Direction.from3DDataValue(tag.getByte("face")),
-                tag.hasUUID("shooter") ? tag.getUUID("shooter") : null,
-                tag.hasUUID("faction") ? tag.getUUID("faction") : null, tag.getInt("fuse"), tag.getFloat("burrow"),
-                tag.getBoolean("announced"));
+        return new DeferredImpact(Nbt.getBoolean(tag, "landed"), Ids.parse(Nbt.getString(tag, "preset")),
+                new Vec3(Nbt.getDouble(tag, "x"), Nbt.getDouble(tag, "y"), Nbt.getDouble(tag, "z")),
+                new Vec3(Nbt.getDouble(tag, "vx"), Nbt.getDouble(tag, "vy"), Nbt.getDouble(tag, "vz")),
+                BlockPos.of(Nbt.getLong(tag, "block")), Direction.from3DDataValue(Nbt.getByte(tag, "face")),
+                Nbt.hasUUID(tag, "shooter") ? Nbt.getUUID(tag, "shooter") : null,
+                Nbt.hasUUID(tag, "faction") ? Nbt.getUUID(tag, "faction") : null, Nbt.getInt(tag, "fuse"), Nbt.getFloat(tag, "burrow"),
+                Nbt.getBoolean(tag, "announced"));
     }
 }

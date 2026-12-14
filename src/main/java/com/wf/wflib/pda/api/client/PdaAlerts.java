@@ -19,6 +19,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import com.wf.wflib.core.api.WFLib;
+import com.wf.wflib.platform.ids.Ids;
 
 import static com.wf.wflib.ui.api.Ui.layout;
 import static com.wf.wflib.ui.api.Ui.place;
@@ -28,7 +29,7 @@ import static com.wf.wflib.ui.api.Ui.place;
  * Silent HUD toast + Alerts app history. Without a PDA nothing is shown.
  */
 public final class PdaAlerts {
-    private static final ResourceLocation LAYOUT = ResourceLocation.fromNamespaceAndPath(WFLib.MODID, "pda_toasts");
+    private static final ResourceLocation LAYOUT = Ids.of(WFLib.MODID, "pda_toasts");
     private static final int HISTORY = 32;
     private static final int TOASTS = 3;
     private static final long TOAST_MS = 5000;
@@ -49,7 +50,7 @@ public final class PdaAlerts {
     public static void register() {
         // Top-left: minimaps own top-right.
         UiLayout layout = layout(LAYOUT, place("6", "6", Point.TOP_LEFT, new Toasts())).absolute();
-        UiHud.addSource(UiHud.Layer.MAIN, ResourceLocation.fromNamespaceAndPath(WFLib.MODID, "pda_alerts"), 0, out -> {
+        UiHud.addSource(UiHud.Layer.MAIN, Ids.of(WFLib.MODID, "pda_alerts"), 0, out -> {
             if (!ENTRIES.isEmpty() && PdaClient.carried()
                     && Util.getMillis() - ENTRIES.getFirst().at < TOAST_MS + FADE_MS) {
                 if (toasts == null) {

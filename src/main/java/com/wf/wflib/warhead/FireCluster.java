@@ -11,10 +11,11 @@ import net.minecraft.world.phys.Vec3;
 import com.wf.wflib.warhead.api.BombletWarhead;
 import com.wf.wflib.warhead.api.WarheadCarrier;
 import com.wf.wflib.core.api.WFLib;
+import com.wf.wflib.platform.ids.Ids;
 
 public final class FireCluster {
 
-    public static final ResourceLocation ID = ResourceLocation.fromNamespaceAndPath(WFLib.MODID, "fire_cluster");
+    public static final ResourceLocation ID = Ids.of(WFLib.MODID, "fire_cluster");
     private static final double HALF_ANGLE = Math.toRadians(60.0);
     private static final double SPEED = 1.2;
     private static final double SPEED_JITTER = 0.4;

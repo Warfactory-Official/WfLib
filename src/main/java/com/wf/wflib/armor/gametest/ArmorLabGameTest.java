@@ -23,7 +23,6 @@ import com.wf.wflib.warhead.api.Warheads;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
@@ -42,6 +41,7 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.LivingEntity;
 import net.neoforged.neoforge.common.damagesource.DamageContainer;
+import com.wf.wflib.platform.ids.Ids;
 
 /** WFLabs rows == live armour door and live blast falloff. */
 @PrefixGameTestTemplate(false)
@@ -65,7 +65,7 @@ public class ArmorLabGameTest {
     public static void personalArmorRowsEqualTheLiveDoor(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
         String round = "wflib:7.62x51/ball";
-        KineticPreset p = KineticPresets.get(ResourceLocation.parse(round));
+        KineticPreset p = KineticPresets.get(Ids.parse(round));
         List<Object[]> rows = rows(level, new PersonalArmorProducer(), new double[]{0.0, 300.0},
                 Map.of("armor", "wflib:*"), round);
         helper.assertTrue(!rows.isEmpty(), "no rows");
@@ -106,7 +106,7 @@ public class ArmorLabGameTest {
     public static void explosiveRowsEqualLiveBlasts(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
         String round = "wflib:155mm/he";
-        KineticPreset p = KineticPresets.get(ResourceLocation.parse(round));
+        KineticPreset p = KineticPresets.get(Ids.parse(round));
         float size = p.blastSize() > 0.0f ? p.blastSize() : Warheads.blastSize(p.warheadId());
         List<Object[]> rows = rows(level, new ExplosiveProducer(), new double[0],
                 Map.of("distances", "3,8", "armor", "none"), round);

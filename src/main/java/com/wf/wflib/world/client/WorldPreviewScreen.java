@@ -33,6 +33,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.function.Consumer;
+import com.wf.wflib.platform.ids.Ids;
 
 /** Slippy map over a {@link PreviewBackend}: biomes / terrain / density field, roads, inspector, profile. */
 public class WorldPreviewScreen extends Screen {
@@ -496,7 +497,7 @@ public class WorldPreviewScreen extends Screen {
         if (e.texture == null) {
             e.texture = new DynamicTexture(new NativeImage(NativeImage.Format.RGBA, PreviewTile.SIZE,
                     PreviewTile.SIZE, false));
-            e.id = ResourceLocation.fromNamespaceAndPath(WFLib.MODID, "preview/" + System.identityHashCode(e)
+            e.id = Ids.of(WFLib.MODID, "preview/" + System.identityHashCode(e)
                     + "_" + t.level + "_" + t.tx + "_" + t.tz);
             minecraft.getTextureManager().register(e.id, e.texture);
         }

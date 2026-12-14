@@ -34,6 +34,7 @@ import org.lwjgl.opengl.GL11;
 
 import java.io.IOException;
 import java.io.UncheckedIOException;
+import com.wf.wflib.platform.ids.Ids;
 
 /**
  * {@link Suppression} level -> world-only dual Kawase blur + vignette at {@code AFTER_LEVEL} (hand and HUD drawn
@@ -71,7 +72,7 @@ public final class SuppressionFx implements RoundObserver {
     }
 
     private static ResourceLocation id(String path) {
-        return ResourceLocation.fromNamespaceAndPath(WFLib.MODID, path);
+        return Ids.of(WFLib.MODID, path);
     }
 
     public static float level(float pt) {

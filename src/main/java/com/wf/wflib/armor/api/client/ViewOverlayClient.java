@@ -9,10 +9,11 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.resources.ResourceLocation;
 import net.neoforged.neoforge.client.event.RegisterGuiLayersEvent;
 import net.neoforged.neoforge.client.gui.VanillaGuiLayers;
+import com.wf.wflib.platform.ids.Ids;
 
 /** {@link ViewOverlay#shown} full screen over vanilla's camera overlays (pumpkin, powder snow); first person only. */
 public final class ViewOverlayClient {
-    private static final ResourceLocation LAYER = ResourceLocation.fromNamespaceAndPath(WFLib.MODID, "view_overlay");
+    private static final ResourceLocation LAYER = Ids.of(WFLib.MODID, "view_overlay");
 
     private ViewOverlayClient() {
     }

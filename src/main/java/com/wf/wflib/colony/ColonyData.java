@@ -17,6 +17,7 @@ import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.CopyOnWriteArrayList;
 import com.wf.wflib.colony.api.Colony;
+import com.wf.wflib.platform.nbt.Nbt;
 
 /** Per-level store of colonies and the warbands they have sent out. */
 public final class ColonyData extends SavedData {
@@ -198,16 +199,16 @@ public final class ColonyData extends SavedData {
 
     public static ColonyData load(CompoundTag tag) {
         ColonyData registry = new ColonyData();
-        ListTag colonyList = tag.getList("colonies", Tag.TAG_COMPOUND);
+        ListTag colonyList = Nbt.getList(tag, "colonies", Tag.TAG_COMPOUND);
         for (int i = 0; i < colonyList.size(); i++) {
-            registry.colonies.add(Colony.load(colonyList.getCompound(i)));
+            registry.colonies.add(Colony.load(Nbt.getCompound(colonyList, i)));
         }
-        ListTag warbandList = tag.getList("warbands", Tag.TAG_COMPOUND);
+        ListTag warbandList = Nbt.getList(tag, "warbands", Tag.TAG_COMPOUND);
         for (int i = 0; i < warbandList.size(); i++) {
-            registry.warbands.add(Warband.load(warbandList.getCompound(i)));
+            registry.warbands.add(Warband.load(Nbt.getCompound(warbandList, i)));
         }
-        registry.evolution = tag.getFloat("evolution");
-        registry.seededCells.addAll(LongArrayList.wrap(tag.getLongArray("seeded")));
+        registry.evolution = Nbt.getFloat(tag, "evolution");
+        registry.seededCells.addAll(LongArrayList.wrap(Nbt.getLongArray(tag, "seeded")));
         return registry;
     }
 

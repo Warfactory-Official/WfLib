@@ -15,7 +15,6 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.SectionPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.decoration.ArmorStand;
@@ -30,6 +29,7 @@ import java.util.UUID;
 import com.wf.wflib.core.api.WFLib;
 import com.wf.wflib.pda.api.PdaContent;
 import net.minecraft.world.item.ItemStack;
+import com.wf.wflib.platform.ids.Ids;
 
 /** TV rounds: operator's gimbal = line of sight flown; let go => seeker lock; only the launcher, only in range. */
 @PrefixGameTestTemplate(false)
@@ -226,7 +226,7 @@ public class TvGuidanceGameTest {
         }
 
         MissileEntity launch(UUID launcher) {
-            MissilePreset preset = MissilePreset.builder(ResourceLocation.fromNamespaceAndPath(WFLib.MODID, "test_tv"),
+            MissilePreset preset = MissilePreset.builder(Ids.of(WFLib.MODID, "test_tv"),
                             MissileModels.rl("atgm"), Warheads.rl("inert"))
                     .cruiseSpeed(SPEED).turnRate(0.12).accel(0.25, 0.25)
                     .ascentStage(FlightStages.rl("air_launch")).attackStage(FlightStages.rl("direct"))

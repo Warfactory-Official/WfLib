@@ -4,7 +4,7 @@ import com.wf.wflib.core.api.WFLib;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.minecraft.resources.ResourceLocation;
+import com.wf.wflib.platform.ids.Ids;
 
 /**
  * Glyphid died: the client turns it into a ragdoll. Velocities m/s, world.
@@ -20,7 +20,7 @@ public record GlyphidDeathPacket(int entity, float kickX, float kickY, float kic
                                  float pushZ, int cuts, int seed, int lost) implements CustomPacketPayload {
 
     public static final Type<GlyphidDeathPacket> TYPE =
-            new Type<>(ResourceLocation.fromNamespaceAndPath(WFLib.MODID, "glyphid_death"));
+            new Type<>(Ids.of(WFLib.MODID, "glyphid_death"));
 
     public static final StreamCodec<RegistryFriendlyByteBuf, GlyphidDeathPacket> STREAM_CODEC =
             StreamCodec.of(GlyphidDeathPacket::encode, GlyphidDeathPacket::decode);

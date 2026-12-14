@@ -26,7 +26,6 @@ import net.minecraft.client.gui.screens.worldselection.WorldCreationUiState;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.packs.repository.PackRepository;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelHeightAccessor;
@@ -53,6 +52,7 @@ import java.util.Set;
 import java.util.WeakHashMap;
 import java.util.concurrent.CompletableFuture;
 import java.util.stream.Stream;
+import com.wf.wflib.platform.ids.Ids;
 
 /**
  * Create World: {@link #WARFACTORY} preselected once per screen; its Customize and the "Preview" button open the wfworld
@@ -62,7 +62,7 @@ import java.util.stream.Stream;
 public final class CreateWorldPreview {
 
     public static final ResourceKey<WorldPreset> WARFACTORY = ResourceKey.create(Registries.WORLD_PRESET,
-            ResourceLocation.fromNamespaceAndPath(WFLib.MODID, "warfactory"));
+            Ids.of(WFLib.MODID, "warfactory"));
     private static final Set<CreateWorldScreen> DEFAULTED = Collections.newSetFromMap(new WeakHashMap<>());
     /** Create to resume once the applied pack reloaded; vanilla re-shows the screen on success, consumer = failure. */
     private static final Map<CreateWorldScreen, Runnable> RESUME = new WeakHashMap<>();

@@ -24,6 +24,7 @@ import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
 import java.util.UUID;
+import com.wf.wflib.platform.nbt.Nbt;
 
 public class RadarSurveillanceBlockEntity extends BlockEntity implements ReconBound {
 
@@ -179,14 +180,14 @@ public class RadarSurveillanceBlockEntity extends BlockEntity implements ReconBo
     protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.saveAdditional(tag, registries);
         if (this.bound != null) {
-            tag.putUUID("BoundNet", this.bound);
+            Nbt.putUUID(tag, "BoundNet", this.bound);
         }
     }
 
     @Override
     protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.loadAdditional(tag, registries);
-        this.bound = tag.hasUUID("BoundNet") ? tag.getUUID("BoundNet") : null;
+        this.bound = Nbt.hasUUID(tag, "BoundNet") ? Nbt.getUUID(tag, "BoundNet") : null;
     }
 
     public int trackCount() {

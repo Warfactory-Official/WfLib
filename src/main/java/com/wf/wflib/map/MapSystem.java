@@ -1,7 +1,6 @@
 package com.wf.wflib.map;
 
 import com.wf.wflib.core.api.WFSystem;
-import net.minecraft.resources.ResourceLocation;
 import com.wf.wflib.map.api.client.WFMaps;
 import com.wf.wflib.map.client.MapApp;
 import com.wf.wflib.map.api.client.MarkerClient;
@@ -13,6 +12,7 @@ import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 import com.wf.wflib.core.api.WFLib;
 import com.wf.wflib.map.client.xaero.XaeroMinimapHost;
 import com.wf.wflib.map.client.xaero.XaeroWorldMapHost;
+import com.wf.wflib.platform.ids.Ids;
 
 public final class MapSystem implements WFSystem {
     private static volatile boolean active;
@@ -47,7 +47,7 @@ public final class MapSystem implements WFSystem {
     public void registerClient(IEventBus modBus) {
         modBus.addListener(FMLClientSetupEvent.class, event -> event.enqueueWork(() -> {
             MapApp.register();
-            WFMaps.TOOLS.register(ResourceLocation.fromNamespaceAndPath(WFLib.MODID, "markers"), 0, new MarkerClient());
+            WFMaps.TOOLS.register(Ids.of(WFLib.MODID, "markers"), 0, new MarkerClient());
             if (ModList.get().isLoaded("xaeroworldmap")) {
                 XaeroWorldMapHost.attach();
             }

@@ -5,7 +5,6 @@ import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.network.PacketDistributor;
@@ -15,12 +14,13 @@ import java.util.Optional;
 import java.util.UUID;
 import com.wf.wflib.drone.api.PdaDrones;
 import com.wf.wflib.core.api.WFLib;
+import com.wf.wflib.platform.ids.Ids;
 
 /** Drones app DISPATCH -> the selected linked body, else nearest pad; reply + fresh status back. Verbs: {@link PdaDrones#dispatch}. */
 public record DroneDispatchPacket(String kind, double x, double y, double z, double arg, Optional<UUID> drone)
         implements CustomPacketPayload {
     public static final Type<DroneDispatchPacket> TYPE =
-            new Type<>(ResourceLocation.fromNamespaceAndPath(WFLib.MODID, "pda_drone_dispatch"));
+            new Type<>(Ids.of(WFLib.MODID, "pda_drone_dispatch"));
     public static final StreamCodec<FriendlyByteBuf, DroneDispatchPacket> STREAM_CODEC = StreamCodec.composite(
             ByteBufCodecs.stringUtf8(16), DroneDispatchPacket::kind, ByteBufCodecs.DOUBLE, DroneDispatchPacket::x,
             ByteBufCodecs.DOUBLE, DroneDispatchPacket::y, ByteBufCodecs.DOUBLE, DroneDispatchPacket::z,

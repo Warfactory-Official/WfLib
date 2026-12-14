@@ -20,6 +20,7 @@ import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import com.wf.wflib.colony.api.EntityGlyphid;
 import com.wf.wflib.colony.api.ColonyContent;
+import com.wf.wflib.platform.nbt.Nbt;
 
 /** Ordnance dropped by a glyphid on the wing. */
 public class EntityGlyphidBomb extends ThrowableProjectile {
@@ -118,6 +119,6 @@ public class EntityGlyphidBomb extends ThrowableProjectile {
     @Override
     public void readAdditionalSaveData(CompoundTag compound) {
         super.readAdditionalSaveData(compound);
-        setExplosive(compound.getBoolean("explosive"));
+        setExplosive(Nbt.getBoolean(compound, "explosive"));
     }
 }

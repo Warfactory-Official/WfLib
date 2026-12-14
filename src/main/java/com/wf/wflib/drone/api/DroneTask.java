@@ -5,6 +5,7 @@ import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
+import com.wf.wflib.platform.nbt.Nbt;
 
 /** One step of a {@link DroneProgram}: somewhere to be, and what to do once there. */
 public sealed interface DroneTask {
@@ -347,14 +348,14 @@ public sealed interface DroneTask {
 
     static DroneTask load(CompoundTag tag) {
         Vec3 at = loadVec(tag);
-        return switch (Kind.byId(tag.getString("Kind"))) {
+        return switch (Kind.byId(Nbt.getString(tag, "Kind"))) {
             case MOVE_TO -> new MoveTo(at);
             case DELIVER -> new Deliver(at);
             case COLLECT -> new Collect(at);
             case STRIKE -> new Strike(at);
             case MINELAY -> new Minelay(at);
-            case LOITER -> new Loiter(at, tag.contains("Radius")
-                    ? tag.getDouble("Radius") : Loiter.DEFAULT_RADIUS, tag.getInt("Ticks"));
+            case LOITER -> new Loiter(at, Nbt.contains(tag, "Radius")
+                    ? Nbt.getDouble(tag, "Radius") : Loiter.DEFAULT_RADIUS, Nbt.getInt(tag, "Ticks"));
             case EXFIL -> new Exfil();
         };
     }
@@ -377,7 +378,7 @@ public sealed interface DroneTask {
     }
 
     private static Vec3 loadVec(CompoundTag tag) {
-        return new Vec3(tag.getDouble("X"), tag.getDouble("Y"), tag.getDouble("Z"));
+        return new Vec3(Nbt.getDouble(tag, "X"), Nbt.getDouble(tag, "Y"), Nbt.getDouble(tag, "Z"));
     }
 
     private static String pos(Vec3 at) {

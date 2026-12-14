@@ -10,6 +10,7 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.level.saveddata.SavedData;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import com.wf.wflib.platform.nbt.Nbt;
 
 /** Factions and variant definitions are saved with the world, including on dedicated servers. */
 public final class SoldierRoster extends SavedData {
@@ -50,7 +51,7 @@ public final class SoldierRoster extends SavedData {
         var u=new JsonArray(); units.values().forEach(v->u.add(v.json())); j.add("units",u); return j;
     }
     static SoldierRoster load(CompoundTag tag) {
-        var j=JsonParser.parseString(tag.getString("roster")).getAsJsonObject(); var r=new SoldierRoster(); r.factions.clear();
+        var j=JsonParser.parseString(Nbt.getString(tag, "roster")).getAsJsonObject(); var r=new SoldierRoster(); r.factions.clear();
         for (var f:j.getAsJsonArray("factions")) { var o=f.getAsJsonObject(); r.put(new Faction(o.get("id").getAsString(),o.get("name").getAsString(),o.get("hostile").getAsBoolean())); }
         for (var u:j.getAsJsonArray("units")) r.put(SoldierTemplate.read(u.getAsJsonObject()));
         r.revision=j.get("revision").getAsInt(); r.setDirty(false); return r;

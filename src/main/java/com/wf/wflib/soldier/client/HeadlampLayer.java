@@ -14,7 +14,6 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.HumanoidModel;
 import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.client.renderer.texture.OverlayTexture;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemStack;
@@ -26,6 +25,7 @@ import org.joml.Vector3f;
 import java.util.HashMap;
 import java.util.Map;
 import net.minecraft.world.entity.Entity;
+import com.wf.wflib.platform.ids.Ids;
 
 /**
  * The headlamp on the head (headband, brow lamp, rear battery): drawn on the head bone of anyone wearing one, from inside
@@ -35,8 +35,8 @@ import net.minecraft.world.entity.Entity;
 public final class HeadlampLayer {
     /** Bare head: headband, crown strap, lamp, battery. Under a helmet the strap would only poke out of the shell: the lamp alone, clipped to its front. */
     private static final ModelCache.Handle<GemRenderGltfModel> BARE = GemRenderModels.armor(
-            ResourceLocation.fromNamespaceAndPath(WFLib.MODID, "models/soldier/headlamp.glb")),
-            HELMETED = GemRenderModels.armor(ResourceLocation.fromNamespaceAndPath(WFLib.MODID, "models/soldier/headlamp_mounted.glb"));
+            Ids.of(WFLib.MODID, "models/soldier/headlamp.glb")),
+            HELMETED = GemRenderModels.armor(Ids.of(WFLib.MODID, "models/soldier/headlamp_mounted.glb"));
 
     private static GemRenderGltfModel pick(@Nullable LivingEntity wearer) {
         return (wearer != null && !wearer.getItemBySlot(EquipmentSlot.HEAD).isEmpty() ? HELMETED : BARE).get();

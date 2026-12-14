@@ -42,6 +42,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.TreeSet;
+import com.wf.wflib.platform.ids.Ids;
 
 /**
  * WFLib catalogue requests. Catalogue entry live (registry entry, item) iff requested by a dependent, implied by a
@@ -127,7 +128,7 @@ public final class WFLibContent {
     /** {@code paths}: {@code wflib:} ids without namespace. */
     public static void request(Kind kind, String source, String... paths) {
         for (String p : paths) {
-            request(kind, source, ResourceLocation.fromNamespaceAndPath(WFLibMod.MODID, p));
+            request(kind, source, Ids.of(WFLibMod.MODID, p));
         }
     }
 
@@ -185,7 +186,7 @@ public final class WFLibContent {
             return true;
         }
         if (item.getNamespace().equals(WFLibMod.MODID) && item.getPath().startsWith("mine_")) {
-            ResourceLocation preset = ResourceLocation.fromNamespaceAndPath(WFLibMod.MODID, item.getPath().substring(5));
+            ResourceLocation preset = Ids.of(WFLibMod.MODID, item.getPath().substring(5));
             if (MinePresets.defined(preset)) {
                 request(Kind.MINE, source, preset);
                 return true;
@@ -218,12 +219,12 @@ public final class WFLibContent {
         for (JsonElement e : json.getAsJsonArray("values")) {
             String id = e.isJsonObject() ? e.getAsJsonObject().get("id").getAsString() : e.getAsString();
             if (id.startsWith("#")) {
-                ResourceLocation inner = ResourceLocation.parse(id.substring(1));
+                ResourceLocation inner = Ids.parse(id.substring(1));
                 if (inner.getNamespace().equals(WFLibMod.MODID)) {
                     requestTag(source, inner);
                 }
             } else {
-                requestItem(source, ResourceLocation.parse(id));
+                requestItem(source, Ids.parse(id));
             }
         }
     }
@@ -258,7 +259,7 @@ public final class WFLibContent {
     }
 
     public static ResourceLocation itemId(ResourceLocation preset, String itemPath) {
-        return ResourceLocation.fromNamespaceAndPath(preset.getNamespace(), itemPath);
+        return Ids.of(preset.getNamespace(), itemPath);
     }
 
     /** Requested id -> requesting sources, request order. */

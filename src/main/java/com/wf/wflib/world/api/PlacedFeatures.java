@@ -7,6 +7,7 @@ import net.minecraft.core.RegistryAccess;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
+import com.wf.wflib.platform.ids.Ids;
 
 /** {@code minecraft:placed_feature}: multiplier = expected placements per chunk; target = placed feature id. */
 public final class PlacedFeatures implements AllocationSystem {
@@ -32,7 +33,7 @@ public final class PlacedFeatures implements AllocationSystem {
 
     @Override
     public boolean knows(RegistryAccess access, String target) {
-        ResourceLocation id = ResourceLocation.tryParse(target);
+        ResourceLocation id = Ids.tryParse(target);
         return id != null && access.registryOrThrow(Registries.PLACED_FEATURE).containsKey(id);
     }
 

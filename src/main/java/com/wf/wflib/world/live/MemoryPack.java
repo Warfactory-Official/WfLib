@@ -15,6 +15,7 @@ import java.util.HashSet;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import com.wf.wflib.platform.ids.Ids;
 
 /** Generated pack served from memory: path -> bytes, pack-root relative. */
 public final class MemoryPack extends AbstractPackResources {
@@ -50,7 +51,7 @@ public final class MemoryPack extends AbstractPackResources {
         String dir = prefix + path + "/";
         files.forEach((p, b) -> {
             if (p.startsWith(dir)) {
-                output.accept(ResourceLocation.fromNamespaceAndPath(namespace, p.substring(prefix.length())),
+                output.accept(Ids.of(namespace, p.substring(prefix.length())),
                         () -> new ByteArrayInputStream(b));
             }
         });
