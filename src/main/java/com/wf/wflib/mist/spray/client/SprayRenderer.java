@@ -52,16 +52,25 @@ public final class SprayRenderer {
         MultiBufferSource.BufferSource buffers = mc.renderBuffers().bufferSource();
         PoseStack.Pose pose = event.getPoseStack().last();
         BlockPos.MutableBlockPos at = new BlockPos.MutableBlockPos();
-        for (int pass = 0; pass < 2; pass++) {
+        java.util.Set<ResourceLocation> textures = new java.util.LinkedHashSet<>();
+        textures.add(TEXTURE);
+        for (int i = 0; i < b.size; i++) {
+            if (b.look[i] != null && b.look[i].texture() != null) {
+                textures.add(b.look[i].texture());
+            }
+        }
+        for (ResourceLocation texture : textures) for (int pass = 0; pass < 2; pass++) {
             boolean glow = pass == 1;
+            RenderType type = texture == TEXTURE ? (glow ? GLOW : LIT)
+                    : glow ? RenderType.entityTranslucentEmissive(texture) : RenderType.entityTranslucent(texture);
             VertexConsumer out = null;
             for (int i = 0; i < b.size; i++) {
                 SprayLook look = b.look[i];
-                if (look == null || look.glow() != glow) {
+                if (look == null || look.glow() != glow || !(look.texture() == null ? TEXTURE : look.texture()).equals(texture)) {
                     continue;
                 }
                 if (out == null) {
-                    out = buffers.getBuffer(glow ? GLOW : LIT);
+                    out = buffers.getBuffer(type);
                 }
                 float p = Mth.clamp((b.age[i] + pt) / b.jet[i].maxAge(), 0F, 1F);
                 float alpha = Mth.lerp(p, look.alpha0(), look.alpha1());
@@ -79,7 +88,7 @@ public final class SprayRenderer {
                         Mth.cos(angle), Mth.sin(angle), size, rgb, alpha, light);
             }
             if (out != null) {
-                buffers.endBatch(glow ? GLOW : LIT);
+                buffers.endBatch(type);
             }
         }
     }
