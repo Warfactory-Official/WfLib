@@ -402,6 +402,35 @@ public final class StepBody {
         }
     }
 
+    /**
+     * World y under every world shape's posed bounds, this tick's fall and spin included. A block top below it only
+     * supports: a side-on contact against it is an edge swept past (1/16 path step: tilted normal, 0.5 b/t cancelled).
+     */
+    private double lowestPoint(double originY) {
+        float[] f = worldFrames;
+        double lowest = Double.POSITIVE_INFINITY;
+        Quaternionf rotation = new Quaternionf();
+        Vector3f scratch = new Vector3f();
+        for (int s = 0; s < worldFrameCount; s++) {
+            int o = s * NarrowNative.FRAME;
+            ConvexHull hull = worldHulls[s];
+            rotation.set(f[o + 3], f[o + 4], f[o + 5], f[o + 6]);
+            Matrix3f r = rotation.get(rotationMatrix);
+            double centre = f[o + 1], half;
+            if (hull != null) {
+                rotation.transform(scratch.set((hull.minX() + hull.maxX()) * 0.5f, (hull.minY() + hull.maxY()) * 0.5f,
+                        (hull.minZ() + hull.maxZ()) * 0.5f));
+                centre += scratch.y;
+                half = Math.abs(r.m01) * (hull.maxX() - hull.minX()) * 0.5f + Math.abs(r.m11) * (hull.maxY() - hull.minY()) * 0.5f
+                        + Math.abs(r.m21) * (hull.maxZ() - hull.minZ()) * 0.5f;
+            } else {
+                half = Math.abs(r.m01) * f[o + 7] + Math.abs(r.m11) * f[o + 8] + Math.abs(r.m21) * f[o + 9];
+            }
+            lowest = Math.min(lowest, centre - half);
+        }
+        return lowest + originY - Math.max(0, -velocity.y) - spin.length() * hullExtents.length();
+    }
+
     /** Hull posed at (x, y, z) by rotation: its local bounds box, posed, meets the envelope. */
     private boolean reaches(ConvexHull hull, float x, float y, float z, Quaternionf rotation, Vector3f scratch) {
         rotation.transform(scratch.set((hull.minX() + hull.maxX()) * 0.5f, (hull.minY() + hull.maxY()) * 0.5f,
@@ -615,6 +644,7 @@ public final class StepBody {
                 fillCount++;
             }
         }
+        double floorY = sprung && reachable ? lowestPoint(origin[1]) : Double.NEGATIVE_INFINITY;
         // Reduced per shape: across shapes the kept deepest point flips between pieces (see RigidStep#hullContacts).
         // Native: shape = frame index (culled frames meet nothing); Java posed all when deck / provider boxes.
         for (int s = 0, next = 0, shapes = native_ != null ? worldFrameCount : worldShapeCount; s < shapes; s++) {
@@ -684,6 +714,9 @@ public final class StepBody {
                         buffer.flag(k, LIFT);
                     }
                     return true;
+                }
+                if (buffer.normalY(k) <= SurfaceBake.SUPPORT_NORMAL && boxes.maxY(buffer.tagA(k)) < floorY) {
+                    return false;
                 }
                 if (!exposed(buffer, k, boxes, origin)) {
                     return false;
