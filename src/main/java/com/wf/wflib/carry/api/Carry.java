@@ -79,7 +79,14 @@ public final class Carry {
     private static final ResourceLocation BODY_SLOW = Ids.of(WFLib.MODID, "carry_body_slow");
     private static final double BODY_SPEED = -0.3;
 
+    /** Set while {@link #pickup} fires the pickup event: the carry-only refusal of vanilla pickup does not apply to lifting. */
+    private static final ThreadLocal<Boolean> LIFTING = ThreadLocal.withInitial(() -> false);
+
     private Carry() {
+    }
+
+    public static boolean lifting() {
+        return LIFTING.get();
     }
 
     public static ItemStack carried(Player player) {
@@ -129,7 +136,13 @@ public final class Carry {
                     || item.getBoundingBox().inflate(0.5).distanceToSqr(player.getEyePosition()) > REACH * REACH) {
                 return;
             }
-            TriState allowed = EventHooks.fireItemPickupPre(item, player).canPickup();
+            TriState allowed;
+            LIFTING.set(true);
+            try {
+                allowed = EventHooks.fireItemPickupPre(item, player).canPickup();
+            } finally {
+                LIFTING.set(false);
+            }
             if (allowed.isFalse() || allowed.isDefault() && item.getTarget() != null && !item.getTarget().equals(player.getUUID())) {
                 return;
             }

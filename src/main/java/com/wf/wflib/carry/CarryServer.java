@@ -197,7 +197,7 @@ final class CarryServer {
 
     static void onPickup(ItemEntityPickupEvent.Pre e) {
         if (Carry.carrying(e.getPlayer())
-                || e.getItemEntity().getItem().is(Carry.CARRY_ONLY) && !Carry.exempt(e.getPlayer())) {
+                || e.getItemEntity().getItem().is(Carry.CARRY_ONLY) && !Carry.exempt(e.getPlayer()) && !Carry.lifting()) {
             e.setCanPickup(TriState.FALSE);
         }
     }
