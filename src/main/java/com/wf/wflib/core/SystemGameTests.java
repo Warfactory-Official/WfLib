@@ -28,6 +28,7 @@ import com.wf.wflib.missile.gametest.AirLaunchGameTest;
 import com.wf.wflib.missile.gametest.DirectStageGameTest;
 import com.wf.wflib.missile.gametest.DownedGameTest;
 import com.wf.wflib.missile.gametest.GlideGameTest;
+import com.wf.wflib.missile.gametest.InterceptSalvoGameTest;
 import com.wf.wflib.missile.gametest.MissileLabGameTest;
 import com.wf.wflib.missile.gametest.SeekerDecoyGameTest;
 import com.wf.wflib.missile.gametest.TorpedoGameTest;
@@ -111,6 +112,7 @@ public final class SystemGameTests {
                     TorpedoGameTest.class,
                     TvGuidanceGameTest.class,
                     GlideGameTest.class,
+                    InterceptSalvoGameTest.class,
                     MissileLabGameTest.class)),
             Map.entry("warhead", List.of(
                     AgentOrangeGameTest.class,

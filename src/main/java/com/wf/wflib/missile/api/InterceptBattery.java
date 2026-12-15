@@ -26,72 +26,46 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.function.Predicate;
 
-/**
- * Automatic air defence fire control: pick a track off a recon net picture, claim it, lay, fire interceptors locked
- * on it. The {@link Mount} is the launcher (a turret block, a vehicle's rack).
- */
+
 public final class InterceptBattery {
 
     public static final Set<ContactClass> ENGAGED_CLASSES = EnumSet.of(ContactClass.MISSILE, ContactClass.DRONE);
-    /** Widest track error a battery launches on. */
     public static final double MAX_TRACK_ERROR = 32.0;
-    /** Ticks a battery holds its claim on a track. */
     public static final int CLAIM_TICKS = 120;
-    /** Listener reach past {@link Settings#range}: sim missiles materialise before they are in range. */
     private static final double LISTENER_MARGIN = 80.0;
     private static final int SWEEP_TICKS = 4;
-    /** Not laid by then => give the track up. */
     private static final int LAY_TIMEOUT = 100;
 
-    /**
-     * @param organic register own surveillance radar ({@code range}, {@code mast}) on the net; false => network
-     *                coverage only
-     * @param salvo   interceptors per track
-     * @param spacing ticks between rounds of a salvo
-     * @param cooldown ticks after a salvo
-     */
+
     public record Settings(double range, boolean organic, double mast, int salvo, int spacing, int cooldown) {
     }
 
-    /** The launcher a battery fires from. */
     public interface Mount {
 
-        /** Where range and lead are measured from. */
         Vec3 muzzle();
 
         UUID controlId();
 
-        /** Side; null = unaffiliated. */
         @Nullable
         UUID team();
 
-        /** Net read (and fed when organic). */
         long netId();
 
-        /** Speed of the next interceptor; NaN = none ready. */
         double interceptorSpeed();
 
-        /**
-         * Lay toward the lead point.
-         *
-         * @return true once laid
-         */
         boolean lay(Vec3 aimPoint);
 
-        /** @return true if an interceptor locked on {@code target} left */
         boolean fire(InterceptTarget target);
 
         boolean valid();
     }
 
-    /** {@link #tick} outcome, for status displays. */
     public enum State {
         IDLE, NO_ROUND, NO_PICTURE, LAYING, FIRED, COOLDOWN
     }
 
     private final Mount mount;
     private final long claimant;
-    /** {@link BlockPos} = saved block listener (wakes its chunk); {@link UUID} = entity listener. */
     private final Object listenerKey;
     private final Listener listener = new Listener();
     private double listenRange;
@@ -214,10 +188,7 @@ public final class InterceptBattery {
         this.targetTrack = null;
     }
 
-    /**
-     * Nearest confirmed, non-friendly, unclaimed track in range that resolves to a hostile entity. Class
-     * {@code UNKNOWN} counts: classification needs a strong return, which a distant missile does not give.
-     */
+
     @Nullable
     private InterceptTarget acquire(ServerLevel sl, ReconNetwork net, double range) {
         long now = sl.getGameTime();
@@ -251,23 +222,18 @@ public final class InterceptBattery {
         return t.interceptEngageable() && hostile(t, this.mount.controlId(), this.mount.team());
     }
 
-    /** Not {@code controlId}'s body (unmanned hosts are drones), not fired by it, not a friendly side's. */
     public static boolean hostile(InterceptTarget t, UUID controlId, @Nullable UUID team) {
         return !controlId.equals(t.interceptEntity().getUUID()) && !controlId.equals(t.interceptControlId())
                 && !WarforgeCompat.areFactionsFriendly(team, t.interceptTeamId());
     }
 
-    /** Stamp an interceptor as fired by {@code controlId} for {@code team}, locked on {@code target}. */
     public static void arm(MissileEntity interceptor, UUID controlId, @Nullable UUID team, Entity target) {
         interceptor.setControlId(controlId);
         interceptor.setTeamId(team);
         interceptor.interceptor().setLock(target.getUUID());
     }
 
-    /**
-     * Engageable target nearest the look ray within {@code cone} radians, out to {@code range}. Either side: the
-     * client lock pick reads what it is tracking.
-     */
+
     @Nullable
     public static Entity lockCandidate(Level level, Vec3 eye, Vec3 look, double range, double cone,
                                        Predicate<Entity> filter) {
