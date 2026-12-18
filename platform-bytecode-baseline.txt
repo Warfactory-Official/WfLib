@@ -2675,6 +2675,14 @@ com.wf.wflib.missile.gametest.GlideGameTest -> net.minecraft.world.entity.Entity
 com.wf.wflib.missile.gametest.GlideGameTest -> net.minecraft.world.phys.Vec3#<init>
 com.wf.wflib.missile.gametest.GlideGameTest -> net.neoforged.neoforge.gametest.PrefixGameTestTemplate
 com.wf.wflib.missile.gametest.GlideGameTest -> net.neoforged.neoforge.registries.DeferredHolder
+com.wf.wflib.missile.gametest.InterceptSalvoGameTest -> net.minecraft.gametest.framework.GameTest
+com.wf.wflib.missile.gametest.InterceptSalvoGameTest -> net.minecraft.gametest.framework.GameTestHelper#fail
+com.wf.wflib.missile.gametest.InterceptSalvoGameTest -> net.minecraft.server.level.ServerLevel#getEntity
+com.wf.wflib.missile.gametest.InterceptSalvoGameTest -> net.minecraft.world.entity.Entity#moveTo
+com.wf.wflib.missile.gametest.InterceptSalvoGameTest -> net.minecraft.world.level.ChunkPos#<init>
+com.wf.wflib.missile.gametest.InterceptSalvoGameTest -> net.minecraft.world.level.Level#getGameTime
+com.wf.wflib.missile.gametest.InterceptSalvoGameTest -> net.minecraft.world.phys.Vec3#<init>
+com.wf.wflib.missile.gametest.InterceptSalvoGameTest -> net.neoforged.neoforge.gametest.PrefixGameTestTemplate
 com.wf.wflib.missile.gametest.MissileLabGameTest -> net.minecraft.gametest.framework.GameTest
 com.wf.wflib.missile.gametest.MissileLabGameTest -> net.minecraft.world.entity.Entity#moveTo
 com.wf.wflib.missile.gametest.MissileLabGameTest -> net.minecraft.world.phys.Vec3#<init>

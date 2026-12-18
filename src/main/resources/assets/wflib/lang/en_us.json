@@ -48,6 +48,7 @@
   "entity.wflib.kinetic_shell": "Artillery Shell",
   "subtitles.wflib.drone.rotor_loop": "Drone whirrs",
   "block.wflib.radar_surveillance": "Surveillance Radar (Example)",
+  "block.wflib.early_warning_radar": "Early Warning Radar",
   "item.wflib.decoy_launcher": "Decoy Launcher (Example)",
   "block.wflib.radar_scope": "Scope Display (Example)",
   "block.wflib.recon_hub": "Sensor Grid Hub (Example)",

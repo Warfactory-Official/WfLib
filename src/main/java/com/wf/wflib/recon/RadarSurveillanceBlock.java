@@ -91,9 +91,8 @@ public class RadarSurveillanceBlock extends BaseEntityBlock {
         if (!level.isClientSide && player.isShiftKeyDown()
                 && level.getBlockEntity(pos) instanceof RadarSurveillanceBlockEntity be) {
             player.displayClientMessage(Component.literal(String.format(Locale.ROOT,
-                    "Radar net %s: %d track(s), %d block range, %d tick sweep",
-                    Long.toHexString(be.netId()), be.trackCount(),
-                    (int) RadarSurveillanceBlockEntity.RANGE, RadarSurveillanceBlockEntity.SWEEP_TICKS))
+                    "Radar net %s: %d track(s), %.0f block range, %d tick sweep",
+                    Long.toHexString(be.netId()), be.trackCount(), be.range(), RadarSurveillanceBlockEntity.SWEEP_TICKS))
                     .withStyle(ChatFormatting.GOLD), false);
             Track nearest = be.nearest();
             if (nearest != null) {

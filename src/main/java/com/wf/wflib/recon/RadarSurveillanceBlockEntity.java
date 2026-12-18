@@ -19,6 +19,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.neoforged.neoforge.network.PacketDistributor;
 import org.jetbrains.annotations.Nullable;
 
@@ -45,7 +46,19 @@ public class RadarSurveillanceBlockEntity extends BlockEntity implements ReconBo
     private volatile SensorHandle sensor;
 
     public RadarSurveillanceBlockEntity(BlockPos pos, BlockState state) {
-        super(ReconSystem.RADAR_SURVEILLANCE_BE.get(), pos, state);
+        this(ReconSystem.RADAR_SURVEILLANCE_BE.get(), pos, state);
+    }
+
+    protected RadarSurveillanceBlockEntity(BlockEntityType<?> type, BlockPos pos, BlockState state) {
+        super(type, pos, state);
+    }
+
+    public double range() {
+        return RANGE;
+    }
+
+    protected double beamWidth() {
+        return 0.05;
     }
 
     public void serverTick() {
@@ -73,8 +86,8 @@ public class RadarSurveillanceBlockEntity extends BlockEntity implements ReconBo
     }
 
     private SensorSpec spec() {
-        return SensorSpec.surveillanceRadar(ReconNet.netId(this.cachedTeamId), RANGE)
-                .withMast(MAST).withSweep(SWEEP_TICKS);
+        return SensorSpec.surveillanceRadar(ReconNet.netId(this.cachedTeamId), range())
+                .withBeamWidth(beamWidth()).withMast(MAST).withSweep(SWEEP_TICKS);
     }
 
     private void enlist() {
@@ -90,7 +103,7 @@ public class RadarSurveillanceBlockEntity extends BlockEntity implements ReconBo
         this.sentAt = picture.gameTime();
         ScopeFrame frame = ScopeFrame.of(ReconNet.netId(this.cachedTeamId),
                 this.worldPosition.getX() + 0.5, this.worldPosition.getY() + MAST,
-                this.worldPosition.getZ() + 0.5, RANGE, picture);
+                this.worldPosition.getZ() + 0.5, range(), picture);
         PacketDistributor.sendToPlayersTrackingChunk(sl, new ChunkPos(this.worldPosition),
                 new ScopeFramePacket(frame));
     }
@@ -197,7 +210,7 @@ public class RadarSurveillanceBlockEntity extends BlockEntity implements ReconBo
     /** @return nearest track, or null; spares callers from querying {@link #picture()} directly. */
     public Track nearest() {
         return this.picture().nearest(this.worldPosition.getX() + 0.5, this.worldPosition.getY() + MAST,
-                this.worldPosition.getZ() + 0.5, RANGE, t -> true);
+                this.worldPosition.getZ() + 0.5, range(), t -> true);
     }
 
     @Override

@@ -42,7 +42,9 @@ public interface RoundTerrain {
 
         /** Struck face normal, world space. */
         public Vec3 worldNormal() {
-            return frame.toWorldDir(Vec3.atLowerCornerOf(getDirection().getNormal()));
+            Direction face = getDirection();
+            return frame.toWorldDir(Vec3.atLowerCornerOf(
+                    new BlockPos(face.getStepX(), face.getStepY(), face.getStepZ())));
         }
     }
 }

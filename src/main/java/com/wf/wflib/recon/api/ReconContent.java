@@ -13,6 +13,11 @@ public final class ReconContent {
     public static final DeferredHolder<Block, Block> RECON_HUB = block("recon_hub");
     public static final DeferredHolder<Item, Item> RECON_HUB_ITEM = item("recon_hub");
     public static final DeferredHolder<Item, Item> PORTABLE_JAMMER = item("portable_jammer");
+    public static final DeferredHolder<Block, Block> EARLY_WARNING_RADAR = block("early_warning_radar");
+
+    public static Block earlyWarningRadar() {
+        return EARLY_WARNING_RADAR.get();
+    }
     /** Switched on: {@link PortableJammerItem}. */
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<Boolean>> ACTIVE =
             DeferredHolder.create(Registries.DATA_COMPONENT_TYPE,

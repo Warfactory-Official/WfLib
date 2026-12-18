@@ -73,8 +73,9 @@ public final class ReconTerrainCache {
         buildsThisTick++;
 
         int cells = Math.min(MAX_CELLS, Math.max(1, (int) Math.ceil(2.0 * radius / ReconTerrain.CELL) + 1));
-        int originX = Math.floorDiv((int) Math.floor(centreX - radius), ReconTerrain.CELL) * ReconTerrain.CELL;
-        int originZ = Math.floorDiv((int) Math.floor(centreZ - radius), ReconTerrain.CELL) * ReconTerrain.CELL;
+        double reach = Math.min(radius, (MAX_CELLS - 1) * ReconTerrain.CELL / 2.0);
+        int originX = Math.floorDiv((int) Math.floor(centreX - reach), ReconTerrain.CELL) * ReconTerrain.CELL;
+        int originZ = Math.floorDiv((int) Math.floor(centreZ - reach), ReconTerrain.CELL) * ReconTerrain.CELL;
 
         short[] height = new short[cells * cells];
         short[] seabed = new short[cells * cells];

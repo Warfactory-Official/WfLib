@@ -91,6 +91,12 @@ public final class ReconSystem implements WFSystem {
     public static final DeferredHolder<Item, Item> RADAR_SURVEILLANCE_ITEM =
             ITEMS.register("radar_surveillance", () -> new BlockItem(RADAR_SURVEILLANCE.get(), new Item.Properties()));
 
+    public static final DeferredHolder<Block, Block> EARLY_WARNING_RADAR =
+            BLOCKS.register("early_warning_radar", () -> new EarlyWarningRadarBlock(
+                    BlockBehaviour.Properties.of().mapColor(MapColor.METAL).strength(4.0f)));
+    public static final DeferredHolder<Item, Item> EARLY_WARNING_RADAR_ITEM =
+            ITEMS.register("early_warning_radar", () -> new BlockItem(EARLY_WARNING_RADAR.get(), new Item.Properties()));
+
     public static final DeferredHolder<Block, Block> RADAR_SCOPE =
             BLOCKS.register("radar_scope", () -> new RadarScopeBlock(
                     BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_BLACK).strength(2.0f)));
@@ -126,6 +132,13 @@ public final class ReconSystem implements WFSystem {
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<RadarSurveillanceBlockEntity>> RADAR_SURVEILLANCE_BE =
             BLOCK_ENTITIES.register("radar_surveillance", () -> BlockEntityType.Builder.of(
                     RadarSurveillanceBlockEntity::new, RADAR_SURVEILLANCE.get()).build(null));
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<EarlyWarningRadarBlockEntity>> EARLY_WARNING_RADAR_BE =
+            BLOCK_ENTITIES.register("early_warning_radar", () -> BlockEntityType.Builder.of(
+                    EarlyWarningRadarBlockEntity::new, EARLY_WARNING_RADAR.get()).build(null));
+
+    public static BlockEntityType<EarlyWarningRadarBlockEntity> earlyWarningRadarType() {
+        return EARLY_WARNING_RADAR_BE.get();
+    }
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<RadarScopeBlockEntity>> RADAR_SCOPE_BE =
             BLOCK_ENTITIES.register("radar_scope", () -> BlockEntityType.Builder.of(
                     RadarScopeBlockEntity::new, RADAR_SCOPE.get()).build(null));
@@ -163,6 +176,7 @@ public final class ReconSystem implements WFSystem {
     public void register(IEventBus modBus, ModContainer container) {
         CreativeTabs.contribute("recon", 600, out -> {
             out.accept(RADAR_SURVEILLANCE_ITEM.get());
+            out.accept(EARLY_WARNING_RADAR_ITEM.get());
             out.accept(RADAR_SCOPE_ITEM.get());
             out.accept(ReconContent.PORTABLE_JAMMER.get());
             out.accept(ReconContent.RECON_HUB_ITEM.get());
