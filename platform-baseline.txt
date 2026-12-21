@@ -942,6 +942,8 @@ src/main/java/com/wf/wflib/pda/api/client/TextPromptScreen.java:net.minecraft.cl
 src/main/java/com/wf/wflib/pda/client/Fastfetch.java:com.mojang.blaze3d.platform.GlStateManager
 src/main/java/com/wf/wflib/pda/client/PdaItemClient.java:net.minecraft.client.renderer.BlockEntityWithoutLevelRenderer
 src/main/java/com/wf/wflib/pda/client/PdaKeys.java:net.neoforged.fml.common.EventBusSubscriber
+src/main/java/com/wf/wflib/pda/client/theme/PdaThemes.java:net.neoforged.fml.common.EventBusSubscriber
+src/main/java/com/wf/wflib/pda/client/theme/PdaThemes.java:net.neoforged.neoforge.client.event.RegisterClientReloadListenersEvent
 src/main/java/com/wf/wflib/pda/client/theme/ThemeMenu.java:net.neoforged.neoforge.common.ModConfigSpec
 src/main/java/com/wf/wflib/pda/gametest/PdaCarriedGameTest.java:net.minecraft.gametest.framework.GameTest
 src/main/java/com/wf/wflib/pda/gametest/PdaCarriedGameTest.java:net.neoforged.neoforge.gametest.PrefixGameTestTemplate

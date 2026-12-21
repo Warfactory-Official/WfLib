@@ -22,6 +22,7 @@ public final class PdaThemeState {
     /** True while the PDA layout draws; shared widgets skip theme chrome elsewhere. */
     static boolean inPda;
     private PdaTheme theme;
+    private static PdaTheme override;
     private boolean menu;
 
     private PdaThemeState() {
@@ -31,14 +32,33 @@ public final class PdaThemeState {
         return INSTANCE;
     }
 
+    /** Re-resolves the configured theme after the registry changed. */
+    public static void reload() {
+        INSTANCE.theme = null;
+    }
+
+    static PdaTheme overridden() {
+        return override;
+    }
+
+    /** Forces {@code next} (nullable = none) for the current draw; returns the previous override. */
+    static PdaTheme override(PdaTheme next) {
+        PdaTheme before = override;
+        override = next;
+        return before;
+    }
+
+    /** Never null: the bundled fallback is installed before any resource reload. */
     public static PdaTheme theme() {
+        if (override != null) {
+            return override;
+        }
         PdaThemeState s = INSTANCE;
         if (s.theme == null) {
-            String override = System.getProperty(THEME_PROPERTY);
-            s.theme = PdaThemes.get(override != null ? override : read(PdaClientConfig.THEME, "classic"));
+            String forced = System.getProperty(THEME_PROPERTY);
+            s.theme = PdaThemes.get(forced != null ? forced : read(PdaClientConfig.THEME, PdaThemes.FALLBACK));
         }
-        // CUSTOM is rebuilt on every colour edit: always the latest one.
-        return com.wf.wflib.pda.api.client.PdaTheme.CUSTOM_ID.equals(s.theme.id()) ? PdaThemes.get(s.theme.id()) : s.theme;
+        return s.theme;
     }
 
     private static <T> T read(ModConfigSpec.ConfigValue<T> value, T fallback) {
@@ -61,19 +81,6 @@ public final class PdaThemeState {
             // Unbaked spec (too early): the switch still applies for this session through the caller.
         }
     }
-
-    public static void select(PdaTheme next) {
-        if (theme() != next) PdaSounds.tab();
-        INSTANCE.theme = next;
-        try {
-            PdaClientConfig.THEME.set(next.id());
-            PdaClientConfig.THEME.save();
-        } catch (IllegalStateException ignored) {
-            // Unbaked spec: session only.
-        }
-    }
-
-    public static boolean gamma() { return theme() == PdaTheme.GAMMA; }
 
     public static boolean inPda() { return inPda; }
 
@@ -117,10 +124,6 @@ public final class PdaThemeState {
     }
 
     public static void register() {
-        Signals.bool(THEME, "gamma", s -> gamma());
-        for (String app : new String[]{"map", "alerts", "terminal"}) {
-            Signals.bool(THEME, app, s -> PdaClient.app() != null && PdaClient.app().id().toString().equals("wflib:" + app));
-        }
         Signals.bool(THEME, "effects", s -> effects());
         Signals.bool(THEME, "scanlines", s -> flag(PdaClientConfig.SCANLINES, true));
         Signals.bool(THEME, "flicker", s -> flag(PdaClientConfig.FLICKER, false));

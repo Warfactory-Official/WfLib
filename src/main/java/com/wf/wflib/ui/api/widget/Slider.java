@@ -1,6 +1,8 @@
 package com.wf.wflib.ui.api.widget;
 
 import com.wf.wflib.ui.api.UiSkin;
+import com.wf.wflib.ui.api.theme.ThemeSkin;
+import com.wf.wflib.ui.api.theme.ThemeSkin.Ctl;
 import com.wf.gemrender.ui.Canvas;
 import com.wf.wflib.ui.api.Binder;
 import com.wf.wflib.ui.api.ColorProp;
@@ -67,13 +69,14 @@ public record Slider(String w, String h, String value, UiSetter set, float step,
             Canvas canvas = ev.canvas;
             float at = x + (float) (current * width);
             if (UiSkin.current().active()) {
+                ThemeSkin skin = UiSkin.current().theme().skin();
                 float cy = y + height / 2;
-                canvas.fill(x, cy - .5f, x + width, cy + .5f, 0xFF737B80);
-                canvas.fill(x, cy - .5f, at, cy + .5f, 0xFFDADCDD);
+                canvas.fill(x, cy - .5f, x + width, cy + .5f, skin.ctl(Ctl.SLIDER_TRACK));
+                canvas.fill(x, cy - .5f, at, cy + .5f, skin.ctl(Ctl.SLIDER_FILL));
                 float k = Math.max(1, Math.min(2, height / 3));
                 float center = Math.clamp(at, x + k, Math.max(x + k, x + width - k));
-                canvas.fill(center - k, y, center + k, y + height, 0xFFB7BDC1);
-                canvas.line(center, y + 1, center, y + height - 1, .5f, 0xFF343A3D);
+                canvas.fill(center - k, y, center + k, y + height, skin.ctl(Ctl.SLIDER_THUMB));
+                canvas.line(center, y + 1, center, y + height - 1, .5f, skin.ctl(Ctl.SLIDER_NOTCH));
             } else {
                 canvas.fill(x, y, x + width, y + height, back.get(ev));
                 canvas.fill(x, y, at, y + height, front.get(ev));

@@ -21,11 +21,9 @@ import com.wf.wflib.ui.api.Widget;
 import com.wf.wflib.ui.api.WidgetDef;
 import com.mojang.blaze3d.platform.InputConstants;
 import com.wf.wflib.ui.api.ColorProp;
-import com.wf.wflib.ui.api.UiSkin;
 import com.wf.wflib.ui.api.input.Interactive;
 import com.wf.wflib.ui.api.input.TextLine;
 import com.wf.wflib.ui.api.input.UiKeyboard;
-import com.wf.wflib.ui.api.theme.Chamfer;
 import com.wf.wflib.ui.api.input.UiDrag;
 import com.wf.wflib.ui.api.widget.Button;
 import com.wf.wflib.ui.api.widget.Feed;
@@ -947,14 +945,8 @@ public final class DronesApp implements PdaApp {
                     fill = down.get(ev);
                 }
                 Canvas canvas = ev.canvas;
-                float cut = UiSkin.current().inPda() ? Chamfer.cut(W, H) : 0;
-                if (cut > 0) {
-                    Chamfer.fill(canvas, x, y, x + W, y + H, cut, fill);
-                    Chamfer.frame(canvas, x + 0.5f, y + 0.5f, x + W - 0.5f, y + H - 0.5f, cut, 1, edge.get(ev));
-                } else {
-                    canvas.fill(x, y, x + W, y + H, fill);
-                    canvas.frame(x, y, x + W, y + H, 1, edge.get(ev));
-                }
+                canvas.fill(x, y, x + W, y + H, fill);
+                canvas.frame(x, y, x + W, y + H, 1, edge.get(ev));
                 String label = PAD[key];
                 PdaText.line(ev, label, x + (W - canvas.width(label)) / 2, y + 2, W, on ? text.get(ev) : dim.get(ev));
             }

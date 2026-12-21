@@ -12,7 +12,6 @@ import java.util.List;
 public final class PdaApps {
     public static final OrderedRegistry<PdaApp> APPS = OrderedRegistry.create("pda", "pda.apps");
     private static final List<PdaApp> VISIBLE = new ArrayList<>();
-    private static final List<PdaApp> HOME = new ArrayList<>();
 
     private PdaApps() {
     }
@@ -36,13 +35,7 @@ public final class PdaApps {
     }
 
     static List<PdaApp> visible() {
-        if (!PdaThemeState.gamma()) return VISIBLE;
-        HOME.clear();
-        for (PdaApp app : VISIBLE) {
-            String id = app.id().toString();
-            if (!id.equals("wflib:map") && !id.equals("wflib:alerts") && !id.equals("wflib:terminal")) HOME.add(app);
-        }
-        return HOME;
+        return VISIBLE;
     }
 
     static void refresh(LocalPlayer player) {

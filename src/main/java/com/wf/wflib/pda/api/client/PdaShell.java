@@ -2,9 +2,9 @@ package com.wf.wflib.pda.api.client;
 
 import com.wf.gemrender.ui.Canvas;
 import com.wf.wflib.pda.api.client.PdaThemeState.Token;
+import com.wf.wflib.pda.client.theme.ThemeBackdrop;
 import com.wf.wflib.pda.client.theme.ThemeLayer;
 import com.wf.wflib.pda.client.theme.ThemeMenu;
-import com.wf.wflib.pda.client.theme.GammaHeader;
 import com.wf.wflib.ui.api.Binder;
 import com.wf.wflib.ui.api.Signals;
 import com.wf.wflib.ui.api.Subject;
@@ -100,6 +100,16 @@ public final class PdaShell {
         return new Box("pda.th_panel", EDGE, 1, 0, 0, 0, w, h, Point.TOP_LEFT, null);
     }
 
+    /** Theme backdrop gradient; draws nothing for themes without one. */
+    public static WidgetDef backdrop() {
+        return new ThemeBackdrop();
+    }
+
+    /** Theme screen effects (gleam, scanlines, vignette, noise, flicker), meant as the last layer under the cursor. */
+    public static WidgetDef layer() {
+        return new ThemeLayer();
+    }
+
     /** Bound native app labels to their actual column; full text stays available on hover. */
     public static WidgetDef fit(String value, String colour, float w) {
         return new Text(value, colour, false, "1", Float.toString(Math.max(1, w)));
@@ -123,22 +133,21 @@ public final class PdaShell {
             }
           layout = new UiLayout(Ids.of(WFLib.MODID, "pda"), new ThemeScope(stack(
                     rect(WIDTH, HEIGHT, BACK),
+                    backdrop(),
                     when("pda.has_bg", new Image(PdaBackground.TEXTURE, WIDTH, HEIGHT, 0, 0, 1, 1, "#ffffffff", "0")),
                     rect(WIDTH, BAR, "pda.th_bar"),
                     at("0", Float.toString(BAR - 1), rect(WIDTH, 1, EDGE)),
-                    when("!pda_theme.gamma", stack(
                     when("pda.home", at("8", "5", text("{pda.title}", TEXT)),
                             stack(at("2", "2", new Button(item -> PdaClient.home(), "true", "0", HOVER, PRESS, EDGE,
                                             1, 0, 6, 2, 0, 13, Point.CENTER, text("< HOME", TEXT))),
                                     at("64", "5", text("{pda.title}", TEXT)))),
                     place(Float.toString(WIDTH - 8), "5", Point.TOP_RIGHT,
-                            text("{world.hour|02}:{world.minute|02}", TEXT)))),
-                    when("pda_theme.gamma", GammaHeader.build()),
+                            text("{world.hour|02}:{world.minute|02}", TEXT)),
                     at("0", Float.toString(BAR), new AppHost(apps, roots, home())),
                     PdaPopup.layer(),
                     ThemeMenu.panel(),
                     ThemeMenu.gear(),
-                    new ThemeLayer(),
+                    layer(),
                     new Cursor())), 0);
         }
        return layout;

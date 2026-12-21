@@ -3262,6 +3262,8 @@ com.wf.wflib.pda.client.PdaBackground -> net.minecraft.client.renderer.texture.T
 com.wf.wflib.pda.client.PdaItemClient -> net.minecraft.client.renderer.BlockEntityWithoutLevelRenderer
 com.wf.wflib.pda.client.PdaKeys -> net.minecraft.client.KeyMapping#<init>
 com.wf.wflib.pda.client.PdaKeys -> net.neoforged.fml.common.EventBusSubscriber
+com.wf.wflib.pda.client.theme.PdaThemes -> net.neoforged.fml.common.EventBusSubscriber
+com.wf.wflib.pda.client.theme.PdaThemes -> net.neoforged.neoforge.client.event.RegisterClientReloadListenersEvent
 com.wf.wflib.pda.gametest.PdaCarriedGameTest -> net.minecraft.gametest.framework.GameTest
 com.wf.wflib.pda.gametest.PdaCarriedGameTest -> net.minecraft.world.item.ItemStack#<init>
 com.wf.wflib.pda.gametest.PdaCarriedGameTest -> net.neoforged.neoforge.gametest.PrefixGameTestTemplate
@@ -4960,8 +4962,6 @@ com.wf.wflib.ui.api.WorldScreens -> com.mojang.blaze3d.vertex.VertexConsumer#set
 com.wf.wflib.ui.api.WorldScreens -> com.mojang.blaze3d.vertex.VertexConsumer#setLight
 com.wf.wflib.ui.api.WorldScreens -> com.mojang.blaze3d.vertex.VertexConsumer#setUv
 com.wf.wflib.ui.api.WorldScreens -> net.minecraft.client.renderer.RenderType
-com.wf.wflib.ui.api.theme.PdaFont -> net.minecraft.network.chat.Style#getFont
-com.wf.wflib.ui.api.theme.PdaFont -> net.minecraft.network.chat.Style#withFont
 com.wf.wflib.ui.api.widget.EntityView -> net.minecraft.client.gui.GuiGraphics
 com.wf.wflib.ui.api.widget.EntityView -> net.minecraft.client.gui.screens.inventory.InventoryScreen#renderEntityInInventory
 com.wf.wflib.ui.api.widget.FilmFx -> com.mojang.blaze3d.platform.NativeImage#setPixelRGBA

@@ -2,7 +2,6 @@ package com.wf.wflib.ui.api.widget;
 
 import com.wf.wflib.ui.api.UiSkin;
 import com.wf.gemrender.ui.Canvas;
-import com.wf.wflib.ui.api.theme.Chamfer;
 import com.wf.wflib.ui.api.Binder;
 import com.wf.wflib.ui.api.BoolProp;
 import com.wf.wflib.ui.api.ColorProp;
@@ -115,21 +114,11 @@ public record Button(UiAction action, String enabled, String background, String 
                     canvas.roundFrame(x, y, x1, y1, radius, borderWidth, e);
                 }
             } else {
-                float cut = UiSkin.current().inPda() ? Chamfer.cut(x1 - x, y1 - y) : 0;
-                if (cut > 0) {
-                    if ((b >>> 24) != 0) {
-                        Chamfer.fill(canvas, x, y, x1, y1, cut, b);
-                    }
-                    if ((e >>> 24) != 0 && borderWidth > 0) {
-                        Chamfer.frame(canvas, x + borderWidth / 2, y + borderWidth / 2, x1 - borderWidth / 2, y1 - borderWidth / 2, cut, borderWidth, e);
-                    }
-                } else {
-                    if ((b >>> 24) != 0) {
-                        canvas.fill(x, y, x1, y1, b);
-                    }
-                    if ((e >>> 24) != 0 && borderWidth > 0) {
-                        canvas.frame(x, y, x1, y1, borderWidth, e);
-                    }
+                if ((b >>> 24) != 0) {
+                    canvas.fill(x, y, x1, y1, b);
+                }
+                if ((e >>> 24) != 0 && borderWidth > 0) {
+                    canvas.frame(x, y, x1, y1, borderWidth, e);
                 }
             }
             if (node != null) {
