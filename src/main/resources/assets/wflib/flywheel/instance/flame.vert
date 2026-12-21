@@ -2,6 +2,7 @@
 
 const float FLAME_WIDTH = 0.75;
 const float FLAME_HEIGHT = 1.5;
+const float FRAME_RATE = 10.0;
 
 void flw_instanceVertex(in FlwInstance i) {
     GemRenderParticle p = gemrender_particle(i.particle);
@@ -22,7 +23,7 @@ void flw_instanceVertex(in FlwInstance i) {
     vec3 right = dot(level, level) > 1e-4 ? normalize(level) : camRight;
     vec3 up = vec3(0.0, 1.0, 0.0);
 
-    float cell = floor(fract(p.spinPhase * 7.13) * 4.0);
+    float cell = mod(floor(fract(p.spinPhase * 7.13) * 4.0) + floor(age * FRAME_RATE), 4.0);
     float mirror = fract(p.spinPhase * 3.37) < 0.5 ? -1.0 : 1.0;
     // Tongue shortens as it burns out.
     float height = FLAME_HEIGHT * (1.0 - 0.35 * unitAge);

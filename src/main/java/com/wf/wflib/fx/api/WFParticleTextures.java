@@ -29,7 +29,7 @@ public final class WFParticleTextures {
     public static final ResourceLocation SMOKE =
             Ids.of(WFLib.MODID, "textures/particle/smoke.png");
 
-    /** 2x2 atlas of flame tongues; cell per particle in {@link #FLAME_VERTEX}. */
+    /** 2x2 atlas of 32x32 pixel-art flame frames, nearest-sampled; cell = frame, stepped by age in {@link #FLAME_VERTEX}. */
     public static final ResourceLocation FLAME =
             Ids.of(WFLib.MODID, "textures/particle/flame.png");
 
