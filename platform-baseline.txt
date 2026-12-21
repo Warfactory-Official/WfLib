@@ -736,6 +736,8 @@ src/main/java/com/wf/wflib/missile/gametest/DownedGameTest.java:net.minecraft.ga
 src/main/java/com/wf/wflib/missile/gametest/DownedGameTest.java:net.neoforged.neoforge.gametest.PrefixGameTestTemplate
 src/main/java/com/wf/wflib/missile/gametest/GlideGameTest.java:net.minecraft.gametest.framework.GameTest
 src/main/java/com/wf/wflib/missile/gametest/GlideGameTest.java:net.neoforged.neoforge.gametest.PrefixGameTestTemplate
+src/main/java/com/wf/wflib/missile/gametest/InterceptSalvoGameTest.java:net.minecraft.gametest.framework.GameTest
+src/main/java/com/wf/wflib/missile/gametest/InterceptSalvoGameTest.java:net.neoforged.neoforge.gametest.PrefixGameTestTemplate
 src/main/java/com/wf/wflib/missile/gametest/MissileLabGameTest.java:net.minecraft.gametest.framework.GameTest
 src/main/java/com/wf/wflib/missile/gametest/MissileLabGameTest.java:net.neoforged.neoforge.gametest.PrefixGameTestTemplate
 src/main/java/com/wf/wflib/missile/gametest/SeekerDecoyGameTest.java:net.minecraft.gametest.framework.GameTest
