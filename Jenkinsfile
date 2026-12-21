@@ -3,6 +3,7 @@
 wfBuild(
     repo: 'WfLib',
     upstream: ['GemRender/main', 'Advanced-Hitbox-Framework/main', 'WarForge-Remaintained/multi-version'],
+    await: ['GemRender/main', 'Advanced-Hitbox-Framework/main'],
     jdk: '21',
     zig: true,
     branches: ['main'],
