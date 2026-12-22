@@ -62,6 +62,7 @@
     "world.MixinServerPlayerSpawnAreas",
     "world.PlacedFeatureAllocationMixin",
     "world.ConfiguredFeatureRoadSetbackMixin",
+    "world.dynamictrees.DynamicTreeFeatureRoadSetbackMixin",
     "world.ChunkStatusTasksRoadSweepMixin"
   ],
   "client": [

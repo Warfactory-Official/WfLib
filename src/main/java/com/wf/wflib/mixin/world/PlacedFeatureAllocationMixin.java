@@ -3,6 +3,8 @@ package com.wf.wflib.mixin.world;
 import com.wf.wflib.world.WorldSystem;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.WorldGenRegion;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.WorldGenLevel;
 import net.minecraft.world.level.chunk.ChunkGenerator;
@@ -38,7 +40,8 @@ public abstract class PlacedFeatureAllocationMixin {
     @Inject(method = "placeWithBiomeCheck", at = @At("HEAD"), cancellable = true)
     private void wflib$allocate(WorldGenLevel level, ChunkGenerator generator, RandomSource random, BlockPos pos,
                                  CallbackInfoReturnable<Boolean> cir) {
-        if (!WorldSystem.active()) {
+        // Seed-LOD decorators: no ServerLevel, getLevel() throws => feature lost.
+        if (!WorldSystem.active() || !(level instanceof WorldGenRegion || level instanceof ServerLevel)) {
             return;
         }
         PlacedFeature self = (PlacedFeature) (Object) this;

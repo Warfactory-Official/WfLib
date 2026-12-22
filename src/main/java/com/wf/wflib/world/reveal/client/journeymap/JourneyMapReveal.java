@@ -8,11 +8,15 @@ import journeymap.client.io.FileHandler;
 import journeymap.client.model.map.MapType;
 import journeymap.client.model.region.RegionImageCache;
 import journeymap.client.task.main.InvalidateLodsTask;
+import journeymap.client.ui.fullscreen.Fullscreen;
 import net.minecraft.client.Minecraft;
 import net.minecraft.world.level.Level;
 import org.jetbrains.annotations.Nullable;
 
 import java.io.File;
+import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.HashSet;
 import java.util.Set;
@@ -117,10 +121,23 @@ public final class JourneyMapReveal {
         return out;
     }
 
-    /** Persists live edits, drops region textures and LOD caches so views re-read through {@link #fill}. */
-    public static void refresh() {
+    /**
+     * Persists live edits, drops region textures so views re-read through {@link #fill}. Saved LODs dropped only when
+     * painted from another snapshot, or from none: map already open.
+     */
+    public static void refresh(long hash) {
+        Minecraft mc = Minecraft.getInstance();
         RegionImageCache.INSTANCE.flushToDisk(true);
-        InvalidateLodsTask.queue(false);
+        Path marker = FileHandler.getJMWorldDir(mc).toPath().resolve("wflib_reveal_lods");
+        String painted = Long.toHexString(hash);
+        try {
+            if (mc.screen instanceof Fullscreen || !Files.exists(marker) || !Files.readString(marker).equals(painted)) {
+                InvalidateLodsTask.queue(true);
+                Files.writeString(marker, painted);
+            }
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
         RegionImageCache.INSTANCE.clear();
     }
 }

@@ -115,7 +115,7 @@ public final class RevealClient {
             painter = new RevealPainter(hash, snapshot, colors.surface, colors.water, colors.biome);
             WorldSystem.LOGGER.info("map reveal: snapshot {} installed", Long.toHexString(hash));
             if (ModList.get().isLoaded("journeymap")) {
-                JourneyMapReveal.refresh();
+                JourneyMapReveal.refresh(hash);
             }
         });
     }
