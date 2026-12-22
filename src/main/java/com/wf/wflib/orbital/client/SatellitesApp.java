@@ -77,6 +77,7 @@ public final class SatellitesApp implements PdaApp {
     private static final Map<Long, String> LOGGED = new HashMap<>();
     private static final TextLine INPUT = new TextLine(96, SatellitesApp::submit);
     private static Uplink.Link link = Uplink.Link.NONE;
+    private static List<SatStatusPacket.Verb> console = List.of();
     private static long selectedId;
     private static boolean imagery;
     private static int scale = 2;
@@ -88,9 +89,11 @@ public final class SatellitesApp implements PdaApp {
             String payload = s.payload().substring(s.payload().indexOf(':') + 1).toUpperCase(Locale.ROOT);
             String where = !s.contact() ? "NO CONTACT" : s.overhead() ? "OVERHEAD" : s.nextPass() < 0 ? "IN CONTACT"
                     : "PASS " + clock(s.nextPass());
-            String info = String.format(Locale.ROOT, "FUEL %d%%  PWR %d%%  POS %d %d", Math.round(s.fuel() * 100),
+            String info = s.fuel() < 0 ? String.format(Locale.ROOT, "TARGET %d %d", s.x(), s.z())
+                    : String.format(Locale.ROOT, "FUEL %d%%  PWR %d%%  POS %d %d", Math.round(s.fuel() * 100),
                     Math.round(s.power() * 100), s.x(), s.z());
-            String pass = (s.overhead() ? "OVERHEAD NOW" : s.nextPass() < 0 ? "NO PASS WITHIN 20 MIN"
+            String pass = s.nextPass() == SatStatusPacket.Sat.ALWAYS
+                    ? s.contact() ? "ALWAYS IN REACH" : "NOTHING ON THIS FREQUENCY" : (s.overhead() ? "OVERHEAD NOW" : s.nextPass() < 0 ? "NO PASS WITHIN 20 MIN"
                     : "NEXT PASS " + clock(s.nextPass())) + (s.threat() >= 0 ? "   HUNTER " + clock(s.threat()) : "");
             return new Row(s, payload, payload + "  " + where, info, pass);
         }
@@ -121,6 +124,7 @@ public final class SatellitesApp implements PdaApp {
 
     public static void accept(SatStatusPacket status) {
         link = status.link();
+        console = status.console();
         SurveyCache.bind(status.netId());
         Map<Long, Row> old = new HashMap<>();
         for (Row row : ROWS) {
@@ -262,6 +266,12 @@ public final class SatellitesApp implements PdaApp {
     }
 
     private static void command(String[] words) {
+        for (SatStatusPacket.Verb v : console) {
+            if (v.name().equalsIgnoreCase(words[0])) {
+                send(0, v, Arrays.copyOfRange(words, 1, words.length));
+                return;
+            }
+        }
         Row target = byName(words[0]);
         int verbAt = 0;
         if (target != null && words.length > 1) {
@@ -285,16 +295,23 @@ public final class SatellitesApp implements PdaApp {
             log("err: " + target.sat().callsign() + " has no verb '" + verb + "' (help)", ALERT);
             return;
         }
-        if (args.length != known.arity()) {
-            log("err: " + verb + " takes " + known.arity() + " argument(s)", ALERT);
+        send(target.sat().id(), known, args);
+    }
+
+    private static void send(long satId, SatStatusPacket.Verb verb, String[] args) {
+        if (args.length != verb.arity()) {
+            log("err: " + verb.name() + " takes " + verb.arity() + " argument(s)", ALERT);
             return;
         }
-        PacketDistributor.sendToServer(new SatCommandPacket(target.sat().id(), verb, List.of(args)));
+        PacketDistributor.sendToServer(new SatCommandPacket(satId, verb.name(), List.of(args)));
     }
 
     private static void help(Row row) {
         log("local: help [sat], sats, select <sat|#n>, spot [x z], clear", PdaTheme.dim());
         log("bus: [sat|#n] <verb> <args>  (selected sat if omitted)", PdaTheme.dim());
+        for (SatStatusPacket.Verb v : console) {
+            log("  ! " + v.name() + " /" + v.arity() + "  " + v.describe(), PdaTheme.dim());
+        }
         if (row == null) {
             return;
         }
