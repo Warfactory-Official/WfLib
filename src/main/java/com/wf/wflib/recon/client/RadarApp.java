@@ -1,5 +1,8 @@
 package com.wf.wflib.recon.client;
 
+import net.minecraft.client.resources.language.I18n;
+import com.wf.wflib.recon.api.TrackQuality;
+import com.wf.wflib.recon.api.PdaRadarSource;
 import com.wf.gemrender.ui.Canvas;
 import com.wf.wflib.recon.PdaRadarPacket;
 import com.wf.wflib.recon.PdaRadarSubscribePacket;
@@ -94,7 +97,7 @@ public final class RadarApp implements PdaApp {
     }
 
     private static void contact(Subject<Contact> subject) {
-        Signals.text(subject, "kind", 10, Contact::kind);
+        Signals.text(subject, "kind", 32, Contact::kind);
         Signals.text(subject, "bands", 8, Contact::bands);
         Signals.text(subject, "quality", 10, Contact::quality);
         Signals.choice(subject, "iff", IffState.class, Contact::iff);
@@ -130,7 +133,7 @@ public final class RadarApp implements PdaApp {
         CONTACTS.clear();
         ScopeFrame frame = packet.frame();
         if (frame == null) {
-            return;
+            return; // no uplink: the server sends no extras either
         }
         int sonarBit = 1 << Band.SONAR.ordinal();
         double best = RESELECT * RESELECT;
@@ -145,6 +148,17 @@ public final class RadarApp implements PdaApp {
                     best = dx * dx + dz * dz;
                     selected = contact;
                 }
+            }
+        }
+        for (PdaRadarSource.Contact extra : packet.extras()) {
+            // a plain point fix: no error circle, no side, tagged "X" as not from any of the net's bands
+            ScopeFrame.Blip blip = new ScopeFrame.Blip(extra.x(), extra.y(), extra.z(), 0, 1,
+                    (byte) (TrackQuality.values().length - 1), (byte) 0, (byte) IffState.UNKNOWN.ordinal(),
+                    (short) 1, (short) 0, (byte) 0, (byte) 0);
+            Contact contact = new Contact(blip, I18n.get(extra.name()), "EXT", blip.qualityValue().name(), false);
+            CONTACTS.add(contact);
+            if (hadSelection && Math.hypot(extra.x() - sx, extra.z() - sz) < RESELECT) {
+                selected = contact;
             }
         }
         CONTACTS.sort(Comparator.comparingDouble(Contact::distance));

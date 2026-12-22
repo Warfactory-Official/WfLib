@@ -7,6 +7,8 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
+import net.neoforged.neoforge.client.event.MovementInputUpdateEvent;
+import com.wf.wflib.stream.api.client.DetachedView;
 import net.neoforged.neoforge.client.event.ViewportEvent;
 import com.wf.wflib.cam.api.client.DroneCamHud;
 import com.wf.wflib.cam.api.client.ScreenSensor;
@@ -21,6 +23,18 @@ public final class DronePilotView {
     private static int piloted;
 
     private DronePilotView() {
+    }
+
+    /**
+     * Vanilla copies the move keys onto the player only while the camera is the player, so a pilot's stick would
+     * never reach the server. Any {@link com.wf.wflib.stream.api.DetachedBodyHost}, not only drones.
+     */
+    @SubscribeEvent
+    static void onInput(MovementInputUpdateEvent event) {
+        if (DetachedView.host() != null && event.getEntity() instanceof LocalPlayer player) {
+            player.xxa = event.getInput().leftImpulse;
+            player.zza = event.getInput().forwardImpulse;
+        }
     }
 
     @SubscribeEvent
