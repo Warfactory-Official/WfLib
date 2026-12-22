@@ -41,6 +41,7 @@ import java.util.Arrays;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
@@ -98,6 +99,7 @@ public final class WfLive {
         JsonObject o = c.toJsonTree();
         o.remove("resources");
         o.remove("anomalies");
+        o.remove("spawns");
         return o.toString();
     }
 
@@ -385,7 +387,7 @@ public final class WfLive {
         JsonObject o = c.toJsonTree();
         for (String k : List.of("bands", "temperature", "moisture", "temp_dither", "moist_dither", "dither_wavelength",
                 "orographic", "river_width", "river_freeze_temp", "ridges_floor", "river_erosion", "river_injectors",
-                "resources", "anomalies")) {
+                "resources", "anomalies", "spawns")) {
             o.remove(k);
         }
         return o.toString();
@@ -610,11 +612,35 @@ public final class WfLive {
     }
 
     /** Problems: config + resources (catalog-checked) + allocation compile error. */
+    private double dryShare(WfConfig.SpawnArea a) {
+        int n = 17, in = 0, dry = 0;
+        double[] xs = new double[n], zs = new double[n];
+        for (int i = 0; i < n; i++) {
+            double t = (2.0 * i / (n - 1) - 1) * a.radius;
+            xs[i] = a.x + t;
+            zs[i] = a.z + t;
+        }
+        Eval e = new Eval(xs, zs, false);
+        for (int i = 0; i < n * n; i++) {
+            if (Math.hypot(xs[i % n] - a.x, zs[i / n] - a.z) <= a.radius) {
+                in++;
+                dry += e.land[i] && e.height[i] >= cfg.seaLevel ? 1 : 0;
+            }
+        }
+        return (double) dry / in;
+    }
+
     public List<String> problems() {
         List<String> p = new ArrayList<>(Validate.config(cfg));
         p.addAll(ResourcesGen.validate(cfg, base.catalogIds));
         if (allocationError != null) {
             p.add("resource allocation: " + allocationError);
+        }
+        for (int i = 0; i < cfg.spawns().size(); i++) {
+            double land = dryShare(cfg.spawns.get(i));
+            if (land < 0.1) {
+                p.add(String.format(Locale.ROOT, "spawn area %d is %.0f%% dry land", i, 100 * land));
+            }
         }
         return p;
     }

@@ -13,6 +13,7 @@ import net.minecraft.world.level.levelgen.DensityFunctions;
 import net.minecraft.world.level.levelgen.LegacyRandomSource;
 import net.minecraft.world.level.levelgen.NoiseBasedChunkGenerator;
 import net.minecraft.world.level.levelgen.NoiseGeneratorSettings;
+import net.minecraft.world.level.levelgen.NoiseRouter;
 import net.minecraft.world.level.levelgen.NoiseSettings;
 import net.minecraft.world.level.levelgen.Noises;
 import net.minecraft.world.level.levelgen.RandomState;
@@ -20,6 +21,8 @@ import net.minecraft.world.level.levelgen.synth.BlendedNoise;
 import net.minecraft.world.level.levelgen.synth.NormalNoise;
 import org.jetbrains.annotations.Nullable;
 import com.wf.wflib.platform.ids.Ids;
+
+import java.lang.reflect.Method;
 
 /**
  * What a preview samples. {@code settings.noiseRouter()} unwired, {@code randomState.router()} wired; both after
@@ -38,6 +41,33 @@ public record PreviewSource(String label, long seed, NoiseGeneratorSettings sett
                 level.getChunkSource().randomState(), generator.getBiomeSource(),
                 settings.noiseSettings().clampToHeightAccessor(level), generator.getSeaLevel(), level.registryAccess(),
                 level.dimension(), AllocationIndexManager.get(level));
+    }
+
+    /** {@code NoiseRouterExtension.c2me$getOriginalNoiseRouter}; null: C2ME's density function compiler off. */
+    @Nullable
+    private static final Method C2ME_ORIGINAL = c2meOriginal();
+
+    @Nullable
+    private static Method c2meOriginal() {
+        try {
+            return NoiseRouter.class.getMethod("c2me$getOriginalNoiseRouter");
+        } catch (NoSuchMethodException e) {
+            return null;
+        }
+    }
+
+    /** Wired router. C2ME-compiled functions: {@code codec()} throws, tree inaccessible => its pre-compile router. */
+    NoiseRouter router() {
+        NoiseRouter router = randomState.router();
+        if (C2ME_ORIGINAL == null) {
+            return router;
+        }
+        try {
+            NoiseRouter original = (NoiseRouter) C2ME_ORIGINAL.invoke(router);
+            return original != null ? original : router;
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException("c2me original router: " + e, e);
+        }
     }
 
     public int cellWidth() {

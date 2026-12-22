@@ -12,6 +12,7 @@ import com.wf.wflib.world.api.AllocationSystems;
 import com.wf.wflib.world.api.AnomalySiteSystem;
 import com.wf.wflib.world.api.Deeprock;
 import com.wf.wflib.world.api.PlacedFeatures;
+import com.wf.wflib.world.api.SpawnAreas;
 import com.wf.wflib.world.client.WorldClientSetup;
 import com.wf.wflib.world.density.WFDensityFunctions;
 import com.wf.wflib.world.preview.PreviewCommands;
@@ -24,6 +25,7 @@ import com.wf.wflib.world.road.RoadIndexManager;
 import com.wf.wflib.world.road.RoadRegistries;
 import com.wf.wflib.world.road.WorldgenPackProvider;
 import com.wf.wflib.world.rock.PlayerUnbreakable;
+import com.wf.wflib.world.spawn.SpawnSpots;
 
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceLocation;
@@ -42,6 +44,7 @@ import net.neoforged.fml.ModLoader;
 import net.neoforged.fml.ModLoadingIssue;
 import net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent;
 import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.registries.DataPackRegistryEvent;
 import net.neoforged.neoforge.registries.DeferredRegister;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -117,6 +120,8 @@ public final class WorldSystem implements WFSystem {
         WFDensityFunctions.init(modBus);
         modBus.addListener(RoadRegistries::register);
         modBus.addListener(ResourceAllocation::register);
+        modBus.addListener(DataPackRegistryEvent.NewRegistry.class,
+                e -> e.dataPackRegistry(SpawnAreas.KEY, SpawnAreas.CODEC));
         modBus.addListener(WorldgenPackProvider::addPackFinders);
         modBus.addListener(PreviewNet::register);
         RevealConfig.register(container);
@@ -136,6 +141,7 @@ public final class WorldSystem implements WFSystem {
         NeoForge.EVENT_BUS.register(PreviewCommands.class);
         NeoForge.EVENT_BUS.addListener(PreviewNet::onLogout);
         NeoForge.EVENT_BUS.register(MapReveal.INSTANCE);
+        NeoForge.EVENT_BUS.register(SpawnSpots.INSTANCE);
     }
 
     @Override

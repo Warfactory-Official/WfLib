@@ -83,9 +83,10 @@ public final class WfEditorScreen extends WorldPreviewScreen {
             "warp_amplitude", "shelf_width", "river_width", "ridges_floor", "mountain_amplitude", "mountain_coverage",
             "cliff_amplitude", "land_relief", "land_height", "temp_dither", "moist_dither", "orographic", "world_seed",
             "layout_seed", "roads", "zone_shape", "road_seed", "bands", "temperature", "moisture", "resources",
-            "anomalies");
+            "anomalies", "spawns");
     private static final int[] LAYER_COLOURS = { 0xe6194b, 0x3cb44b, 0x4363d8, 0xf58231, 0x911eb4, 0x42d4f4,
             0xf032e6, 0xbfef45, 0x469990, 0x9a6324 };
+    private static final int SPAWN_COLOUR = 0xFF40F0A0;
     private static final List<String> GRIDS = List.of("256", "384", "512", "768");
     private static final List<String> VIEWS = List.of("biomes", "classes", "terrain", "density", "richness", "zone");
 
@@ -117,7 +118,8 @@ public final class WfEditorScreen extends WorldPreviewScreen {
     private String newZoneType = "circle";
     private boolean placing;
     private boolean anomPlacing;
-    private double placeR = 2000, placeW = 4, placeF = 30, anomR = 1500;
+    private boolean spawnPlacing;
+    private double placeR = 2000, placeW = 4, placeF = 30, anomR = 1500, spawnR = 500;
     @Nullable
     private double[] drag;
     private double dragTo;
@@ -448,6 +450,9 @@ public final class WfEditorScreen extends WorldPreviewScreen {
         if (section("World")) {
             worldSection();
         }
+        if (section("Spawn areas")) {
+            spawnSection();
+        }
         if (section("Terrain")) {
             terrainSection();
         }
@@ -735,6 +740,55 @@ public final class WfEditorScreen extends WorldPreviewScreen {
         }
     }
 
+    private void spawnSection() {
+        panel.hint("Players start and respawn at a random dry spot inside one of these. Each player keeps the same " +
+                "area; a bed or respawn anchor still wins. None = vanilla spawn.");
+        panel.row(Panel.toggle("Place area", spawnPlacing, v -> {
+            spawnPlacing = v;
+            if (v) {
+                placing = false;
+                anomPlacing = false;
+            }
+            rebuild();
+        }), Panel.button("Undo area", b -> {
+            if (!cfg.spawns().isEmpty()) {
+                cfg.spawns.removeLast();
+                rebuild();
+                changed();
+            }
+        }));
+        panel.field("new area radius", Panel.number(spawnR, false, "", v -> {
+            if (v != null) {
+                spawnR = Math.max(1, v);
+            }
+        }));
+        if (cfg.spawns().isEmpty()) {
+            panel.hint("no areas: Place area, then click (or drag a radius on) the map");
+        }
+        for (int i = 0; i < cfg.spawns.size(); i++) {
+            WfConfig.SpawnArea a = cfg.spawns.get(i);
+            int at = i;
+            panel.cols(new int[] { panel.inner() - 24, 22 }, Panel.button("spawn " + i, b -> {}), Panel.button("×",
+                    b -> {
+                        cfg.spawns.remove(at);
+                        rebuild();
+                        changed();
+                    }));
+            spawnNum("x", a.x, v -> a.x = v);
+            spawnNum("z", a.z, v -> a.z = v);
+            spawnNum("radius", a.radius, v -> a.radius = Math.max(1, v));
+        }
+    }
+
+    private void spawnNum(String label, int v, java.util.function.IntConsumer set) {
+        panel.field(label, Panel.number(v, false, "", x -> {
+            if (x != null) {
+                set.accept((int) Math.rint(x));
+                changed();
+            }
+        }));
+    }
+
     // ---------- anomalies (Go page buildAnomalies) ----------
 
     private static final double[] ANOM_TIERS = { 1, 0.5, 0, 0 };
@@ -763,6 +817,7 @@ public final class WfEditorScreen extends WorldPreviewScreen {
             anomPlacing = v;
             if (v) {
                 placing = false;
+                spawnPlacing = false;
             }
             rebuild();
         }), Panel.button("Undo field", b -> {
@@ -908,6 +963,7 @@ public final class WfEditorScreen extends WorldPreviewScreen {
             placing = v;
             if (v) {
                 anomPlacing = false;
+                spawnPlacing = false;
             }
             rebuild();
         }), Panel.button("Undo zone", b -> undoPlace()));
@@ -1765,21 +1821,34 @@ public final class WfEditorScreen extends WorldPreviewScreen {
         if (sel != null) {
             contours(g, s.overview(), sel, 0xFF000000 | LAYER_COLOURS[Math.floorMod(edit, LAYER_COLOURS.length)]);
         }
+        for (int i = 0; i < cfg.spawns().size(); i++) {
+            WfConfig.SpawnArea a = cfg.spawns.get(i);
+            circle(g, a.x, a.z, a.radius, 1, SPAWN_COLOUR);
+            String label = "spawn " + i;
+            int px = (int) sx(a.x), pz = (int) sz(a.z), w = font.width(label);
+            g.fill(px - 2, pz - 2, px + 2, pz + 2, SPAWN_COLOUR);
+            g.fill(px + 4, pz - 5, px + 8 + w, pz + 5, 0xB0000000);
+            g.drawString(font, label, px + 6, pz - 4, SPAWN_COLOUR, false);
+        }
         // chunk window outline
         double x0 = (winCx - winN / 2.0) * 16, z0 = (winCz - winN / 2.0) * 16, span = winN * 16;
         rect(g, x0, z0, x0 + span, z0 + span, 0xFFFFFFFF, 2);
         rect(g, x0, z0, x0 + span, z0 + span, 0xFF000000, 1);
         // place drag
         if (drag != null) {
-            int col = anomPlacing ? 0xFFFF40FF : 0xFF000000 | LAYER_COLOURS[Math.floorMod(edit, LAYER_COLOURS.length)];
-            int seg = 96;
-            for (int i = 0; i < seg; i += 2) {
-                double a0 = 2 * Math.PI * i / seg, a1 = 2 * Math.PI * (i + 1) / seg;
-                line(g, sx(drag[0] + dragTo * Math.cos(a0)), sz(drag[1] + dragTo * Math.sin(a0)),
-                        sx(drag[0] + dragTo * Math.cos(a1)), sz(drag[1] + dragTo * Math.sin(a1)), 2, col);
-            }
-            g.flush();
+            circle(g, drag[0], drag[1], dragTo, 2, spawnPlacing ? SPAWN_COLOUR : anomPlacing ? 0xFFFF40FF
+                    : 0xFF000000 | LAYER_COLOURS[Math.floorMod(edit, LAYER_COLOURS.length)]);
         }
+    }
+
+    private void circle(GuiGraphics g, double x, double z, double r, int step, int argb) {
+        int seg = 96;
+        for (int i = 0; i < seg; i += step) {
+            double a0 = 2 * Math.PI * i / seg, a1 = 2 * Math.PI * (i + 1) / seg;
+            line(g, sx(x + r * Math.cos(a0)), sz(z + r * Math.sin(a0)), sx(x + r * Math.cos(a1)),
+                    sz(z + r * Math.sin(a1)), 2, argb);
+        }
+        g.flush();
     }
 
     private void dashedRect(GuiGraphics g, double x0, double z0, double x1, double z1, int argb) {
@@ -2306,12 +2375,16 @@ public final class WfEditorScreen extends WorldPreviewScreen {
         return super.mouseScrolled(mouseX, mouseY, scrollX, scrollY);
     }
 
+    private double newRadius() {
+        return spawnPlacing ? spawnR : anomPlacing ? anomR : placeR;
+    }
+
     @Override
     protected boolean mapPressed(double x, double z, int button) {
         if (button != GLFW.GLFW_MOUSE_BUTTON_LEFT) {
             return false;
         }
-        if (!placing && !anomPlacing) {
+        if (!placing && !anomPlacing && !spawnPlacing) {
             if (hasShiftDown()) {
                 winCx = Mth.floor(x / 16);
                 winCz = Mth.floor(z / 16);
@@ -2325,7 +2398,7 @@ public final class WfEditorScreen extends WorldPreviewScreen {
             return true;
         }
         drag = new double[] { x, z };
-        dragTo = anomPlacing ? anomR : placeR;
+        dragTo = newRadius();
         return true;
     }
 
@@ -2335,7 +2408,7 @@ public final class WfEditorScreen extends WorldPreviewScreen {
             return false;
         }
         double d = Math.hypot(x - drag[0], z - drag[1]);
-        dragTo = d / bpp() < 4 ? Math.max(1, anomPlacing ? anomR : placeR) : Math.round(d);
+        dragTo = d / bpp() < 4 ? Math.max(1, newRadius()) : Math.round(d);
         return true;
     }
 
@@ -2347,6 +2420,16 @@ public final class WfEditorScreen extends WorldPreviewScreen {
         double radius = dragTo;
         double px = Math.round(drag[0]), pz = Math.round(drag[1]);
         drag = null;
+        if (spawnPlacing) {
+            WfConfig.SpawnArea a = new WfConfig.SpawnArea();
+            a.x = (int) px;
+            a.z = (int) pz;
+            a.radius = (int) Math.round(radius);
+            cfg.spawns().add(a);
+            rebuild();
+            changed();
+            return true;
+        }
         if (anomPlacing) {
             if (cfg.anomalies == null) {
                 WfConfig.Anomalies a = new WfConfig.Anomalies();

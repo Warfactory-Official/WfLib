@@ -1,5 +1,6 @@
 package com.wf.wflib.colony;
 
+import com.wf.wflib.platform.world.Levels;
 import com.wf.wflib.colony.api.EntityGlyphid;
 import com.wf.wflib.colony.api.GlyphidCaste;
 import com.wf.wflib.colony.api.GlyphidCastes;
@@ -33,7 +34,7 @@ public final class ColonyDebug {
         ServerLevel level = source.getLevel();
         ColonyData registry = ColonyData.get(level);
         PendingChunkEditData edits = PendingChunkEditData.get(level);
-        BlockPos spawn = level.getSharedSpawnPos();
+        BlockPos spawn = Levels.spawn(level);
 
         source.sendSuccess(() -> Component.literal(String.format(Locale.ROOT,
                 "%d colonies, %d warbands in flight; %d blocks owed to %d unloaded chunks",
@@ -95,9 +96,8 @@ public final class ColonyDebug {
             source.sendSuccess(() -> Component.literal("No colonies."), false);
             return 0;
         }
-        BlockPos spawn = source.getLevel().getSharedSpawnPos();
         for (Colony colony : registry.colonies()) {
-            int distance = (int) Colony.distanceFromSpawn(spawn, colony.x, colony.z);
+            int distance = (int) Colony.distanceFromSpawn(source.getLevel(), colony.x, colony.z);
             source.sendSuccess(() -> Component.literal("  " + colony + " @ " + distance + " from spawn"), false);
         }
         return registry.colonies().size();
@@ -382,7 +382,7 @@ public final class ColonyDebug {
 
     /** Why an empty answer is empty, which is a different question from what is nearby. */
     private static String nothingNearby(ServerLevel level, Vec3 pos, int radius) {
-        double fromSpawn = Colony.distanceFromSpawn(level.getSharedSpawnPos(), (int) pos.x, (int) pos.z);
+        double fromSpawn = Colony.distanceFromSpawn(level, (int) pos.x, (int) pos.z);
         if (fromSpawn < ColonyConfig.safeRadius()) {
             return String.format(Locale.ROOT,
                     "  Nothing: %d blocks from spawn is inside the %d-block safe radius, where none may exist.",
@@ -415,7 +415,7 @@ public final class ColonyDebug {
         int pressure = ColonyIndustry.pressureWithin(level, colony.x, colony.z, ColonyConfig.provocationRadius());
         double aggroPerSecond = pressure * ColonyConfig.aggressionPerPressure();
         double growth = colony.growthPerSecond() * strength;
-        int distance = (int) Colony.distanceFromSpawn(level.getSharedSpawnPos(), colony.x, colony.z);
+        int distance = (int) Colony.distanceFromSpawn(level, colony.x, colony.z);
 
         source.sendSuccess(() -> Component.literal(String.format(Locale.ROOT,
                 "colony T%d at (%d, %d), %d blocks from spawn, %d blocks %s of you",

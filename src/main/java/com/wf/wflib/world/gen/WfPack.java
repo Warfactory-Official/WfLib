@@ -73,6 +73,9 @@ public final class WfPack {
         if (!c.resources.isEmpty()) {
             p.put("data/" + ns + "/wflib/resource_allocation/main.json", ResourcesGen.json(c, f.layout));
         }
+        if (!c.spawns().isEmpty()) {
+            p.put("data/" + ns + "/wflib/spawn_areas/main.json", Dj.obj("areas", WfConfig.GSON.toJsonTree(c.spawns)));
+        }
         return p;
     }
 
@@ -165,6 +168,13 @@ public final class WfPack {
             w.accept("`data/" + ns + "/wflib/resource_allocation/main.json`, read by **wflib**.\n");
             for (JsonObject r : c.resources.rules == null ? List.<JsonObject>of() : c.resources.rules) {
                 w.accept("- " + ResourcesGen.ruleLabel(r));
+            }
+        }
+        if (!c.spawns().isEmpty()) {
+            w.accept("\n### Spawn areas\n");
+            w.accept("`data/" + ns + "/wflib/spawn_areas/main.json`, read by **wflib**.\n");
+            for (WfConfig.SpawnArea a : c.spawns) {
+                w.accept("- " + a.x + ", " + a.z + ", radius " + a.radius);
             }
         }
         w.accept("\n### Relief\n");

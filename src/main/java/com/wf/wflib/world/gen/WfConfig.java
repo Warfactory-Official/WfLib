@@ -160,6 +160,9 @@ public final class WfConfig {
     public String resourceCatalog = "resource_catalog.json";
     @Nullable
     public Anomalies anomalies;
+    /** wflib only, omitted when empty. */
+    @Nullable
+    public List<SpawnArea> spawns;
 
     public String namespace = "wfworld";
     @SerializedName("pack_description")
@@ -244,6 +247,12 @@ public final class WfConfig {
         public double falloff;
     }
 
+    public static final class SpawnArea {
+        public int x;
+        public int z;
+        public int radius;
+    }
+
     public static final class AnomalyAuto {
         @SerializedName("cell_size")
         public double cellSize;
@@ -264,6 +273,13 @@ public final class WfConfig {
         @Nullable
         public List<Double> tierShare;
         public double spacing;
+    }
+
+    public List<SpawnArea> spawns() {
+        if (spawns == null) {
+            spawns = new ArrayList<>();
+        }
+        return spawns;
     }
 
     static boolean empty(@Nullable List<?> l) {
@@ -310,6 +326,9 @@ public final class WfConfig {
         JsonObject o = GSON.toJsonTree(this).getAsJsonObject();
         if (anomalies == null) {
             o.remove("anomalies");
+        }
+        if (empty(spawns)) {
+            o.remove("spawns");
         }
         JsonObject r = o.getAsJsonObject("resources");
         if (empty(resources.anomalyCaves)) {
@@ -442,7 +461,7 @@ public final class WfConfig {
 
     private static boolean nested(Class<?> c) {
         return c == Resources.class || c == Anomalies.class || c == AnomalyField.class || c == AnomalyAuto.class ||
-                c == AnomalyCaves.class || c == Band.class;
+                c == AnomalyCaves.class || c == Band.class || c == SpawnArea.class;
     }
 
     private static void checkBand(JsonObject o) {

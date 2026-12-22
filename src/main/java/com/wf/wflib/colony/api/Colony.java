@@ -1,8 +1,12 @@
 package com.wf.wflib.colony.api;
 
+import com.wf.wflib.core.api.WFSystems;
+import com.wf.wflib.platform.world.Levels;
+import com.wf.wflib.world.api.SpawnAreas;
 import it.unimi.dsi.fastutil.ints.IntArrayList;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.ChunkPos;
 
 import java.util.UUID;
@@ -57,10 +61,16 @@ public final class Colony {
         return Math.min(ColonyConfig.maxTier(), Math.max(0, tier));
     }
 
-    public static double distanceFromSpawn(BlockPos spawn, int x, int z) {
-        double dx = x - spawn.getX();
-        double dz = z - spawn.getZ();
-        return Math.sqrt(dx * dx + dz * dz);
+    public static BlockPos nearestSpawn(ServerLevel level, int x, int z) {
+        return WFSystems.enabled("world") ? SpawnAreas.nearest(level, x, z) : Levels.spawn(level);
+    }
+
+    public static double distanceFromSpawn(ServerLevel level, int x, int z) {
+        if (WFSystems.enabled("world")) {
+            return SpawnAreas.distance(level, x, z);
+        }
+        BlockPos spawn = Levels.spawn(level);
+        return Math.hypot(x - spawn.getX(), z - spawn.getZ());
     }
 
     public int populationCap() {

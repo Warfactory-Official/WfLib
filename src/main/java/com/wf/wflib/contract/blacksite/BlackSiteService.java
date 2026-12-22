@@ -1,5 +1,8 @@
 package com.wf.wflib.contract.blacksite;
 
+import com.wf.wflib.core.api.WFSystems;
+import com.wf.wflib.platform.world.Levels;
+import com.wf.wflib.world.api.SpawnAreas;
 import com.wf.wflib.contract.Money;
 import com.wf.wflib.compat.api.WarforgeCompat;
 import com.wf.wflib.soldier.api.Site;
@@ -70,13 +73,23 @@ public final class BlackSiteService {
         if (now >= book.end) stop(server, "The Black Site goes dark.");
     }
 
-    /** Opens a Black Site somewhere 750-2000 blocks from spawn. Returns false (nothing changed) when no ground is found. */
+    private static BlockPos spawn(ServerLevel level) {
+        BlockPos world = Levels.spawn(level);
+        List<SpawnAreas.Area> areas = WFSystems.enabled("world") ? SpawnAreas.of(level) : List.of();
+        if (areas.isEmpty()) {
+            return world;
+        }
+        SpawnAreas.Area area = areas.get(RNG.nextInt(areas.size()));
+        return new BlockPos(area.x(), world.getY(), area.z());
+    }
+
+    /** Opens a Black Site somewhere 750-2000 blocks from spawn (a random spawn area's centre). Returns false (nothing changed) when no ground is found. */
     public static boolean start(MinecraftServer server) {
         var book = BlackSiteBook.get(server);
         if (book.active) return false;
         ServerLevel level = server.overworld();
         long now = level.getGameTime();
-        Vec3 origin = Vec3.atCenterOf(level.getSharedSpawnPos());
+        Vec3 origin = Vec3.atCenterOf(spawn(level));
         Optional<Vec3> found = Optional.empty();
         for (int attempt = 0; attempt < 6 && found.isEmpty(); attempt++) {
             found = SiteFinder.find(level, new SiteFinder.Request(origin, 750, 2000, 8, 0, true, 12), RNG)

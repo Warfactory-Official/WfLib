@@ -57,6 +57,9 @@
     "physics.MixinLivingEntityDeck",
     "physics.MixinPlayerDeck",
     "physics.MixinServerGamePacketListenerImplDeck",
+    "world.MixinMinecraftServerSpawnAreas",
+    "world.MixinPlayerListSpawnAreas",
+    "world.MixinServerPlayerSpawnAreas",
     "world.PlacedFeatureAllocationMixin",
     "world.ConfiguredFeatureRoadSetbackMixin",
     "world.ChunkStatusTasksRoadSweepMixin"

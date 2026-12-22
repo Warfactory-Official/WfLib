@@ -952,11 +952,9 @@ com.wf.wflib.colony.ColonyConfig -> net.neoforged.neoforge.common.ModConfigSpec
 com.wf.wflib.colony.ColonyData -> net.minecraft.nbt.CompoundTag#putLongArray
 com.wf.wflib.colony.ColonyData -> net.minecraft.nbt.ListTag#<init>
 com.wf.wflib.colony.ColonyData -> net.minecraft.world.level.ChunkPos#equals
-com.wf.wflib.colony.ColonyDebug -> net.minecraft.world.level.Level#getSharedSpawnPos
 com.wf.wflib.colony.ColonyEvents -> net.minecraft.world.level.ChunkPos#toLong
 com.wf.wflib.colony.ColonyEvents -> net.neoforged.neoforge.event.level.ChunkEvent#getChunk
 com.wf.wflib.colony.ColonyManager -> net.minecraft.world.level.Level#getGameTime
-com.wf.wflib.colony.ColonyManager -> net.minecraft.world.level.Level#getSharedSpawnPos
 com.wf.wflib.colony.ColonySystem -> net.neoforged.bus.api.IEventBus#addListener
 com.wf.wflib.colony.ColonySystem -> net.neoforged.fml.ModContainer#registerConfig
 com.wf.wflib.colony.ColonySystem -> net.neoforged.neoforge.common.NeoForge
@@ -1197,7 +1195,6 @@ com.wf.wflib.contract.blacksite.BlackSiteService -> com.mojang.authlib.GameProfi
 com.wf.wflib.contract.blacksite.BlackSiteService -> net.minecraft.server.level.ServerPlayer#isSpectator
 com.wf.wflib.contract.blacksite.BlackSiteService -> net.minecraft.server.level.ServerPlayer#serverLevel
 com.wf.wflib.contract.blacksite.BlackSiteService -> net.minecraft.world.level.Level#getGameTime
-com.wf.wflib.contract.blacksite.BlackSiteService -> net.minecraft.world.level.Level#getSharedSpawnPos
 com.wf.wflib.contract.client.PmcClient -> net.neoforged.bus.api.IEventBus#addListener
 com.wf.wflib.contract.client.PmcClient -> net.neoforged.neoforge.client.extensions.common.RegisterClientExtensionsEvent
 com.wf.wflib.contract.client.PmcClient -> net.neoforged.neoforge.common.NeoForge
