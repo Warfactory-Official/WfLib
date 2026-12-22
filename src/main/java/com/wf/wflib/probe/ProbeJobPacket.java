@@ -8,6 +8,7 @@ import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.ResourceLocation;
 import com.wf.wflib.probe.api.ProbeJobs;
 import com.wf.wflib.core.api.WFLib;
+import com.wf.wflib.platform.ids.Ids;
 
 /**
  * Server -> client: a channelled action started ({@code ticks > 0}), finished ({@code ticks == 0}) or was
@@ -17,9 +18,9 @@ public record ProbeJobPacket(ResourceLocation action, int arg, int ticks, Compon
         implements CustomPacketPayload {
 
     public static final Type<ProbeJobPacket> TYPE =
-            new Type<>(ResourceLocation.fromNamespaceAndPath(WFLib.MODID, "probe_job"));
+            new Type<>(Ids.of(WFLib.MODID, "probe_job"));
 
-    private static final ResourceLocation NONE = ResourceLocation.fromNamespaceAndPath(WFLib.MODID, "none");
+    private static final ResourceLocation NONE = Ids.of(WFLib.MODID, "none");
 
     public static final StreamCodec<RegistryFriendlyByteBuf, ProbeJobPacket> STREAM_CODEC = StreamCodec.of(
             (buf, pkt) -> {

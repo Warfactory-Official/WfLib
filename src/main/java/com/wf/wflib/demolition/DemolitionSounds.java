@@ -1,7 +1,6 @@
 package com.wf.wflib.demolition;
 
 import net.minecraft.core.registries.Registries;
-import net.minecraft.resources.ResourceLocation;
 import com.wf.wflib.audio.api.SoundSpec;
 import net.minecraft.sounds.SoundEvent;
 import net.neoforged.bus.api.IEventBus;
@@ -10,6 +9,7 @@ import net.neoforged.neoforge.registries.DeferredRegister;
 
 import java.util.List;
 import com.wf.wflib.core.api.WFLib;
+import com.wf.wflib.platform.ids.Ids;
 
 /** Mining charge and detonator sounds. */
 public final class DemolitionSounds {
@@ -33,7 +33,7 @@ public final class DemolitionSounds {
 
     private static DeferredHolder<SoundEvent, SoundEvent> register(String name) {
         return SOUND_EVENTS.register(name,
-                () -> SoundEvent.createVariableRangeEvent(ResourceLocation.fromNamespaceAndPath(WFLib.MODID, name)));
+                () -> SoundEvent.createVariableRangeEvent(Ids.of(WFLib.MODID, name)));
     }
 
     public static void register(IEventBus modBus) {

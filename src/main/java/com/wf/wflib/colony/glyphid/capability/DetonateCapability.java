@@ -23,6 +23,8 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.phys.AABB;
 
 import java.util.Set;
+import com.wf.wflib.platform.ids.Ids;
+import com.wf.wflib.platform.nbt.Nbt;
 
 /**
  * Death arms a {@code fuse}-tick fuse, then a {@code power} blast (allocator {@code resolution}, {@code debris} block
@@ -55,7 +57,7 @@ public final class DetonateCapability implements GlyphidCapability<DetonateCapab
     @Override
     public Params parse(JsonObject o) {
         return new Params(GsonHelper.getAsInt(o, "fuse"), GsonHelper.getAsFloat(o, "power"),
-                GsonHelper.getAsInt(o, "resolution"), ResourceLocation.parse(GsonHelper.getAsString(o, "debris")),
+                GsonHelper.getAsInt(o, "resolution"), Ids.parse(GsonHelper.getAsString(o, "debris")),
                 GsonHelper.getAsInt(o, "blessing_at"), GsonHelper.getAsInt(o, "blessing_radius"),
                 GsonHelper.getAsInt(o, "ping_interval"));
     }
@@ -131,6 +133,6 @@ public final class DetonateCapability implements GlyphidCapability<DetonateCapab
 
     @Override
     public void load(State s, CompoundTag tag) {
-        s.fuse = tag.getInt("fuse");
+        s.fuse = Nbt.getInt(tag, "fuse");
     }
 }

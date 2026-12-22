@@ -2,18 +2,18 @@ package com.wf.wflib.skin.api;
 
 import net.minecraft.core.component.DataComponentType;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.registries.DeferredHolder;
 
 import java.util.List;
 import com.wf.wflib.core.api.WFLib;
+import com.wf.wflib.platform.ids.Ids;
 
 /** Chosen {@link Skinnable} look per stack; client asks with {@code SkinChoose}, the server checks and stamps it. */
 public final class Skins {
     /** Index into {@link Skinnable#skins()}; absent => 0. */
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<Integer>> SKIN =
-            DeferredHolder.create(Registries.DATA_COMPONENT_TYPE, ResourceLocation.fromNamespaceAndPath(WFLib.MODID, "skin"));
+            DeferredHolder.create(Registries.DATA_COMPONENT_TYPE, Ids.of(WFLib.MODID, "skin"));
 
     private Skins() {
     }

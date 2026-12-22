@@ -10,6 +10,7 @@ import net.minecraft.world.level.saveddata.SavedData;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
+import com.wf.wflib.platform.nbt.Nbt;
 
 /** Every operator's profile, saved with the world (not in player data: offline lookups and leaderboards work). */
 public final class ProfileBook extends SavedData {
@@ -27,7 +28,7 @@ public final class ProfileBook extends SavedData {
 
     static ProfileBook load(CompoundTag tag) {
         ProfileBook book = new ProfileBook();
-        JsonObject j = JsonParser.parseString(tag.getString("profiles")).getAsJsonObject();
+        JsonObject j = JsonParser.parseString(Nbt.getString(tag, "profiles")).getAsJsonObject();
         j.entrySet().forEach(e -> book.profiles.put(UUID.fromString(e.getKey()), Profile.read(e.getValue().getAsJsonObject())));
         return book;
     }

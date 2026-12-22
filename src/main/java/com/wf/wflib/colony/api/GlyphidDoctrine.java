@@ -8,6 +8,7 @@ import net.minecraft.util.GsonHelper;
 import java.util.LinkedHashMap;
 import java.util.Locale;
 import java.util.Map;
+import com.wf.wflib.platform.ids.Ids;
 
 /**
  * Pack data {@code data/<ns>/wflib/glyphid_doctrines/<id>.json}: capability tags a squad wants for one objective kind,
@@ -31,7 +32,7 @@ public record GlyphidDoctrine(ResourceLocation id, GlyphidObjective.Kind objecti
             if (n <= 0) {
                 throw new IllegalArgumentException("wants." + e.getKey() + " must be > 0");
             }
-            wants.put(ResourceLocation.parse(e.getKey()), n);
+            wants.put(Ids.parse(e.getKey()), n);
         }
         return new GlyphidDoctrine(id, objective, Map.copyOf(wants));
     }

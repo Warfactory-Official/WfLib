@@ -5,7 +5,6 @@ import com.wf.wflib.soldier.api.SoldierOrder;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -20,6 +19,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import com.wf.wflib.platform.ids.Ids;
 
 /**
  * Territories that raise their own garrison. Every few seconds each territory with a {@link Garrison} counts the soldiers
@@ -74,7 +74,7 @@ final class Garrisons {
     }
 
     private static void fill(MinecraftServer server, Territory t, Garrison g) {
-        ServerLevel level = server.getLevel(ResourceKey.create(Registries.DIMENSION, ResourceLocation.parse(t.dimension())));
+        ServerLevel level = server.getLevel(ResourceKey.create(Registries.DIMENSION, Ids.parse(t.dimension())));
         if (level == null || !level.hasChunkAt(BlockPos.containing(t.centre()))) return;
         List<ServerPlayer> mine = alive(server, t.id());
         int have = mine.size() + Posts.pending(t.id());

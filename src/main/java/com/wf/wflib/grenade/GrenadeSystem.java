@@ -18,6 +18,7 @@ import net.neoforged.neoforge.event.RegisterCommandsEvent;
 import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 import net.neoforged.neoforge.registries.DeferredRegister;
 import com.wf.wflib.core.api.WFLib;
+import com.wf.wflib.platform.ids.Ids;
 
 /** Holders named through {@link com.wf.wflib.grenade.api.Grenades}. */
 public final class GrenadeSystem implements WFSystem {
@@ -50,7 +51,7 @@ public final class GrenadeSystem implements WFSystem {
                 .sized(0.15f, 0.15f).clientTrackingRange(8).updateInterval(1).noSummon().build("thrown_charge"));
         for (String path : new String[] {"bounce", "pin", "spoon", "flashbang", "flashbang_far", "thermite_ignite",
                 "thermite_loop", "smoke_hiss", "tinnitus"}) {
-            ResourceLocation id = ResourceLocation.fromNamespaceAndPath(WFLib.MODID, "grenade." + path);
+            ResourceLocation id = Ids.of(WFLib.MODID, "grenade." + path);
             SOUNDS.register("grenade." + path, () -> SoundEvent.createVariableRangeEvent(id));
         }
         ENTITIES.register(modBus);

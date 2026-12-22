@@ -15,8 +15,8 @@ public final class PdaClientConfig {
 
     static {
         ModConfigSpec.Builder b = new ModConfigSpec.Builder();
-        THEME = b.comment("Theme id: classic, gamma, zone or phosphor (old tactical selects gamma).")
-                .define("theme", "classic");
+        THEME = b.comment("Theme id from pda_themes/<id>.json. Unknown id => wf2.")
+                .define("theme", "wf2");
         EFFECTS = b.comment("Master switch for the screen effects (scanlines, flicker, noise, vignette, bezel).")
                 .define("effects", true);
         SCANLINES = b.define("scanlines", true);

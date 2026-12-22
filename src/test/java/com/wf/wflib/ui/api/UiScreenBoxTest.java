@@ -1,15 +1,15 @@
 package com.wf.wflib.ui.api;
 
 import com.wf.wflib.ui.api.widget.Stack;
-import net.minecraft.resources.ResourceLocation;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
+import com.wf.wflib.platform.ids.Ids;
 
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 
 class UiScreenBoxTest {
-    private static final UiLayout SHEET = new UiLayout(ResourceLocation.fromNamespaceAndPath("test", "sheet"),
+    private static final UiLayout SHEET = new UiLayout(Ids.of("test", "sheet"),
             new Stack(List.of()), 0).withDesignSize(453, 152);
 
     @Test
@@ -24,7 +24,7 @@ class UiScreenBoxTest {
         float[] box = new float[4];
         UiScreen.box(640, 360, SHEET, false, box);
         assertArrayEquals(new float[]{0, 0, 640, 360}, box);
-        UiScreen.box(640, 360, new UiLayout(ResourceLocation.fromNamespaceAndPath("test", "hud"), new Stack(List.of())),
+        UiScreen.box(640, 360, new UiLayout(Ids.of("test", "hud"), new Stack(List.of())),
                 true, box);
         assertArrayEquals(new float[]{0, 0, 640, 360}, box);
     }

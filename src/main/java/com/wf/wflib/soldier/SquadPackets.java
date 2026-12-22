@@ -7,7 +7,6 @@ import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.network.PacketDistributor;
@@ -16,6 +15,7 @@ import net.neoforged.neoforge.network.registration.PayloadRegistrar;
 
 import java.util.ArrayList;
 import java.util.List;
+import com.wf.wflib.platform.ids.Ids;
 
 /**
  * The squad's wire format. Optional channel: a client without WFLib's squad UI still joins; it commands with {@code /squad}.
@@ -63,7 +63,7 @@ public final class SquadPackets {
 
     /** The player's roster and what each soldier is doing; sent about twice a second while they have soldiers. */
     public record Roster(List<Member> members) implements CustomPacketPayload {
-        public static final Type<Roster> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(WFLib.MODID, "squad_roster"));
+        public static final Type<Roster> TYPE = new Type<>(Ids.of(WFLib.MODID, "squad_roster"));
         static final StreamCodec<FriendlyByteBuf, Roster> CODEC = CustomPacketPayload.codec(
                 (p, buf) -> buf.writeCollection(p.members, (b, m) -> m.write(b)),
                 buf -> new Roster(buf.readList(Member::read)));
@@ -77,7 +77,7 @@ public final class SquadPackets {
 
     /** Who took an order and where it points: the client draws the marker and the labels over the soldiers. */
     public record Echo(String kind, String label, List<Integer> entities, boolean hasPos, double x, double y, double z) implements CustomPacketPayload {
-        public static final Type<Echo> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(WFLib.MODID, "squad_echo"));
+        public static final Type<Echo> TYPE = new Type<>(Ids.of(WFLib.MODID, "squad_echo"));
         static final StreamCodec<FriendlyByteBuf, Echo> CODEC = CustomPacketPayload.codec(
                 (p, b) -> {
                     b.writeUtf(p.kind, 16);
@@ -99,7 +99,7 @@ public final class SquadPackets {
 
     /** An order from the wheel or the quick key. {@code target} is "all", a fire team, or one soldier's name. */
     public record Command(String target, String kind, boolean hasPos, double x, double y, double z, String region) implements CustomPacketPayload {
-        public static final Type<Command> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(WFLib.MODID, "squad_command"));
+        public static final Type<Command> TYPE = new Type<>(Ids.of(WFLib.MODID, "squad_command"));
         static final StreamCodec<FriendlyByteBuf, Command> CODEC = CustomPacketPayload.codec(
                 (p, b) -> {
                     b.writeUtf(p.target, 32);
@@ -185,7 +185,7 @@ public final class SquadPackets {
 
     /** The world's territories and the saved variants a garrison can be raised from; {@code canEdit} says whether this player may change them. */
     public record Territories(boolean canEdit, List<String> variants, List<TerritoryInfo> list) implements CustomPacketPayload {
-        public static final Type<Territories> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(WFLib.MODID, "squad_territories"));
+        public static final Type<Territories> TYPE = new Type<>(Ids.of(WFLib.MODID, "squad_territories"));
         static final StreamCodec<FriendlyByteBuf, Territories> CODEC = CustomPacketPayload.codec(
                 (p, b) -> {
                     b.writeBoolean(p.canEdit);
@@ -206,7 +206,7 @@ public final class SquadPackets {
      * territory_new, territory_delete (map-maker only, naming {@code region}). {@code kind}/{@code n}/{@code m}/{@code units} are the action's arguments.
      */
     public record Manage(String action, List<java.util.UUID> soldiers, String kind, String region, String units, int n, int m) implements CustomPacketPayload {
-        public static final Type<Manage> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(WFLib.MODID, "squad_manage"));
+        public static final Type<Manage> TYPE = new Type<>(Ids.of(WFLib.MODID, "squad_manage"));
         static final StreamCodec<FriendlyByteBuf, Manage> CODEC = CustomPacketPayload.codec(
                 (p, b) -> {
                     b.writeUtf(p.action, 16);

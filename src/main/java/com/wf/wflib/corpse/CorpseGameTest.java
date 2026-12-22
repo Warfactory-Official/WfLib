@@ -26,6 +26,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 import java.util.function.BiConsumer;
+import com.wf.wflib.platform.nbt.Nbt;
 
 /**
  * A killed soldier leaves a corpse; a lead drags it, hauls it up, flint and steel burns it away. Each test gets its own
@@ -73,7 +74,9 @@ public class CorpseGameTest {
         ServerPlayer dead = FakePlayerFactory.get(lane.level(), new GameProfile(UUID.nameUUIDFromBytes(id.getBytes()), name));
         dead.moveTo(lane.stand(0, 0, 0));
         Ragdolls.set(dead, true);                                            // a body to hand over
-        h.assertTrue(Corpses.claim(dead, dead.getGameProfile(), dead), "the corpse system is off");
+        Runnable spawn = Corpses.take(dead, dead.getGameProfile(), dead);
+        h.assertTrue(spawn != null, "the corpse system is off");
+        spawn.run();
         var found = lane.level().getEntitiesOfClass(CorpseEntity.class, new AABB(lane.at()).inflate(6));
         h.assertTrue(!found.isEmpty(), "no corpse");
         for (int i = 1; i < found.size(); i++) {
@@ -162,7 +165,7 @@ public class CorpseGameTest {
             var corpse = makeCorpse(h, lane, "save_corpse", "SaveCorpse");
             corpse.setLeashedTo(holder(lane, "SaveHolder", 0, 0, 2), true);
             var tag = corpse.saveWithoutId(new net.minecraft.nbt.CompoundTag());
-            h.assertTrue(tag.contains("leash"), "the lead is written: " + tag.getAllKeys());
+            h.assertTrue(Nbt.contains(tag, "leash"), "the lead is written: " + Nbt.keys(tag));
             release(lane);
         }).thenSucceed());
     }

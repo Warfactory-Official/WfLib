@@ -13,6 +13,7 @@ import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import com.wf.wflib.platform.nbt.Nbt;
 
 /** The world's territories, saved with it (so on dedicated servers too). */
 public final class TerritoryBook extends SavedData {
@@ -53,7 +54,7 @@ public final class TerritoryBook extends SavedData {
 
     static TerritoryBook load(CompoundTag tag) {
         TerritoryBook book = new TerritoryBook();
-        JsonArray list = JsonParser.parseString(tag.getString("territories")).getAsJsonArray();
+        JsonArray list = JsonParser.parseString(Nbt.getString(tag, "territories")).getAsJsonArray();
         list.forEach(e -> book.regions.put(Territory.read(e.getAsJsonObject()).id(), Territory.read(e.getAsJsonObject())));
         return book;
     }

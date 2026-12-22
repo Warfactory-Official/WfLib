@@ -22,6 +22,7 @@ import java.util.List;
 import com.wf.wflib.anomaly.api.AnomalySites;
 import com.wf.wflib.anomaly.api.SitePlan;
 import com.wf.wflib.anomaly.api.SiteStyle;
+import com.wf.wflib.platform.nbt.Nbt;
 
 /**
  * One anomaly site as a structure piece: its plan, saved; each chunk it crosses works out the same layout (cached on
@@ -45,20 +46,20 @@ public final class AnomalySitePiece extends StructurePiece {
     public AnomalySitePiece(StructurePieceSerializationContext ctx, CompoundTag tag) {
         super(AnomalySites.PIECE.get(), tag);
         List<Kind> kinds = new ArrayList<>();
-        for (Tag t : tag.getList("anomalies", Tag.TAG_STRING)) {
-            kinds.add(Kind.valueOf(t.getAsString()));
+        for (Tag t : Nbt.getList(tag, "anomalies", Tag.TAG_STRING)) {
+            kinds.add(Kind.valueOf(Nbt.getAsString(t)));
         }
         List<Loot> loot = new ArrayList<>();
-        for (Tag t : tag.getList("artefacts", Tag.TAG_STRING)) {
-            loot.add(Loot.valueOf(t.getAsString()));
+        for (Tag t : Nbt.getList(tag, "artefacts", Tag.TAG_STRING)) {
+            loot.add(Loot.valueOf(Nbt.getAsString(t)));
         }
-        String overlay = tag.getString("overlay");
-        this.plan = new SitePlan(tag.getInt("tier"), SitePlan.Motif.valueOf(tag.getString("motif")),
-                overlay.isEmpty() ? null : SitePlan.Overlay.valueOf(overlay), tag.getInt("radius"), List.copyOf(kinds),
-                List.copyOf(loot), tag.getLong("variant"));
-        this.style = SiteStyle.valueOf(tag.getString("style"));
-        this.cx = tag.getInt("cx");
-        this.cz = tag.getInt("cz");
+        String overlay = Nbt.getString(tag, "overlay");
+        this.plan = new SitePlan(Nbt.getInt(tag, "tier"), SitePlan.Motif.valueOf(Nbt.getString(tag, "motif")),
+                overlay.isEmpty() ? null : SitePlan.Overlay.valueOf(overlay), Nbt.getInt(tag, "radius"), List.copyOf(kinds),
+                List.copyOf(loot), Nbt.getLong(tag, "variant"));
+        this.style = SiteStyle.valueOf(Nbt.getString(tag, "style"));
+        this.cx = Nbt.getInt(tag, "cx");
+        this.cz = Nbt.getInt(tag, "cz");
     }
 
     @Override

@@ -19,6 +19,7 @@ import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.phys.Vec3;
+import com.wf.wflib.platform.ids.Ids;
 
 /**
  * Burning magnesium / zirconium sparks of a dragon's breath shell: one emitter per level, white-hot streaks cooling
@@ -26,7 +27,7 @@ import net.minecraft.world.phys.Vec3;
  * {@link #HALO_EVERY}th spark carries an additive soft halo, so the packed trail glows as one hot band.
  */
 public final class MagnesiumSparks implements WFFlywheelEffect {
-    static final ResourceLocation TEXTURE = ResourceLocation.fromNamespaceAndPath(WFLib.MODID,
+    static final ResourceLocation TEXTURE = Ids.of(WFLib.MODID,
             "textures/particle/spark.png");
     /** Ring size; ~10 pellets x {@link #PER_SEGMENT} x life ticks. */
     static final int CAPACITY = 16384;
@@ -37,7 +38,7 @@ public final class MagnesiumSparks implements WFFlywheelEffect {
     static final float LIFE_MIN = 0.25f;
     static final float LIFE_MAX = 0.9f;
     static final int BURST = 36;
-    static final ResourceLocation HALO_TEXTURE = ResourceLocation.fromNamespaceAndPath(WFLib.MODID,
+    static final ResourceLocation HALO_TEXTURE = Ids.of(WFLib.MODID,
             "textures/particle/mist_soft.png");
     static final int HALO_CAPACITY = 8192;
     static final int HALO_EVERY = 2;

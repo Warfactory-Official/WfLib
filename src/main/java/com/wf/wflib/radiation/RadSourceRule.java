@@ -11,7 +11,6 @@ import net.minecraft.core.Registry;
 import net.minecraft.core.RegistryCodecs;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 
@@ -19,6 +18,7 @@ import java.util.Map;
 import java.util.Optional;
 import com.wf.wflib.core.api.WFLib;
 import com.wf.wflib.core.api.WFSystems;
+import com.wf.wflib.platform.ids.Ids;
 
 /**
  * One continuous radiation source, as a datapack registry element: the {@code (emission, saturation)} pair
@@ -33,7 +33,7 @@ import com.wf.wflib.core.api.WFSystems;
 public record RadSourceRule(HolderSet<Block> targets, Optional<StatePropertiesPredicate> state, Rate rate) {
 
     public static final ResourceKey<Registry<RadSourceRule>> REGISTRY =
-            ResourceKey.createRegistryKey(ResourceLocation.fromNamespaceAndPath(WFLib.MODID, "rad_source"));
+            ResourceKey.createRegistryKey(Ids.of(WFLib.MODID, "rad_source"));
 
     public static final Codec<RadSourceRule> CODEC = RecordCodecBuilder.create(
             instance -> instance.group(

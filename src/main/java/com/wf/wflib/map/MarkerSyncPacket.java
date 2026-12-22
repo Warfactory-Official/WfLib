@@ -3,18 +3,18 @@ package com.wf.wflib.map;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.minecraft.resources.ResourceLocation;
 
 import java.util.ArrayList;
 import java.util.List;
 import com.wf.wflib.map.api.Marker;
 import com.wf.wflib.map.api.MarkerData;
 import com.wf.wflib.core.api.WFLib;
+import com.wf.wflib.platform.ids.Ids;
 
 /** Every marker of the receiver's side. */
 public record MarkerSyncPacket(List<Marker> markers) implements CustomPacketPayload {
     public static final Type<MarkerSyncPacket> TYPE =
-            new Type<>(ResourceLocation.fromNamespaceAndPath(WFLib.MODID, "pda_markers"));
+            new Type<>(Ids.of(WFLib.MODID, "pda_markers"));
     public static final StreamCodec<RegistryFriendlyByteBuf, MarkerSyncPacket> STREAM_CODEC =
             StreamCodec.of((buf, pkt) -> {
                 buf.writeVarInt(pkt.markers.size());

@@ -3,6 +3,7 @@ package com.wf.wflib.backpack.api;
 import net.minecraft.core.NonNullList;
 import net.minecraft.world.Container;
 import net.minecraft.world.ContainerHelper;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.ItemContainerContents;
@@ -10,17 +11,17 @@ import org.jetbrains.annotations.Nullable;
 
 /** Live view of {@code owner}'s {@link WornGear#source}; reloads when the source stack is replaced, writes back on change. */
 public final class BackpackContainer implements Container {
-    private final Player owner;
+    private final LivingEntity owner;
     private final WornGear gear;
     private ItemStack bound = ItemStack.EMPTY;
     private NonNullList<ItemStack> items = NonNullList.withSize(Backpacks.MAX_SLOTS, ItemStack.EMPTY);
 
-    BackpackContainer(Player owner, WornGear gear) {
+    BackpackContainer(LivingEntity owner, WornGear gear) {
         this.owner = owner;
         this.gear = gear;
     }
 
-    public Player owner() {
+    public LivingEntity owner() {
         return owner;
     }
 

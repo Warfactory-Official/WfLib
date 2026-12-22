@@ -2,6 +2,7 @@ package com.wf.wflib.colony.api.capability;
 
 import com.wf.wflib.core.api.WFLib;
 import net.minecraft.resources.ResourceLocation;
+import com.wf.wflib.platform.ids.Ids;
 
 /** Built-in capability tags. Any id works; these are the ones WFLib's tactics ask for. */
 public final class GlyphidTags {
@@ -27,6 +28,6 @@ public final class GlyphidTags {
     }
 
     private static ResourceLocation tag(String path) {
-        return ResourceLocation.fromNamespaceAndPath(WFLib.MODID, path);
+        return Ids.of(WFLib.MODID, path);
     }
 }

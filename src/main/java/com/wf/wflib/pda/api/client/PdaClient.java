@@ -25,6 +25,7 @@ import org.lwjgl.glfw.GLFW;
 import com.wf.wflib.pda.client.PdaFullscreen;
 import com.wf.wflib.pda.client.PdaKeys;
 import com.wf.wflib.core.api.WFLib;
+import com.wf.wflib.platform.ids.Ids;
 
 /**
  * Local PDA state: carried / held (main hand), focus (raised: mouse drives the screen cursor, WASD still walks)
@@ -309,10 +310,10 @@ public final class PdaClient {
             }
         }
         while (PdaKeys.TERMINAL.consumeClick()) {
-            openCarried(ResourceLocation.fromNamespaceAndPath("wflib", "terminal"));
+            openCarried(Ids.of("wflib", "terminal"));
         }
         while (PdaKeys.PLUGINLESS.consumeClick()) {
-            openCarried(ResourceLocation.fromNamespaceAndPath("pluginless", "pluginless"));
+            openCarried(Ids.of("pluginless", "pluginless"));
         }
     }
 

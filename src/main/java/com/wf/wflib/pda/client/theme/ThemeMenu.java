@@ -60,7 +60,7 @@ public final class ThemeMenu {
 
     /** Full-screen catcher (clicks outside close the menu) and the panel. */
     public static WidgetDef panel() {
-        float h = 18 + 7 * ROW + 24;
+        float h = 18 + 6 * ROW + 24;
         UiAction close = item -> PdaThemeState.closeMenu();
         Button catcher = new Button(close, "true", "0", "0", "0", "0", 0, 0, 0, 0, PdaShell.WIDTH, PdaShell.HEIGHT,
                 Point.TOP_LEFT, null);
@@ -70,24 +70,15 @@ public final class ThemeMenu {
                         PdaThemeState.Token.BAR.expr(), PdaThemeState.Token.BAR.expr(), PdaThemeState.Token.BAR.expr(),
                         PdaThemeState.Token.ACCENT.expr(), 1, 0, 0, 0, PANEL_W, h, Point.TOP_LEFT, null)),
                 at(Float.toString(PANEL_X + 8), Float.toString(PANEL_Y + 6), text("SETTINGS", ACC)),
-                // Theme row: < name >
-                at(Float.toString(PANEL_X + 8), Float.toString(PANEL_Y + 21), text("THEME", T)),
-                at(Float.toString(PANEL_X + PANEL_W - 104), Float.toString(PANEL_Y + 18),
-                        button(item -> PdaThemeState.select(PdaThemes.step(PdaThemeState.theme().id(), -1)), 14, 12, text("<", ACC))),
-                at(Float.toString(PANEL_X + PANEL_W - 88), Float.toString(PANEL_Y + 18),
-                        button(item -> PdaThemeState.select(PdaThemes.step(PdaThemeState.theme().id(), 1)), 64, 12,
-                                text("{pda_theme.name}", ACC))),
-                at(Float.toString(PANEL_X + PANEL_W - 22), Float.toString(PANEL_Y + 18),
-                        button(item -> PdaThemeState.select(PdaThemes.step(PdaThemeState.theme().id(), 1)), 14, 12, text(">", ACC))),
-                toggle(PANEL_Y + 18 + ROW, "EFFECTS", "v_effects", PdaClientConfig.EFFECTS),
-                toggle(PANEL_Y + 18 + 2 * ROW, "  SCANLINES", "v_scanlines", PdaClientConfig.SCANLINES),
-                toggle(PANEL_Y + 18 + 3 * ROW, "  FLICKER", "v_flicker", PdaClientConfig.FLICKER),
-                toggle(PANEL_Y + 18 + 4 * ROW, "  NOISE", "v_noise", PdaClientConfig.NOISE),
-                toggle(PANEL_Y + 18 + 5 * ROW, "  VIGNETTE", "v_vignette", PdaClientConfig.VIGNETTE),
-                toggle(PANEL_Y + 18 + 6 * ROW, "SOUNDS", "v_sounds", PdaClientConfig.SOUNDS),
-                at(Float.toString(PANEL_X + 8), Float.toString(PANEL_Y + 18 + 7 * ROW + 4),
+                toggle(PANEL_Y + 18, "EFFECTS", "v_effects", PdaClientConfig.EFFECTS),
+                toggle(PANEL_Y + 18 + 1 * ROW, "  SCANLINES", "v_scanlines", PdaClientConfig.SCANLINES),
+                toggle(PANEL_Y + 18 + 2 * ROW, "  FLICKER", "v_flicker", PdaClientConfig.FLICKER),
+                toggle(PANEL_Y + 18 + 3 * ROW, "  NOISE", "v_noise", PdaClientConfig.NOISE),
+                toggle(PANEL_Y + 18 + 4 * ROW, "  VIGNETTE", "v_vignette", PdaClientConfig.VIGNETTE),
+                toggle(PANEL_Y + 18 + 5 * ROW, "SOUNDS", "v_sounds", PdaClientConfig.SOUNDS),
+                at(Float.toString(PANEL_X + 8), Float.toString(PANEL_Y + 18 + 6 * ROW + 4),
                         button(item -> PdaThemeState.reset(), 60, 12, text("RESET", T))),
-                at(Float.toString(PANEL_X + PANEL_W - 68), Float.toString(PANEL_Y + 18 + 7 * ROW + 4),
+                at(Float.toString(PANEL_X + PANEL_W - 68), Float.toString(PANEL_Y + 18 + 6 * ROW + 4),
                         button(close, 60, 12, text("CLOSE", T)))));
     }
 

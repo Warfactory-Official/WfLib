@@ -17,6 +17,7 @@ import java.util.Iterator;
 import java.util.Map;
 import com.wf.wflib.ui.UiStats;
 import com.wf.wflib.core.api.WFLib;
+import com.wf.wflib.platform.ids.Ids;
 
 /**
  * Layouts drawn into owned textures for in-world screens, MFDs and anything else that samples a
@@ -51,7 +52,7 @@ public final class UiSurfaces {
         long drawnNanos = Long.MIN_VALUE / 2;
 
         Surface(UiLayout layout, int pixelW, int pixelH) {
-            id = ResourceLocation.fromNamespaceAndPath(WFLib.MODID, "ui_surface/" + counter++);
+            id = Ids.of(WFLib.MODID, "ui_surface/" + counter++);
             instance = layout.instantiate();
             target = new CanvasTarget(pixelW, pixelH);
         }

@@ -38,6 +38,7 @@ import net.minecraft.client.renderer.RenderType;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
 import org.slf4j.Logger;
+import com.wf.wflib.platform.ids.Ids;
 
 /**
  * Anomalies as seen, each by its {@link AnomalyLook}: a GemRender {@link Lenses lens} (idle shimmer, spinning up
@@ -88,11 +89,11 @@ public final class AnomalyClient {
     /** Burnt Fuzz / Grabber hair, per anomaly. */
     private static final Map<AnomalyBlockEntity, FuzzStrands> STRANDS = new WeakHashMap<>();
     private static final ResourceLocation WHITE =
-            ResourceLocation.fromNamespaceAndPath(WFLib.MODID, "textures/anomaly/white.png");
+            Ids.of(WFLib.MODID, "textures/anomaly/white.png");
     private static final ResourceLocation RING =
-            ResourceLocation.fromNamespaceAndPath(WFLib.MODID, "textures/anomaly/ring.png");
+            Ids.of(WFLib.MODID, "textures/anomaly/ring.png");
     private static final ResourceLocation GLOW =
-            ResourceLocation.fromNamespaceAndPath(WFLib.MODID, "textures/anomaly/glow.png");
+            Ids.of(WFLib.MODID, "textures/anomaly/glow.png");
 
     /** Blowout sound still playing, faded out if the blowout fizzles (or, if it {@code endsWithBlowout}, ends). */
     private static final Map<AnomalyBlockEntity, AnomalyBlowoutSound> BUILDUP = new WeakHashMap<>();

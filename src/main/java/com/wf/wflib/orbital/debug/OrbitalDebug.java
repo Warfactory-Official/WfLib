@@ -39,6 +39,7 @@ import java.util.concurrent.CompletableFuture;
 import com.wf.wflib.recon.api.ReconContent;
 import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.neoforge.network.PacketDistributor;
+import com.wf.wflib.platform.ids.Ids;
 
 public final class OrbitalDebug {
 
@@ -85,7 +86,7 @@ public final class OrbitalDebug {
 
     public static int launch(CommandSourceStack source, String payloadName, String orbitClass) {
         ServerLevel level = source.getLevel();
-        ResourceLocation payload = ResourceLocation.tryParse(
+        ResourceLocation payload = Ids.tryParse(
                 payloadName.contains(":") ? payloadName : "wflib:" + payloadName);
         if (payload == null || !SatPayloads.contains(payload)) {
             source.sendFailure(Component.literal("No payload registered as " + payloadName

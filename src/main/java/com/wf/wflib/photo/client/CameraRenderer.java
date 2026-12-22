@@ -18,6 +18,7 @@ import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.client.extensions.common.IClientItemExtensions;
 import net.neoforged.neoforge.client.extensions.common.RegisterClientExtensionsEvent;
+import com.wf.wflib.platform.ids.Ids;
 
 /**
  * The camera item drawn from {@code models/item/camera.glb} (source: {@code art/camera/}). The model is in metres,
@@ -25,9 +26,9 @@ import net.neoforged.neoforge.client.extensions.common.RegisterClientExtensionsE
  */
 final class CameraRenderer {
     private static final ModelCache.Handle<GemRenderGltfModel> MODEL = GemRenderModels.handle(
-            ResourceLocation.fromNamespaceAndPath(WFLib.MODID, "models/item/camera.glb"));
+            Ids.of(WFLib.MODID, "models/item/camera.glb"));
 
-    private static final ResourceLocation STILL = ResourceLocation.fromNamespaceAndPath(WFLib.MODID,
+    private static final ResourceLocation STILL = Ids.of(WFLib.MODID,
             "textures/item/camera_screen.png");
 
     private CameraRenderer() {

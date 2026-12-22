@@ -8,7 +8,7 @@ import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.minecraft.resources.ResourceLocation;
+import com.wf.wflib.platform.ids.Ids;
 
 /** Server to client: the player's gallery, newest first. */
 public record PhotoListPacket(List<Row> rows) implements CustomPacketPayload {
@@ -35,7 +35,7 @@ public record PhotoListPacket(List<Row> rows) implements CustomPacketPayload {
     }
 
     public static final Type<PhotoListPacket> TYPE =
-            new Type<>(ResourceLocation.fromNamespaceAndPath(WFLib.MODID, "photo_list"));
+            new Type<>(Ids.of(WFLib.MODID, "photo_list"));
     public static final StreamCodec<FriendlyByteBuf, PhotoListPacket> STREAM_CODEC =
             Row.CODEC.apply(ByteBufCodecs.list(MAX_ROWS)).map(PhotoListPacket::new, PhotoListPacket::rows);
 

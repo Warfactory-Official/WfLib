@@ -45,6 +45,8 @@ import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import net.minecraft.nbt.DoubleTag;
+import com.wf.wflib.platform.ids.Ids;
+import com.wf.wflib.platform.nbt.Nbt;
 
 /**
  * Dead player's body: entries = stack + the slot it was worn in ({@link CorpseSlot}); null kind => loose drop. Body =
@@ -527,7 +529,7 @@ public class CorpseEntity extends LivingEntity implements Leashable {
     public void addAdditionalSaveData(CompoundTag tag) {
         super.addAdditionalSaveData(tag);
         GameProfile profile = profile();
-        tag.putUUID("Owner", profile.getId());
+        Nbt.putUUID(tag, "Owner", profile.getId());
         tag.putString("OwnerName", profile.getName());
         tag.putString("Skin", entityData.get(SKIN));
         tag.putString("SkinSignature", entityData.get(SKIN_SIGNATURE));
@@ -565,30 +567,30 @@ public class CorpseEntity extends LivingEntity implements Leashable {
     @Override
     public void readAdditionalSaveData(CompoundTag tag) {
         super.readAdditionalSaveData(tag);
-        entityData.set(OWNER, Optional.of(tag.getUUID("Owner")));
-        entityData.set(NAME, tag.getString("OwnerName"));
-        entityData.set(SKIN, tag.getString("Skin"));
-        entityData.set(SKIN_SIGNATURE, tag.getString("SkinSignature"));
-        entityData.set(PARTS, tag.getByte("Parts"));
-        selected = tag.getInt("Selected");
-        age = tag.getInt("Age");
-        emptyAge = tag.getInt("EmptyAge");
-        entityData.set(BURNING, tag.getBoolean("Burning"));
-        burnAge = tag.getInt("BurnAge");
+        entityData.set(OWNER, Optional.of(Nbt.getUUID(tag, "Owner")));
+        entityData.set(NAME, Nbt.getString(tag, "OwnerName"));
+        entityData.set(SKIN, Nbt.getString(tag, "Skin"));
+        entityData.set(SKIN_SIGNATURE, Nbt.getString(tag, "SkinSignature"));
+        entityData.set(PARTS, Nbt.getByte(tag, "Parts"));
+        selected = Nbt.getInt(tag, "Selected");
+        age = Nbt.getInt(tag, "Age");
+        emptyAge = Nbt.getInt(tag, "EmptyAge");
+        entityData.set(BURNING, Nbt.getBoolean(tag, "Burning"));
+        burnAge = Nbt.getInt(tag, "BurnAge");
         leashData = readLeashData(tag);
         entries.clear();
-        ListTag list = tag.getList("Entries", Tag.TAG_COMPOUND);
+        ListTag list = Nbt.getList(tag, "Entries", Tag.TAG_COMPOUND);
         for (int i = 0; i < list.size(); i++) {
-            CompoundTag t = list.getCompound(i);
-            ItemStack stack = ItemStack.parseOptional(registryAccess(), t.getCompound("Item"));
-            entries.add(new Entry(t.contains("Kind") ? ResourceLocation.parse(t.getString("Kind")) : null,
-                    t.getString("Key"), stack));
+            CompoundTag t = Nbt.getCompound(list, i);
+            ItemStack stack = ItemStack.parseOptional(registryAccess(), Nbt.getCompound(t, "Item"));
+            entries.add(new Entry(Nbt.contains(t, "Kind") ? Ids.parse(Nbt.getString(t, "Kind")) : null,
+                    Nbt.getString(t, "Key"), stack));
         }
-        ListTag b = tag.getList("Body", Tag.TAG_DOUBLE);
+        ListTag b = Nbt.getList(tag, "Body", Tag.TAG_DOUBLE);
         savedBody = b.size() == Ragdolls.STATE ? new double[Ragdolls.STATE] : null;
         if (savedBody != null) {
             for (int i = 0; i < savedBody.length; i++) {
-                savedBody[i] = b.getDouble(i);
+                savedBody[i] = Nbt.getDouble(b, i);
             }
         }
         changed();

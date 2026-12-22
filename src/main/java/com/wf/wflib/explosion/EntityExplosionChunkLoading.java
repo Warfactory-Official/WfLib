@@ -5,7 +5,6 @@ import com.wf.wflib.missile.api.WFChunkValidation;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.SynchedEntityData;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
@@ -14,11 +13,13 @@ import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
 import net.neoforged.neoforge.common.world.chunk.TicketController;
 import com.wf.wflib.core.api.WFLib;
+import com.wf.wflib.platform.ids.Ids;
+import com.wf.wflib.platform.nbt.Nbt;
 
 /** NTM-next per-entity BLAST_ANCHOR ticket => NeoForge entity-owned ticking ticket. */
 public abstract class EntityExplosionChunkLoading extends Entity {
     public static final TicketController CHUNK_TICKET = new TicketController(
-            ResourceLocation.fromNamespaceAndPath(WFLib.MODID, "explosion"),
+            Ids.of(WFLib.MODID, "explosion"),
             WFChunkValidation::validateTickets);
 
     private final LongOpenHashSet forcedChunks = new LongOpenHashSet();
@@ -85,7 +86,7 @@ public abstract class EntityExplosionChunkLoading extends Entity {
 
     @Override
     protected void readAdditionalSaveData(CompoundTag tag) {
-        int[] packed = tag.getIntArray("forcedChunks");
+        int[] packed = Nbt.getIntArray(tag, "forcedChunks");
         for (int i = 0; i + 1 < packed.length; i += 2) forcedChunks.add(ChunkPos.asLong(packed[i], packed[i + 1]));
     }
 

@@ -11,11 +11,12 @@ import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.ResourceLocation;
 import com.wf.wflib.core.api.WFLib;
+import com.wf.wflib.platform.ids.Ids;
 
 public class CrateRenderer extends EntityRenderer<CrateEntity> {
 
     private static final ResourceLocation TEXTURE =
-            ResourceLocation.fromNamespaceAndPath(WFLib.MODID, "textures/entity/crate.png");
+            Ids.of(WFLib.MODID, "textures/entity/crate.png");
     private static final float HALF = CrateEntity.SIZE / 2.0f;
 
     public CrateRenderer(EntityRendererProvider.Context context) {

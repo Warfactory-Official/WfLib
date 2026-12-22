@@ -10,11 +10,12 @@ import net.neoforged.neoforge.registries.DeferredHolder;
 import java.util.List;
 import java.util.Optional;
 import com.wf.wflib.core.api.WFLib;
+import com.wf.wflib.platform.ids.Ids;
 
 /** Holders dependents name; registered by {@code RoundSystem}. */
 public final class RoundContent {
     public static final DeferredHolder<EntityType<?>, EntityType<RocketEntity>> ROCKET = DeferredHolder.create(
-            Registries.ENTITY_TYPE, ResourceLocation.fromNamespaceAndPath(WFLib.MODID, "rocket"));
+            Registries.ENTITY_TYPE, Ids.of(WFLib.MODID, "rocket"));
 
     private RoundContent() {
     }

@@ -23,6 +23,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import com.wf.wflib.platform.ids.Ids;
 
 /**
  * One model per {@link Skinnable.Skin}, drawn with {@code models.get(Skins.index(stack))}: each substitutes the
@@ -96,7 +97,7 @@ public final class SkinModels {
         JsonObject tex = array(g, "textures").get(ref.get("index").getAsInt()).getAsJsonObject();
         JsonObject extras = obj(array(g, "images").get(tex.get("source").getAsInt()), "extras");
         return extras == null || !extras.has("resourceLocation") ? null
-                : ResourceLocation.tryParse(extras.get("resourceLocation").getAsString());
+                : Ids.tryParse(extras.get("resourceLocation").getAsString());
     }
 
     /** The asset's JSON: a .gltf, or a .glb's first chunk. */

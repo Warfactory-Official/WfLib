@@ -11,13 +11,13 @@ import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.Level;
 
 import java.util.ArrayList;
 import java.util.List;
 import com.wf.wflib.core.api.WFLib;
 import java.util.UUID;
+import com.wf.wflib.platform.ids.Ids;
 
 /**
  * Every line a player is allowed to see in one dimension, as a complete replacement.
@@ -30,7 +30,7 @@ public record RailAlignmentPacket(ResourceKey<Level> dimension, List<AlignmentVi
         implements CustomPacketPayload {
 
     public static final Type<RailAlignmentPacket> TYPE =
-            new Type<>(ResourceLocation.fromNamespaceAndPath(WFLib.MODID, "rail_alignments"));
+            new Type<>(Ids.of(WFLib.MODID, "rail_alignments"));
 
     public static final StreamCodec<RegistryFriendlyByteBuf, RailAlignmentPacket> STREAM_CODEC =
             StreamCodec.of(RailAlignmentPacket::encode, RailAlignmentPacket::decode);

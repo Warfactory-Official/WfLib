@@ -4,11 +4,11 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.minecraft.resources.ResourceLocation;
 
 import java.util.ArrayList;
 import java.util.List;
 import com.wf.wflib.core.api.WFLib;
+import com.wf.wflib.platform.ids.Ids;
 
 /**
  * The data the client needs to reproduce the standard explosion's visuals: the epicentre, the radius, and
@@ -18,7 +18,7 @@ public record ExplosionBlockFXPacket(double x, double y, double z, float size, L
         implements CustomPacketPayload {
 
     public static final Type<ExplosionBlockFXPacket> TYPE =
-            new Type<>(ResourceLocation.fromNamespaceAndPath(WFLib.MODID, "explosion_block_fx"));
+            new Type<>(Ids.of(WFLib.MODID, "explosion_block_fx"));
 
     public static final StreamCodec<RegistryFriendlyByteBuf, ExplosionBlockFXPacket> STREAM_CODEC =
             StreamCodec.of(ExplosionBlockFXPacket::encode, ExplosionBlockFXPacket::decode);

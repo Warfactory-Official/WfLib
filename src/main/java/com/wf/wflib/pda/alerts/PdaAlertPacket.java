@@ -6,14 +6,14 @@ import net.minecraft.network.chat.ComponentSerialization;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.minecraft.resources.ResourceLocation;
 import com.wf.wflib.pda.api.PdaAlert;
 import com.wf.wflib.core.api.WFLib;
+import com.wf.wflib.platform.ids.Ids;
 
 /** Server -> PDA carrier: one notification. */
 public record PdaAlertPacket(Component message, PdaAlert.Tier tier) implements CustomPacketPayload {
     public static final Type<PdaAlertPacket> TYPE =
-            new Type<>(ResourceLocation.fromNamespaceAndPath(WFLib.MODID, "pda_alert"));
+            new Type<>(Ids.of(WFLib.MODID, "pda_alert"));
     public static final StreamCodec<RegistryFriendlyByteBuf, PdaAlertPacket> STREAM_CODEC = StreamCodec.composite(
             ComponentSerialization.TRUSTED_STREAM_CODEC, PdaAlertPacket::message,
             ByteBufCodecs.idMapper(i -> PdaAlert.Tier.values()[i], PdaAlert.Tier::ordinal), PdaAlertPacket::tier,

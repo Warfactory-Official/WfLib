@@ -25,6 +25,7 @@ import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.network.PacketDistributor;
 import org.slf4j.Logger;
+import com.wf.wflib.platform.ids.Ids;
 
 /**
  * Server end of the photo system. A shot is a server-issued token (so the pose in {@link PhotoTakenEvent} is the one the
@@ -259,7 +260,7 @@ public final class PhotoServer {
         if (itemId.isBlank() || player.isCreative()) {
             return true;
         }
-        ResourceLocation key = ResourceLocation.tryParse(itemId.strip());
+        ResourceLocation key = Ids.tryParse(itemId.strip());
         Item item = key == null ? null : BuiltInRegistries.ITEM.getOptional(key).orElse(null);
         if (item == null) {
             return true;

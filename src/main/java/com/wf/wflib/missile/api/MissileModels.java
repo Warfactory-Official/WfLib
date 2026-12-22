@@ -11,12 +11,13 @@ import org.joml.Vector3f;
 import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
 import com.wf.wflib.core.api.WFLib;
+import com.wf.wflib.platform.ids.Ids;
 
 /** {@link MissileEntity} model registry; id persists/syncs on the entity (HBM-style runtime pick, not compiled in). */
 public final class MissileModels {
 
     /** Fallback when a requested id is unknown or unset. */
-    public static final ResourceLocation DEFAULT = ResourceLocation.fromNamespaceAndPath(WFLib.MODID, "v2");
+    public static final ResourceLocation DEFAULT = Ids.of(WFLib.MODID, "v2");
     public static final String DEFAULT_ATTITUDE = "missile";
     private static final Map<ResourceLocation, ResourceLocation> BY_ID = new LinkedHashMap<>();
     private static final Map<ResourceLocation, Double> LENGTHS = new ConcurrentHashMap<>();
@@ -47,11 +48,11 @@ public final class MissileModels {
     }
 
     public static ResourceLocation partModel(String modelName) {
-        return ResourceLocation.fromNamespaceAndPath(WFLib.MODID, "entity/missiles/" + modelName);
+        return Ids.of(WFLib.MODID, "entity/missiles/" + modelName);
     }
 
     public static ResourceLocation rl(String id) {
-        return ResourceLocation.fromNamespaceAndPath(WFLib.MODID, id);
+        return Ids.of(WFLib.MODID, id);
     }
 
     public static ResourceLocation defaultId() {
@@ -63,7 +64,7 @@ public final class MissileModels {
         if (id == null || id.isEmpty()) {
             return DEFAULT;
         }
-        ResourceLocation parsed = id.indexOf(':') >= 0 ? ResourceLocation.tryParse(id) : rl(id);
+        ResourceLocation parsed = id.indexOf(':') >= 0 ? Ids.tryParse(id) : rl(id);
         return parsed != null ? parsed : DEFAULT;
     }
 

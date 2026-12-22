@@ -15,12 +15,12 @@ import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.neoforge.network.PacketDistributor;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
 import net.neoforged.neoforge.network.registration.PayloadRegistrar;
 import java.util.*;
+import com.wf.wflib.platform.ids.Ids;
 
 public final class SoldierEditorPackets {
     private static final Map<UUID,Long> LAST=new HashMap<>();
@@ -38,7 +38,7 @@ public final class SoldierEditorPackets {
         PacketDistributor.sendToPlayer(p,new State(j.toString()));
     }
     public record Request(String json) implements CustomPacketPayload {
-        public static final Type<Request> TYPE=new Type<>(ResourceLocation.parse("wflib:soldier_edit"));
+        public static final Type<Request> TYPE=new Type<>(Ids.parse("wflib:soldier_edit"));
         static final StreamCodec<FriendlyByteBuf,Request> CODEC=CustomPacketPayload.codec((p,b)->b.writeUtf(p.json,24576),b->new Request(b.readUtf(24576)));
         @Override public Type<Request> type() { return TYPE; }
         static void handle(Request packet,IPayloadContext ctx) { ctx.enqueueWork(()->{
@@ -97,7 +97,7 @@ public final class SoldierEditorPackets {
         }catch(IOException e){throw new IllegalArgumentException("Invalid soldier roster packet",e);}
     }
     public record State(String json) implements CustomPacketPayload {
-        public static final Type<State> TYPE=new Type<>(ResourceLocation.parse("wflib:soldier_roster"));
+        public static final Type<State> TYPE=new Type<>(Ids.parse("wflib:soldier_roster"));
         // Large pack catalogues share many ID prefixes; compression keeps the response below the game payload limit.
         static final StreamCodec<FriendlyByteBuf,State> CODEC=CustomPacketPayload.codec((p,b)->b.writeByteArray(compress(p.json)),b->new State(expand(b.readByteArray(524288))));
         @Override public Type<State> type() { return TYPE; }

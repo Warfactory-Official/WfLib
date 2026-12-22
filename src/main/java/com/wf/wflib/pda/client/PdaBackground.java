@@ -8,10 +8,11 @@ import net.minecraft.resources.ResourceLocation;
 import org.jetbrains.annotations.Nullable;
 import com.wf.wflib.pda.api.client.PdaShell;
 import com.wf.wflib.core.api.WFLib;
+import com.wf.wflib.platform.ids.Ids;
 
 /** PDA backdrop as the fixed texture {@link #TEXTURE}: centre-cropped to the screen aspect, box-shrunk. */
 public final class PdaBackground {
-    public static final ResourceLocation TEXTURE = ResourceLocation.fromNamespaceAndPath(WFLib.MODID, "pda_background");
+    public static final ResourceLocation TEXTURE = Ids.of(WFLib.MODID, "pda_background");
     private static final int MAX_WIDTH = 768;
     private static boolean present;
 

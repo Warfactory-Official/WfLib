@@ -34,6 +34,7 @@ import com.wf.wflib.pda.api.client.PdaShell;
 import com.wf.wflib.pda.api.client.PdaLog;
 import com.wf.wflib.pda.api.client.PdaTheme;
 import com.wf.wflib.core.api.WFLib;
+import com.wf.wflib.platform.ids.Ids;
 
 import static com.wf.wflib.ui.api.Ui.at;
 import static com.wf.wflib.ui.api.Ui.list;
@@ -46,7 +47,7 @@ import static com.wf.wflib.ui.api.Ui.when;
  * History pulled on open; live events pushed.
  */
 public final class TelemetryApp implements PdaApp {
-    private static final ResourceLocation ID = ResourceLocation.fromNamespaceAndPath(WFLib.MODID, "telemetry");
+    private static final ResourceLocation ID = Ids.of(WFLib.MODID, "telemetry");
     static final Subject<TelemetryApp> APP = Subject.register("pda_telemetry", TelemetryApp.class,
             () -> TelemetryApp.instance);
     static final Subject<Row> ROW = Subject.register("pda_track", Row.class);

@@ -9,7 +9,6 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.SectionPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.animal.Cow;
@@ -22,6 +21,7 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 import java.util.Locale;
 import com.wf.wflib.core.api.WFLib;
+import com.wf.wflib.platform.ids.Ids;
 
 /** Shaped charge vs a mob the jet passes through: contact anywhere on the box, and a TV round flown into it. */
 @PrefixGameTestTemplate(false)
@@ -93,7 +93,7 @@ public class ShapedChargeGameTest {
         Cow cow = lane.cow(30.0);
         float full = cow.getHealth();
         Vec3 aim = cow.getBoundingBox().getCenter();
-        MissileEntity missile = MissilePresets.get(ResourceLocation.fromNamespaceAndPath(WFLib.MODID, "tv"))
+        MissileEntity missile = MissilePresets.get(Ids.of(WFLib.MODID, "tv"))
                 .build(lane.level, aim);
         missile.moveTo(lane.origin.getX() + 0.5, aim.y, aim.z, -90.0f, 0.0f);
         missile.setDeltaMovement(new Vec3(2.0, 0.0, 0.0));

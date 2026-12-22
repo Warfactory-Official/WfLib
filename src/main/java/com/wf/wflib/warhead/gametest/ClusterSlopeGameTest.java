@@ -8,7 +8,6 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.SectionPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.Mth;
 import net.minecraft.world.level.block.Blocks;
@@ -24,6 +23,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import com.wf.wflib.core.api.WFLib;
+import com.wf.wflib.platform.ids.Ids;
 
 /**
  * `cluster` preset onto flat / sloped ground, spawned in a 45° dive or launched from a pad: every missilelet ends,
@@ -132,7 +132,7 @@ public class ClusterSlopeGameTest {
         double az = Math.toRadians(azimuthDeg);
         double c = Math.cos(Math.toRadians(45.0));
         Vec3 travel = new Vec3(Math.cos(az) * c, -Math.sin(Math.toRadians(45.0)), Math.sin(az) * c);
-        var preset = MissilePresets.get(ResourceLocation.fromNamespaceAndPath(WFLib.MODID, "cluster"));
+        var preset = MissilePresets.get(Ids.of(WFLib.MODID, "cluster"));
         MissileEntity missile;
         if (launched) {
             double px = -Math.cos(az) * LAUNCH_RANGE;

@@ -13,9 +13,9 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
+import com.wf.wflib.platform.ids.Ids;
 
 /**
  * One round meeting an infinite wall of {@code thickness} m (full blocks of 1 m, remainder last) at {@code angle}
@@ -36,7 +36,7 @@ public final class LabCover {
     /** @throws IllegalArgumentException for an unknown block id */
     public static Material material(String blockId) {
         Block b = BuiltInRegistries.BLOCK
-                .getOptional(ResourceLocation.parse(blockId))
+                .getOptional(Ids.parse(blockId))
                 .orElseThrow(() -> new IllegalArgumentException("no block " + blockId));
         BlockState s = b.defaultBlockState();
         return new Material(blockId, PenValues.resistance(s),

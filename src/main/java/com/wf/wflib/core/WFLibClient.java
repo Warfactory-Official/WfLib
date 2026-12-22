@@ -17,6 +17,7 @@ import net.neoforged.neoforge.client.extensions.common.IClientFluidTypeExtension
 import com.wf.wflib.mist.api.WFFluids;
 import com.wf.wflib.core.api.WFLib;
 import com.wf.wflib.core.api.WFSystems;
+import com.wf.wflib.platform.ids.Ids;
 
 
 @Mod(value = WFLib.MODID, dist = Dist.CLIENT)
@@ -39,8 +40,8 @@ public class WFLibClient {
         });
     }
 
-    private static final ResourceLocation WATER_STILL = ResourceLocation.withDefaultNamespace("block/water_still");
-    private static final ResourceLocation WATER_FLOW = ResourceLocation.withDefaultNamespace("block/water_flow");
+    private static final ResourceLocation WATER_STILL = Ids.withDefaultNamespace("block/water_still");
+    private static final ResourceLocation WATER_FLOW = Ids.withDefaultNamespace("block/water_flow");
 
     @SubscribeEvent
     public static void registerClientExtensions(RegisterClientExtensionsEvent event) {

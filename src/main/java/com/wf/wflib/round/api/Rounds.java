@@ -92,6 +92,7 @@ import it.unimi.dsi.fastutil.longs.Long2IntOpenHashMap;
 import java.util.Arrays;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.world.phys.EntityHitResult;
+import com.wf.wflib.platform.ids.Ids;
 
 /**
  * Unguided rounds without entities (bullets, shells, bombs): one {@link RoundBatch} per level, stepped on the tick
@@ -405,7 +406,7 @@ public final class Rounds implements SimKind<RoundBatch> {
 
     @Override
     public ResourceLocation id() {
-        return ResourceLocation.fromNamespaceAndPath(WFLib.MODID, "round");
+        return Ids.of(WFLib.MODID, "round");
     }
 
     @Override
@@ -682,10 +683,13 @@ public final class Rounds implements SimKind<RoundBatch> {
             if (bounce == null && !unloaded && skips && b.ricochets[i] < Ricochet.MAX
                     && (pierced == 0 || from.distanceTo(block.getLocation()) > Ricochet.OFF)) {
                 BlockState state = level.getBlockState(hitPos);
-                Vec3 n = Vec3.atLowerCornerOf(block.getDirection().getNormal());
+                RoundTerrain.Hit framed = block instanceof RoundTerrain.Hit h ? h : null;
+                Vec3 n = framed == null ? Vec3.atLowerCornerOf(block.getDirection().getNormal())
+                        : framed.worldNormal();
                 if (Ricochet.holds(BlockPen.capacity(preset.blockPen() * (b.ricochets[i] > 0 ? Ricochet.TUMBLE_PEN
                                 : 1.0f), preset.muzzleSpeed(), velocity.length()), PenTable.resistance(state),
-                        state.getCollisionShape(level, hitPos), block.getDirection(), velocity)) {
+                        state.getCollisionShape(level, hitPos), block.getDirection(),
+                        framed == null ? velocity : framed.frame.toLocalDir(velocity))) {
                     bounce = Ricochet.bounce(velocity, n, PenTable.ricochet(state), false, BlockPen.seed(seed, hitPos));
                 }
                 if (bounce != null) {
@@ -840,9 +844,14 @@ public final class Rounds implements SimKind<RoundBatch> {
             shape = partial == null ? Shapes.block() : partial.getCollisionShape(EmptyBlockGetter.INSTANCE, pos);
             resistance = partial == null ? section.resistance(index) : PenTable.resistance(partial);
         }
-        return BlockPen.pass(shape, pos, hit.getLocation(), velocity, resistance,
+        RoundTerrain.Frame frame = hit instanceof RoundTerrain.Hit h ? h.frame : null;
+        BlockPen.Pass pass = BlockPen.pass(shape, pos, frame == null ? hit.getLocation() : frame.toLocal(hit.getLocation()),
+                frame == null ? velocity : frame.toLocalDir(velocity), resistance,
                 BlockPen.capacity(preset.blockPen() * (tumbling ? Ricochet.TUMBLE_PEN : 1.0f), preset.muzzleSpeed(),
                         velocity.length()), BlockPen.seed(seed, pos));
+        return frame == null ? pass
+                : new BlockPen.Pass(pass.exited(), frame.toWorld(pass.point()), frame.toWorldDir(pass.velocity()),
+                pass.spent());
     }
 
     private static void land(ServerLevel level, RoundBatch b, int i, Vec3 at) {
@@ -1571,7 +1580,7 @@ public final class Rounds implements SimKind<RoundBatch> {
             if (level.hasChunk(SectionPos.posToSectionCoord(at.x), SectionPos.posToSectionCoord(at.z))) {
                 BlockHitResult below = level.clip(new ClipContext(at, down, ClipContext.Block.COLLIDER,
                         ClipContext.Fluid.NONE, CollisionContext.empty()));
-                return below.getType() == HitResult.Type.BLOCK;
+                return below.getType() == HitResult.Type.BLOCK || clipExtra(level, at, down) != null;
             }
             if (terrain != null) {
                 BlockHitResult below = clip(level, terrain, at, down);
@@ -1742,6 +1751,28 @@ public final class Rounds implements SimKind<RoundBatch> {
      * shape); {@link #PENDING_HIT} on a column still decoding.
      */
     private static BlockHitResult clip(ServerLevel level, @Nullable AsyncTerrainSource terrain, Vec3 from, Vec3 to) {
+        BlockHitResult host = clipHost(level, terrain, from, to);
+        if (host == PENDING_HIT) {
+            return host;
+        }
+        BlockHitResult extra = clipExtra(level, from, host.getType() == HitResult.Type.MISS ? to : host.getLocation());
+        return extra == null ? host : extra;
+    }
+
+    /** Nearest {@link RoundTerrain} hit; each provider sees the segment cut at the best so far. */
+    @Nullable
+    private static RoundTerrain.Hit clipExtra(ServerLevel level, Vec3 from, Vec3 to) {
+        RoundTerrain.Hit best = null;
+        for (RoundTerrain provider : RoundTerrain.PROVIDERS.values()) {
+            RoundTerrain.Hit hit = provider.clip(level, from, best == null ? to : best.getLocation());
+            if (hit != null) {
+                best = hit;
+            }
+        }
+        return best;
+    }
+
+    private static BlockHitResult clipHost(ServerLevel level, @Nullable AsyncTerrainSource terrain, Vec3 from, Vec3 to) {
         ClipContext ctx = new ClipContext(from, to, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE,
                 CollisionContext.empty());
         DiskCursor disk = terrain == null ? null : new DiskCursor(terrain, level.getSectionsCount());

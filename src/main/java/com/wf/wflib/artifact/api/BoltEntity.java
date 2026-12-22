@@ -33,6 +33,7 @@ import org.joml.Vector3f;
 
 import java.util.Set;
 import java.util.UUID;
+import com.wf.wflib.platform.nbt.Nbt;
 
 /**
  * A thrown bolt (STALKER's), carrying the stack it was thrown from: tumbles in flight, bounces off blocks (friction
@@ -390,19 +391,19 @@ public class BoltEntity extends Entity {
 
     @Override
     protected void readAdditionalSaveData(CompoundTag tag) {
-        setItem(ItemStack.parseOptional(registryAccess(), tag.getCompound("item")));
-        ListTag q = tag.getList("orientation", Tag.TAG_FLOAT);
+        setItem(ItemStack.parseOptional(registryAccess(), Nbt.getCompound(tag, "item")));
+        ListTag q = Nbt.getList(tag, "orientation", Tag.TAG_FLOAT);
         if (q.size() == 4) {
-            entityData.set(ORIENTATION, new Quaternionf(q.getFloat(0), q.getFloat(1), q.getFloat(2), q.getFloat(3)));
+            entityData.set(ORIENTATION, new Quaternionf(Nbt.getFloat(q, 0), Nbt.getFloat(q, 1), Nbt.getFloat(q, 2), Nbt.getFloat(q, 3)));
         }
-        ListTag w = tag.getList("spin", Tag.TAG_FLOAT);
+        ListTag w = Nbt.getList(tag, "spin", Tag.TAG_FLOAT);
         if (w.size() == 3) {
-            spin.set(w.getFloat(0), w.getFloat(1), w.getFloat(2));
+            spin.set(Nbt.getFloat(w, 0), Nbt.getFloat(w, 1), Nbt.getFloat(w, 2));
         }
-        entityData.set(RESTING, tag.getBoolean("resting"));
-        age = tag.getInt("age");
-        pickupDelay = tag.getInt("pickupDelay");
-        owner = tag.hasUUID("owner") ? tag.getUUID("owner") : null;
+        entityData.set(RESTING, Nbt.getBoolean(tag, "resting"));
+        age = Nbt.getInt(tag, "age");
+        pickupDelay = Nbt.getInt(tag, "pickupDelay");
+        owner = Nbt.hasUUID(tag, "owner") ? Nbt.getUUID(tag, "owner") : null;
     }
 
     @Override
@@ -425,7 +426,7 @@ public class BoltEntity extends Entity {
         tag.putInt("age", age);
         tag.putInt("pickupDelay", pickupDelay);
         if (owner != null) {
-            tag.putUUID("owner", owner);
+            Nbt.putUUID(tag, "owner", owner);
         }
     }
 }

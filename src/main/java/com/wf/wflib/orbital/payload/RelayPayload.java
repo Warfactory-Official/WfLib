@@ -17,6 +17,7 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Set;
+import com.wf.wflib.platform.nbt.Nbt;
 
 public final class RelayPayload implements SatPayload {
 
@@ -143,7 +144,7 @@ public final class RelayPayload implements SatPayload {
     @Override
     public void load(CompoundTag tag) {
         links.clear();
-        for (long net : tag.getLongArray("Links")) {
+        for (long net : Nbt.getLongArray(tag, "Links")) {
             links.add(net);
         }
     }

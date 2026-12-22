@@ -10,6 +10,7 @@ import net.minecraft.world.phys.Vec3;
 import com.wf.wflib.missile.api.MissileEntity;
 import com.wf.wflib.core.api.WFLib;
 import net.minecraft.client.renderer.MultiBufferSource;
+import com.wf.wflib.platform.ids.Ids;
 
 public class MissileRenderer extends EntityRenderer<MissileEntity> {
 
@@ -19,7 +20,7 @@ public class MissileRenderer extends EntityRenderer<MissileEntity> {
 
     @Override
     public ResourceLocation getTextureLocation(MissileEntity entity) {
-        return ResourceLocation.fromNamespaceAndPath(WFLib.MODID, "textures/entity/missile.png");
+        return Ids.of(WFLib.MODID, "textures/entity/missile.png");
     }
 
     /** {@link MissileEntity#getLook} with a {@link RoundRenderer}: drawn here, not by {@code MissileVisual}. */

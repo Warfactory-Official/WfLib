@@ -6,6 +6,7 @@ import com.wf.wflib.contract.heat.HeatService;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.neoforge.network.PacketDistributor;
+import com.wf.wflib.platform.ids.Ids;
 
 /** Does what the PDA app asks, with the same rules as the {@code /pmc} commands, and answers with the new state. */
 public final class PdaService {
@@ -31,7 +32,7 @@ public final class PdaService {
         try {
             notice = switch (verb) {
                 case "accept" -> {
-                    ResourceLocation id = ResourceLocation.tryParse(arg);
+                    ResourceLocation id = Ids.tryParse(arg);
                     var def = id == null ? null : Contracts.get(id).orElse(null);
                     if (def == null) throw new ContractService.Refused("No such contract");
                     ContractService.accept(p, def);

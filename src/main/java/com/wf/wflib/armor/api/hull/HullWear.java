@@ -7,6 +7,7 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 import org.joml.Vector3f;
+import com.wf.wflib.platform.nbt.Nbt;
 
 /**
  * Armour wear per region: 6 hull faces x {@link #CELLS}^2 grid over the main box. Wear 0..1 of a region's durability
@@ -208,7 +209,7 @@ public final class HullWear {
     }
 
     public void fromSync(CompoundTag tag) {
-        byte[] q = tag.getByteArray("w");
+        byte[] q = Nbt.getByteArray(tag, "w");
         for (int i = 0; i < COUNT && i < q.length; i++) {
             wear[i] = (q[i] & 0xFF) / 255f;
         }
@@ -227,7 +228,7 @@ public final class HullWear {
     }
 
     public void load(CompoundTag compound) {
-        int[] bits = compound.getIntArray(TAG);
+        int[] bits = Nbt.getIntArray(compound, TAG);
         for (int i = 0; i < COUNT; i++) {
             wear[i] = i < bits.length ? Float.intBitsToFloat(bits[i]) : 0;
         }

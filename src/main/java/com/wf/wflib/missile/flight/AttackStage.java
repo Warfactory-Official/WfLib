@@ -6,26 +6,18 @@ import net.minecraft.world.phys.Vec3;
 import com.wf.wflib.missile.api.AttackProfile;
 import com.wf.wflib.missile.api.FlightContext;
 import com.wf.wflib.missile.api.FlightStage;
+import com.wf.wflib.missile.api.MissileMotor;
 
-/**
- * Terminal dive: a pure-pursuit approach onto the line through the target at the missile's resolved dive angle (an
- * explicit {@link MissileEntity#getAttackAngle() preferred angle}, or one raycast-picked within the missile's
- * dive-angle range - see {@link MissileEntity#resolveDiveAngle}).
- */
+
 public final class AttackStage implements FlightStage {
 
     public static final AttackStage INSTANCE = new AttackStage();
 
-    // Carrot distance (blocks) ahead along the approach line for the angled pure-pursuit run.
     private static final double LOOKAHEAD = 12.0;
-    // Commanded closing speed along the approach; the missile still spools toward it under thrust.
     private static final double APPROACH_SPEED = 14.0;
-    // Distance (blocks, 3-D) to the aim point at which the run commits to flying straight (see guide).
     private static final double COMMIT_RADIUS = 2.0;
     private static final double TURN_SPEED_SAFETY = 0.7;
-    // Slowest a drone dive (VerticalDiveStage/guideDive) may fly relative to cruise speed; see turnLimitedSpeed.
     private static final double TERMINAL_SPEED_FRACTION = 0.75;
-    // BALANCED: floor the terminal speed at this fraction of cruise when shedding to make the dive angle fit.
     private static final double BALANCED_MIN_FRACTION = 0.85;
     private static final double LOFT_MAX_FACTOR = 2.5;
     private static final double LOFT_LOOKAHEAD = 16.0;
@@ -46,32 +38,36 @@ public final class AttackStage implements FlightStage {
     }
 
     /** Speed-preserving terminal guidance. */
-    private static Vec3 guideByProfile(MissileEntity missile, FlightContext ctx) {
+    private Vec3 guideByProfile(MissileEntity missile, FlightContext ctx) {
         double fullSpeed = terminalSpeed(missile);
         double turnRate = missile.flight().getMaxTurnRate();
         double pref = missile.flight().resolveDiveAngle(ctx);
         double h = ctx.position().y - ctx.target().y;
         double d = ctx.horizontalDist();
+        double dragK = missile.motor().getDragK();
 
         if (turnRate <= 1.0E-4 || h <= 1.0E-3) {
             return pursueDiveLine(missile, ctx, pref, fullSpeed);
         }
 
+        double diveClimb = -Math.sin(Math.toRadians(pref));
+        double govR = MissileMotor.governedSpeed(fullSpeed, diveClimb, dragK) / turnRate;
+
         AttackProfile profile = missile.flight().getAttackProfile();
         if (profile == AttackProfile.LOFT) {
-            Vec3 lofted = guideLoft(missile, ctx, pref, fullSpeed, h, d, fullSpeed / turnRate);
+            Vec3 lofted = guideLoft(missile, ctx, pref, fullSpeed, h, d, govR);
             if (lofted != null) {
                 return lofted;
             }
         }
-        if (profile == AttackProfile.BALANCED && !feasible(h, d, fullSpeed / turnRate, pref)) {
+        if (profile == AttackProfile.BALANCED && !feasible(h, d, govR, pref)) {
             double floorSpeed = missile.flight().getCruiseSpeed() * BALANCED_MIN_FRACTION;
-            double speed = Mth.clamp(requiredSpeed(h, d, turnRate, pref), floorSpeed, fullSpeed);
-            double angle = feasibleDiveAngle(h, d, speed / turnRate, pref);
+            double speed = Mth.clamp(requiredSpeed(h, d, turnRate, dragK, pref), floorSpeed, fullSpeed);
+            double angle = feasibleDiveAngle(h, d, speed, turnRate, dragK, pref);
             return pursueDiveLine(missile, ctx, angle, speed);
         }
 
-        double angle = feasibleDiveAngle(h, d, fullSpeed / turnRate, pref);
+        double angle = feasibleDiveAngle(h, d, fullSpeed, turnRate, dragK, pref);
         return pursueDiveLine(missile, ctx, angle, fullSpeed);
     }
 
@@ -80,9 +76,11 @@ public final class AttackStage implements FlightStage {
      * the horizontal distance {@code d} at turn radius {@code r} (see {@link #feasible}); falls back to near
      * vertical when even that overflies (target closer than the turn radius).
      */
-    private static double feasibleDiveAngle(double h, double d, double r, double prefDeg) {
+    private static double feasibleDiveAngle(double h, double d, double rawSpeed, double turnRate,
+                                               double dragK, double prefDeg) {
         double pref = Mth.clamp(prefDeg, 1.0, 89.0);
         for (double phi = pref; phi <= 89.0; phi += 4.0) {
+            double r = MissileMotor.governedSpeed(rawSpeed, -Math.sin(Math.toRadians(phi)), dragK) / turnRate;
             if (feasible(h, d, r, phi)) {
                 return phi;
             }
@@ -107,8 +105,8 @@ public final class AttackStage implements FlightStage {
         return h / tanP + r * Math.tan(p / 2.0) <= d;
     }
 
-    /** Speed at which the preferred angle's pitch-over just fits (turn radius = speed/turnRate); see feasible. */
-    private static double requiredSpeed(double h, double d, double turnRate, double prefDeg) {
+    /** Raw stage speed whose governed turn radius at {@code prefDeg} just fits; see {@link #feasible}. */
+    private static double requiredSpeed(double h, double d, double turnRate, double dragK, double prefDeg) {
         double p = Math.toRadians(prefDeg);
         double tanP = Math.tan(p);
         double t2 = Math.tan(p / 2.0);
@@ -116,7 +114,14 @@ public final class AttackStage implements FlightStage {
             return Double.MAX_VALUE;
         }
         double rNeeded = (d - h / tanP) / t2;
-        return rNeeded <= 0.0 ? 0.0 : rNeeded * turnRate;
+        if (rNeeded <= 0.0) return 0.0;
+        double govTarget = rNeeded * turnRate;
+        double diveClimb = -Math.sin(p);
+        double raw = govTarget;
+        for (int i = 0; i < 3; i++) {
+            raw += govTarget - MissileMotor.governedSpeed(raw, diveClimb, dragK);
+        }
+        return Math.max(0.0, raw);
     }
 
     /**
@@ -144,15 +149,11 @@ public final class AttackStage implements FlightStage {
         return len < 1.0E-4 ? vel : new Vec3(dx / len * speed, dy / len * speed, dz / len * speed);
     }
 
-    /**
-     * The speed the terminal dive is flown at: the missile spools up from cruise to a fast plunge (so it stays
-     * ahead of interceptors and its evasion boost, which doubles this, is punchy).
-     */
-    public static double terminalSpeed(MissileEntity missile) {
+    @Override
+    public double terminalSpeed(MissileEntity missile) {
         return Math.max(missile.flight().getCruiseSpeed(), APPROACH_SPEED);
     }
 
-    /** Pure-pursuit onto the dive line at {@code angleDeg}, flown at exactly {@code speed} (no shedding). */
     static Vec3 pursueDiveLine(MissileEntity missile, FlightContext ctx, double angleDeg, double speed) {
         double theta = Math.toRadians(angleDeg);
         double cos = Math.cos(theta);

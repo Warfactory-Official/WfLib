@@ -17,6 +17,8 @@ import net.minecraft.world.entity.MoverType;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 import com.wf.wflib.drone.api.DroneModels;
+import com.wf.wflib.platform.ids.Ids;
+import com.wf.wflib.platform.nbt.Nbt;
 
 /** One piece of a drone that came apart in the air: a hull, a rotor disc, a gripper jaw. */
 public class DroneDebrisEntity extends Entity {
@@ -86,7 +88,7 @@ public class DroneDebrisEntity extends Entity {
      * @return the piece of the airframe this is: an id naming the asset and the node inside it.
      */
     public ResourceLocation part() {
-        ResourceLocation parsed = ResourceLocation.tryParse(this.entityData.get(PART));
+        ResourceLocation parsed = Ids.tryParse(this.entityData.get(PART));
         return parsed != null ? parsed : DroneModels.fallbackPiece();
     }
 
@@ -240,15 +242,15 @@ public class DroneDebrisEntity extends Entity {
 
     @Override
     protected void readAdditionalSaveData(CompoundTag tag) {
-        if (tag.contains("Part")) {
-            this.entityData.set(PART, tag.getString("Part"));
+        if (Nbt.contains(tag, "Part")) {
+            this.entityData.set(PART, Nbt.getString(tag, "Part"));
         }
-        this.entityData.set(SPIN_X, tag.getByte("SpinX"));
-        this.entityData.set(SPIN_Y, tag.getByte("SpinY"));
-        this.entityData.set(SPIN_Z, tag.getByte("SpinZ"));
-        this.entityData.set(ROLL_OUT, tag.contains("RollOut") ? tag.getByte("RollOut") : (byte) -1);
-        this.entityData.set(FADING, tag.getBoolean("Fading"));
-        this.settled = tag.getInt("Settled");
+        this.entityData.set(SPIN_X, Nbt.getByte(tag, "SpinX"));
+        this.entityData.set(SPIN_Y, Nbt.getByte(tag, "SpinY"));
+        this.entityData.set(SPIN_Z, Nbt.getByte(tag, "SpinZ"));
+        this.entityData.set(ROLL_OUT, Nbt.contains(tag, "RollOut") ? Nbt.getByte(tag, "RollOut") : (byte) -1);
+        this.entityData.set(FADING, Nbt.getBoolean(tag, "Fading"));
+        this.settled = Nbt.getInt(tag, "Settled");
         // A piece that was already down when the chunk unloaded comes back down, not mid-tumble.
         this.grounded = Math.max(0, this.settled);
         this.fading = 0;

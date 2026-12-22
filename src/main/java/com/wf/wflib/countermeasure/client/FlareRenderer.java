@@ -12,12 +12,13 @@ import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.ResourceLocation;
 import com.wf.wflib.core.api.WFLib;
+import com.wf.wflib.platform.ids.Ids;
 
 /** Camera-facing emissive quad, pulsing. */
 public class FlareRenderer extends EntityRenderer<FlareEntity> {
 
     private static final ResourceLocation TEXTURE =
-            ResourceLocation.fromNamespaceAndPath(WFLib.MODID, "textures/entity/flare.png");
+            Ids.of(WFLib.MODID, "textures/entity/flare.png");
 
     public FlareRenderer(EntityRendererProvider.Context context) {
         super(context);

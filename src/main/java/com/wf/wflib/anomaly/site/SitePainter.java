@@ -6,7 +6,6 @@ import com.wf.wflib.anomaly.site.SiteLayout.Placed;
 import com.wf.wflib.anomaly.site.SiteLayout.Ruin;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.WorldGenRegion;
 import net.minecraft.tags.BlockTags;
 import com.wf.wflib.artifact.api.ZoneArtifact;
@@ -25,6 +24,7 @@ import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemp
 import com.wf.wflib.anomaly.api.AnomalyCaves;
 import com.wf.wflib.core.api.WFLib;
 import net.minecraft.util.RandomSource;
+import com.wf.wflib.platform.ids.Ids;
 
 /**
  * Writes the part of a site that falls in {@code box} (one chunk): the reshaped ground, props, rotted ruins,
@@ -115,14 +115,14 @@ public final class SitePainter {
 
     /** An artefact 1 m over its spot, as GAMMA spawns them, drifting about its anomaly ({@link ZoneArtifact}). */
     static void spawnArtefact(WorldGenLevel level, LootSpot s) {
-        ItemStack stack = new ItemStack(BuiltInRegistries.ITEM.get(ResourceLocation.fromNamespaceAndPath(WFLib.MODID,
+        ItemStack stack = new ItemStack(BuiltInRegistries.ITEM.get(Ids.of(WFLib.MODID,
                 s.loot().id)));
         level.addFreshEntity(new ZoneArtifact(level.getLevel(), stack, s.pos().getX() + 0.5D, s.pos().getY() + 1.0D,
                 s.pos().getZ() + 0.5D, s.home()));
     }
 
     static Block block(String id) {
-        return BuiltInRegistries.BLOCK.get(ResourceLocation.fromNamespaceAndPath(WFLib.MODID, id));
+        return BuiltInRegistries.BLOCK.get(Ids.of(WFLib.MODID, id));
     }
 
     /** A ruin's pad keeps the ground it had (grass stays grass), unless that was sand on a slope or water. */

@@ -4,7 +4,6 @@ import com.wf.wflib.core.api.CreativeTabs;
 import com.wf.wflib.core.api.PlayerGap;
 import com.wf.wflib.core.api.ServerTicks;
 import com.wf.wflib.core.api.TickOrder;
-import net.minecraft.resources.ResourceLocation;
 import com.wf.wflib.core.api.WFLibContent;
 import com.wf.wflib.core.api.WFSystem;
 import com.wf.wflib.missile.api.AscentStage;
@@ -80,6 +79,7 @@ import com.wf.wflib.missile.lab.MissileFlightProducer;
 import com.wf.wflib.missile.lab.MissileVulnerabilityProducer;
 import com.wf.wflib.missile.lab.TurretDefender;
 import com.wf.wflib.ui.api.input.MouseSteer;
+import com.wf.wflib.platform.ids.Ids;
 
 public final class MissileSystem implements WFSystem {
     // Shahed pusher prop spin, deg/tick; visual only.
@@ -107,7 +107,7 @@ public final class MissileSystem implements WFSystem {
     /** Named through {@link com.wf.wflib.missile.api.MissileContent#MISSILE_FLIGHT}. */
     private static final DeferredHolder<SoundEvent, SoundEvent> FLIGHT_SOUND =
             SOUND_EVENTS.register("weapon.missile_flight", () -> SoundEvent.createVariableRangeEvent(
-                    ResourceLocation.fromNamespaceAndPath(WFLib.MODID, "weapon.missile_flight")));
+                    Ids.of(WFLib.MODID, "weapon.missile_flight")));
 
     public static final DeferredHolder<Block, Block> MISSILE_LISTENER_DEBUG =
             BLOCKS.register("missile_listener_debug", () -> new MissileListenerDebugBlock(
@@ -191,8 +191,8 @@ public final class MissileSystem implements WFSystem {
                     .filter(i -> i.preset().id().getNamespace().equals(WFLib.MODID))
                     .forEach(out::accept);
         });
-        ServerTicks.LEVEL_POST.register(ResourceLocation.fromNamespaceAndPath("wflib", "missile_ghosts"), TickOrder.MISSILE_GHOSTS, SimGhostTracking::tick);
-        SimGhosts.SOURCES.register(ResourceLocation.fromNamespaceAndPath(WFLib.MODID, "missile"),
+        ServerTicks.LEVEL_POST.register(Ids.of("wflib", "missile_ghosts"), TickOrder.MISSILE_GHOSTS, SimGhostTracking::tick);
+        SimGhosts.SOURCES.register(Ids.of(WFLib.MODID, "missile"),
                 SimGhostTracking::missiles);
         active = true;
         ENTITY_TYPES.register(modBus);
@@ -256,7 +256,7 @@ public final class MissileSystem implements WFSystem {
     @Override
     public void registerClient(IEventBus modBus) {
         MouseSteer.STEERS.register(
-                ResourceLocation.fromNamespaceAndPath(WFLib.MODID, "tv"), 0, TvClient::steer);
+                Ids.of(WFLib.MODID, "tv"), 0, TvClient::steer);
         MissileClient.register(modBus);
     }
 

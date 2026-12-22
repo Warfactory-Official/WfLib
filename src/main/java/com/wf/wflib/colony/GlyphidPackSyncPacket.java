@@ -10,13 +10,14 @@ import net.minecraft.resources.ResourceLocation;
 
 import java.util.HashMap;
 import java.util.Map;
+import com.wf.wflib.platform.ids.Ids;
 
 /** Server's glyphid pack JSON -> client, on join and {@code /reload}; client parses it as the server did. */
 public record GlyphidPackSyncPacket(Map<ResourceLocation, String> plans, Map<ResourceLocation, String> castes)
         implements CustomPacketPayload {
 
     public static final Type<GlyphidPackSyncPacket> TYPE =
-            new Type<>(ResourceLocation.fromNamespaceAndPath(WFLib.MODID, "glyphid_pack"));
+            new Type<>(Ids.of(WFLib.MODID, "glyphid_pack"));
 
     private static final StreamCodec<ByteBuf, Map<ResourceLocation, String>> FILES =
             ByteBufCodecs.map(HashMap::new, ResourceLocation.STREAM_CODEC, ByteBufCodecs.stringUtf8(1 << 16));

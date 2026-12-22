@@ -23,6 +23,7 @@ import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.stream.Collectors;
 import com.wf.wflib.core.api.WFLib;
+import com.wf.wflib.platform.ids.Ids;
 
 /**
  * The mine bodies, as imported GemRender models, each wearing whatever camouflage finishes have been drawn for it.
@@ -111,7 +112,7 @@ public final class MineRigs {
             swaps.add(Map.copyOf(swap));
         }
 
-        ResourceLocation set = ResourceLocation.fromNamespaceAndPath(WFLib.MODID,
+        ResourceLocation set = Ids.of(WFLib.MODID,
                 "mines/" + model + "/" + variants.keySet()
                         .stream()
                         .map(MineCamo::id)
@@ -131,7 +132,7 @@ public final class MineRigs {
     }
 
     private static ResourceLocation texture(String name) {
-        return ResourceLocation.fromNamespaceAndPath(WFLib.MODID, TEXTURES + name + ".png");
+        return Ids.of(WFLib.MODID, TEXTURES + name + ".png");
     }
 
     private static boolean exists(ResourceLocation texture) {

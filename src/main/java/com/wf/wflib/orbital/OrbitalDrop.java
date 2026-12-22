@@ -14,15 +14,16 @@ import net.minecraft.world.phys.Vec3;
 
 import java.util.UUID;
 import com.wf.wflib.orbital.api.Satellite;
+import com.wf.wflib.platform.ids.Ids;
 
 public final class OrbitalDrop {
 
     public static final ResourceLocation CARGO_LANDING =
-            ResourceLocation.fromNamespaceAndPath("wflib", "cargo_landing");
+            Ids.of("wflib", "cargo_landing");
     public static final ResourceLocation CARGO_LANDING_SOFT =
-            ResourceLocation.fromNamespaceAndPath("wflib", "cargo_landing_soft");
+            Ids.of("wflib", "cargo_landing_soft");
     public static final ResourceLocation KINETIC_ROD =
-            ResourceLocation.fromNamespaceAndPath("wflib", "kinetic_rod");
+            Ids.of("wflib", "kinetic_rod");
 
     static final double OVERSHOOT = 2000.0;
     static final double IMPACT_RANGE = 60.0;

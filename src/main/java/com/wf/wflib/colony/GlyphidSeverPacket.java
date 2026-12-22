@@ -4,7 +4,7 @@ import com.wf.wflib.core.api.WFLib;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.minecraft.resources.ResourceLocation;
+import com.wf.wflib.platform.ids.Ids;
 
 /**
  * Living glyphid lost a part: the client hides it and throws it as its own ragdoll.
@@ -15,7 +15,7 @@ import net.minecraft.resources.ResourceLocation;
 public record GlyphidSeverPacket(int entity, int part, float vx, float vy, float vz, int seed) implements CustomPacketPayload {
 
     public static final Type<GlyphidSeverPacket> TYPE =
-            new Type<>(ResourceLocation.fromNamespaceAndPath(WFLib.MODID, "glyphid_sever"));
+            new Type<>(Ids.of(WFLib.MODID, "glyphid_sever"));
 
     public static final StreamCodec<RegistryFriendlyByteBuf, GlyphidSeverPacket> STREAM_CODEC =
             StreamCodec.of(GlyphidSeverPacket::encode, GlyphidSeverPacket::decode);

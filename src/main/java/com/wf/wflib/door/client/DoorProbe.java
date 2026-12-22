@@ -27,12 +27,13 @@ import net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent;
 import java.util.List;
 import java.util.Locale;
 import net.minecraft.world.inventory.InventoryMenu;
+import com.wf.wflib.platform.ids.Ids;
 
 /** What the probe says about a door. */
 public final class DoorProbe {
 
     private static final ResourceLocation REDSTONE =
-            ResourceLocation.withDefaultNamespace("block/redstone_dust_dot");
+            Ids.withDefaultNamespace("block/redstone_dust_dot");
 
     private DoorProbe() {
     }

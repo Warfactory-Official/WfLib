@@ -2,7 +2,6 @@ package com.wf.wflib.round.client;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
-import net.minecraft.resources.ResourceLocation;
 import com.wf.wflib.geom.api.client.DebugLines;
 import com.wf.wflib.round.api.RoundArc;
 import com.wf.wflib.round.api.RoundEnd;
@@ -28,6 +27,7 @@ import com.wf.wflib.round.api.client.ClientRounds;
 import com.wf.wflib.round.api.client.RoundObserver;
 import com.wf.wflib.core.api.WFLib;
 import com.wf.wflib.core.api.client.DebugGate;
+import com.wf.wflib.platform.ids.Ids;
 
 /** {@code /wfdebug rounds}: every client round's flown path, predicted arc, resyncs, pierces and end. Client thread. */
 @EventBusSubscriber(modid = WFLib.MODID, value = Dist.CLIENT)
@@ -109,7 +109,7 @@ public final class RoundDebug implements RoundObserver {
     }
 
     public static void register() {
-        ClientRounds.OBSERVERS.register(ResourceLocation.fromNamespaceAndPath(WFLib.MODID, "debug"), 0, INSTANCE);
+        ClientRounds.OBSERVERS.register(Ids.of(WFLib.MODID, "debug"), 0, INSTANCE);
     }
 
     public static boolean enabled() {

@@ -24,6 +24,7 @@ import org.slf4j.Logger;
 
 import java.util.UUID;
 import com.wf.wflib.colony.api.ColonyContent;
+import com.wf.wflib.platform.nbt.Nbt;
 
 public class GlyphidSpawnerBlockEntity extends BlockEntity {
 
@@ -178,7 +179,7 @@ public class GlyphidSpawnerBlockEntity extends BlockEntity {
     protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.saveAdditional(tag, registries);
         if (colonyId != null) {
-            tag.putUUID("colony", colonyId);
+            Nbt.putUUID(tag, "colony", colonyId);
         }
         tag.putBoolean("orphaned", orphaned);
     }
@@ -186,7 +187,7 @@ public class GlyphidSpawnerBlockEntity extends BlockEntity {
     @Override
     protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.loadAdditional(tag, registries);
-        colonyId = tag.hasUUID("colony") ? tag.getUUID("colony") : null;
-        orphaned = tag.getBoolean("orphaned");
+        colonyId = Nbt.hasUUID(tag, "colony") ? Nbt.getUUID(tag, "colony") : null;
+        orphaned = Nbt.getBoolean(tag, "orphaned");
     }
 }

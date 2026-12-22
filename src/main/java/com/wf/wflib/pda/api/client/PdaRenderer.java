@@ -36,6 +36,7 @@ import org.joml.Matrix4f;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
 import com.wf.wflib.core.api.WFLib;
+import com.wf.wflib.platform.ids.Ids;
 
 /**
  * First person: PDA two-handed in the HAND pass, rest pose low and tilted, raised = screen square to the eye;
@@ -43,7 +44,7 @@ import com.wf.wflib.core.api.WFLib;
  */
 @EventBusSubscriber(modid = WFLib.MODID, value = Dist.CLIENT)
 public final class PdaRenderer {
-    public static final ResourceLocation MODEL = ResourceLocation.fromNamespaceAndPath(WFLib.MODID, "models/pda/pda.glb");
+    public static final ResourceLocation MODEL = Ids.of(WFLib.MODID, "models/pda/pda.glb");
     /** {@link UiSurfaces} key. */
     public static final Object SURFACE = new Object();
     private static final String SCREEN = "screen";
@@ -72,7 +73,7 @@ public final class PdaRenderer {
             1, 0, 0));
     /** Centre below the grip, m. */
     private static final float CARRY_DROP = -0.06f;
-    private static final ResourceLocation SCREEN_OFF_TEXTURE = ResourceLocation.fromNamespaceAndPath(WFLib.MODID,
+    private static final ResourceLocation SCREEN_OFF_TEXTURE = Ids.of(WFLib.MODID,
             "textures/pda/screen_off.png");
     private static final TextureSlots SCREEN_OFF = slot -> SCREEN.equals(slot) ? SCREEN_OFF_TEXTURE : null;
 
@@ -86,7 +87,7 @@ public final class PdaRenderer {
     private static final Vector3f OFFSET = new Vector3f();
     private static final Vector3f FIST2 = new Vector3f();
     private static final Quaternionf Q = new Quaternionf();
-    private static final ResourceLocation DRAW_ID = ResourceLocation.fromNamespaceAndPath(WFLib.MODID, "pda/draw.json");
+    private static final ResourceLocation DRAW_ID = Ids.of(WFLib.MODID, "pda/draw.json");
     private static HandClip DRAW;
     private static final Vector3f WRIST = new Vector3f();
     private static final Vector3f SHOULDER = new Vector3f();

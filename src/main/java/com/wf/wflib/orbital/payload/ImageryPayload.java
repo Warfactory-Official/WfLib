@@ -20,6 +20,7 @@ import net.minecraft.world.phys.Vec3;
 
 import java.util.List;
 import java.util.Locale;
+import com.wf.wflib.platform.nbt.Nbt;
 
 public final class ImageryPayload implements SatPayload {
 
@@ -149,8 +150,8 @@ public final class ImageryPayload implements SatPayload {
 
     @Override
     public void load(CompoundTag tag) {
-        active = !tag.contains("Active") || tag.getBoolean("Active");
-        cursor = tag.getInt("Cursor");
-        columns = tag.getInt("Columns");
+        active = !Nbt.contains(tag, "Active") || Nbt.getBoolean(tag, "Active");
+        cursor = Nbt.getInt(tag, "Cursor");
+        columns = Nbt.getInt(tag, "Columns");
     }
 }

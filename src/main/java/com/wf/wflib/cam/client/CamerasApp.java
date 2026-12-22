@@ -24,6 +24,7 @@ import com.wf.wflib.pda.api.client.PdaApps;
 import com.wf.wflib.pda.api.client.PdaClient;
 import com.wf.wflib.pda.api.client.PdaShell;
 import com.wf.wflib.core.api.WFLib;
+import com.wf.wflib.platform.ids.Ids;
 
 import static com.wf.wflib.ui.api.Ui.at;
 import static com.wf.wflib.ui.api.Ui.drag;
@@ -39,7 +40,7 @@ import static com.wf.wflib.ui.api.Ui.when;
  * right; drag pans, wheel zooms. Owns {@link CameraLink} while open unless a TV round took it.
  */
 public final class CamerasApp implements PdaApp {
-    private static final ResourceLocation ID = ResourceLocation.fromNamespaceAndPath(WFLib.MODID, "cameras");
+    private static final ResourceLocation ID = Ids.of(WFLib.MODID, "cameras");
     static final Subject<CamerasApp> APP = Subject.register("pda_cams", CamerasApp.class, () -> CamerasApp.instance);
     static final Subject<Integer> CHANNEL = Subject.register("pda_cam", Integer.class);
     /** Drag units -> degrees at zoom 1. */

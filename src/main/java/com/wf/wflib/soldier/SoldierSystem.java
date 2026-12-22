@@ -12,7 +12,6 @@ import com.wf.wflib.soldier.client.SoldierLightClient;
 import com.wf.wflib.soldier.client.SquadClient;
 import java.io.IOException;
 import net.minecraft.commands.Commands;
-import net.minecraft.resources.ResourceLocation;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModContainer;
@@ -29,6 +28,7 @@ import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.server.ServerStartedEvent;
 import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
+import com.wf.wflib.platform.ids.Ids;
 
 /**
  * Soldiers: server players with no client, driven by a squad AI (vision with reaction time, hearing, cover, peeking,
@@ -57,7 +57,7 @@ public final class SoldierSystem implements WFSystem {
                                 .executes(c -> {
                                     String[] words = StringArgumentType.getString(c, "app").split(" ");
                                     HireApp.tab(words.length > 1 && words[1].equals("forces"));
-                                    return PdaClient.openCarried(ResourceLocation.parse(words[0])) ? 1 : 0;
+                                    return PdaClient.openCarried(Ids.parse(words[0])) ? 1 : 0;
                                 })))));
         modBus.addListener(FMLClientSetupEvent.class, e -> e.enqueueWork(HireApp::register));
         modBus.addListener(FMLClientSetupEvent.class, e -> e.enqueueWork(com.wf.wflib.soldier.client.GearScreen::register));

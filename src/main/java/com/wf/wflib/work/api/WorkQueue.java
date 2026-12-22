@@ -15,6 +15,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import com.wf.wflib.platform.nbt.Nbt;
 
 /** A pile of work several workers share out between themselves, without any of them talking to each other. */
 public final class WorkQueue {
@@ -350,7 +351,7 @@ public final class WorkQueue {
         for (Map.Entry<Integer, Claim> entry : this.claims.entrySet()) {
             CompoundTag one = new CompoundTag();
             one.putInt("Order", entry.getKey());
-            one.putUUID("Worker", entry.getValue().worker());
+            Nbt.putUUID(one, "Worker", entry.getValue().worker());
             one.putLong("Since", entry.getValue().since());
             one.putLong("Deadline", entry.getValue().deadline());
             held.add(one);
@@ -360,18 +361,18 @@ public final class WorkQueue {
     }
 
     public static WorkQueue load(CompoundTag tag) {
-        long[] positions = tag.getLongArray("Positions");
+        long[] positions = Nbt.getLongArray(tag, "Positions");
         int n = positions.length;
-        WorkQueue queue = new WorkQueue(positions, sized(tag.getIntArray("Sequences"), n),
-                sized(tag.getIntArray("Data"), n), sized(tag.getByteArray("Status"), n),
-                sized(tag.getByteArray("Attempts"), n));
-        ListTag held = tag.getList("Claims", Tag.TAG_COMPOUND);
+        WorkQueue queue = new WorkQueue(positions, sized(Nbt.getIntArray(tag, "Sequences"), n),
+                sized(Nbt.getIntArray(tag, "Data"), n), sized(Nbt.getByteArray(tag, "Status"), n),
+                sized(Nbt.getByteArray(tag, "Attempts"), n));
+        ListTag held = Nbt.getList(tag, "Claims", Tag.TAG_COMPOUND);
         for (int i = 0; i < held.size(); i++) {
-            CompoundTag one = held.getCompound(i);
-            int id = one.getInt("Order");
+            CompoundTag one = Nbt.getCompound(held, i);
+            int id = Nbt.getInt(one, "Order");
             if (id >= 0 && id < n && queue.statusOf(id) == WorkStatus.CLAIMED) {
-                queue.claims.put(id, new Claim(one.getUUID("Worker"), one.getLong("Since"),
-                        one.getLong("Deadline")));
+                queue.claims.put(id, new Claim(Nbt.getUUID(one, "Worker"), Nbt.getLong(one, "Since"),
+                        Nbt.getLong(one, "Deadline")));
             }
         }
         for (int i = 0; i < n; i++) {

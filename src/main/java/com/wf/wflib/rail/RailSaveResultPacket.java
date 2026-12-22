@@ -4,10 +4,10 @@ import com.wf.wflib.rail.align.AlignmentEdits;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.minecraft.resources.ResourceLocation;
 
 import java.util.UUID;
 import com.wf.wflib.core.api.WFLib;
+import com.wf.wflib.platform.ids.Ids;
 
 /**
  * What the server did with a save.
@@ -23,7 +23,7 @@ public record RailSaveResultPacket(UUID id, AlignmentEdits.SaveOutcome outcome, 
         implements CustomPacketPayload {
 
     public static final Type<RailSaveResultPacket> TYPE =
-            new Type<>(ResourceLocation.fromNamespaceAndPath(WFLib.MODID, "rail_save_result"));
+            new Type<>(Ids.of(WFLib.MODID, "rail_save_result"));
 
     public static final StreamCodec<RegistryFriendlyByteBuf, RailSaveResultPacket> STREAM_CODEC =
             StreamCodec.of(

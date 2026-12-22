@@ -11,6 +11,7 @@ import org.jetbrains.annotations.Nullable;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.List;
+import com.wf.wflib.platform.nbt.Nbt;
 
 /** Where the drone is going: destination, home (exfil), staging legs, egress dogleg, the planned path. */
 public final class DroneRoute {
@@ -120,10 +121,10 @@ public final class DroneRoute {
 
     private static List<Vec3> readLegs(CompoundTag tag, String key) {
         List<Vec3> out = new ArrayList<>();
-        ListTag list = tag.getList(key, Tag.TAG_COMPOUND);
+        ListTag list = Nbt.getList(tag, key, Tag.TAG_COMPOUND);
         for (int i = 0; i < list.size(); i++) {
-            CompoundTag leg = list.getCompound(i);
-            out.add(new Vec3(leg.getDouble("X"), leg.getDouble("Y"), leg.getDouble("Z")));
+            CompoundTag leg = Nbt.getCompound(list, i);
+            out.add(new Vec3(Nbt.getDouble(leg, "X"), Nbt.getDouble(leg, "Y"), Nbt.getDouble(leg, "Z")));
         }
         return out;
     }
@@ -156,9 +157,9 @@ public final class DroneRoute {
     }
 
     public void load(CompoundTag tag) {
-        this.destination = tag.contains("DestX")
-                ? new Vec3(tag.getDouble("DestX"), tag.getDouble("DestY"), tag.getDouble("DestZ")) : null;
-        this.exfil = new Vec3(tag.getDouble("ExfilX"), tag.getDouble("ExfilY"), tag.getDouble("ExfilZ"));
+        this.destination = Nbt.contains(tag, "DestX")
+                ? new Vec3(Nbt.getDouble(tag, "DestX"), Nbt.getDouble(tag, "DestY"), Nbt.getDouble(tag, "DestZ")) : null;
+        this.exfil = new Vec3(Nbt.getDouble(tag, "ExfilX"), Nbt.getDouble(tag, "ExfilY"), Nbt.getDouble(tag, "ExfilZ"));
         this.setLegs(readLegs(tag, "Legs"), readLegs(tag, "Egress"));
     }
 }

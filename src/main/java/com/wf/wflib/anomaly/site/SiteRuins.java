@@ -25,6 +25,7 @@ import com.wf.wflib.anomaly.api.SitePlan;
 import com.wf.wflib.anomaly.api.SiteStyle;
 import net.minecraft.world.level.block.CampfireBlock;
 import net.minecraft.world.level.block.RotatedPillarBlock;
+import com.wf.wflib.platform.ids.Ids;
 
 /**
  * Ruins in a site: what people left before the anomalies came. Each claims level ground (a pad) away from the
@@ -133,7 +134,7 @@ final class SiteRuins {
         List<Pad> placed = new ArrayList<>();
         int n = 2 + l.random.nextInt(3);
         for (int i = 0; i < n * 3 && placed.size() < n; i++) {
-            ResourceLocation id = ResourceLocation.withDefaultNamespace("village/" + folder + "/houses/"
+            ResourceLocation id = Ids.withDefaultNamespace("village/" + folder + "/houses/"
                     + names[l.random.nextInt(names.length)]);
             Rotation rot = Rotation.getRandom(l.random);
             Vec3i size = l.templates.size(id);

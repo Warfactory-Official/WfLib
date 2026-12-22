@@ -12,11 +12,12 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 import com.wf.wflib.core.api.WFLib;
+import com.wf.wflib.platform.ids.Ids;
 
 /** A torpedo's warhead: an underwater blast, which is a different weapon from the same charge in air. */
 public final class TorpedoWarhead {
 
-    public static final ResourceLocation ID = ResourceLocation.fromNamespaceAndPath(WFLib.MODID, "torpedo");
+    public static final ResourceLocation ID = Ids.of(WFLib.MODID, "torpedo");
 
     /** Blast size against entities: what the shock does through water. */
     private static final float BLAST_SIZE = 9F;

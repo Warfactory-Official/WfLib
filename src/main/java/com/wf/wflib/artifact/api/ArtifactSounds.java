@@ -1,12 +1,12 @@
 package com.wf.wflib.artifact.api;
 
 import net.minecraft.core.registries.Registries;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.SoundEvent;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredRegister;
 import com.wf.wflib.core.api.WFLib;
+import com.wf.wflib.platform.ids.Ids;
 
 /** Detector and bolt sounds. */
 public final class ArtifactSounds {
@@ -30,7 +30,7 @@ public final class ArtifactSounds {
 
     private static DeferredHolder<SoundEvent, SoundEvent> register(String name) {
         return SOUND_EVENTS.register(name,
-                () -> SoundEvent.createVariableRangeEvent(ResourceLocation.fromNamespaceAndPath(WFLib.MODID, name)));
+                () -> SoundEvent.createVariableRangeEvent(Ids.of(WFLib.MODID, name)));
     }
 
     public static void register(IEventBus modBus) {

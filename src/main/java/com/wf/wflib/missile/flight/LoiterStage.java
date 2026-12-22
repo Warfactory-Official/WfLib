@@ -9,10 +9,7 @@ import com.wf.wflib.missile.api.FlightContext;
 import com.wf.wflib.missile.api.FlightStage;
 import com.wf.wflib.missile.api.FlightStages;
 
-/**
- * Loitering-munition cruise: fly to the target area, then orbit it at cruise altitude for a per-variant number of
- * ticks before handing off to the terminal attack.
- */
+
 public final class LoiterStage implements FlightStage {
 
     private static final double ALTITUDE_GAIN = 0.1;

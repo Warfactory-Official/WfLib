@@ -15,7 +15,6 @@ import com.wf.wflib.physics.api.DeckRejoin;
 import com.wf.wflib.physics.api.ServerDeckRejoin;
 import com.wf.wflib.physics.api.TickClock;
 import com.wf.wflib.physics.api.event.PhysicsLevelUnloadEvent;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModContainer;
@@ -25,6 +24,7 @@ import net.neoforged.fml.event.lifecycle.FMLLoadCompleteEvent;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
+import com.wf.wflib.platform.ids.Ids;
 
 /**
  * Rigid-body engine: convex hulls, chunk collision snapshots, narrowphase (Java + native), solver, per-level step;
@@ -50,7 +50,7 @@ public final class PhysicsSystem implements WFSystem {
         modBus.addListener(PhysicsConfig::onLoad);
         NeoForge.EVENT_BUS.register(ChunkCollisionCacheEvents.class);
         NeoForge.EVENT_BUS.register(RigidStep.class);
-        ServerTicks.LEVEL_POST.register(ResourceLocation.fromNamespaceAndPath(WFLib.MODID, "physics"), TickOrder.PHYSICS,
+        ServerTicks.LEVEL_POST.register(Ids.of(WFLib.MODID, "physics"), TickOrder.PHYSICS,
                 RigidStep::tick);
         TessellateBridge.install();
         modBus.addListener(FMLLoadCompleteEvent.class, event -> event.enqueueWork(TessellateMainThread::register));
@@ -60,7 +60,7 @@ public final class PhysicsSystem implements WFSystem {
                 DeckRejoin.onLoggedIn(player);
             }
         });
-        ServerTicks.LEVEL_POST.register(ResourceLocation.fromNamespaceAndPath(WFLib.MODID, "prediction"),
+        ServerTicks.LEVEL_POST.register(Ids.of(WFLib.MODID, "prediction"),
                 TickOrder.PREDICTION, PredictionAcks::sendDue);
         modBus.addListener(RegisterPayloadHandlersEvent.class, event -> event.registrar("physics-3")
                 .playToClient(ServerDeckRejoin.TYPE, ServerDeckRejoin.STREAM_CODEC, ServerDeckRejoin::handle)

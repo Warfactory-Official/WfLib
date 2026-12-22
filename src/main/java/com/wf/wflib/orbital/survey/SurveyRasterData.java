@@ -13,6 +13,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import com.wf.wflib.orbital.api.SurveyTile;
+import com.wf.wflib.platform.nbt.Nbt;
 
 public final class SurveyRasterData extends SavedData {
 
@@ -78,16 +79,16 @@ public final class SurveyRasterData extends SavedData {
 
     private static SurveyRasterData load(CompoundTag tag) {
         SurveyRasterData raster = new SurveyRasterData();
-        ListTag nets = tag.getList("Nets", Tag.TAG_COMPOUND);
+        ListTag nets = Nbt.getList(tag, "Nets", Tag.TAG_COMPOUND);
         for (int i = 0; i < nets.size(); i++) {
-            CompoundTag net = nets.getCompound(i);
+            CompoundTag net = Nbt.getCompound(nets, i);
             Map<Long, SurveyTile> tiles = new LinkedHashMap<>();
-            ListTag list = net.getList("Tiles", Tag.TAG_COMPOUND);
+            ListTag list = Nbt.getList(net, "Tiles", Tag.TAG_COMPOUND);
             for (int j = 0; j < list.size(); j++) {
-                SurveyTile tile = SurveyTile.load(list.getCompound(j));
+                SurveyTile tile = SurveyTile.load(Nbt.getCompound(list, j));
                 tiles.put(SurveyTile.key(tile.tileX(), tile.tileZ()), tile);
             }
-            raster.byNet.put(net.getLong("Net"), tiles);
+            raster.byNet.put(Nbt.getLong(net, "Net"), tiles);
         }
         return raster;
     }

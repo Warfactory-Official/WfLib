@@ -8,7 +8,6 @@ import com.wf.wflib.core.api.WFSystem;
 import java.util.Set;
 import net.minecraft.core.component.DataComponentType;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.level.Level;
@@ -23,6 +22,7 @@ import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 import net.neoforged.neoforge.network.registration.PayloadRegistrar;
 import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredRegister;
+import com.wf.wflib.platform.ids.Ids;
 
 /**
  * Cameras and photographs: a camera item whose shot is rendered by the client through an offscreen view at a fixed
@@ -60,7 +60,7 @@ public final class PhotoSystem implements WFSystem {
         ITEMS.register(modBus);
         COMPONENTS.register(modBus);
         modBus.addListener(RegisterPayloadHandlersEvent.class, PhotoSystem::registerPayloads);
-        ServerTicks.LEVEL_POST.register(ResourceLocation.fromNamespaceAndPath(WFLib.MODID, "photo"), TickOrder.PHOTO,
+        ServerTicks.LEVEL_POST.register(Ids.of(WFLib.MODID, "photo"), TickOrder.PHOTO,
                 level -> {
                     if (level.dimension() == Level.OVERWORLD) {
                         PhotoServer.tick(level.getServer());

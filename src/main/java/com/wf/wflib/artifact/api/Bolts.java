@@ -1,6 +1,5 @@
 package com.wf.wflib.artifact.api;
 
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.stats.Stats;
@@ -19,6 +18,7 @@ import java.util.Map;
 import java.util.WeakHashMap;
 import com.wf.wflib.artifact.detect.BoltItem;
 import com.wf.wflib.core.api.WFLib;
+import com.wf.wflib.platform.ids.Ids;
 
 /**
  * Bolts thrown to find anomalies: {@code wflib:bolt} and anything in {@link #THROWABLE} (every {@code c:bolts} item,
@@ -26,7 +26,7 @@ import com.wf.wflib.core.api.WFLib;
  */
 public final class Bolts {
     static final TagKey<Item> THROWABLE = ItemTags.create(
-            ResourceLocation.fromNamespaceAndPath(WFLib.MODID, "throwable_bolts"));
+            Ids.of(WFLib.MODID, "throwable_bolts"));
     /** Ticks between throws, per player, whichever bolt. */
     public static final int COOLDOWN = 12;
     /** Game time of each player's last throw, per side: {@code Entity.equals} is by id, which the sides share. */

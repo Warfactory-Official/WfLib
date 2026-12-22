@@ -6,11 +6,11 @@ import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.ClientCommonPacketListener;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.neoforge.network.PacketDistributor;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
 import net.neoforged.neoforge.network.registration.PayloadRegistrar;
+import com.wf.wflib.platform.ids.Ids;
 
 /**
  * Tells nearby clients which soldiers have their light on; the clients draw the beam. Optional channel: a client
@@ -50,7 +50,7 @@ public final class SoldierLights {
 
     /** The wearer's key: switch the headlamp they wear. */
     record Toggle() implements CustomPacketPayload {
-        static final Type<Toggle> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(WFLib.MODID, "headlamp_toggle"));
+        static final Type<Toggle> TYPE = new Type<>(Ids.of(WFLib.MODID, "headlamp_toggle"));
         static final StreamCodec<FriendlyByteBuf, Toggle> CODEC = StreamCodec.unit(new Toggle());
 
         @Override
@@ -62,7 +62,7 @@ public final class SoldierLights {
     }
 
     record Lit(int entity, boolean on) implements CustomPacketPayload {
-        static final Type<Lit> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(WFLib.MODID, "soldier_light"));
+        static final Type<Lit> TYPE = new Type<>(Ids.of(WFLib.MODID, "soldier_light"));
         static final StreamCodec<FriendlyByteBuf, Lit> CODEC = CustomPacketPayload.codec(
                 (p, buf) -> { buf.writeVarInt(p.entity); buf.writeBoolean(p.on); },
                 buf -> new Lit(buf.readVarInt(), buf.readBoolean()));

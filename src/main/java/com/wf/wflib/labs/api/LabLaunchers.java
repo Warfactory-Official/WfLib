@@ -3,7 +3,7 @@ package com.wf.wflib.labs.api;
 import com.wf.wflib.core.api.WFRegistry;
 import java.util.List;
 import java.util.function.Supplier;
-import net.minecraft.resources.ResourceLocation;
+import com.wf.wflib.platform.ids.Ids;
 
 /**
  * Launchers dependents register until {@code FMLLoadCompleteEvent} (mod construction or {@code FMLCommonSetupEvent}
@@ -22,10 +22,10 @@ public final class LabLaunchers {
 
     /** {@code id} only names the supplier. */
     public static void registerLazy(String id, Supplier<List<LabLauncher>> launchers) {
-        LAZY.register(ResourceLocation.parse(id), launchers);
+        LAZY.register(Ids.parse(id), launchers);
     }
 
     public static LabLauncher register(LabLauncher launcher) {
-        return REGISTRY.register(ResourceLocation.parse(launcher.id()), launcher);
+        return REGISTRY.register(Ids.parse(launcher.id()), launcher);
     }
 }

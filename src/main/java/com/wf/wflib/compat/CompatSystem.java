@@ -7,6 +7,9 @@ import com.wf.wflib.compat.wfweight.CarryWeight;
 import com.wf.wflib.compat.wfweight.ItemWeights;
 import com.wf.wflib.core.api.WFSystem;
 import com.wf.wflib.core.api.WFSystems;
+import com.wf.wflib.compat.warforge.WarforgeVeinAllocation;
+import com.wf.wflib.compat.warforge.WarforgeVeinSystem;
+import com.wf.wflib.world.api.AllocationSystems;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModContainer;
 import net.neoforged.fml.ModList;
@@ -43,6 +46,12 @@ public final class CompatSystem implements WFSystem {
         }
         // After every constructor: a dependent's require turns systems on late.
         modBus.addListener(FMLCommonSetupEvent.class, event -> event.enqueueWork(() -> {
+            if (WFSystems.enabled("world")) {
+                AllocationSystems.register(WarforgeVeinSystem.INSTANCE);
+                if (ModList.get().isLoaded("warforge")) {
+                    WarforgeVeinAllocation.install();
+                }
+            }
             if (!ModList.get().isLoaded("wfweight")) {
                 return;
             }

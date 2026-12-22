@@ -12,8 +12,8 @@ import com.wf.wflib.labs.api.LabTable;
 import com.wf.wflib.round.api.BlockPen;
 import com.wf.wflib.round.api.KineticPreset;
 import com.wf.wflib.round.api.Rounds;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.phys.Vec3;
+import com.wf.wflib.platform.ids.Ids;
 
 /** Every round x launcher x range: level flight through the real recurrence, then what the round does on arrival. */
 public final class RoundFlightProducer implements LabProducer {
@@ -53,7 +53,7 @@ public final class RoundFlightProducer implements LabProducer {
 
     static void launcher(LabLauncher l, double[] ranges, LabSink sink) {
         KineticPreset p = LabRows.preset(l);
-        AmmoVariant v = Ammo.frozen() ? Ammo.variant(ResourceLocation.parse(l.roundId())) : null;
+        AmmoVariant v = Ammo.frozen() ? Ammo.variant(Ids.parse(l.roundId())) : null;
         String calibre = v == null ? null : v.calibre().toString();
         int pellets = v == null ? 1 : v.pellets();
         String origin = LabRows.origin(l);

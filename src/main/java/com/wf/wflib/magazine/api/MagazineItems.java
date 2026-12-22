@@ -19,6 +19,7 @@ import java.util.List;
 import java.util.Set;
 import java.util.function.Supplier;
 import com.wf.wflib.core.api.WFLib;
+import com.wf.wflib.platform.ids.Ids;
 
 /**
  * Magazine components + catalogue vehicle magazines and launch pods; item registered iff requested
@@ -49,7 +50,7 @@ public final class MagazineItems {
     }
 
     private static ResourceLocation rl(String path) {
-        return ResourceLocation.fromNamespaceAndPath(WFLib.MODID, path);
+        return Ids.of(WFLib.MODID, path);
     }
 
     private static <T extends Item> DeferredHolder<Item, T> item(String path) {

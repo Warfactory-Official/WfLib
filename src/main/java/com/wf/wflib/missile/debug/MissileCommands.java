@@ -1,18 +1,22 @@
 package com.wf.wflib.missile.debug;
 
+import com.mojang.brigadier.arguments.DoubleArgumentType;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.wf.wflib.compat.api.WarforgeCompat;
+import com.wf.wflib.missile.api.SimMissile;
 import com.wf.wflib.missile.api.SimMissileManager;
 import com.wf.wflib.missile.api.MissileConfig;
 import com.wf.wflib.missile.api.MissileData;
 import com.wf.wflib.missile.api.MissileEntity;
+import com.wf.wflib.missile.api.MissileModels;
 import com.wf.wflib.missile.api.MissilePreset;
 import com.wf.wflib.missile.api.MissilePresets;
 import com.wf.wflib.missile.api.MissileSimConfig;
 import com.wf.wflib.missile.api.SwarmManager;
 import com.wf.wflib.missile.api.WFLibAPI;
 import com.wf.wflib.recon.api.ReconOwners;
+import com.wf.wflib.warhead.api.Warheads;
 import net.minecraft.ChatFormatting;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
@@ -77,12 +81,46 @@ public final class MissileCommands {
                 .then(Commands.literal("swarm")
                         .then(Commands.argument("count", IntegerArgumentType.integer(2, 32))
                                 .executes(ctx -> spawnSwarm(ctx.getSource(),
-                                        IntegerArgumentType.getInteger(ctx, "count"))))));
+                                        IntegerArgumentType.getInteger(ctx, "count")))))
+                .then(Commands.literal("simlaunch")
+                        .then(Commands.argument("distance", DoubleArgumentType.doubleArg(100.0, 64000.0))
+                                .executes(ctx -> simLaunch(ctx.getSource(),
+                                        DoubleArgumentType.getDouble(ctx, "distance"), 12.0))
+                                .then(Commands.argument("speed", DoubleArgumentType.doubleArg(1.0, 64.0))
+                                        .executes(ctx -> simLaunch(ctx.getSource(),
+                                                DoubleArgumentType.getDouble(ctx, "distance"),
+                                                DoubleArgumentType.getDouble(ctx, "speed")))))));
     }
 
     private static int setInterceptMode(CommandSourceStack src, MissileSimConfig.InterceptResolution mode) {
         MissileConfig.setInterceptMode(mode);
         src.sendSuccess(() -> Component.literal("Intercept mode set to " + mode), true);
+        return 1;
+    }
+
+    /** Launches a simulated hostile missile flying at the caller's position from {@code distance} blocks away. */
+    private static int simLaunch(CommandSourceStack src, double distance, double speed) throws CommandSyntaxException {
+        ServerPlayer player = src.getPlayerOrException();
+        ServerLevel level = player.serverLevel();
+        Vec3 target = player.position();
+        Vec3 start = target.add(distance, 300.0, 0.0);
+        SimMissile sm = new SimMissile();
+        sm.id = UUID.randomUUID();
+        sm.pos = start;
+        sm.target = target;
+        sm.simY = start.y;
+        sm.speed = speed;
+        sm.lastGameTime = level.getGameTime();
+        sm.cruiseMode = MissileEntity.CruiseMode.HIGH_ALTITUDE;
+        sm.cruiseAltitude = start.y;
+        sm.modelId = MissileModels.defaultId();
+        sm.detonationId = Warheads.rl("inert");
+        sm.fuel = 6000;
+        sm.fuelCapacity = 6000;
+        sm.role = SimMissile.Role.NORMAL;
+        SimMissileManager.tier(level).add(sm);
+        src.sendSuccess(() -> Component.literal("Sim missile " + sm.id + " launched " + (int) distance
+                + " blocks away at " + speed + " blocks/tick."), true);
         return 1;
     }
 

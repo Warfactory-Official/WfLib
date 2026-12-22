@@ -42,7 +42,6 @@ import net.minecraft.client.Screenshot;
 import net.minecraft.client.gui.screens.inventory.InventoryScreen;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.protocol.game.ServerboundSetCarriedItemPacket;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.animal.Pig;
 import net.minecraft.world.item.Item;
@@ -51,6 +50,7 @@ import net.minecraft.world.phys.AABB;
 import net.neoforged.neoforge.client.event.ClientChatReceivedEvent;
 import net.neoforged.neoforge.common.NeoForge;
 import org.joml.Vector3f;
+import com.wf.wflib.platform.ids.Ids;
 
 /**
  * Anomaly test bench, client side. {@code /wfdebug anomaly status} dumps the chain from anomaly to screen (config,
@@ -595,7 +595,7 @@ public final class AnomalyDebug {
 
     private static Artifact wornArtifact() {
         Item item = BuiltInRegistries.ITEM.get(
-                ResourceLocation.parse(HOLD_ITEM));
+                Ids.parse(HOLD_ITEM));
         return ((ArtifactItem) item).artifact();
     }
 
@@ -877,7 +877,7 @@ public final class AnomalyDebug {
                         p.getBoundingBox().inflate(16));
                 boolean has = p.getInventory().items.stream().anyMatch(st -> st.is(
                         BuiltInRegistries.ITEM.get(
-                                ResourceLocation.parse("wflib:battery"))));
+                                Ids.parse("wflib:battery"))));
                 check(arts.isEmpty() && has, "a use takes it: the Battery is in the inventory");
                 send.accept(String.format(Locale.ROOT, "setblock %d %d %d wflib:springboard", at.getX(), at.getY(),
                         at.getZ() + 6));

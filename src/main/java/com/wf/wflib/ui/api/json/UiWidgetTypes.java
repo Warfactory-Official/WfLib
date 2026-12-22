@@ -6,6 +6,7 @@ import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import com.wf.wflib.ui.json.BuiltinWidgets;
 import com.wf.wflib.core.api.WFLib;
+import com.wf.wflib.platform.ids.Ids;
 
 /**
  * JSON {@code "type"} => reader. A bare name means {@code wflib:<name>}; any other id not registered here
@@ -33,7 +34,7 @@ public final class UiWidgetTypes {
     }
 
     public static ResourceLocation id(String type) {
-        return type.indexOf(':') < 0 ? ResourceLocation.fromNamespaceAndPath(WFLib.MODID, type)
-                : ResourceLocation.parse(type);
+        return type.indexOf(':') < 0 ? Ids.of(WFLib.MODID, type)
+                : Ids.parse(type);
     }
 }

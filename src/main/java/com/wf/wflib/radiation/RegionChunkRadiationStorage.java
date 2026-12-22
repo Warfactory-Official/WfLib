@@ -21,6 +21,7 @@ import java.util.Comparator;
 import java.util.Iterator;
 import java.util.concurrent.ConcurrentHashMap;
 import net.minecraft.nbt.Tag;
+import com.wf.wflib.platform.nbt.Nbt;
 
 final class RegionChunkRadiationStorage implements ChunkRadiationStorage {
     private static final String PAYLOAD_KEY = "payload";
@@ -46,7 +47,7 @@ final class RegionChunkRadiationStorage implements ChunkRadiationStorage {
             @Override
             public byte @Nullable [] read(ChunkPos pos) throws IOException {
                 CompoundTag tag = storage.read(pos);
-                return tag == null ? null : tag.contains(PAYLOAD_KEY, Tag.TAG_BYTE_ARRAY) ? tag.getByteArray(PAYLOAD_KEY) : null;
+                return tag == null ? null : Nbt.contains(tag, PAYLOAD_KEY, Tag.TAG_BYTE_ARRAY) ? Nbt.getByteArray(tag, PAYLOAD_KEY) : null;
             }
 
             @Override

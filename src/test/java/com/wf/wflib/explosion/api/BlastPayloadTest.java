@@ -5,9 +5,9 @@ import com.wf.wflib.ammo.api.AmmoPresets;
 import com.wf.wflib.ammo.api.AmmoVariant;
 import com.wf.wflib.damage.api.ThreatKind;
 import com.wf.wflib.round.api.KineticPreset;
-import net.minecraft.resources.ResourceLocation;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
+import com.wf.wflib.platform.ids.Ids;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -115,11 +115,11 @@ class BlastPayloadTest {
 
     @Test
     void explicitDeclarationsWinOverTheDerivation() {
-        AmmoVariant l31 = AmmoCatalogue.variant(ResourceLocation.fromNamespaceAndPath("wflib", "120mm_l30/he"));
+        AmmoVariant l31 = AmmoCatalogue.variant(Ids.of("wflib", "120mm_l30/he"));
         BlastPayload p = preset(l31).payload();
         assertEquals(3f, p.blast().tntKg(), 0f);
         assertEquals(120f, p.hesh().calibreMm(), 0f);
-        AmmoVariant m795 = AmmoCatalogue.variant(ResourceLocation.fromNamespaceAndPath("wflib", "155mm/he"));
+        AmmoVariant m795 = AmmoCatalogue.variant(Ids.of("wflib", "155mm/he"));
         assertEquals(1800, preset(m795).payload().fragments().count());
     }
 }

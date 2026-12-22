@@ -13,6 +13,8 @@ import org.jetbrains.annotations.Nullable;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
+import com.wf.wflib.platform.ids.Ids;
+import com.wf.wflib.platform.nbt.Nbt;
 
 public final class SimMissile {
     public UUID id;
@@ -116,111 +118,111 @@ public final class SimMissile {
 
     public static SimMissile load(CompoundTag tag) {
         SimMissile sm = new SimMissile();
-        sm.id = tag.getUUID("Id");
+        sm.id = Nbt.getUUID(tag, "Id");
         sm.pos = getVec(tag, "Pos");
         sm.target = getVec(tag, "Target");
-        sm.simY = tag.getDouble("SimY");
-        sm.speed = tag.getDouble("Speed");
-        sm.lastGameTime = tag.getLong("LastGameTime");
+        sm.simY = Nbt.getDouble(tag, "SimY");
+        sm.speed = Nbt.getDouble(tag, "Speed");
+        sm.lastGameTime = Nbt.getLong(tag, "LastGameTime");
         try {
-            sm.cruiseMode = MissileEntity.CruiseMode.valueOf(tag.getString("CruiseMode"));
+            sm.cruiseMode = MissileEntity.CruiseMode.valueOf(Nbt.getString(tag, "CruiseMode"));
         } catch (IllegalArgumentException ignored) {
         }
-        sm.cruiseAltitude = tag.getDouble("CruiseAltitude");
-        sm.terrainClearance = tag.getDouble("TerrainClearance");
-        sm.explosionOffset = tag.getFloat("ExplosionOffset");
-        sm.maxTurnRate = tag.getDouble("MaxTurnRate");
-        sm.modelId = MissileModels.parse(tag.getString("ModelId"));
-        if (tag.contains("DetonationId")) {
-            sm.detonationId = Warheads.parse(tag.getString("DetonationId"));
+        sm.cruiseAltitude = Nbt.getDouble(tag, "CruiseAltitude");
+        sm.terrainClearance = Nbt.getDouble(tag, "TerrainClearance");
+        sm.explosionOffset = Nbt.getFloat(tag, "ExplosionOffset");
+        sm.maxTurnRate = Nbt.getDouble(tag, "MaxTurnRate");
+        sm.modelId = MissileModels.parse(Nbt.getString(tag, "ModelId"));
+        if (Nbt.contains(tag, "DetonationId")) {
+            sm.detonationId = Warheads.parse(Nbt.getString(tag, "DetonationId"));
         }
-        if (tag.contains("FlightSound")) {
-            sm.flightSoundId = ResourceLocation.tryParse(tag.getString("FlightSound"));
+        if (Nbt.contains(tag, "FlightSound")) {
+            sm.flightSoundId = Ids.tryParse(Nbt.getString(tag, "FlightSound"));
         }
-        if (tag.contains("FlightSoundRange")) {
-            sm.flightSoundRange = tag.getDouble("FlightSoundRange");
+        if (Nbt.contains(tag, "FlightSoundRange")) {
+            sm.flightSoundRange = Nbt.getDouble(tag, "FlightSoundRange");
         }
-        if (tag.contains("FlightSoundBasePitch")) {
-            sm.flightSoundBasePitch = tag.getFloat("FlightSoundBasePitch");
+        if (Nbt.contains(tag, "FlightSoundBasePitch")) {
+            sm.flightSoundBasePitch = Nbt.getFloat(tag, "FlightSoundBasePitch");
         }
-        if (tag.contains("FlightSoundSpeedPitch")) {
-            sm.flightSoundSpeedPitch = tag.getDouble("FlightSoundSpeedPitch");
+        if (Nbt.contains(tag, "FlightSoundSpeedPitch")) {
+            sm.flightSoundSpeedPitch = Nbt.getDouble(tag, "FlightSoundSpeedPitch");
         }
-        if (tag.contains("AscentStage")) {
-            sm.ascentStageId = FlightStages.parse(MissileEntity.Phase.ASCEND, tag.getString("AscentStage"));
+        if (Nbt.contains(tag, "AscentStage")) {
+            sm.ascentStageId = FlightStages.parse(MissileEntity.Phase.ASCEND, Nbt.getString(tag, "AscentStage"));
         }
-        if (tag.contains("CruiseStage")) {
-            sm.cruiseStageId = FlightStages.parse(MissileEntity.Phase.CRUISE, tag.getString("CruiseStage"));
+        if (Nbt.contains(tag, "CruiseStage")) {
+            sm.cruiseStageId = FlightStages.parse(MissileEntity.Phase.CRUISE, Nbt.getString(tag, "CruiseStage"));
         }
-        if (tag.contains("AttackStage")) {
-            sm.attackStageId = FlightStages.parse(MissileEntity.Phase.ATTACK, tag.getString("AttackStage"));
+        if (Nbt.contains(tag, "AttackStage")) {
+            sm.attackStageId = FlightStages.parse(MissileEntity.Phase.ATTACK, Nbt.getString(tag, "AttackStage"));
         }
-        if (tag.contains("FragmentCount")) {
-            sm.fragmentCount = tag.getInt("FragmentCount");
+        if (Nbt.contains(tag, "FragmentCount")) {
+            sm.fragmentCount = Nbt.getInt(tag, "FragmentCount");
         }
-        if (tag.contains("ImpactPreloadRadius")) {
-            sm.impactPreloadRadius = tag.getInt("ImpactPreloadRadius");
+        if (Nbt.contains(tag, "ImpactPreloadRadius")) {
+            sm.impactPreloadRadius = Nbt.getInt(tag, "ImpactPreloadRadius");
         }
-        if (tag.contains("SplitDepth")) {
-            sm.splitDepth = tag.getInt("SplitDepth");
+        if (Nbt.contains(tag, "SplitDepth")) {
+            sm.splitDepth = Nbt.getInt(tag, "SplitDepth");
         }
-        sm.swarmId = tag.getLong("SwarmId");
-        if (tag.hasUUID("ControlId")) {
-            sm.controlId = tag.getUUID("ControlId");
+        sm.swarmId = Nbt.getLong(tag, "SwarmId");
+        if (Nbt.hasUUID(tag, "ControlId")) {
+            sm.controlId = Nbt.getUUID(tag, "ControlId");
         }
-        if (tag.hasUUID("TeamId")) {
-            sm.teamId = tag.getUUID("TeamId");
+        if (Nbt.hasUUID(tag, "TeamId")) {
+            sm.teamId = Nbt.getUUID(tag, "TeamId");
         }
         try {
-            sm.role = Role.valueOf(tag.getString("Role"));
+            sm.role = Role.valueOf(Nbt.getString(tag, "Role"));
         } catch (IllegalArgumentException ignored) {
         }
-        if (tag.hasUUID("InterceptTarget")) {
-            sm.interceptTarget = tag.getUUID("InterceptTarget");
+        if (Nbt.hasUUID(tag, "InterceptTarget")) {
+            sm.interceptTarget = Nbt.getUUID(tag, "InterceptTarget");
         }
-        if (tag.contains("InterceptChance")) {
-            sm.interceptChance = tag.getFloat("InterceptChance");
+        if (Nbt.contains(tag, "InterceptChance")) {
+            sm.interceptChance = Nbt.getFloat(tag, "InterceptChance");
         }
-        if (tag.contains("FuelType")) {
+        if (Nbt.contains(tag, "FuelType")) {
             try {
-                sm.fuelType = MissileEntity.FuelType.valueOf(tag.getString("FuelType"));
+                sm.fuelType = MissileEntity.FuelType.valueOf(Nbt.getString(tag, "FuelType"));
             } catch (IllegalArgumentException ignored) {
             }
         }
-        if (tag.contains("Fuel")) {
-            sm.fuel = tag.getInt("Fuel");
+        if (Nbt.contains(tag, "Fuel")) {
+            sm.fuel = Nbt.getInt(tag, "Fuel");
         }
-        if (tag.contains("FuelCapacity")) {
-            sm.fuelCapacity = tag.getInt("FuelCapacity");
+        if (Nbt.contains(tag, "FuelCapacity")) {
+            sm.fuelCapacity = Nbt.getInt(tag, "FuelCapacity");
         }
-        if (tag.contains("Acceleration")) {
-            sm.acceleration = tag.getDouble("Acceleration");
+        if (Nbt.contains(tag, "Acceleration")) {
+            sm.acceleration = Nbt.getDouble(tag, "Acceleration");
         }
-        if (tag.contains("Deceleration")) {
-            sm.deceleration = tag.getDouble("Deceleration");
+        if (Nbt.contains(tag, "Deceleration")) {
+            sm.deceleration = Nbt.getDouble(tag, "Deceleration");
         }
         // Records saved before the cross-section conversion carry a boolean; read it as the equivalent.
-        sm.rcs = tag.contains("Rcs") ? tag.getFloat("Rcs")
-                : (tag.getBoolean("Stealth") ? MissileConfig.stealthRcs() : 1.0f);
-        if (tag.contains("Evasion")) {
-            sm.evasion = tag.getFloat("Evasion");
+        sm.rcs = Nbt.contains(tag, "Rcs") ? Nbt.getFloat(tag, "Rcs")
+                : (Nbt.getBoolean(tag, "Stealth") ? MissileConfig.stealthRcs() : 1.0f);
+        if (Nbt.contains(tag, "Evasion")) {
+            sm.evasion = Nbt.getFloat(tag, "Evasion");
         }
-        sm.commander = tag.getBoolean("Commander");
+        sm.commander = Nbt.getBoolean(tag, "Commander");
         sm.formationOffset = getVec(tag, "FormationOffset");
-        if (tag.contains("AttackApproachX")) {
-            sm.attackApproachDir = new Vec3(tag.getDouble("AttackApproachX"), 0.0, tag.getDouble("AttackApproachZ"));
+        if (Nbt.contains(tag, "AttackApproachX")) {
+            sm.attackApproachDir = new Vec3(Nbt.getDouble(tag, "AttackApproachX"), 0.0, Nbt.getDouble(tag, "AttackApproachZ"));
         }
-        if (tag.contains("AttackProfile")) {
-            sm.attackProfile = AttackProfile.byName(tag.getString("AttackProfile"));
+        if (Nbt.contains(tag, "AttackProfile")) {
+            sm.attackProfile = AttackProfile.byName(Nbt.getString(tag, "AttackProfile"));
         }
-        if (tag.contains("ApproachJoinCap")) {
-            sm.approachJoinCap = tag.getDouble("ApproachJoinCap");
+        if (Nbt.contains(tag, "ApproachJoinCap")) {
+            sm.approachJoinCap = Nbt.getDouble(tag, "ApproachJoinCap");
         }
-        sm.body = tag.contains("Body") ? tag.getCompound("Body") : null;
-        if (tag.contains("SwarmMembers")) {
-            ListTag memberList = tag.getList("SwarmMembers", Tag.TAG_COMPOUND);
+        sm.body = Nbt.contains(tag, "Body") ? Nbt.getCompound(tag, "Body") : null;
+        if (Nbt.contains(tag, "SwarmMembers")) {
+            ListTag memberList = Nbt.getList(tag, "SwarmMembers", Tag.TAG_COMPOUND);
             for (int i = 0; i < memberList.size(); i++) {
-                sm.swarmMembers.add(load(memberList.getCompound(i)));
+                sm.swarmMembers.add(load(Nbt.getCompound(memberList, i)));
             }
         }
         return sm;
@@ -233,7 +235,7 @@ public final class SimMissile {
     }
 
     private static Vec3 getVec(CompoundTag tag, String key) {
-        return new Vec3(tag.getDouble(key + "X"), tag.getDouble(key + "Y"), tag.getDouble(key + "Z"));
+        return new Vec3(Nbt.getDouble(tag, key + "X"), Nbt.getDouble(tag, key + "Y"), Nbt.getDouble(tag, key + "Z"));
     }
 
     public MissileEntity toEntity(ServerLevel level, Vec3 spawnPos) {
@@ -299,7 +301,7 @@ public final class SimMissile {
 
     public CompoundTag save() {
         CompoundTag tag = new CompoundTag();
-        tag.putUUID("Id", id);
+        Nbt.putUUID(tag, "Id", id);
         putVec(tag, "Pos", pos);
         putVec(tag, "Target", target);
         tag.putDouble("SimY", simY);
@@ -332,14 +334,14 @@ public final class SimMissile {
         tag.putInt("SplitDepth", splitDepth);
         tag.putLong("SwarmId", swarmId);
         if (controlId != null) {
-            tag.putUUID("ControlId", controlId);
+            Nbt.putUUID(tag, "ControlId", controlId);
         }
         if (teamId != null) {
-            tag.putUUID("TeamId", teamId);
+            Nbt.putUUID(tag, "TeamId", teamId);
         }
         tag.putString("Role", role.name());
         if (interceptTarget != null) {
-            tag.putUUID("InterceptTarget", interceptTarget);
+            Nbt.putUUID(tag, "InterceptTarget", interceptTarget);
         }
         tag.putFloat("InterceptChance", interceptChance);
         tag.putString("FuelType", fuelType.name());

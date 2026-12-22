@@ -38,6 +38,7 @@ import java.util.Locale;
 import java.util.Map;
 import com.wf.wflib.wiki.api.Article;
 import com.wf.wflib.wiki.api.Wiki;
+import com.wf.wflib.platform.ids.Ids;
 
 /**
  * Article body -> positioned draw lists for a {@code width}-unit column. Pure: text widths and image sizes come
@@ -492,7 +493,7 @@ public final class ArticleLayout {
             Atom a = new Atom(Kind.PIC, "", st, pending[0] && !out.isEmpty());
             pending[0] = false;
             if (dest.startsWith("item:")) {
-                ResourceLocation item = ResourceLocation.tryParse(dest.substring(5));
+                ResourceLocation item = Ids.tryParse(dest.substring(5));
                 if (item != null) {
                     a.item = item;
                     a.w = ITEM_ICON;

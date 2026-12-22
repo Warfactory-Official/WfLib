@@ -212,6 +212,7 @@ preset, from, direction, inaccuracy, carrier, shooter, faction, controlId)`.
   stop point, exited) to the end audience; `RoundObserver.pierced` once per pierce: a live prediction reports its
   own, server's skipped; prediction stopped where the server exited => server spawn revives it as a plain round.
 - Not covered: `RocketEntity` (no pierce).
+- `RoundTerrain.PROVIDERS` (`OrderedRegistry`, system `round`): moving-frame blocks (Sable sub-levels; CA `sable`) the host chunks hide. Consulted by `Rounds.clip` (step sweep, `clipLoaded`, airburst), nearest wins over host hit. `RoundTerrain.Hit`: world location, LOCAL block pos/face + `Frame`; `getBlockState(pos)` = real block => drill/damage/events unchanged; ricochet and `pierce` run in local frame, results mapped back. Tick thread, live reads. Gaps: landed rounds (`rest` burrow) and `Ricochet.water` host-only; sub-level over unloaded host columns (`DARK` sweep skips them); frame frozen at the step's pose.
 
 ## 29d. Block damage
 

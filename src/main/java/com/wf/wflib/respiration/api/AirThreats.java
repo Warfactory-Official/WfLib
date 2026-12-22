@@ -2,6 +2,7 @@ package com.wf.wflib.respiration.api;
 
 import com.wf.wflib.core.api.WFLib;
 import net.minecraft.resources.ResourceLocation;
+import com.wf.wflib.platform.ids.Ids;
 
 /** Built-in inhaled threat ids; any other id is a mod / pack threat, rated by filters the same way. */
 public final class AirThreats {
@@ -19,6 +20,6 @@ public final class AirThreats {
     }
 
     private static ResourceLocation rl(String path) {
-        return ResourceLocation.fromNamespaceAndPath(WFLib.MODID, path);
+        return Ids.of(WFLib.MODID, path);
     }
 }

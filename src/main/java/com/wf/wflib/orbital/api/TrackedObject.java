@@ -2,6 +2,7 @@ package com.wf.wflib.orbital.api;
 
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.phys.Vec3;
+import com.wf.wflib.platform.nbt.Nbt;
 
 /**
  * Somebody else's satellite, as far as your ground stations can tell.
@@ -54,8 +55,8 @@ public record TrackedObject(long designator, OrbitElements estimate, long lastSe
     }
 
     public static TrackedObject load(CompoundTag tag) {
-        return new TrackedObject(tag.getLong("Designator"), OrbitElements.load(tag.getCompound("Elements")),
-                tag.getLong("LastSeen"), tag.getInt("Observations"), tag.getBoolean("Emitting"),
-                tag.getBoolean("Parked"), tag.getDouble("ParkX"), tag.getDouble("ParkZ"));
+        return new TrackedObject(Nbt.getLong(tag, "Designator"), OrbitElements.load(Nbt.getCompound(tag, "Elements")),
+                Nbt.getLong(tag, "LastSeen"), Nbt.getInt(tag, "Observations"), Nbt.getBoolean(tag, "Emitting"),
+                Nbt.getBoolean(tag, "Parked"), Nbt.getDouble(tag, "ParkX"), Nbt.getDouble(tag, "ParkZ"));
     }
 }

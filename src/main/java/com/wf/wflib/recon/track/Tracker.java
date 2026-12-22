@@ -35,6 +35,8 @@ public final class Tracker {
     public static final int COAST_TICKS = 100;
     /** Association gate floor, in blocks. */
     public static final double MIN_GATE = 4.0;
+    /** Pre-velocity association speed allowance, blocks/tick. */
+    public static final double MAX_ASSOCIATION_SPEED = 24.0;
 
     private final Map<Long, Working> tracks = new LinkedHashMap<>();
     private long nextId = 1L;
@@ -52,8 +54,9 @@ public final class Tracker {
             for (int j = 0; j < unclaimed.size(); j++) {
                 Working candidate = unclaimed.get(j);
                 double dt = Math.max(1, gameTime - candidate.lastSeen);
+                double speed = candidate.hits <= 1 ? MAX_ASSOCIATION_SPEED : candidate.speed();
                 double gate = plot.errorRadius() + candidate.errorRadius + MIN_GATE
-                        + candidate.speed() * dt;
+                        + speed * dt;
                 double distSq = candidate.predictedDistanceSq(plot, gameTime);
                 if (distSq <= gate * gate && distSq < bestSq) {
                     bestSq = distSq;
@@ -156,18 +159,27 @@ public final class Tracker {
 
         private void update(Plot plot, long gameTime) {
             double dt = Math.max(1.0, gameTime - lastSeen);
-            double px = x + vx * dt;
-            double py = y + vy * dt;
-            double pz = z + vz * dt;
-            double rx = plot.x() - px;
-            double ry = plot.y() - py;
-            double rz = plot.z() - pz;
-            x = px + ALPHA * rx;
-            y = py + ALPHA * ry;
-            z = pz + ALPHA * rz;
-            vx += BETA * rx / dt;
-            vy += BETA * ry / dt;
-            vz += BETA * rz / dt;
+            if (hits == 1) {
+                vx = (plot.x() - x) / dt;
+                vy = (plot.y() - y) / dt;
+                vz = (plot.z() - z) / dt;
+                x = plot.x();
+                y = plot.y();
+                z = plot.z();
+            } else {
+                double px = x + vx * dt;
+                double py = y + vy * dt;
+                double pz = z + vz * dt;
+                double rx = plot.x() - px;
+                double ry = plot.y() - py;
+                double rz = plot.z() - pz;
+                x = px + ALPHA * rx;
+                y = py + ALPHA * ry;
+                z = pz + ALPHA * rz;
+                vx += BETA * rx / dt;
+                vy += BETA * ry / dt;
+                vz += BETA * rz / dt;
+            }
 
             errorRadius = plot.errorRadius();
             countEstimate = plot.merged();

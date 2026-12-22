@@ -20,6 +20,7 @@ import com.wf.wflib.rail.api.BuildProgress;
 import com.wf.wflib.rail.api.DesignClass;
 import com.wf.wflib.rail.api.RouteStatus;
 import net.minecraft.core.HolderLookup;
+import com.wf.wflib.platform.nbt.Nbt;
 
 /**
  * Every route in one dimension, on the server, indexed by the faction that owns it.
@@ -111,9 +112,9 @@ public final class AlignmentData extends SavedData {
 
     static AlignmentData load(CompoundTag tag) {
         AlignmentData store = new AlignmentData();
-        ListTag list = tag.getList("alignments", Tag.TAG_COMPOUND);
+        ListTag list = Nbt.getList(tag, "alignments", Tag.TAG_COMPOUND);
         for (int i = 0; i < list.size(); i++) {
-            Alignment alignment = readAlignment(list.getCompound(i));
+            Alignment alignment = readAlignment(Nbt.getCompound(list, i));
             if (alignment != null) {
                 store.alignments.put(alignment.id(), alignment);
             }
@@ -133,13 +134,13 @@ public final class AlignmentData extends SavedData {
 
     private static CompoundTag writeAlignment(Alignment alignment) {
         CompoundTag tag = new CompoundTag();
-        tag.putUUID("id", alignment.id());
+        Nbt.putUUID(tag, "id", alignment.id());
         tag.putString("name", alignment.name());
         if (alignment.author() != null) {
-            tag.putUUID("author", alignment.author());
+            Nbt.putUUID(tag, "author", alignment.author());
         }
         if (alignment.ownerFaction() != null) {
-            tag.putUUID("owner", alignment.ownerFaction());
+            Nbt.putUUID(tag, "owner", alignment.ownerFaction());
         }
         tag.putString("class", alignment.designClass().name());
         tag.putInt("colour", alignment.coreColour());
@@ -147,7 +148,7 @@ public final class AlignmentData extends SavedData {
 
         tag.putInt("rev", alignment.revision().number());
         if (alignment.revision().editor() != null) {
-            tag.putUUID("revBy", alignment.revision().editor());
+            Nbt.putUUID(tag, "revBy", alignment.revision().editor());
         }
         tag.putLong("revAt", alignment.revision().at());
 
@@ -173,45 +174,45 @@ public final class AlignmentData extends SavedData {
     }
 
     private static Alignment readAlignment(CompoundTag tag) {
-        if (!tag.hasUUID("id")) {
+        if (!Nbt.hasUUID(tag, "id")) {
             return null;
         }
         DesignClass designClass;
         try {
-            designClass = DesignClass.valueOf(tag.getString("class"));
+            designClass = DesignClass.valueOf(Nbt.getString(tag, "class"));
         } catch (IllegalArgumentException e) {
             // A class removed or renamed between versions must not take the whole line with it.
             LOGGER.warn("[wflib] alignment {} has unknown design class '{}', defaulting to branch",
-                    tag.getUUID("id"), tag.getString("class"));
+                    Nbt.getUUID(tag, "id"), Nbt.getString(tag, "class"));
             designClass = DesignClass.BRANCH;
         }
         List<AlignPoint> points = new ArrayList<>();
-        ListTag list = tag.getList("points", Tag.TAG_COMPOUND);
+        ListTag list = Nbt.getList(tag, "points", Tag.TAG_COMPOUND);
         for (int i = 0; i < list.size() && i < Alignment.MAX_POINTS; i++) {
-            CompoundTag p = list.getCompound(i);
-            points.add(new AlignPoint(p.getDouble("x"), p.getDouble("z"), p.getDouble("r")));
+            CompoundTag p = Nbt.getCompound(list, i);
+            points.add(new AlignPoint(Nbt.getDouble(p, "x"), Nbt.getDouble(p, "z"), Nbt.getDouble(p, "r")));
         }
 
         List<BuildProgress.Span> built = new ArrayList<>();
-        ListTag spans = tag.getList("built", Tag.TAG_COMPOUND);
+        ListTag spans = Nbt.getList(tag, "built", Tag.TAG_COMPOUND);
         for (int i = 0; i < spans.size(); i++) {
-            CompoundTag s = spans.getCompound(i);
-            built.add(new BuildProgress.Span(s.getDouble("a"), s.getDouble("b")));
+            CompoundTag s = Nbt.getCompound(spans, i);
+            built.add(new BuildProgress.Span(Nbt.getDouble(s, "a"), Nbt.getDouble(s, "b")));
         }
 
         // A save written before routes had a status holds published lines, which were commitments:
         // reading them back as drafts would take them off every ally's map at once.
-        RouteStatus status = tag.contains("status")
-                ? RouteStatus.byName(tag.getString("status"), RouteStatus.PLANNED)
+        RouteStatus status = Nbt.contains(tag, "status")
+                ? RouteStatus.byName(Nbt.getString(tag, "status"), RouteStatus.PLANNED)
                 : RouteStatus.PLANNED;
 
-        Alignment.Revision revision = new Alignment.Revision(tag.getInt("rev"),
-                tag.hasUUID("revBy") ? tag.getUUID("revBy") : null, tag.getLong("revAt"));
+        Alignment.Revision revision = new Alignment.Revision(Nbt.getInt(tag, "rev"),
+                Nbt.hasUUID(tag, "revBy") ? Nbt.getUUID(tag, "revBy") : null, Nbt.getLong(tag, "revAt"));
 
-        return new Alignment(tag.getUUID("id"), tag.getString("name"),
-                tag.hasUUID("author") ? tag.getUUID("author") : null,
-                tag.hasUUID("owner") ? tag.getUUID("owner") : null,
-                designClass, tag.getInt("colour"), points, status,
+        return new Alignment(Nbt.getUUID(tag, "id"), Nbt.getString(tag, "name"),
+                Nbt.hasUUID(tag, "author") ? Nbt.getUUID(tag, "author") : null,
+                Nbt.hasUUID(tag, "owner") ? Nbt.getUUID(tag, "owner") : null,
+                designClass, Nbt.getInt(tag, "colour"), points, status,
                 new BuildProgress(built), revision);
     }
 }

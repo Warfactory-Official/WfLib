@@ -4,6 +4,7 @@ import com.wf.wflib.missile.api.WFEventType;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceLocation;
 import org.jetbrains.annotations.Nullable;
+import com.wf.wflib.platform.nbt.Nbt;
 
 public final class DroneSquadRole {
 
@@ -81,13 +82,13 @@ public final class DroneSquadRole {
     }
 
     public void load(CompoundTag tag) {
-        this.squadId = tag.getLong("Id");
-        this.leader = tag.getBoolean("Leader");
-        this.formationId = Formations.parse(tag.getString("Formation"));
-        this.formationSpacing = tag.contains("Spacing")
-                ? Formation.clampSpacing(tag.getDouble("Spacing")) : Formation.DEFAULT_SPACING;
-        this.coordinationId = tag.contains("Coordination")
-                ? CoordinationModels.parse(tag.getString("Coordination")) : CoordinationModels.DEFAULT;
-        this.squadSize = Math.max(1, tag.getInt("Size"));
+        this.squadId = Nbt.getLong(tag, "Id");
+        this.leader = Nbt.getBoolean(tag, "Leader");
+        this.formationId = Formations.parse(Nbt.getString(tag, "Formation"));
+        this.formationSpacing = Nbt.contains(tag, "Spacing")
+                ? Formation.clampSpacing(Nbt.getDouble(tag, "Spacing")) : Formation.DEFAULT_SPACING;
+        this.coordinationId = Nbt.contains(tag, "Coordination")
+                ? CoordinationModels.parse(Nbt.getString(tag, "Coordination")) : CoordinationModels.DEFAULT;
+        this.squadSize = Math.max(1, Nbt.getInt(tag, "Size"));
     }
 }

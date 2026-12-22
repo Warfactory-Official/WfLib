@@ -17,6 +17,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.neoforged.neoforge.client.event.RegisterGuiLayersEvent;
 
 import java.util.List;
+import com.wf.wflib.platform.ids.Ids;
 
 import static com.wf.wflib.ui.api.Ui.at;
 import static com.wf.wflib.ui.api.Ui.place;
@@ -35,7 +36,7 @@ import static com.wf.wflib.ui.api.Ui.when;
 final class SquadHud {
     private static final int CARD = 26, FACE = 20, GAP = 3, ROW = 34, LEFT = 6, TOP = 6, LABEL = 14;
     private static final String RED = "#FFD83A3A", ORANGE = "#FFE8963C", BLUE = "#FF4A90E0", PANEL = "#99000000", DIM = "#FF8A8A8A";
-    private static final ResourceLocation LAYER = ResourceLocation.fromNamespaceAndPath(WFLib.MODID, "squad_hud");
+    private static final ResourceLocation LAYER = Ids.of(WFLib.MODID, "squad_hud");
 
     record Card(Member m, boolean selected) {}
 
@@ -148,7 +149,7 @@ final class SquadHud {
                 at(Integer.toString(LABEL + GAP), "3", repeat("squad_row.cards", false, GAP, card)),
                 when("squad_row.more > 0", place(LABEL + GAP + CARD / 2 + " + (squad_row.cells - 1) * " + (CARD + GAP),
                         "10", Point.TOP, shadowed("{squad_row.more_text}", "#FFFFFFFF"))));
-        return Ui.layout(ResourceLocation.fromNamespaceAndPath(WFLib.MODID, "squad_hud"), stack(
+        return Ui.layout(Ids.of(WFLib.MODID, "squad_hud"), stack(
                 at(Integer.toString(LEFT), Integer.toString(TOP), repeat("squad_hud.rows", true, 2, sized(0, ROW, row))),
                 when("squad_hud.toast_on", place("ui.width / 2", "ui.height - 68", Point.TOP,
                         new com.wf.wflib.ui.api.widget.Box("alpha(#000000, squad_hud.toast_alpha * 0.6)", "0", 0, 0, 4, 3, 0, 0,

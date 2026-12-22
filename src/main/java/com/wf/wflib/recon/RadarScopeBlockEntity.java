@@ -16,6 +16,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.UUID;
+import com.wf.wflib.platform.nbt.Nbt;
 
 public class RadarScopeBlockEntity extends BlockEntity implements ReconBound {
 
@@ -77,16 +78,16 @@ public class RadarScopeBlockEntity extends BlockEntity implements ReconBound {
         super.saveAdditional(tag, registries);
         tag.putLong("NetId", this.netId);
         if (this.bound != null) {
-            tag.putUUID("BoundNet", this.bound);
+            Nbt.putUUID(tag, "BoundNet", this.bound);
         }
     }
 
     @Override
     protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.loadAdditional(tag, registries);
-        this.netId = tag.getLong("NetId");
+        this.netId = Nbt.getLong(tag, "NetId");
         // Omitted from getUpdateTag: client needs the resolved net only.
-        this.bound = tag.hasUUID("BoundNet") ? tag.getUUID("BoundNet") : null;
+        this.bound = Nbt.hasUUID(tag, "BoundNet") ? Nbt.getUUID(tag, "BoundNet") : null;
     }
 
     @Override

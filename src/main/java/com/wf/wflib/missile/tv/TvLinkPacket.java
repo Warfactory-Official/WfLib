@@ -4,8 +4,8 @@ import io.netty.buffer.ByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.minecraft.resources.ResourceLocation;
 import com.wf.wflib.core.api.WFLib;
+import com.wf.wflib.platform.ids.Ids;
 
 /**
  * @param missileId round to fly (0 = none to connect to)
@@ -14,7 +14,7 @@ import com.wf.wflib.core.api.WFLib;
 public record TvLinkPacket(int missileId, boolean lost) implements CustomPacketPayload {
 
     public static final Type<TvLinkPacket> TYPE =
-            new Type<>(ResourceLocation.fromNamespaceAndPath(WFLib.MODID, "tv_link"));
+            new Type<>(Ids.of(WFLib.MODID, "tv_link"));
 
     public static final StreamCodec<ByteBuf, TvLinkPacket> STREAM_CODEC = StreamCodec.composite(
             ByteBufCodecs.VAR_INT, TvLinkPacket::missileId,

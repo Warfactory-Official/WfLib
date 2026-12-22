@@ -20,13 +20,14 @@ import java.util.List;
 import com.wf.wflib.pda.api.client.PdaClient;
 import com.wf.wflib.pda.api.client.TextPromptScreen;
 import com.wf.wflib.core.api.WFLib;
+import com.wf.wflib.platform.ids.Ids;
 
 /** Side markers as map layer {@link #LAYER} on every host; map menu add / remove while a PDA is carried. */
 @EventBusSubscriber(modid = WFLib.MODID, value = Dist.CLIENT)
 public final class MarkerClient implements MapTool {
     static final String LAYER = "wflib:markers";
     private static final String GROUP = "WF Markers";
-    private static final ResourceLocation ICON = ResourceLocation.fromNamespaceAndPath(WFLib.MODID,
+    private static final ResourceLocation ICON = Ids.of(WFLib.MODID,
             "textures/map/pda_marker.png");
     private static final int COLOUR = 0xE0B860;
     /** Remove picks the nearest marker within this many GUI px of the click. */

@@ -19,6 +19,7 @@ import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.common.NeoForge;
 import org.jetbrains.annotations.Nullable;
+import com.wf.wflib.platform.nbt.Nbt;
 
 /** Warhead, arming, fuze: what happens where the missile ends. */
 public final class MissileFuze {
@@ -295,18 +296,18 @@ public final class MissileFuze {
     }
 
     public void load(CompoundTag tag) {
-        this.setDetonation(Warheads.parse(tag.getString("DetonationId")));
-        this.fragmentCount = tag.getInt("FragmentCount");
-        this.impactPreloadRadius = tag.getInt("ImpactPreloadRadius");
-        this.explosionOffset = tag.getFloat("ExplosionOffset");
-        this.armed = tag.getBoolean("Armed");
-        this.fuseFailed = tag.getBoolean("FuseFailed");
-        this.proximityRadius = tag.getFloat("Proximity");
-        this.impactDamage = tag.getFloat("ImpactDamage");
-        this.threatKind = tag.contains("ThreatKind") ? ThreatKind.valueOf(tag.getString("ThreatKind")) : null;
-        this.caliber = tag.getFloat("Caliber");
-        this.penetration = tag.getFloat("Penetration");
-        this.blastSize = tag.getFloat("BlastSize");
-        this.breaksBlocks = tag.getBoolean("BreaksBlocks");
+        this.setDetonation(Warheads.parse(Nbt.getString(tag, "DetonationId")));
+        this.fragmentCount = Nbt.getInt(tag, "FragmentCount");
+        this.impactPreloadRadius = Nbt.getInt(tag, "ImpactPreloadRadius");
+        this.explosionOffset = Nbt.getFloat(tag, "ExplosionOffset");
+        this.armed = Nbt.getBoolean(tag, "Armed");
+        this.fuseFailed = Nbt.getBoolean(tag, "FuseFailed");
+        this.proximityRadius = Nbt.getFloat(tag, "Proximity");
+        this.impactDamage = Nbt.getFloat(tag, "ImpactDamage");
+        this.threatKind = Nbt.contains(tag, "ThreatKind") ? ThreatKind.valueOf(Nbt.getString(tag, "ThreatKind")) : null;
+        this.caliber = Nbt.getFloat(tag, "Caliber");
+        this.penetration = Nbt.getFloat(tag, "Penetration");
+        this.blastSize = Nbt.getFloat(tag, "BlastSize");
+        this.breaksBlocks = Nbt.getBoolean(tag, "BreaksBlocks");
     }
 }

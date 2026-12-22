@@ -17,6 +17,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import com.wf.wflib.core.api.WFLib;
+import com.wf.wflib.platform.ids.Ids;
 
 /** Registry frozen at item registration: items, presets, stack round trip, late registration refused. */
 @PrefixGameTestTemplate(false)
@@ -24,7 +25,7 @@ public class AmmoGameTest {
     private static final String TEMPLATE = "empty";
 
     private static ResourceLocation rl(String p) {
-        return ResourceLocation.fromNamespaceAndPath(WFLib.MODID, p);
+        return Ids.of(WFLib.MODID, p);
     }
 
     @GameTest(templateNamespace = WFLib.MODID, template = TEMPLATE)
@@ -68,7 +69,7 @@ public class AmmoGameTest {
 
     @GameTest(templateNamespace = WFLib.MODID, template = TEMPLATE)
     public static void registrationAfterFreezeRefused(GameTestHelper h) {
-        AmmoVariant fresh = AmmoVariant.builder(ResourceLocation.fromNamespaceAndPath("late", "x"), rl("9x19"), "x")
+        AmmoVariant fresh = AmmoVariant.builder(Ids.of("late", "x"), rl("9x19"), "x")
                 .flight(300, 0.008f, 0).build();
         try {
             Ammo.register(fresh, "late-mod");

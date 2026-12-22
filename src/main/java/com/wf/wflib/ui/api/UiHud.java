@@ -20,6 +20,7 @@ import com.wf.wflib.core.api.OrderedRegistry;
 import com.wf.wflib.ui.UiSignals;
 import com.wf.wflib.ui.UiStats;
 import com.wf.wflib.core.api.WFLib;
+import com.wf.wflib.platform.ids.Ids;
 
 /**
  * Hosts every HUD {@link UiInstance} in two GUI layers: {@link Layer#BACK} under all vanilla layers
@@ -28,8 +29,8 @@ import com.wf.wflib.core.api.WFLib;
  */
 @EventBusSubscriber(modid = WFLib.MODID, value = Dist.CLIENT)
 public final class UiHud {
-    public static final ResourceLocation BACK_LAYER = ResourceLocation.fromNamespaceAndPath(WFLib.MODID, "hud_back");
-    public static final ResourceLocation MAIN_LAYER = ResourceLocation.fromNamespaceAndPath(WFLib.MODID, "hud");
+    public static final ResourceLocation BACK_LAYER = Ids.of(WFLib.MODID, "hud_back");
+    public static final ResourceLocation MAIN_LAYER = Ids.of(WFLib.MODID, "hud");
 
     public enum Layer {
         BACK,

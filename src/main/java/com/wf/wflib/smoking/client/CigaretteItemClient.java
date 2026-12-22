@@ -9,7 +9,6 @@ import com.wf.gemrender.gltf.GemRenderGltfModel;
 import com.wf.wflib.smoking.Smoking;
 import net.minecraft.client.model.HumanoidModel;
 import net.minecraft.client.renderer.BlockEntityWithoutLevelRenderer;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemDisplayContext;
@@ -17,6 +16,7 @@ import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.client.extensions.common.IClientItemExtensions;
 import org.jetbrains.annotations.Nullable;
 import com.wf.wflib.core.api.WFLib;
+import com.wf.wflib.platform.ids.Ids;
 
 /** Placeholder glb in every context; per-context placement in {@code models/item/cigarette.json}. */
 public final class CigaretteItemClient implements IClientItemExtensions {
@@ -40,7 +40,7 @@ public final class CigaretteItemClient implements IClientItemExtensions {
     @Override
     public BlockEntityWithoutLevelRenderer getCustomRenderer() {
         if (renderer == null) {
-            model = GemRenderModels.handle(ResourceLocation.fromNamespaceAndPath(WFLib.MODID, "models/smoking/cigarette.glb"));
+            model = GemRenderModels.handle(Ids.of(WFLib.MODID, "models/smoking/cigarette.glb"));
             renderer = new GemRenderItemRenderer(new ItemAppearance() {
                 @Nullable
                 @Override

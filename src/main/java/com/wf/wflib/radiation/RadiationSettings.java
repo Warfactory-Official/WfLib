@@ -4,12 +4,12 @@ import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import net.minecraft.core.Registry;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 
 import java.util.Optional;
 import com.wf.wflib.radiation.api.RadiationConfig;
 import com.wf.wflib.core.api.WFLib;
+import com.wf.wflib.platform.ids.Ids;
 
 /**
  * Per-dimension overrides for the radiation field's physics constants, the entry id being the dimension id.
@@ -26,7 +26,7 @@ public record RadiationSettings(Optional<Double> diffusivity,
                                 Optional<Boolean> diffusivityTransport) {
 
     public static final ResourceKey<Registry<RadiationSettings>> REGISTRY =
-            ResourceKey.createRegistryKey(ResourceLocation.fromNamespaceAndPath(WFLib.MODID, "radiation_settings"));
+            ResourceKey.createRegistryKey(Ids.of(WFLib.MODID, "radiation_settings"));
 
     public static final RadiationSettings DEFAULT = new RadiationSettings(
             Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(),

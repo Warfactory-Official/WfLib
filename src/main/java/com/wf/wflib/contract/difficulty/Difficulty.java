@@ -7,6 +7,7 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.level.saveddata.SavedData;
 
 import java.util.UUID;
+import com.wf.wflib.platform.nbt.Nbt;
 
 /**
  * The world's difficulty settings: the config's defaults, with any this world overrode ({@code /contract difficulty}), saved with the
@@ -119,14 +120,14 @@ public final class Difficulty extends SavedData {
 
     private static Difficulty load(CompoundTag t) {
         Difficulty d = new Difficulty();
-        d.mode = t.getString("mode");
-        d.start = t.contains("start") ? t.getDouble("start") : Double.NaN;
-        d.perDay = t.contains("perDay") ? t.getDouble("perDay") : Double.NaN;
-        d.max = t.contains("max") ? t.getDouble("max") : Double.NaN;
-        d.weight = t.contains("weight") ? t.getDouble("weight") : Double.NaN;
-        d.density = t.contains("density") ? t.getDouble("density") : Double.NaN;
-        d.reward = t.contains("reward") ? t.getDouble("reward") : Double.NaN;
-        d.stepDays = t.contains("stepDays") ? t.getInt("stepDays") : -1;
+        d.mode = Nbt.getString(t, "mode");
+        d.start = Nbt.contains(t, "start") ? Nbt.getDouble(t, "start") : Double.NaN;
+        d.perDay = Nbt.contains(t, "perDay") ? Nbt.getDouble(t, "perDay") : Double.NaN;
+        d.max = Nbt.contains(t, "max") ? Nbt.getDouble(t, "max") : Double.NaN;
+        d.weight = Nbt.contains(t, "weight") ? Nbt.getDouble(t, "weight") : Double.NaN;
+        d.density = Nbt.contains(t, "density") ? Nbt.getDouble(t, "density") : Double.NaN;
+        d.reward = Nbt.contains(t, "reward") ? Nbt.getDouble(t, "reward") : Double.NaN;
+        d.stepDays = Nbt.contains(t, "stepDays") ? Nbt.getInt(t, "stepDays") : -1;
         return d;
     }
 

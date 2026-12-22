@@ -13,6 +13,7 @@ import org.jetbrains.annotations.Nullable;
 
 import java.util.UUID;
 import com.wf.wflib.demolition.api.DemolitionContent;
+import com.wf.wflib.platform.nbt.Nbt;
 
 /** Data for a placed mining charge. */
 public class MiningChargeBlockEntity extends BlockEntity {
@@ -57,14 +58,14 @@ public class MiningChargeBlockEntity extends BlockEntity {
     protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.saveAdditional(tag, registries);
         if (placer != null) {
-            tag.putUUID("Placer", placer);
+            Nbt.putUUID(tag, "Placer", placer);
         }
     }
 
     @Override
     protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.loadAdditional(tag, registries);
-        placer = tag.hasUUID("Placer") ? tag.getUUID("Placer") : null;
+        placer = Nbt.hasUUID(tag, "Placer") ? Nbt.getUUID(tag, "Placer") : null;
     }
 
     @Override

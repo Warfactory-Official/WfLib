@@ -6,8 +6,8 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import com.google.gson.JsonParser;
 import com.wf.wflib.contract.ContractDef;
 import java.util.List;
-import net.minecraft.resources.ResourceLocation;
 import org.junit.jupiter.api.Test;
+import com.wf.wflib.platform.ids.Ids;
 
 class SnapshotTest {
     @Test
@@ -33,7 +33,7 @@ class SnapshotTest {
 
     @Test
     void objectivesReadAsShortLines() {
-        var def = ContractDef.parse(ResourceLocation.fromNamespaceAndPath("wflib", "x"), JsonParser.parseString("""
+        var def = ContractDef.parse(Ids.of("wflib", "x"), JsonParser.parseString("""
                 { "title": "t", "offer": { "distance": [100, 200], "time_limit_min": 10 },
                   "site": { "radius": 10, "squads": [ { "faction": "enemy", "count": 2 } ] },
                   "objectives": [ { "type": "kill_target", "squad": 0 }, { "type": "retrieve_item", "item": "wflib:data_drive", "count": 2 }, { "type": "clear_area" } ],

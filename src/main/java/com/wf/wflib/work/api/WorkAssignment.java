@@ -7,6 +7,8 @@ import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.UUID;
+import com.wf.wflib.platform.ids.Ids;
+import com.wf.wflib.platform.nbt.Nbt;
 
 /**
  * What one drone is currently doing for a {@link WorkJob}, as the AI is allowed to see it.
@@ -62,7 +64,7 @@ public record WorkAssignment(UUID jobId, ResourceLocation kind, int orderId, @Nu
 
     public CompoundTag save() {
         CompoundTag tag = new CompoundTag();
-        tag.putUUID("Job", this.jobId);
+        Nbt.putUUID(tag, "Job", this.jobId);
         tag.putString("Kind", this.kind.toString());
         tag.putInt("OrderId", this.orderId);
         if (this.order != null) {
@@ -82,17 +84,17 @@ public record WorkAssignment(UUID jobId, ResourceLocation kind, int orderId, @Nu
      */
     @Nullable
     public static WorkAssignment load(@Nullable CompoundTag tag) {
-        if (tag == null || !tag.hasUUID("Job")) {
+        if (tag == null || !Nbt.hasUUID(tag, "Job")) {
             return null;
         }
-        ResourceLocation kind = ResourceLocation.tryParse(tag.getString("Kind"));
-        return new WorkAssignment(tag.getUUID("Job"),
-                kind != null ? kind : ResourceLocation.withDefaultNamespace("unknown"),
-                tag.getInt("OrderId"),
-                tag.contains("Order") ? BlockPos.of(tag.getLong("Order")) : null,
-                tag.getInt("Data"),
-                tag.contains("StationX") ? new Vec3(tag.getDouble("StationX"), tag.getDouble("StationY"),
-                        tag.getDouble("StationZ")) : null,
+        ResourceLocation kind = Ids.tryParse(Nbt.getString(tag, "Kind"));
+        return new WorkAssignment(Nbt.getUUID(tag, "Job"),
+                kind != null ? kind : Ids.withDefaultNamespace("unknown"),
+                Nbt.getInt(tag, "OrderId"),
+                Nbt.contains(tag, "Order") ? BlockPos.of(Nbt.getLong(tag, "Order")) : null,
+                Nbt.getInt(tag, "Data"),
+                Nbt.contains(tag, "StationX") ? new Vec3(Nbt.getDouble(tag, "StationX"), Nbt.getDouble(tag, "StationY"),
+                        Nbt.getDouble(tag, "StationZ")) : null,
                 true);
     }
 }

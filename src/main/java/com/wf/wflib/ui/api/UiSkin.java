@@ -19,7 +19,7 @@ public interface UiSkin {
 
         @Override
         public PdaTheme theme() {
-            return PdaTheme.CLASSIC;
+            return null;
         }
 
         @Override
@@ -48,12 +48,13 @@ public interface UiSkin {
         return HOOK.get();
     }
 
-    /** Skin chrome replaces the widget's own drawing. */
+    /** Skin chrome replaces the widget's own drawing; true only inside the PDA. */
     boolean active();
 
     /** The host's layout is drawing. */
     boolean inPda();
 
+    /** Null while no host skin is installed. */
     PdaTheme theme();
 
     void panel(Canvas c, float x, float y, float w, float h, int back, int edge, float line);

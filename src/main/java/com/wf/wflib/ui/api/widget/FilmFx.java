@@ -13,6 +13,7 @@ import net.minecraft.client.renderer.texture.DynamicTexture;
 import net.minecraft.resources.ResourceLocation;
 
 import java.util.Random;
+import com.wf.wflib.platform.ids.Ids;
 
 /**
  * Film look over {@code w x h}: grain (a fresh random window of one noise texture per draw), a stepped vignette and
@@ -20,7 +21,7 @@ import java.util.Random;
  */
 public record FilmFx(String w, String h) implements WidgetDef {
     private static final int GRAIN_SIZE = 512;
-    private static final ResourceLocation GRAIN_ID = ResourceLocation.fromNamespaceAndPath(WFLib.MODID, "film_grain");
+    private static final ResourceLocation GRAIN_ID = Ids.of(WFLib.MODID, "film_grain");
     private static final Random RANDOM = new Random();
     private static DynamicTexture grain;
 

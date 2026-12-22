@@ -11,7 +11,6 @@ import net.minecraft.core.SectionPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.gametest.framework.GameTestSequence;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.decoration.ArmorStand;
@@ -20,6 +19,7 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 import java.util.Locale;
 import com.wf.wflib.core.api.WFLib;
+import com.wf.wflib.platform.ids.Ids;
 
 /** A pylon round drops clear on the launcher's velocity before its motor lights, and never hits its launcher doing so. */
 @PrefixGameTestTemplate(false)
@@ -121,7 +121,7 @@ public class AirLaunchGameTest {
     }
 
     private static MissileEntity launch(ServerLevel level, BlockPos lane, Vec3 velocity, ArmorStand owner) {
-        MissilePreset preset = MissilePreset.builder(ResourceLocation.fromNamespaceAndPath(WFLib.MODID, "test_air_launch"), MissileModels.rl("atgm"),
+        MissilePreset preset = MissilePreset.builder(Ids.of(WFLib.MODID, "test_air_launch"), MissileModels.rl("atgm"),
                         Warheads.rl("inert"))
                 .highAltitude(lane.getY() + ALTITUDE)
                 .cruiseSpeed(2.0)

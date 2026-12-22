@@ -7,10 +7,7 @@ import org.jetbrains.annotations.Nullable;
 import com.wf.wflib.missile.api.FlightContext;
 import com.wf.wflib.missile.api.FlightStage;
 
-/**
- * The {@link MissileEntity.Phase#CRUISE} stage of a torpedo: run for the target holding station inside the corridor
- * between the seabed and the surface.
- */
+
 public final class SubmergedRunStage implements FlightStage {
 
     public static final SubmergedRunStage INSTANCE = new SubmergedRunStage();
@@ -36,7 +33,6 @@ public final class SubmergedRunStage implements FlightStage {
         return new Vec3(ctx.nx() * speed, depthVelocity(missile, ctx), ctx.nz() * speed);
     }
 
-    /** Eased, deadbanded vertical guidance onto the corridor. */
     public static double depthVelocity(MissileEntity missile, FlightContext ctx) {
         double commanded = ctx.clampToCorridor(ctx.safeAltitude());
         double targetY = missile.flight().getCruiseTargetY();
@@ -47,6 +43,7 @@ public final class SubmergedRunStage implements FlightStage {
         }
         missile.flight().setCruiseTargetY(targetY);
 
+        double inertia = missile.flight().getMedium().inertia();
         double maxSpeed = missile.flight().getCruiseSpeed();
         double error = targetY - missile.getY();
         double desiredVy;
@@ -54,9 +51,14 @@ public final class SubmergedRunStage implements FlightStage {
             desiredVy = 0.0;
         } else {
             double corrected = error - Math.copySign(DEPTH_DEADBAND, error);
-            desiredVy = Mth.clamp(corrected / DEPTH_RANGE, -maxSpeed, maxSpeed);
+            desiredVy = Mth.clamp(corrected / (DEPTH_RANGE * inertia), -maxSpeed, maxSpeed);
         }
-        return Mth.lerp(VERTICAL_SMOOTHING, missile.getDeltaMovement().y, desiredVy);
+        return Mth.lerp(smoothingWeight(inertia), missile.getDeltaMovement().y, desiredVy);
+    }
+
+    /** Weight and range both scale with inertia: damping ratio sqrt(w/k)/2 stays constant. */
+    public static double smoothingWeight(double inertia) {
+        return VERTICAL_SMOOTHING / inertia;
     }
 
     @Override

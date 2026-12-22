@@ -52,6 +52,18 @@ public final class RegionLease {
         int x1 = Mth.floor(box.maxX) >> 4;
         int z0 = Mth.floor(box.minZ) >> 4;
         int z1 = Mth.floor(box.maxZ) >> 4;
+        long chunks = (long) (x1 - x0 + 1) * (z1 - z0 + 1);
+        if (chunks > 4096L) {
+            // Huge sensor volumes (long-range radar): only loaded chunks have entity sections or regions to lease.
+            for (var holder : level.getChunkSource().chunkMap.getChunks()) {
+                ChunkPos pos = holder.getPos();
+                if (pos.x < x0 || pos.x > x1 || pos.z < z0 || pos.z > z1) {
+                    continue;
+                }
+                lease.lease(level, ChunkPos.asLong(pos.x, pos.z));
+            }
+            return;
+        }
         for (int cx = x0; cx <= x1 + 1; cx += 2) {
             for (int cz = z0; cz <= z1 + 1; cz += 2) {
                 lease.lease(level, ChunkPos.asLong(Math.min(cx, x1), Math.min(cz, z1)));

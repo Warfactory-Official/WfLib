@@ -14,6 +14,7 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 import com.wf.wflib.missile.api.MissileModels;
 import com.wf.wflib.core.api.WFLib;
+import com.wf.wflib.platform.ids.Ids;
 
 public class ModModels {
 
@@ -47,7 +48,7 @@ public class ModModels {
 
     /** Declares a standalone model and remembers it, so the model gallery can enumerate what is here. */
     private static PartialModel prop(String path) {
-        ResourceLocation id = ResourceLocation.fromNamespaceAndPath(WFLib.MODID, path);
+        ResourceLocation id = Ids.of(WFLib.MODID, path);
         PartialModel partial = PartialModel.of(id);
         PROPS.put(id, partial);
         return partial;

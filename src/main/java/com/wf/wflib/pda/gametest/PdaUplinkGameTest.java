@@ -1,7 +1,6 @@
 package com.wf.wflib.pda.gametest;
 
 import com.mojang.authlib.GameProfile;
-import net.minecraft.resources.ResourceLocation;
 import com.wf.wflib.pda.api.Uplink;
 import com.wf.wflib.recon.api.OwnerSource;
 import com.wf.wflib.recon.api.ReconNet;
@@ -18,6 +17,7 @@ import org.jetbrains.annotations.Nullable;
 
 import java.util.UUID;
 import com.wf.wflib.core.api.WFLib;
+import com.wf.wflib.platform.ids.Ids;
 
 /** PDA uplink: own net's online node within its link range => ground link; other nets' nodes never. */
 @PrefixGameTestTemplate(false)
@@ -28,7 +28,7 @@ public class PdaUplinkGameTest {
 
     /** Mod construction (R16): the registry is frozen by the time a test runs. */
     public static void register() {
-        ReconOwners.SOURCES.register(ResourceLocation.fromNamespaceAndPath(WFLib.MODID, "pda_gametest"), 100,
+        ReconOwners.SOURCES.register(Ids.of(WFLib.MODID, "pda_gametest"), 100,
                 new OwnerSource() {
             @Override
             @Nullable

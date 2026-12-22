@@ -22,6 +22,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
+import com.wf.wflib.platform.nbt.Nbt;
 
 /** Interceptor role: acquire an air target, fly a lead point, roll the kill on closest approach. */
 public final class MissileInterceptor {
@@ -241,7 +242,7 @@ public final class MissileInterceptor {
         tag.putBoolean("Active", this.active);
         tag.putString("Mode", this.mode.name());
         if (this.lockTargetId != null) {
-            tag.putUUID("LockTargetId", this.lockTargetId);
+            Nbt.putUUID(tag, "LockTargetId", this.lockTargetId);
         }
         tag.putFloat("Chance", this.chance);
         tag.putInt("NoTargetTicks", this.noTargetTicks);
@@ -249,10 +250,10 @@ public final class MissileInterceptor {
     }
 
     public void load(CompoundTag tag) {
-        this.active = tag.getBoolean("Active");
-        this.mode = InterceptMode.valueOf(tag.getString("Mode"));
-        this.lockTargetId = tag.hasUUID("LockTargetId") ? tag.getUUID("LockTargetId") : null;
-        this.chance = tag.getFloat("Chance");
-        this.noTargetTicks = tag.getInt("NoTargetTicks");
+        this.active = Nbt.getBoolean(tag, "Active");
+        this.mode = InterceptMode.valueOf(Nbt.getString(tag, "Mode"));
+        this.lockTargetId = Nbt.hasUUID(tag, "LockTargetId") ? Nbt.getUUID(tag, "LockTargetId") : null;
+        this.chance = Nbt.getFloat(tag, "Chance");
+        this.noTargetTicks = Nbt.getInt(tag, "NoTargetTicks");
     }
 }

@@ -9,6 +9,7 @@ import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.List;
+import com.wf.wflib.platform.nbt.Nbt;
 
 /**
  * An ordered list of {@link DroneTask}s and how far through it a drone has got.
@@ -190,15 +191,15 @@ public record DroneProgram(List<DroneTask> tasks, int cursor) {
     }
 
     public static DroneProgram load(CompoundTag tag) {
-        ListTag list = tag.getList("Tasks", Tag.TAG_COMPOUND);
+        ListTag list = Nbt.getList(tag, "Tasks", Tag.TAG_COMPOUND);
         if (list.isEmpty()) {
             return EMPTY;
         }
         int count = Math.min(list.size(), DroneTask.MAX_STEPS);
         List<DroneTask> tasks = new ArrayList<>(count);
         for (int i = 0; i < count; i++) {
-            tasks.add(DroneTask.load(list.getCompound(i)));
+            tasks.add(DroneTask.load(Nbt.getCompound(list, i)));
         }
-        return new DroneProgram(tasks, tag.getInt("Cursor"));
+        return new DroneProgram(tasks, Nbt.getInt(tag, "Cursor"));
     }
 }

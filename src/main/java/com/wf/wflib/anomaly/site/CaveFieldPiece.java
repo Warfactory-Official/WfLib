@@ -20,6 +20,7 @@ import java.util.ArrayList;
 import java.util.List;
 import com.wf.wflib.anomaly.api.AnomalyCaves;
 import com.wf.wflib.anomaly.api.CavePlan;
+import com.wf.wflib.platform.nbt.Nbt;
 
 /** One cave field as a structure piece: plan and middle, saved; each chunk it crosses paints its own part. */
 public final class CaveFieldPiece extends StructurePiece {
@@ -40,18 +41,18 @@ public final class CaveFieldPiece extends StructurePiece {
     public CaveFieldPiece(StructurePieceSerializationContext ctx, CompoundTag tag) {
         super(AnomalyCaves.PIECE.get(), tag);
         List<Kind> kinds = new ArrayList<>();
-        for (Tag t : tag.getList("anomalies", Tag.TAG_STRING)) {
-            kinds.add(Kind.valueOf(t.getAsString()));
+        for (Tag t : Nbt.getList(tag, "anomalies", Tag.TAG_STRING)) {
+            kinds.add(Kind.valueOf(Nbt.getAsString(t)));
         }
         List<Loot> loot = new ArrayList<>();
-        for (Tag t : tag.getList("artefacts", Tag.TAG_STRING)) {
-            loot.add(Loot.valueOf(t.getAsString()));
+        for (Tag t : Nbt.getList(tag, "artefacts", Tag.TAG_STRING)) {
+            loot.add(Loot.valueOf(Nbt.getAsString(t)));
         }
-        this.plan = new CavePlan(tag.getInt("tier"), tag.getInt("radius"), tag.getInt("height"), List.copyOf(kinds),
-                List.copyOf(loot), tag.getLong("variant"));
-        this.cx = tag.getInt("cx");
-        this.cz = tag.getInt("cz");
-        this.floor = tag.getInt("floor");
+        this.plan = new CavePlan(Nbt.getInt(tag, "tier"), Nbt.getInt(tag, "radius"), Nbt.getInt(tag, "height"), List.copyOf(kinds),
+                List.copyOf(loot), Nbt.getLong(tag, "variant"));
+        this.cx = Nbt.getInt(tag, "cx");
+        this.cz = Nbt.getInt(tag, "cz");
+        this.floor = Nbt.getInt(tag, "floor");
     }
 
     @Override

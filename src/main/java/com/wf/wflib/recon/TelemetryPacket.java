@@ -6,18 +6,18 @@ import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.Level;
 
 import java.util.ArrayList;
 import java.util.List;
 import com.wf.wflib.core.api.WFLib;
+import com.wf.wflib.platform.ids.Ids;
 
 /** Every reporter this player's terminal hears; empty = stop. */
 public record TelemetryPacket(ResourceKey<Level> dimension, List<Entry> entries) implements CustomPacketPayload {
 
     public static final Type<TelemetryPacket> TYPE =
-            new Type<>(ResourceLocation.fromNamespaceAndPath(WFLib.MODID, "telemetry"));
+            new Type<>(Ids.of(WFLib.MODID, "telemetry"));
 
     public static final StreamCodec<RegistryFriendlyByteBuf, TelemetryPacket> STREAM_CODEC =
             StreamCodec.of(TelemetryPacket::encode, TelemetryPacket::decode);

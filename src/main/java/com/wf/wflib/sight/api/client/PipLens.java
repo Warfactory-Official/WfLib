@@ -42,6 +42,7 @@ import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import com.wf.wflib.platform.ids.Ids;
 
 /**
  * Picture-in-picture optic: the level from the eye ({@link OffscreenView} shared grid) into a square target at
@@ -71,7 +72,7 @@ public final class PipLens {
      * instance) differs by more than the polygon offset (~5e-8 m at 7 cm) => z-fight.
      */
     private static final float PULL = 0.999F;
-    private static final ResourceLocation DUPLEX = ResourceLocation.fromNamespaceAndPath("wflib", "pip_duplex");
+    private static final ResourceLocation DUPLEX = Ids.of("wflib", "pip_duplex");
     private static final int DUPLEX_PX = 512;
     private static boolean duplexReady;
     /** Lens triangles in model space (rest pose), per model + lens slot. */

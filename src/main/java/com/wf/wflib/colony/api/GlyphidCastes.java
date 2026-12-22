@@ -13,6 +13,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
+import com.wf.wflib.platform.ids.Ids;
 
 /**
  * Loaded castes + body plans: server from packs ({@code GlyphidPackLoader}), client from {@code GlyphidPackSyncPacket}
@@ -28,7 +29,7 @@ public final class GlyphidCastes {
     }
 
     /** Entity without a caste, unknown caste, nothing unlocked. Required. */
-    public static final ResourceLocation FALLBACK = ResourceLocation.fromNamespaceAndPath("wflib", "grunt");
+    public static final ResourceLocation FALLBACK = Ids.of("wflib", "grunt");
 
     /** Sim tier sends the index as one byte. */
     private static final int MAX = 256;
@@ -132,7 +133,7 @@ public final class GlyphidCastes {
 
     /** Command input: {@code ns:path}, bare path = {@code wflib}. */
     public static @Nullable GlyphidCaste byName(String name) {
-        ResourceLocation id = name.indexOf(':') < 0 ? ResourceLocation.tryBuild("wflib", name) : ResourceLocation.tryParse(name);
+        ResourceLocation id = name.indexOf(':') < 0 ? Ids.tryBuild("wflib", name) : Ids.tryParse(name);
         return id == null ? null : get(id);
     }
 

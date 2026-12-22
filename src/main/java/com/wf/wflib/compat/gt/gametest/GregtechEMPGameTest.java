@@ -22,7 +22,6 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -34,6 +33,8 @@ import net.neoforged.neoforge.event.RegisterGameTestsEvent;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import com.wf.wflib.core.api.WFLib;
 import net.minecraft.nbt.ListTag;
+import com.wf.wflib.platform.ids.Ids;
+import com.wf.wflib.platform.nbt.Nbt;
 
 /** Registered only with gtceu loaded: no {@code @GameTestHolder}, see {@link #register}. */
 @PrefixGameTestTemplate(false)
@@ -46,7 +47,7 @@ public class GregtechEMPGameTest {
     }
 
     private static MetaMachine place(GameTestHelper helper, BlockPos rel, String gtId) {
-        Block block = BuiltInRegistries.BLOCK.get(ResourceLocation.fromNamespaceAndPath("gtceu", gtId));
+        Block block = BuiltInRegistries.BLOCK.get(Ids.of("gtceu", gtId));
         if (block == Blocks.AIR) throw new GameTestAssertException("no block gtceu:" + gtId);
         helper.setBlock(rel, block.defaultBlockState());
         MetaMachine machine = MetaMachine.getMachine(helper.getLevel(), helper.absolutePos(rel));
@@ -55,7 +56,7 @@ public class GregtechEMPGameTest {
     }
 
     private static ItemStack chargedBattery() {
-        Item item = BuiltInRegistries.ITEM.get(ResourceLocation.fromNamespaceAndPath("gtceu", "lv_sodium_battery"));
+        Item item = BuiltInRegistries.ITEM.get(Ids.of("gtceu", "lv_sodium_battery"));
         if (item == Items.AIR) throw new GameTestAssertException("no item gtceu:lv_sodium_battery");
         ItemStack stack = new ItemStack(item);
         IElectricItem electric = GTCapabilityHelper.getElectricItem(stack);
@@ -78,8 +79,8 @@ public class GregtechEMPGameTest {
 
     private static boolean hasKey(Tag tag, String key) {
         if (tag instanceof CompoundTag c) {
-            if (c.contains(key)) return true;
-            for (String k : c.getAllKeys()) {
+            if (Nbt.contains(c, key)) return true;
+            for (String k : Nbt.keys(c)) {
                 if (hasKey(c.get(k), key)) return true;
             }
         } else if (tag instanceof ListTag l) {

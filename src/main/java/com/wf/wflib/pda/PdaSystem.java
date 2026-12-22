@@ -24,7 +24,6 @@ import com.wf.wflib.pda.api.client.PdaClient;
 import com.wf.wflib.ui.api.UiSkin;
 import com.wf.wflib.ui.api.input.MouseSteer;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.world.item.Item;
 import net.neoforged.bus.api.IEventBus;
@@ -41,6 +40,7 @@ import com.wf.wflib.pda.api.TerminalNoun;
 import com.wf.wflib.pda.api.client.PdaTheme;
 import com.wf.wflib.pda.terminal.PdaTerminal;
 import net.neoforged.fml.config.ModConfig;
+import com.wf.wflib.platform.ids.Ids;
 
 /** Holders named through {@link com.wf.wflib.pda.api.PdaContent}. */
 public final class PdaSystem implements WFSystem {
@@ -59,7 +59,7 @@ public final class PdaSystem implements WFSystem {
 
     private static DeferredHolder<SoundEvent, SoundEvent> sound(String name) {
         return SOUNDS.register(name, () -> SoundEvent.createVariableRangeEvent(
-                ResourceLocation.fromNamespaceAndPath(WFLib.MODID, name)));
+                Ids.of(WFLib.MODID, name)));
     }
 
     @Override
@@ -81,14 +81,14 @@ public final class PdaSystem implements WFSystem {
         ITEMS.register(modBus);
         SOUNDS.register(modBus);
         modBus.addListener(RegisterPayloadHandlersEvent.class, PdaSystem::registerPayloads);
-        TerminalNoun.NOUNS.register(ResourceLocation.fromNamespaceAndPath(WFLib.MODID, "nodes"),
+        TerminalNoun.NOUNS.register(Ids.of(WFLib.MODID, "nodes"),
                 200, PdaTerminal.NODES);
     }
 
     @Override
     public void registerClient(IEventBus modBus) {
         UiSkin.HOOK.set(WFLib.MODID, new PdaUiSkin());
-        MouseSteer.STEERS.register(ResourceLocation.fromNamespaceAndPath(WFLib.MODID, "pda"), 100, PdaClient::steer);
+        MouseSteer.STEERS.register(Ids.of(WFLib.MODID, "pda"), 100, PdaClient::steer);
         modBus.addListener(RegisterClientExtensionsEvent.class,
                 e -> e.registerItem(PdaItemClient.INSTANCE, PdaContent.PDA.get()));
         modBus.addListener(FMLClientSetupEvent.class, e -> e.enqueueWork(PdaSystem::registerApps));

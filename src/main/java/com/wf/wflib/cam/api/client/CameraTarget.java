@@ -18,7 +18,6 @@ import org.jetbrains.annotations.Nullable;
 import org.slf4j.Logger;
 import com.wf.wflib.cam.client.CameraHeatMask;
 import com.wf.wflib.cam.client.CameraOsd;
-import com.wf.wflib.cam.client.FeedGimbal;
 import com.wf.wflib.cam.client.FeedMotion;
 import com.wf.wflib.cam.client.GlMarkers;
 import com.wf.wflib.core.api.WFLib;
@@ -26,6 +25,7 @@ import com.wf.wflib.core.api.WFSystems;
 import com.wf.wflib.drone.api.DroneEntity;
 import com.wf.wflib.ui.api.UiInstance;
 import net.minecraft.util.Mth;
+import com.wf.wflib.platform.ids.Ids;
 
 /** One camera feed's picture: a framebuffer, the post chain that ages it, and the pass that fills it. */
 public final class CameraTarget implements AutoCloseable {
@@ -45,6 +45,16 @@ public final class CameraTarget implements AutoCloseable {
 
     /** Link quality at which the picture starts to visibly suffer. */
     private static final float DEGRADE_ONSET = 0.75f;
+    /** TV round view roll: degrees per (degree/tick) of heading yaw rate; sign flips lean direction. */
+    private static final float ROLL_GAIN = 5.0f;
+    private static final float MAX_ROLL = 25.0f;
+    /** Extra roll (degrees) at full horizontal stick. */
+    private static final float STICK_ROLL = 15.0f;
+    /** Deadband on smoothed yaw rate (degrees/tick); kills straight-flight jitter. */
+    private static final float ROLL_DEADZONE = 0.2f;
+    private static final float TURN_RATE_SMOOTHING = 0.2f;
+    /** Time constant (s) of the roll easing; wall-clock so feed frame rate does not change the feel. */
+    private static final float ROLL_TAU = 0.15f;
 
     private final int feedId;
     /** Feed OSD instance; smoothing and blink state per feed. */
@@ -66,9 +76,15 @@ public final class CameraTarget implements AutoCloseable {
     private long renderedAtTick = Long.MIN_VALUE;
     private long renderedAtNanos;
 
+    private int rollTick = Integer.MIN_VALUE;
+    private float rollPrevYaw = Float.NaN;
+    private float rollTurnRate;
+    private float roll;
+    private long rollNanos;
+
     CameraTarget(int feedId, int width) {
         this.feedId = feedId;
-        this.location = ResourceLocation.fromNamespaceAndPath(WFLib.MODID, "camera_feed/" + feedId);
+        this.location = Ids.of(WFLib.MODID, "camera_feed/" + feedId);
         resize(width);
         Minecraft.getInstance().getTextureManager().register(this.location, this.texture);
     }
@@ -182,7 +198,7 @@ public final class CameraTarget implements AutoCloseable {
         }
 
         RenderTarget main = mc.getMainRenderTarget();
-        GlMarkers.push("wf feed " + this.feedId + " render");
+        GlMarkers.push("wf feed ", this.feedId, " render");
         try {
             Entity anchor = mc.level.getEntity(feed.feedId());
             float yaw = FeedGimbal.yaw(feed);
@@ -212,7 +228,9 @@ public final class CameraTarget implements AutoCloseable {
             CameraMode mode = feed.modeValue();
             boolean thermal = mode == CameraMode.THERMAL;
             this.view.ortho(feed.kind() == CameraFeed.ORBITAL ? FeedGimbal.fov(feed) : 0.0f, feed.altitude());
-            if (!this.view.render(anchor != null ? anchor : mc.player, lens, yaw, pitch, 0.0f,
+            float viewRoll = anchor instanceof MissileEntity m && feed.kind() == CameraFeed.GUIDED
+                    ? missileRoll(m, (float) CameraLink.stickRoll(feed.feedId())) : 0.0f;
+            if (!this.view.render(anchor != null ? anchor : mc.player, lens, yaw, pitch, viewRoll,
                     FeedGimbal.fov(feed), this.target, delta, mode)) {
                 return;
             }
@@ -244,6 +262,28 @@ public final class CameraTarget implements AutoCloseable {
 
         this.renderedAtTick = feed.gameTime();
         this.renderedAtNanos = System.nanoTime();
+    }
+
+    /** @return view roll (degrees) leaning into the round's horizontal turns; 0 in straight flight. */
+    private float missileRoll(MissileEntity missile, float stickX) {
+        if (missile.tickCount != this.rollTick) {
+            Vec3 h = CameraSource.Guided.heading(missile);
+            float yaw = (float) Math.toDegrees(Math.atan2(-h.x, h.z));
+            if (!Float.isNaN(this.rollPrevYaw) && this.rollTick != Integer.MIN_VALUE) {
+                this.rollTurnRate += (Mth.wrapDegrees(yaw - this.rollPrevYaw) - this.rollTurnRate)
+                        * TURN_RATE_SMOOTHING;
+            }
+            this.rollPrevYaw = yaw;
+            this.rollTick = missile.tickCount;
+        }
+        float rate = this.rollTurnRate;
+        float eff = Math.abs(rate) <= ROLL_DEADZONE ? 0.0f : rate - Math.signum(rate) * ROLL_DEADZONE;
+        float want = Mth.clamp(eff * ROLL_GAIN + stickX * STICK_ROLL, -MAX_ROLL, MAX_ROLL);
+        long now = System.nanoTime();
+        float dt = this.rollNanos == 0L ? 0.0f : (now - this.rollNanos) * 1.0e-9f;
+        this.rollNanos = now;
+        this.roll += (want - this.roll) * (1.0f - (float) Math.exp(-dt / ROLL_TAU));
+        return this.roll;
     }
 
     // --- accessors ------------------------------------------------------------------------------------

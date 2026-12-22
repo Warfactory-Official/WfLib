@@ -3,6 +3,7 @@ package com.wf.wflib.colony.glyphid.capability;
 import com.wf.wflib.colony.api.capability.GlyphidCapabilities;
 import com.wf.wflib.core.api.WFLib;
 import net.minecraft.resources.ResourceLocation;
+import com.wf.wflib.platform.ids.Ids;
 
 /** WFLib's built-in capabilities. */
 public final class Capabilities {
@@ -26,6 +27,6 @@ public final class Capabilities {
     }
 
     static ResourceLocation id(String path) {
-        return ResourceLocation.fromNamespaceAndPath(WFLib.MODID, path);
+        return Ids.of(WFLib.MODID, path);
     }
 }

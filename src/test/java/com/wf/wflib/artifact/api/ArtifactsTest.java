@@ -5,6 +5,7 @@ import net.minecraft.resources.ResourceLocation;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
+import com.wf.wflib.platform.ids.Ids;
 
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -72,7 +73,7 @@ class ArtifactsTest {
             });
             for (String fx : new String[] {a.idleFx(), a.showFx()}) {
                 if (fx != null) {
-                    assertTrue(exists(ResourceLocation.fromNamespaceAndPath("wflib", "xray/particles/" + fx + ".pg")),
+                    assertTrue(exists(Ids.of("wflib", "xray/particles/" + fx + ".pg")),
                             a.id() + " " + fx);
                 }
             }

@@ -13,6 +13,7 @@ import java.util.List;
 import java.util.Set;
 import com.wf.wflib.core.api.WFLib;
 import net.minecraft.world.entity.Entity;
+import com.wf.wflib.platform.ids.Ids;
 
 /** Countermeasure entity types + catalogue items (registered iff requested); registered by {@code CountermeasureSystem}. */
 public final class Countermeasures {
@@ -53,10 +54,10 @@ public final class Countermeasures {
 
     private static <T extends Entity> DeferredHolder<EntityType<?>, EntityType<T>> entity(
             String path) {
-        return DeferredHolder.create(Registries.ENTITY_TYPE, ResourceLocation.fromNamespaceAndPath(WFLib.MODID, path));
+        return DeferredHolder.create(Registries.ENTITY_TYPE, Ids.of(WFLib.MODID, path));
     }
 
     private static <T extends Item> DeferredHolder<Item, T> item(String path) {
-        return DeferredHolder.create(Registries.ITEM, ResourceLocation.fromNamespaceAndPath(WFLib.MODID, path));
+        return DeferredHolder.create(Registries.ITEM, Ids.of(WFLib.MODID, path));
     }
 }

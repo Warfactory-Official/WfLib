@@ -6,12 +6,12 @@ import com.wf.wflib.rail.api.DesignClass;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.minecraft.resources.ResourceLocation;
 
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 import com.wf.wflib.core.api.WFLib;
+import com.wf.wflib.platform.ids.Ids;
 
 /**
  * A surveyor's working copy of a route, on its way to the server that owns it.
@@ -28,7 +28,7 @@ public record RailSavePacket(UUID id, String name, int coreColour, DesignClass d
                              List<AlignPoint> points, int baseRevision) implements CustomPacketPayload {
 
     public static final Type<RailSavePacket> TYPE =
-            new Type<>(ResourceLocation.fromNamespaceAndPath(WFLib.MODID, "rail_save"));
+            new Type<>(Ids.of(WFLib.MODID, "rail_save"));
 
     public static final StreamCodec<RegistryFriendlyByteBuf, RailSavePacket> STREAM_CODEC =
             StreamCodec.of(RailSavePacket::encode, RailSavePacket::decode);

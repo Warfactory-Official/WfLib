@@ -2,11 +2,11 @@ package com.wf.wflib.explosion.api;
 
 import com.wf.wflib.core.api.WFLib;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.SoundEvent;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredRegister;
+import com.wf.wflib.platform.ids.Ids;
 
 /** Blast reports, read by the audio system's built-in blast layers. */
 public final class ExplosionSounds {
@@ -24,7 +24,7 @@ public final class ExplosionSounds {
 
     private static DeferredHolder<SoundEvent, SoundEvent> register(String name) {
         return SOUND_EVENTS.register(name,
-                () -> SoundEvent.createVariableRangeEvent(ResourceLocation.fromNamespaceAndPath(WFLib.MODID, name)));
+                () -> SoundEvent.createVariableRangeEvent(Ids.of(WFLib.MODID, name)));
     }
 
     public static void register(IEventBus modBus) {

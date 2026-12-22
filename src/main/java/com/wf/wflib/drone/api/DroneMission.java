@@ -23,6 +23,7 @@ import java.util.random.RandomGenerator;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
+import com.wf.wflib.platform.nbt.Nbt;
 
 /** A delivery order: what to fly, where to, where back, and how many. */
 public final class DroneMission {
@@ -202,16 +203,16 @@ public final class DroneMission {
             tag.putBoolean("Collecting", true);
         }
         if (exchangeId != null) {
-            tag.putUUID("ExchangeId", exchangeId);
+            Nbt.putUUID(tag, "ExchangeId", exchangeId);
         }
         if (stationCode != null) {
             tag.putString("StationCode", stationCode);
         }
         if (jobId != null) {
-            tag.putUUID("JobId", jobId);
+            Nbt.putUUID(tag, "JobId", jobId);
         }
         if (operator != null) {
-            tag.putUUID("Operator", operator);
+            Nbt.putUUID(tag, "Operator", operator);
         }
         return tag;
     }
@@ -232,55 +233,55 @@ public final class DroneMission {
     }
 
     private static List<Vec3> readLegs(CompoundTag tag, String key) {
-        if (!tag.contains(key)) {
+        if (!Nbt.contains(tag, key)) {
             return List.of();
         }
-        ListTag list = tag.getList(key, Tag.TAG_COMPOUND);
+        ListTag list = Nbt.getList(tag, key, Tag.TAG_COMPOUND);
         List<Vec3> legs = new ArrayList<>(list.size());
         for (int i = 0; i < list.size(); i++) {
-            CompoundTag one = list.getCompound(i);
-            legs.add(new Vec3(one.getDouble("X"), one.getDouble("Y"), one.getDouble("Z")));
+            CompoundTag one = Nbt.getCompound(list, i);
+            legs.add(new Vec3(Nbt.getDouble(one, "X"), Nbt.getDouble(one, "Y"), Nbt.getDouble(one, "Z")));
         }
         return List.copyOf(legs);
     }
 
     public static DroneMission load(CompoundTag tag) {
         DroneMission m = new DroneMission();
-        m.modelId = DroneModels.parse(tag.getString("ModelId"));
-        m.destination = new Vec3(tag.getDouble("DestX"), tag.getDouble("DestY"), tag.getDouble("DestZ"));
-        if (tag.contains("ExfilX")) {
-            m.exfil = new Vec3(tag.getDouble("ExfilX"), tag.getDouble("ExfilY"), tag.getDouble("ExfilZ"));
+        m.modelId = DroneModels.parse(Nbt.getString(tag, "ModelId"));
+        m.destination = new Vec3(Nbt.getDouble(tag, "DestX"), Nbt.getDouble(tag, "DestY"), Nbt.getDouble(tag, "DestZ"));
+        if (Nbt.contains(tag, "ExfilX")) {
+            m.exfil = new Vec3(Nbt.getDouble(tag, "ExfilX"), Nbt.getDouble(tag, "ExfilY"), Nbt.getDouble(tag, "ExfilZ"));
         }
-        m.count = Math.max(1, tag.getInt("Count"));
-        m.formationId = Formations.parse(tag.getString("Formation"));
-        m.formationSpacing = tag.contains("FormationSpacing")
-                ? Formation.clampSpacing(tag.getDouble("FormationSpacing")) : Formation.DEFAULT_SPACING;
-        m.coordinationId = tag.contains("Coordination")
-                ? CoordinationModels.parse(tag.getString("Coordination")) : CoordinationModels.LEGACY;
-        m.launchInterval = tag.contains("LaunchInterval") ? clampInterval(tag.getInt("LaunchInterval")) : 0;
-        m.cruiseSpeed = tag.contains("CruiseSpeed") ? tag.getDouble("CruiseSpeed") : DroneFlight.DEFAULT_CRUISE_SPEED;
-        m.cruiseAltitude = tag.contains("CruiseAltitude")
-                ? tag.getDouble("CruiseAltitude") : DroneFlight.DEFAULT_CRUISE_ALTITUDE;
-        m.batteryCapacity = tag.contains("BatteryCapacity")
-                ? tag.getDouble("BatteryCapacity") : DroneBattery.DEFAULT_CAPACITY;
-        if (tag.contains("Payload")) {
-            m.payloadId = Warheads.parse(tag.getString("Payload"));
+        m.count = Math.max(1, Nbt.getInt(tag, "Count"));
+        m.formationId = Formations.parse(Nbt.getString(tag, "Formation"));
+        m.formationSpacing = Nbt.contains(tag, "FormationSpacing")
+                ? Formation.clampSpacing(Nbt.getDouble(tag, "FormationSpacing")) : Formation.DEFAULT_SPACING;
+        m.coordinationId = Nbt.contains(tag, "Coordination")
+                ? CoordinationModels.parse(Nbt.getString(tag, "Coordination")) : CoordinationModels.LEGACY;
+        m.launchInterval = Nbt.contains(tag, "LaunchInterval") ? clampInterval(Nbt.getInt(tag, "LaunchInterval")) : 0;
+        m.cruiseSpeed = Nbt.contains(tag, "CruiseSpeed") ? Nbt.getDouble(tag, "CruiseSpeed") : DroneFlight.DEFAULT_CRUISE_SPEED;
+        m.cruiseAltitude = Nbt.contains(tag, "CruiseAltitude")
+                ? Nbt.getDouble(tag, "CruiseAltitude") : DroneFlight.DEFAULT_CRUISE_ALTITUDE;
+        m.batteryCapacity = Nbt.contains(tag, "BatteryCapacity")
+                ? Nbt.getDouble(tag, "BatteryCapacity") : DroneBattery.DEFAULT_CAPACITY;
+        if (Nbt.contains(tag, "Payload")) {
+            m.payloadId = Warheads.parse(Nbt.getString(tag, "Payload"));
         }
-        if (tag.contains("Mines")) {
-            m.mines = MineLoad.load(tag.getCompound("Mines"));
+        if (Nbt.contains(tag, "Mines")) {
+            m.mines = MineLoad.load(Nbt.getCompound(tag, "Mines"));
         }
-        m.releaseSpeed = tag.contains("ReleaseSpeed")
-                ? tag.getDouble("ReleaseSpeed") : DroneFlight.DEFAULT_RELEASE_SPEED;
-        m.mode = ExchangeMode.byName(tag.getString("Mode"));
-        m.recipientCode = tag.contains("Recipient") ? tag.getString("Recipient") : null;
-        m.program = tag.contains("Program") ? DroneProgram.load(tag.getCompound("Program")) : DroneProgram.EMPTY;
+        m.releaseSpeed = Nbt.contains(tag, "ReleaseSpeed")
+                ? Nbt.getDouble(tag, "ReleaseSpeed") : DroneFlight.DEFAULT_RELEASE_SPEED;
+        m.mode = ExchangeMode.byName(Nbt.getString(tag, "Mode"));
+        m.recipientCode = Nbt.contains(tag, "Recipient") ? Nbt.getString(tag, "Recipient") : null;
+        m.program = Nbt.contains(tag, "Program") ? DroneProgram.load(Nbt.getCompound(tag, "Program")) : DroneProgram.EMPTY;
         m.approachLegs = readLegs(tag, "ApproachLegs");
         m.egressLegs = readLegs(tag, "EgressLegs");
-        m.collecting = tag.getBoolean("Collecting");
-        m.exchangeId = tag.hasUUID("ExchangeId") ? tag.getUUID("ExchangeId") : null;
-        m.stationCode = tag.contains("StationCode") ? tag.getString("StationCode") : null;
-        m.jobId = tag.hasUUID("JobId") ? tag.getUUID("JobId") : null;
-        m.operator = tag.hasUUID("Operator") ? tag.getUUID("Operator") : null;
+        m.collecting = Nbt.getBoolean(tag, "Collecting");
+        m.exchangeId = Nbt.hasUUID(tag, "ExchangeId") ? Nbt.getUUID(tag, "ExchangeId") : null;
+        m.stationCode = Nbt.contains(tag, "StationCode") ? Nbt.getString(tag, "StationCode") : null;
+        m.jobId = Nbt.hasUUID(tag, "JobId") ? Nbt.getUUID(tag, "JobId") : null;
+        m.operator = Nbt.hasUUID(tag, "Operator") ? Nbt.getUUID(tag, "Operator") : null;
         return m;
     }
 

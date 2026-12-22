@@ -12,6 +12,7 @@ import org.jetbrains.annotations.Nullable;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
+import com.wf.wflib.platform.nbt.Nbt;
 
 /** {@link DetachedBodyHost} anchors in one synced compound: operator UUID -> parked body position. */
 public final class DetachedAnchors {
@@ -30,8 +31,8 @@ public final class DetachedAnchors {
 
     @Nullable
     public Vec3 get(Entity operator) {
-        ListTag anchor = this.host.getEntityData().get(this.data).getList(operator.getStringUUID(), Tag.TAG_DOUBLE);
-        return anchor.size() == 3 ? new Vec3(anchor.getDouble(0), anchor.getDouble(1), anchor.getDouble(2)) : null;
+        ListTag anchor = Nbt.getList(this.host.getEntityData().get(this.data), operator.getStringUUID(), Tag.TAG_DOUBLE);
+        return anchor.size() == 3 ? new Vec3(Nbt.getDouble(anchor, 0), Nbt.getDouble(anchor, 1), Nbt.getDouble(anchor, 2)) : null;
     }
 
     /** Server only; null removes. */
@@ -66,7 +67,7 @@ public final class DetachedAnchors {
         }
         List<Entity> out = new ArrayList<>();
         for (Entity passenger : this.host.getPassengers()) {
-            if (anchors.contains(passenger.getStringUUID(), Tag.TAG_LIST)) {
+            if (Nbt.contains(anchors, passenger.getStringUUID(), Tag.TAG_LIST)) {
                 out.add(passenger);
             }
         }

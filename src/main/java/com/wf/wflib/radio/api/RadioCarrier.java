@@ -2,6 +2,7 @@ package com.wf.wflib.radio.api;
 
 import net.minecraft.resources.ResourceLocation;
 import org.jetbrains.annotations.Nullable;
+import com.wf.wflib.platform.ids.Ids;
 
 /**
  * Entity carrying a radio set. Station = {@code <ns>:<folder>} under {@code assets/<ns>/radio/}; "" = off.
@@ -18,7 +19,7 @@ public interface RadioCarrier {
         if (id.isEmpty()) {
             return true;
         }
-        ResourceLocation rl = id.length() <= MAX_STATION ? ResourceLocation.tryParse(id) : null;
+        ResourceLocation rl = id.length() <= MAX_STATION ? Ids.tryParse(id) : null;
         return rl != null && rl.getPath().matches("[a-z0-9_-]+");
     }
 

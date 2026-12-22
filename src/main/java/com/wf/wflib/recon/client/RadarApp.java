@@ -29,6 +29,7 @@ import com.wf.wflib.pda.api.client.PdaApp;
 import com.wf.wflib.pda.api.client.PdaApps;
 import com.wf.wflib.pda.api.client.PdaShell;
 import com.wf.wflib.core.api.WFLib;
+import com.wf.wflib.platform.ids.Ids;
 
 import static com.wf.wflib.ui.api.Ui.at;
 import static com.wf.wflib.ui.api.Ui.list;
@@ -42,7 +43,7 @@ import static com.wf.wflib.ui.api.Ui.when;
  * sonar contacts in one fused list; scope right, sonar-held contacts drawn as rings.
  */
 public final class RadarApp implements PdaApp {
-    private static final ResourceLocation ID = ResourceLocation.fromNamespaceAndPath(WFLib.MODID, "radar");
+    private static final ResourceLocation ID = Ids.of(WFLib.MODID, "radar");
     static final Subject<RadarApp> APP = Subject.register("pda_radar", RadarApp.class, () -> RadarApp.instance);
     static final Subject<Contact> CONTACT = Subject.register("pda_contact", Contact.class);
     static final Subject<Contact> SELECTED = Subject.register("pda_csel", Contact.class, () -> RadarApp.selected);

@@ -25,6 +25,7 @@ import com.wf.wflib.sim.api.SimTier;
 import com.wf.wflib.core.api.WFLib;
 import com.wf.wflib.missile.CollisionPredictor;
 import com.wf.wflib.missile.MissileFlightAudioPacket;
+import com.wf.wflib.platform.ids.Ids;
 
 /**
  * Off-world missiles. Advance (worker): positions from gametime deltas, fuel. Resolve (tick thread): listener
@@ -61,7 +62,7 @@ public final class SimMissileManager implements SimKind<SimMissile> {
 
     @Override
     public ResourceLocation id() {
-        return ResourceLocation.fromNamespaceAndPath(WFLib.MODID, "missile");
+        return Ids.of(WFLib.MODID, "missile");
     }
 
     @Override
@@ -95,14 +96,12 @@ public final class SimMissileManager implements SimKind<SimMissile> {
                 continue;
             }
             advance(sm, dt, byId);
-            if (sm.role == SimMissile.Role.NORMAL) {
-                sm.fuel -= (int) dt;
-                if (!sm.swarmMembers.isEmpty()) {
-                    for (SimMissile mem : sm.swarmMembers) {
-                        mem.fuel -= (int) dt;
-                    }
-                    sm.swarmMembers.removeIf(mem -> mem.fuel <= 0);
+            sm.fuel -= (int) dt;
+            if (sm.role == SimMissile.Role.NORMAL && !sm.swarmMembers.isEmpty()) {
+                for (SimMissile mem : sm.swarmMembers) {
+                    mem.fuel -= (int) dt;
                 }
+                sm.swarmMembers.removeIf(mem -> mem.fuel <= 0);
             }
         }
     }
@@ -135,6 +134,10 @@ public final class SimMissileManager implements SimKind<SimMissile> {
                 sm.fuel = 0;
                 WFTelemetryService.record(sm.id, WFEventType.FUEL_OUT, now, sm.pos, true, "ballistic respawn");
                 respawn(level, sm, sm.pos);
+                dead.add(sm);
+                continue;
+            }
+            if (sm.role == SimMissile.Role.INTERCEPTOR && sm.fuel <= 0) {
                 dead.add(sm);
                 continue;
             }
@@ -252,6 +255,8 @@ public final class SimMissileManager implements SimKind<SimMissile> {
         double len = toC.length();
         Vec3 iUnit = len > 1.0E-6 ? toC.scale(1.0 / len) : new Vec3(0.0, 0.0, 1.0);
         Vec3 iSpawn = c.subtract(iUnit.scale(dist));
+        interceptor.simY = iSpawn.y;
+        interceptor.cruiseAltitude = iSpawn.y;
         respawn(level, interceptor, iSpawn);
 
         dead.add(interceptor);
@@ -409,12 +414,18 @@ public final class SimMissileManager implements SimKind<SimMissile> {
     }
 
     public static void launchInterceptor(ServerLevel level, Vec3 start, UUID targetId, float chance) {
+        launchInterceptor(level, start, targetId, MissileSimConfig.INTERCEPTOR_SPEED, chance,
+                MissileConfig.defaultFuelTicks(), null, null);
+    }
+
+    public static UUID launchInterceptor(ServerLevel level, Vec3 start, UUID targetId, double speed, float chance,
+                                         int fuelTicks, @Nullable UUID controlId, @Nullable UUID teamId) {
         SimMissile sm = new SimMissile();
         sm.id = UUID.randomUUID();
         sm.pos = start;
         sm.target = start;
         sm.simY = start.y;
-        sm.speed = MissileSimConfig.INTERCEPTOR_SPEED;
+        sm.speed = speed;
         sm.lastGameTime = level.getGameTime();
         sm.cruiseMode = MissileEntity.CruiseMode.HIGH_ALTITUDE;
         sm.cruiseAltitude = start.y;
@@ -422,7 +433,12 @@ public final class SimMissileManager implements SimKind<SimMissile> {
         sm.role = SimMissile.Role.INTERCEPTOR;
         sm.interceptTarget = targetId;
         sm.interceptChance = chance;
+        sm.fuel = fuelTicks;
+        sm.fuelCapacity = fuelTicks;
+        sm.controlId = controlId;
+        sm.teamId = teamId;
         tier(level).add(sm);
         LOGGER.debug("[wflib] interceptor {} launched at target {}", sm.id, targetId);
+        return sm.id;
     }
 }

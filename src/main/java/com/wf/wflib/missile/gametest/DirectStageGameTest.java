@@ -11,13 +11,13 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.SectionPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 import java.util.Locale;
 import com.wf.wflib.core.api.WFLib;
+import com.wf.wflib.platform.ids.Ids;
 
 /** TOW fired at a sky aim point (sight line end, nothing hit): passes it and flies on, never loops back. */
 @PrefixGameTestTemplate(false)
@@ -29,7 +29,7 @@ public class DirectStageGameTest {
     private static final double ALTITUDE = 40.0;
     private static final int TICKS = 160;
     private static final MissilePreset TOW = VehicleOrdnance.missile(
-            ResourceLocation.fromNamespaceAndPath(WFLib.MODID, "test_tow"), MissileModels.rl("atgm"),
+            Ids.of(WFLib.MODID, "test_tow"), MissileModels.rl("atgm"),
             ThreatKind.TANDEM_HEAT, 152, 1000, 4, 0, 21.5, 3440, 600, 0.1075, 18, 2, SeekerMode.OPTICAL, 30);
 
     @GameTest(templateNamespace = WFLib.MODID, template = TEMPLATE, timeoutTicks = TICKS + 20)

@@ -1,0 +1,107 @@
+{
+  "_comment": "Trunk route. Claims the long paved links; road.json picks up the rest. Everything here is live - change a block id and reload the world.",
+  "match": {
+    "kinds": [
+      "paved"
+    ],
+    "min_length": 6000,
+    "priority": 30
+  },
+  "deck": {
+    "width": 17,
+    "shoulder": 2,
+    "clearance": 6,
+    "surface": "minecraft:gray_concrete",
+    "edge": "minecraft:smooth_stone",
+    "markings": {
+      "block": "minecraft:white_concrete",
+      "width": 1,
+      "dash": 6,
+      "gap": 6
+    }
+  },
+  "earthworks": {
+    "base": "minecraft:stone",
+    "base_depth": 4,
+    "embankment": "minecraft:dirt",
+    "margin": 14,
+    "batter": 0.67,
+    "cut_batter": 1.0
+  },
+  "grade": {
+    "max": 0.07,
+    "smoothing_radius": 8,
+    "sample_spacing": 16,
+    "fill_cost": 1.3
+  },
+  "water": {
+    "min_deck_y": 90,
+    "clearance": 5,
+    "sea_crossing_length": 256,
+    "ford_length": 12
+  },
+  "bridge": {
+    "structure": "minecraft:stone_bricks",
+    "accent": "minecraft:smooth_stone",
+    "railing": "minecraft:stone_brick_wall",
+    "railing_height": 1,
+    "pier_spacing": 16,
+    "pier_radius": 3,
+    "min_height": 7,
+    "arch_rise": 6,
+    "truss": "minecraft:polished_deepslate",
+    "truss_length": 96
+  },
+  "tunnel": {
+    "wall": "minecraft:stone_bricks",
+    "ceiling": "minecraft:smooth_stone",
+    "floor": "minecraft:gray_concrete",
+    "light": "minecraft:sea_lantern",
+    "light_spacing": 8,
+    "height": 7,
+    "min_cover": 10,
+    "min_length": 48
+  },
+  "themes": [
+    {
+      "biomes": [
+        "minecraft:desert",
+        "minecraft:badlands",
+        "minecraft:eroded_badlands",
+        "minecraft:wooded_badlands"
+      ],
+      "structure": "minecraft:sandstone",
+      "accent": "minecraft:smooth_sandstone",
+      "wall": "minecraft:cut_sandstone"
+    },
+    {
+      "biomes": "#minecraft:is_jungle",
+      "structure": "minecraft:mossy_stone_bricks",
+      "accent": "minecraft:mossy_cobblestone",
+      "wall": "minecraft:mossy_stone_bricks"
+    }
+  ],
+  "junction": {
+    "grade_separated": true,
+    "corner_radius": 6
+  },
+  "furniture": {
+    "lamp": {
+      "post": "minecraft:andesite_wall",
+      "light": "minecraft:lantern",
+      "height": 5,
+      "spacing": 48
+    },
+    "guard_rail": {
+      "block": "minecraft:iron_bars",
+      "min_fill": 3
+    },
+    "sign": {
+      "block": "minecraft:oak_sign",
+      "lines": [
+        "",
+        "STOP"
+      ]
+    }
+  }
+}

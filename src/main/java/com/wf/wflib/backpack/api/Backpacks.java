@@ -17,6 +17,7 @@ import net.neoforged.neoforge.registries.DeferredHolder;
 import java.util.function.Predicate;
 import java.util.function.ToDoubleFunction;
 import com.wf.wflib.core.api.WFLib;
+import com.wf.wflib.platform.ids.Ids;
 
 /**
  * {@link WornGear#BACKPACK} shorthands + what every {@link WornGear} shares: {@link #LOCKED}, menu
@@ -35,10 +36,10 @@ public final class Backpacks {
             WornGear.BACKPACK.contents;
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<Boolean>> LOCKED =
             DeferredHolder.create(Registries.DATA_COMPONENT_TYPE,
-                    ResourceLocation.fromNamespaceAndPath(WFLib.MODID, "backpack_locked"));
+                    Ids.of(WFLib.MODID, "backpack_locked"));
     public static final EntityCapability<IItemHandler, Void> HANDLER = WornGear.BACKPACK.handler;
     public static final DeferredHolder<MenuType<?>, MenuType<BackpackMenu>> MENU = DeferredHolder.create(
-            Registries.MENU, ResourceLocation.fromNamespaceAndPath(WFLib.MODID, "backpack"));
+            Registries.MENU, Ids.of(WFLib.MODID, "backpack"));
 
     /** Unit mass of a stack (kg x count). */
     public static final Hook<ToDoubleFunction<ItemStack>> WEIGHER = Hook.of("backpack.weigher", s -> 0);

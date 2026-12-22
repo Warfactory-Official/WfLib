@@ -3,7 +3,6 @@ package com.wf.wflib.smoking;
 import com.wf.ahf.hook.AhfHooks;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.FriendlyByteBuf;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.server.level.ServerLevel;
@@ -24,6 +23,7 @@ import org.jetbrains.annotations.Nullable;
 import org.joml.Vector3f;
 import com.wf.wflib.smoking.api.event.CigaretteSmokedEvent;
 import com.wf.wflib.core.api.WFLib;
+import com.wf.wflib.platform.ids.Ids;
 
 /** One cigarette per tap: {@link Session} runs {@link SmokingTimeline#TICKS} unless the cigarette leaves its hand. */
 public final class Smoking {
@@ -36,7 +36,7 @@ public final class Smoking {
 
     /** Absent => not smoking; never default-created. Registered by {@code SmokingSystem}. */
     public static final DeferredHolder<AttachmentType<?>, AttachmentType<Session>> SESSION = DeferredHolder.create(
-            NeoForgeRegistries.Keys.ATTACHMENT_TYPES, ResourceLocation.fromNamespaceAndPath(WFLib.MODID, "smoking"));
+            NeoForgeRegistries.Keys.ATTACHMENT_TYPES, Ids.of(WFLib.MODID, "smoking"));
 
     private Smoking() {
     }

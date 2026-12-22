@@ -9,6 +9,7 @@ import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import com.wf.wflib.platform.nbt.Nbt;
 
 /** Applies a {@link CarveVolume} to one chunk's stored NBT, off-thread. */
 public final class StoredChunkCarver {
@@ -68,18 +69,18 @@ public final class StoredChunkCarver {
             return new Outcome(0, 0, 0, List.of());
         }
 
-        ListTag sections = chunkTag.getList(SECTIONS, Tag.TAG_COMPOUND);
+        ListTag sections = Nbt.getList(chunkTag, SECTIONS, Tag.TAG_COMPOUND);
         int cleared = 0;
         int lined = 0;
         int touched = 0;
         List<String> refusals = new ArrayList<>();
 
         for (int i = 0; i < sections.size(); i++) {
-            CompoundTag section = sections.getCompound(i);
-            if (!section.contains(SECTION_Y)) {
+            CompoundTag section = Nbt.getCompound(sections, i);
+            if (!Nbt.contains(section, SECTION_Y)) {
                 continue;
             }
-            int baseY = section.getByte(SECTION_Y) * 16;
+            int baseY = Nbt.getByte(section, SECTION_Y) * 16;
             if (baseY + 15 < box.minY() || baseY > box.maxY()) {
                 continue;
             }
@@ -92,7 +93,7 @@ public final class StoredChunkCarver {
                 SectionNbt.Result placed = SectionNbt.fill(section,
                         mask(plan.volumeFor(), originX, baseY, originZ), plan.blockFor());
                 if (placed.refusal() != null) {
-                    refusals.add("section y=" + section.getByte(SECTION_Y) + " "
+                    refusals.add("section y=" + Nbt.getByte(section, SECTION_Y) + " "
                             + plan.stage().name().toLowerCase(Locale.ROOT) + ": "
                             + placed.refusal());
                     continue;
@@ -105,7 +106,7 @@ public final class StoredChunkCarver {
                 SectionNbt.Result result =
                         SectionNbt.clear(section, mask(plan.bore(), originX, baseY, originZ));
                 if (result.refusal() != null) {
-                    refusals.add("section y=" + section.getByte(SECTION_Y) + ": " + result.refusal());
+                    refusals.add("section y=" + Nbt.getByte(section, SECTION_Y) + ": " + result.refusal());
                     continue;
                 }
                 cleared += result.cleared();
@@ -144,14 +145,14 @@ public final class StoredChunkCarver {
 
     /** Drop block entities whose block was carved away. */
     private static int pruneBlockEntities(CompoundTag chunkTag, CarveVolume volume) {
-        if (!chunkTag.contains(BLOCK_ENTITIES, Tag.TAG_LIST)) {
+        if (!Nbt.contains(chunkTag, BLOCK_ENTITIES, Tag.TAG_LIST)) {
             return 0;
         }
-        ListTag list = chunkTag.getList(BLOCK_ENTITIES, Tag.TAG_COMPOUND);
+        ListTag list = Nbt.getList(chunkTag, BLOCK_ENTITIES, Tag.TAG_COMPOUND);
         int removed = 0;
         for (int i = list.size() - 1; i >= 0; i--) {
-            CompoundTag be = list.getCompound(i);
-            if (volume.contains(be.getInt("x"), be.getInt("y"), be.getInt("z"))) {
+            CompoundTag be = Nbt.getCompound(list, i);
+            if (volume.contains(Nbt.getInt(be, "x"), Nbt.getInt(be, "y"), Nbt.getInt(be, "z"))) {
                 list.remove(i);
                 removed++;
             }

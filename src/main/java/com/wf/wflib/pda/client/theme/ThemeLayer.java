@@ -10,12 +10,11 @@ import com.wf.wflib.pda.api.client.PdaThemeState;
 import com.wf.wflib.ui.api.theme.PdaTheme;
 
 /**
- * Last layer of the PDA surface (under the cursor): hazard strip, bezel, scanlines, vignette and noise. Draws only decoration over fixed rectangles; strengths are capped by {@link PdaTheme}.
+ * Last layer of the PDA surface (under the cursor): gleam, scanlines, vignette and noise. Draws only decoration over fixed rectangles; strengths are capped by {@link PdaTheme}.
  */
 public record ThemeLayer() implements WidgetDef {
     private static final float W = PdaShell.WIDTH;
     private static final float H = PdaShell.HEIGHT;
-    private static final float RIM = 3;
 
     @Override
     public Widget create(Binder binder) {
@@ -31,16 +30,13 @@ public record ThemeLayer() implements WidgetDef {
                 Canvas c = ev.canvas;
                 PdaTheme t = PdaThemeState.theme();
                 double time = ev.time();
-                if (t.hazard()) {
-                    hazard(c, t);
-                }
                 PdaEffects.Frame frame = PdaEffects.frame(t, PdaThemeState.effects(), PdaThemeState.scanlines(),
                         PdaThemeState.vignette(), PdaThemeState.noise(), PdaThemeState.flicker(), time);
                 if (frame.vignette() > 0) vignette(c, frame.vignette());
                 if (frame.scanlines() > 0) scanlines(c, frame.scanlines());
                 if (frame.noise() > 0) noise(c, frame.noise(), time);
                 if (frame.flicker() > 0) c.fill(0, 0, W, H, alpha(0, frame.flicker()));
-                if (PdaThemeState.effects() && t.bezel() != 0) bezel(c, t);
+                if (PdaThemeState.effects() && t.gleam() > 0) gleam(c, t.gleam());
             }
         };
     }
@@ -83,33 +79,27 @@ public record ThemeLayer() implements WidgetDef {
         }
     }
 
-    private static void hazard(Canvas c, PdaTheme t) {
-        float y0 = PdaShell.BAR - 3;
-        float y1 = PdaShell.BAR - 1;
-        int orange = alpha(t.hi(), 0.9f);
-        int dark = alpha(t.bar(), 1f);
-        c.fill(0, y0, W, y1, dark);
-        for (float x = -2; x < W; x += 6) {
-            c.quad(x, y1, x + 3, y1, x + 5, y0, x + 2, y0, orange);
+    /** 115deg linear sheen, white at {@code a} fading to clear over the first 35% of the diagonal. */
+    private static void gleam(Canvas c, float a) {
+        final float dx = 0.9063f;
+        final float dy = 0.4226f;
+        float len = W * dx + H * dy;
+        float ox = W / 2 - dx * len / 2;
+        float oy = H / 2 - dy * len / 2;
+        final float reach = 700;
+        final int bands = 14;
+        c.pushClip(0, 0, W, H);
+        for (int i = 0; i < bands; i++) {
+            float t0 = 0.35f * i / bands * len;
+            float t1 = 0.35f * (i + 1) / bands * len;
+            int argb = alpha(0xFFFFFF, a * (1 - (i + 0.5f) / bands));
+            float ax = ox + dx * t0;
+            float ay = oy + dy * t0;
+            float bx = ox + dx * t1;
+            float by = oy + dy * t1;
+            c.quad(ax + dy * reach, ay - dx * reach, bx + dy * reach, by - dx * reach,
+                    bx - dy * reach, by + dx * reach, ax - dy * reach, ay + dx * reach, argb);
         }
+        c.popClip();
     }
-
-    private static void bezel(Canvas c, PdaTheme t) {
-        int rim = t.bezel();
-        c.fill(0, 0, W, RIM, rim);
-        c.fill(0, H - RIM, W, H, rim);
-        c.fill(0, RIM, RIM, H - RIM, rim);
-        c.fill(W - RIM, RIM, W, H - RIM, rim);
-        c.frame(RIM, RIM, W - RIM, H - RIM, 1, 0xA0000000);
-        float k = 7;
-        c.triangle(RIM, RIM, RIM + k, RIM, RIM, RIM + k, rim);
-        c.triangle(W - RIM, RIM, W - RIM - k, RIM, W - RIM, RIM + k, rim);
-        c.triangle(RIM, H - RIM, RIM + k, H - RIM, RIM, H - RIM - k, rim);
-        c.triangle(W - RIM, H - RIM, W - RIM - k, H - RIM, W - RIM, H - RIM - k, rim);
-        int screw = t.bezelScrew();
-        for (float[] p : new float[][]{{1.5f, 1.5f}, {W - 1.5f, 1.5f}, {1.5f, H - 1.5f}, {W - 1.5f, H - 1.5f}}) {
-            c.fill(p[0] - 0.75f, p[1] - 0.75f, p[0] + 0.75f, p[1] + 0.75f, screw);
-        }
-    }
-
 }

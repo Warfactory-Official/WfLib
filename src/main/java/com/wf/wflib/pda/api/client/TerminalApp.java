@@ -15,6 +15,7 @@ import java.util.Locale;
 import com.wf.wflib.pda.client.Fastfetch;
 import com.wf.wflib.pda.client.MatrixRain;
 import com.wf.wflib.core.api.WFLib;
+import com.wf.wflib.platform.ids.Ids;
 
 import static com.wf.wflib.ui.api.Ui.at;
 import static com.wf.wflib.ui.api.Ui.stack;
@@ -24,7 +25,7 @@ import static com.wf.wflib.ui.api.Ui.stack;
  * {@code clear}, {@code cmatrix} (Enter quits) and {@code fastfetch} (this machine).
  */
 public final class TerminalApp implements PdaApp {
-    private static final ResourceLocation ID = ResourceLocation.fromNamespaceAndPath(WFLib.MODID, "terminal");
+    private static final ResourceLocation ID = Ids.of(WFLib.MODID, "terminal");
     private static final int LOG_LINES = 200;
     private static final int ALERT = 0xFFD0584A;
 

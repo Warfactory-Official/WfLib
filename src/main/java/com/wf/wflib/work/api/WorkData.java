@@ -19,6 +19,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import com.wf.wflib.platform.nbt.Nbt;
 
 /** Every open {@link WorkJob} on the server. */
 public final class WorkData extends SavedData {
@@ -141,9 +142,9 @@ public final class WorkData extends SavedData {
 
     public static WorkData load(CompoundTag tag) {
         WorkData registry = new WorkData();
-        ListTag list = tag.getList("Jobs", Tag.TAG_COMPOUND);
+        ListTag list = Nbt.getList(tag, "Jobs", Tag.TAG_COMPOUND);
         for (int i = 0; i < list.size(); i++) {
-            WorkJob job = WorkJob.load(list.getCompound(i));
+            WorkJob job = WorkJob.load(Nbt.getCompound(list, i));
             registry.jobs.put(job.id(), job);
         }
         return registry;

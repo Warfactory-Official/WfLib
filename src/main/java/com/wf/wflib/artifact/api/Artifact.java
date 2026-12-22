@@ -20,6 +20,7 @@ import java.io.Reader;
 import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
 import java.util.HashMap;
+import com.wf.wflib.platform.ids.Ids;
 
 /**
  * One kind of STALKER artefact, as GAMMA leaves it (Artefacts Reinvention's last word on each section, resolved over
@@ -161,7 +162,7 @@ public record Artifact(String id, ResourceLocation model, Map<String, ResourceLo
 
     /** A glow slot's texture blurred: what its bloom draws ({@code <texture>_bloom.png}). */
     public static ResourceLocation bloomOf(ResourceLocation texture) {
-        return ResourceLocation.fromNamespaceAndPath(texture.getNamespace(),
+        return Ids.of(texture.getNamespace(),
                 texture.getPath().replace(".png", "_bloom.png"));
     }
 
@@ -196,7 +197,7 @@ public record Artifact(String id, ResourceLocation model, Map<String, ResourceLo
     }
 
     private static ResourceLocation wflib(String path) {
-        return ResourceLocation.fromNamespaceAndPath(WFLib.MODID, path);
+        return Ids.of(WFLib.MODID, path);
     }
 
     private static final class Builder {

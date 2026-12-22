@@ -29,6 +29,7 @@ import java.util.List;
 import java.util.Locale;
 import com.wf.wflib.core.api.WFLib;
 import java.util.function.IntConsumer;
+import com.wf.wflib.platform.ids.Ids;
 
 /**
  * Rail alignment editor as a {@link MapTool}; geometry lives in {@link AlignEditor}. Working copy autosaved
@@ -38,7 +39,7 @@ public final class RailMapEditor implements MapTool, PublishedAlignments.Listene
         PublishedAlignments.SaveListener {
 
     private static final ResourceLocation ICON =
-            ResourceLocation.fromNamespaceAndPath(WFLib.MODID, "textures/map/rail_survey.png");
+            Ids.of(WFLib.MODID, "textures/map/rail_survey.png");
 
     /** Pixels. */
     private static final double PICK_PIXELS = 7.0;

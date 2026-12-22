@@ -25,6 +25,8 @@ import net.minecraft.world.phys.AABB;
 import java.util.List;
 import com.wf.wflib.mist.MistSystem;
 import java.util.function.Predicate;
+import com.wf.wflib.platform.ids.Ids;
+import com.wf.wflib.platform.nbt.Nbt;
 
 /** A stationary cloud of fluid hanging in the air: gas, spray or vapour. */
 public class MistEntity extends Entity implements SightBlocker {
@@ -211,7 +213,7 @@ public class MistEntity extends Entity implements SightBlocker {
     public Fluid getFluid() {
         String id = this.entityData.get(FLUID);
         if (id.isEmpty()) return Fluids.EMPTY;
-        Fluid fluid = BuiltInRegistries.FLUID.get(ResourceLocation.parse(id));
+        Fluid fluid = BuiltInRegistries.FLUID.get(Ids.parse(id));
         return fluid == null ? Fluids.EMPTY : fluid;
     }
 
@@ -300,17 +302,17 @@ public class MistEntity extends Entity implements SightBlocker {
 
     @Override
     protected void readAdditionalSaveData(CompoundTag tag) {
-        setFluid(BuiltInRegistries.FLUID.get(ResourceLocation.parse(tag.getString("fluid"))));
-        setArea(tag.getFloat("radius"), tag.getFloat("height"));
-        this.maxAge = tag.getInt("maxAge");
-        if (tag.contains("effectInterval")) {
-            this.effectInterval = Math.max(1, tag.getInt("effectInterval"));
+        setFluid(BuiltInRegistries.FLUID.get(Ids.parse(Nbt.getString(tag, "fluid"))));
+        setArea(Nbt.getFloat(tag, "radius"), Nbt.getFloat(tag, "height"));
+        this.maxAge = Nbt.getInt(tag, "maxAge");
+        if (Nbt.contains(tag, "effectInterval")) {
+            this.effectInterval = Math.max(1, Nbt.getInt(tag, "effectInterval"));
         }
-        if (tag.contains("tint")) {
-            setTint(tag.getInt("tint"));
+        if (Nbt.contains(tag, "tint")) {
+            setTint(Nbt.getInt(tag, "tint"));
         }
-        if (tag.contains("boxX")) {
-            setBox(tag.getFloat("boxX"), tag.getFloat("boxY"), tag.getFloat("boxZ"));
+        if (Nbt.contains(tag, "boxX")) {
+            setBox(Nbt.getFloat(tag, "boxX"), Nbt.getFloat(tag, "boxY"), Nbt.getFloat(tag, "boxZ"));
         }
     }
 

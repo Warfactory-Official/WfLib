@@ -1,6 +1,7 @@
 package com.wf.wflib.missile.gametest;
 
 import com.wf.wflib.missile.api.MissileEntity;
+import com.wf.wflib.missile.api.MissileMotor;
 import com.wf.wflib.missile.api.FlightStages;
 import com.wf.wflib.round.api.KineticPreset;
 import com.wf.wflib.warhead.api.Warheads;
@@ -48,11 +49,10 @@ public class GlideGameTest {
         }
         double speed = glider.getDeltaMovement().length();
         glider.kill();
-        // Drag-free without the term: exactly START_SPEED. Launch ticks before the glide gain nothing.
-        double most = START_SPEED + TICKS * KineticPreset.DEFAULT_GRAVITY;
-        if (!(speed > START_SPEED + TICKS / 2 * KineticPreset.DEFAULT_GRAVITY) || speed > most + 1.0e-6) {
-            helper.fail(String.format(Locale.ROOT, "glide speed %.3f after %d ticks, want (%.3f, %.3f]", speed,
-                    TICKS, START_SPEED + TICKS / 2 * KineticPreset.DEFAULT_GRAVITY, most));
+        double want = MissileMotor.governedSpeed(START_SPEED, -1.0, 0.0)
+                + (TICKS - 1) * KineticPreset.DEFAULT_GRAVITY;
+        if (Math.abs(speed - want) > 1.0e-5) {
+            helper.fail(String.format(Locale.ROOT, "glide speed %.3f after %d ticks, want %.3f", speed, TICKS, want));
             return;
         }
         helper.succeed();

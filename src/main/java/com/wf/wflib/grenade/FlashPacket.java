@@ -3,14 +3,14 @@ package com.wf.wflib.grenade;
 import io.netty.buffer.ByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.minecraft.resources.ResourceLocation;
 import com.wf.wflib.core.api.WFLib;
+import com.wf.wflib.platform.ids.Ids;
 
 /** S2C flashbang at a point; {@code flash}/{@code deaf} 0..1 already scaled for the receiving player. */
 public record FlashPacket(double x, double y, double z, float flash, float deaf) implements CustomPacketPayload {
 
     public static final Type<FlashPacket> TYPE =
-            new Type<>(ResourceLocation.fromNamespaceAndPath(WFLib.MODID, "flashbang"));
+            new Type<>(Ids.of(WFLib.MODID, "flashbang"));
 
     public static final StreamCodec<ByteBuf, FlashPacket> STREAM_CODEC = StreamCodec.of((b, p) -> {
         b.writeDouble(p.x);

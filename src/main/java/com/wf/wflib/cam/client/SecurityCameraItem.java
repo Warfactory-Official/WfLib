@@ -9,15 +9,15 @@ import com.wf.gemrender.direct.ItemAppearance;
 import com.wf.gemrender.gltf.GemRenderGltfModel;
 import com.wf.wflib.core.api.WFLib;
 import net.minecraft.client.renderer.BlockEntityWithoutLevelRenderer;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.client.extensions.common.IClientItemExtensions;
+import com.wf.wflib.platform.ids.Ids;
 
 /** The security camera item: the assembled Blender model, centred, turned to show its lens. */
 public final class SecurityCameraItem {
     private static final ModelCache.Handle<GemRenderGltfModel> MODEL =
-            GemRenderModels.handle(ResourceLocation.fromNamespaceAndPath(WFLib.MODID, "models/block/security_camera.glb"));
+            GemRenderModels.handle(Ids.of(WFLib.MODID, "models/block/security_camera.glb"));
     /** Longest side of the model in metres (the housing's length plus the bracket). */
     private static final float LONGEST = 0.54f;
 

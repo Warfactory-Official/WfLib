@@ -6,10 +6,11 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.Mth;
-import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 import com.wf.wflib.colony.glyphid.sim.SimWorldLive;
+import com.wf.wflib.platform.ids.Ids;
+import com.wf.wflib.platform.nbt.Nbt;
 
 /** One glyphid, without an entity: §2's T1 tier. */
 public final class SimGlyphid implements GlyphidCarrier {
@@ -446,32 +447,32 @@ public final class SimGlyphid implements GlyphidCarrier {
     }
 
     public static SimGlyphid load(CompoundTag tag) {
-        ResourceLocation caste = ResourceLocation.tryParse(tag.getString("caste"));
-        SimGlyphid sim = new SimGlyphid(tag.getInt("id"), caste != null ? caste : GlyphidCastes.FALLBACK);
-        sim.x = sim.prevX = tag.getDouble("x");
-        sim.y = sim.prevY = tag.getDouble("y");
-        sim.z = sim.prevZ = tag.getDouble("z");
-        sim.yRot = tag.getFloat("yRot");
-        sim.health = tag.getFloat("health");
-        sim.armor = tag.getByte("armor");
-        sim.anatomy = tag.contains("anatomy") ? tag.getCompound("anatomy") : null;
-        sim.subtype = tag.getByte("subtype");
-        sim.persistent = tag.getBoolean("persistent");
-        sim.garrison = tag.getBoolean("garrison");
-        sim.tickCount = tag.getInt("age");
-        sim.task = tag.getInt("task");
-        sim.taskX = tag.getInt("taskX");
-        sim.taskY = tag.getInt("taskY");
-        sim.taskZ = tag.getInt("taskZ");
-        sim.hasHome = tag.getBoolean("hasHome");
-        sim.homeX = tag.getInt("homeX");
-        sim.homeY = tag.getInt("homeY");
-        sim.homeZ = tag.getInt("homeZ");
-        sim.hasRally = tag.getBoolean("hasRally");
-        sim.rallyX = tag.getInt("rallyX");
-        sim.rallyY = tag.getInt("rallyY");
-        sim.rallyZ = tag.getInt("rallyZ");
-        sim.squad = tag.getInt("squad");
+        ResourceLocation caste = Ids.tryParse(Nbt.getString(tag, "caste"));
+        SimGlyphid sim = new SimGlyphid(Nbt.getInt(tag, "id"), caste != null ? caste : GlyphidCastes.FALLBACK);
+        sim.x = sim.prevX = Nbt.getDouble(tag, "x");
+        sim.y = sim.prevY = Nbt.getDouble(tag, "y");
+        sim.z = sim.prevZ = Nbt.getDouble(tag, "z");
+        sim.yRot = Nbt.getFloat(tag, "yRot");
+        sim.health = Nbt.getFloat(tag, "health");
+        sim.armor = Nbt.getByte(tag, "armor");
+        sim.anatomy = Nbt.contains(tag, "anatomy") ? Nbt.getCompound(tag, "anatomy") : null;
+        sim.subtype = Nbt.getByte(tag, "subtype");
+        sim.persistent = Nbt.getBoolean(tag, "persistent");
+        sim.garrison = Nbt.getBoolean(tag, "garrison");
+        sim.tickCount = Nbt.getInt(tag, "age");
+        sim.task = Nbt.getInt(tag, "task");
+        sim.taskX = Nbt.getInt(tag, "taskX");
+        sim.taskY = Nbt.getInt(tag, "taskY");
+        sim.taskZ = Nbt.getInt(tag, "taskZ");
+        sim.hasHome = Nbt.getBoolean(tag, "hasHome");
+        sim.homeX = Nbt.getInt(tag, "homeX");
+        sim.homeY = Nbt.getInt(tag, "homeY");
+        sim.homeZ = Nbt.getInt(tag, "homeZ");
+        sim.hasRally = Nbt.getBoolean(tag, "hasRally");
+        sim.rallyX = Nbt.getInt(tag, "rallyX");
+        sim.rallyY = Nbt.getInt(tag, "rallyY");
+        sim.rallyZ = Nbt.getInt(tag, "rallyZ");
+        sim.squad = Nbt.getInt(tag, "squad");
         sim.mind.reset(sim.id, sim.x, sim.z);
         return sim;
     }

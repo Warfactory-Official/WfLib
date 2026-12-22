@@ -7,14 +7,14 @@ import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.minecraft.resources.ResourceLocation;
 import com.wf.wflib.core.api.WFLib;
+import com.wf.wflib.platform.ids.Ids;
 
 /** One camera's state, pre-encoded. */
 public record CameraFeedPacket(byte[] body) implements CustomPacketPayload {
 
     public static final Type<CameraFeedPacket> TYPE =
-            new Type<>(ResourceLocation.fromNamespaceAndPath(WFLib.MODID, "camera_feed"));
+            new Type<>(Ids.of(WFLib.MODID, "camera_feed"));
 
     /** Sanity bound on an inbound payload, so a hostile server cannot make a client allocate. */
     private static final int MAX_BODY = 256;

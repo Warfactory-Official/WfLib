@@ -3,11 +3,11 @@ package com.wf.wflib.colony;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.minecraft.resources.ResourceLocation;
 
 import java.util.ArrayList;
 import java.util.List;
 import com.wf.wflib.core.api.WFLib;
+import com.wf.wflib.platform.ids.Ids;
 
 /**
  * Every glyphid near one player that has no entity, in one packet.
@@ -38,7 +38,7 @@ public record SimGlyphidSyncPacket(int originX, int originY, int originZ, List<E
     public static final double QUANTUM = 0.125;
 
     public static final Type<SimGlyphidSyncPacket> TYPE =
-            new Type<>(ResourceLocation.fromNamespaceAndPath(WFLib.MODID, "sim_glyphids"));
+            new Type<>(Ids.of(WFLib.MODID, "sim_glyphids"));
 
     public static final StreamCodec<RegistryFriendlyByteBuf, SimGlyphidSyncPacket> STREAM_CODEC =
             StreamCodec.of(SimGlyphidSyncPacket::encode, SimGlyphidSyncPacket::decode);

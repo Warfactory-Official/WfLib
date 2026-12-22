@@ -22,6 +22,7 @@ import org.slf4j.Logger;
 import java.util.UUID;
 import com.wf.wflib.missile.api.MissileContent;
 import com.wf.wflib.core.api.WFLib;
+import com.wf.wflib.platform.ids.Ids;
 
 /**
  * Recursive fragmentation warhead: instead of exploding, a missile splits into a spread of smaller
@@ -33,7 +34,7 @@ public final class RecursiveFrag {
     /**
      * Registered warhead id (also selectable from the dispenser GUI).
      */
-    public static final ResourceLocation ID = ResourceLocation.fromNamespaceAndPath(WFLib.MODID, "recursive_frag");
+    public static final ResourceLocation ID = Ids.of(WFLib.MODID, "recursive_frag");
     // DEBUG: logs the split geometry so it's clear whether the child aim points land on ground or in mid-air.
     private static final Logger LOGGER = LogUtils.getLogger();
     /**

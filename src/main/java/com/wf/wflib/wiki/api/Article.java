@@ -8,6 +8,7 @@ import net.minecraft.world.item.Item;
 import org.commonmark.node.Document;
 
 import java.util.List;
+import com.wf.wflib.platform.ids.Ids;
 
 /**
  * One wiki article: {@code assets/<ns>/wiki/<path>.md} => id {@code <ns>:<path>}. {@code document} is the parsed body
@@ -24,8 +25,8 @@ public record Article(ResourceLocation id, String title, String summary, Icon ic
     public record Binding(ResourceLocation id, boolean tag) {
         public static Binding parse(String value) {
             String v = value.strip();
-            return v.startsWith("#") ? new Binding(ResourceLocation.parse(v.substring(1)), true)
-                    : new Binding(ResourceLocation.parse(v), false);
+            return v.startsWith("#") ? new Binding(Ids.parse(v.substring(1)), true)
+                    : new Binding(Ids.parse(v), false);
         }
 
         public boolean matches(Item item) {

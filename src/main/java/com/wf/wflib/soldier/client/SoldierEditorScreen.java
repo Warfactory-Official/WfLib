@@ -22,13 +22,13 @@ import org.joml.Vector3f;
 import org.lwjgl.glfw.GLFW;
 import java.util.*;
 import java.util.function.DoubleConsumer;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.scores.PlayerTeam;
 import net.minecraft.world.scores.Scoreboard;
 import net.minecraft.world.scores.Team;
 import net.neoforged.neoforge.client.event.RenderNameTagEvent;
 import net.neoforged.neoforge.common.NeoForge;
+import com.wf.wflib.platform.ids.Ids;
 
 /** Search/scroll work touches only cached choices. No registry walk, network request, or model rebuild per frame. */
 public final class SoldierEditorScreen extends Screen implements SharpTextScreen {
@@ -97,7 +97,7 @@ public final class SoldierEditorScreen extends Screen implements SharpTextScreen
         unitId=u.id(); unitName=u.name(); faction=u.faction(); role=u.role(); gun=u.gun(); armour.clear(); armour.putAll(u.armour());
         spares=u.spares(); range=u.range(); spread=u.spread(); frag=""; smoke=""; fragCount=0; smokeCount=0;
         for (var id:u.grenades()) {
-            if (SoldierServices.hasThrowables() && SoldierServices.throwables().kind(ResourceLocation.parse(id))==SoldierThrowables.Kind.SMOKE) { smoke=id; smokeCount++; }
+            if (SoldierServices.hasThrowables() && SoldierServices.throwables().kind(Ids.parse(id))==SoldierThrowables.Kind.SMOKE) { smoke=id; smokeCount++; }
             else { frag=id; fragCount++; }
         }
         dirty=false; existing=true; previewDirty=true;
@@ -120,8 +120,8 @@ public final class SoldierEditorScreen extends Screen implements SharpTextScreen
         var guns=catalogue.all().stream().filter(c->c.slot().equals("gun") && available.contains(c.key())).toList();
         gun=guns.stream().min(Comparator.comparingInt(c->{ for(int i=0;i<prefer.length;i++) if(c.key().contains(prefer[i])) return i; return 100; })).map(SoldierCatalogue.Choice::key).orElse("");
         var grenades=catalogue.all().stream().filter(c->c.slot().equals("grenade") && available.contains(c.key())).toList();
-        frag=grenades.stream().filter(c->SoldierServices.throwables().kind(ResourceLocation.parse(c.key()))==SoldierThrowables.Kind.FRAG).map(SoldierCatalogue.Choice::key).findFirst().orElse("");
-        smoke=grenades.stream().filter(c->SoldierServices.throwables().kind(ResourceLocation.parse(c.key()))==SoldierThrowables.Kind.SMOKE).map(SoldierCatalogue.Choice::key).findFirst().orElse("");
+        frag=grenades.stream().filter(c->SoldierServices.throwables().kind(Ids.parse(c.key()))==SoldierThrowables.Kind.FRAG).map(SoldierCatalogue.Choice::key).findFirst().orElse("");
+        smoke=grenades.stream().filter(c->SoldierServices.throwables().kind(Ids.parse(c.key()))==SoldierThrowables.Kind.SMOKE).map(SoldierCatalogue.Choice::key).findFirst().orElse("");
         fragCount=r==SoldierRole.GRENADIER?3:1; smokeCount=r==SoldierRole.MEDIC?2:1;
         if (r==SoldierRole.HEAVY) catalogue.all().stream().filter(c->c.exo() && c.slot().equals("chest") && available.contains(c.key())).findFirst().ifPresent(c->{
             wear(c); var legs=catalogue.get(c.key().replace("_chest","_legs"));
@@ -224,7 +224,7 @@ public final class SoldierEditorScreen extends Screen implements SharpTextScreen
     }
     private boolean matchesSlot(SoldierCatalogue.Choice c) {
         if(modal.equals("frag") || modal.equals("smoke")) return c.slot().equals("grenade") && SoldierServices.hasThrowables()
-            && SoldierServices.throwables().kind(ResourceLocation.parse(c.key()))==(modal.equals("smoke")?SoldierThrowables.Kind.SMOKE:SoldierThrowables.Kind.FRAG);
+            && SoldierServices.throwables().kind(Ids.parse(c.key()))==(modal.equals("smoke")?SoldierThrowables.Kind.SMOKE:SoldierThrowables.Kind.FRAG);
         return c.slot().equals(modal);
     }
     private void filterChoices() {

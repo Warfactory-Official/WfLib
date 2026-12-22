@@ -5,15 +5,15 @@ import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.minecraft.resources.ResourceLocation;
 
 import java.util.List;
 import com.wf.wflib.core.api.WFLib;
+import com.wf.wflib.platform.ids.Ids;
 
 /** Satellites app: own net's birds as seen from the player; empty unless uplinked. */
 public record SatStatusPacket(long netId, Uplink.Link link, List<Sat> sats) implements CustomPacketPayload {
     public static final Type<SatStatusPacket> TYPE =
-            new Type<>(ResourceLocation.fromNamespaceAndPath(WFLib.MODID, "pda_sat_status"));
+            new Type<>(Ids.of(WFLib.MODID, "pda_sat_status"));
 
     /** One command a bird answers; {@code pure} = read-only value. */
     public record Verb(String name, int arity, boolean pure, String describe) {

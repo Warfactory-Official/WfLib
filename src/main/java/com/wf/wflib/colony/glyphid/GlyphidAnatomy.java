@@ -11,6 +11,7 @@ import org.joml.Vector3d;
 import org.joml.Vector3f;
 
 import java.util.List;
+import com.wf.wflib.platform.nbt.Nbt;
 
 /**
  * One glyphid's body parts: shared health pool split by {@link GlyphidBodyPlan#share}; health = sum of parts. Hit boxes = skeleton
@@ -314,8 +315,8 @@ public final class GlyphidAnatomy {
 
     public void load(CompoundTag tag) {
         for (Part p : Part.VALUES) {
-            left[p.ordinal()] = tag.getFloat(p.name().toLowerCase(java.util.Locale.ROOT));
+            left[p.ordinal()] = Nbt.getFloat(tag, p.name().toLowerCase(java.util.Locale.ROOT));
         }
-        destroyed = tag.getInt("destroyed");
+        destroyed = Nbt.getInt(tag, "destroyed");
     }
 }

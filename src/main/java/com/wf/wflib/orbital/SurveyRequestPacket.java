@@ -5,7 +5,6 @@ import com.wf.wflib.orbital.api.SurveyTile;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
@@ -14,11 +13,12 @@ import com.wf.wflib.core.api.WFLib;
 import com.wf.wflib.pda.api.Uplink;
 import com.wf.wflib.recon.api.ReconMapService;
 import net.neoforged.neoforge.network.PacketDistributor;
+import com.wf.wflib.platform.ids.Ids;
 
 public record SurveyRequestPacket(long netId, int tileX, int tileZ) implements CustomPacketPayload {
 
     public static final Type<SurveyRequestPacket> TYPE =
-            new Type<>(ResourceLocation.fromNamespaceAndPath(WFLib.MODID, "survey_request"));
+            new Type<>(Ids.of(WFLib.MODID, "survey_request"));
 
     public static final StreamCodec<RegistryFriendlyByteBuf, SurveyRequestPacket> STREAM_CODEC =
             StreamCodec.of((buf, pkt) -> {

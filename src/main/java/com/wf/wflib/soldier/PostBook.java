@@ -19,6 +19,8 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import com.wf.wflib.platform.ids.Ids;
+import com.wf.wflib.platform.nbt.Nbt;
 
 /**
  * The soldiers that belong to no roster (spawn-egg and editor soldiers, enemy posts, garrisons), saved with the world so
@@ -54,7 +56,7 @@ public final class PostBook extends SavedData {
             t.putString("voice", voice);
             t.putString("light", light);
             t.putString("name", name);
-            if (owner != null) t.putUUID("owner", owner);
+            if (owner != null) Nbt.putUUID(t, "owner", owner);
             t.putString("dimension", dimension);
             t.putDouble("x", pos.x);
             t.putDouble("y", pos.y);
@@ -70,13 +72,13 @@ public final class PostBook extends SavedData {
         }
 
         static Post read(CompoundTag t, HolderLookup.Provider registries) {
-            Vec3 pos = new Vec3(t.getDouble("x"), t.getDouble("y"), t.getDouble("z"));
-            return new Post(t.getString("team"), t.getString("prefix"), t.getBoolean("hunts"),
-                    t.contains("gun") ? ResourceLocation.parse(t.getString("gun")) : null, Tags.ids(t.getList("grenades", Tag.TAG_STRING)),
-                    t.getInt("spares"), SoldierRole.tactics(t.getString("role")), t.getInt("range"), t.getFloat("spread"), t.getString("voice"),
-                    t.getString("light").isEmpty() ? "auto" : t.getString("light"), t.getString("name"), t.hasUUID("owner") ? t.getUUID("owner") : null,
-                    t.getString("dimension"), pos, t.getFloat("yaw"), t.contains("px") ? new Vec3(t.getDouble("px"), t.getDouble("py"), t.getDouble("pz")) : pos,
-                    Tags.armour(t.getCompound("armour"), registries), Tags.order(t.getCompound("order")), t.getString("garrison"));
+            Vec3 pos = new Vec3(Nbt.getDouble(t, "x"), Nbt.getDouble(t, "y"), Nbt.getDouble(t, "z"));
+            return new Post(Nbt.getString(t, "team"), Nbt.getString(t, "prefix"), Nbt.getBoolean(t, "hunts"),
+                    Nbt.contains(t, "gun") ? Ids.parse(Nbt.getString(t, "gun")) : null, Tags.ids(Nbt.getList(t, "grenades", Tag.TAG_STRING)),
+                    Nbt.getInt(t, "spares"), SoldierRole.tactics(Nbt.getString(t, "role")), Nbt.getInt(t, "range"), Nbt.getFloat(t, "spread"), Nbt.getString(t, "voice"),
+                    Nbt.getString(t, "light").isEmpty() ? "auto" : Nbt.getString(t, "light"), Nbt.getString(t, "name"), Nbt.hasUUID(t, "owner") ? Nbt.getUUID(t, "owner") : null,
+                    Nbt.getString(t, "dimension"), pos, Nbt.getFloat(t, "yaw"), Nbt.contains(t, "px") ? new Vec3(Nbt.getDouble(t, "px"), Nbt.getDouble(t, "py"), Nbt.getDouble(t, "pz")) : pos,
+                    Tags.armour(Nbt.getCompound(t, "armour"), registries), Tags.order(Nbt.getCompound(t, "order")), Nbt.getString(t, "garrison"));
         }
     }
 
@@ -98,7 +100,7 @@ public final class PostBook extends SavedData {
 
     static PostBook load(CompoundTag tag, HolderLookup.Provider registries) {
         PostBook book = new PostBook();
-        for (Tag t : tag.getList("posts", Tag.TAG_COMPOUND)) book.posts.add(Post.read((CompoundTag) t, registries));
+        for (Tag t : Nbt.getList(tag, "posts", Tag.TAG_COMPOUND)) book.posts.add(Post.read((CompoundTag) t, registries));
         return book;
     }
 

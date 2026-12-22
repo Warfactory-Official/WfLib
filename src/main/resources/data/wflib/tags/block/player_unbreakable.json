@@ -1,0 +1,13 @@
+{
+  "replace": false,
+  "values": [
+    {
+      "id": "wflib:deeprock",
+      "required": false
+    },
+    {
+      "id": "#c:ores_in_ground/deeprock",
+      "required": false
+    }
+  ]
+}

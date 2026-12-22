@@ -17,6 +17,7 @@ import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import com.wf.wflib.core.api.WFLib;
 import com.wf.wflib.geom.api.flight.Airframe;
+import com.wf.wflib.platform.ids.Ids;
 
 /** Registry of drone airframes, the {@code MissileModels} counterpart for things that fly under rotors. */
 public final class DroneModels {
@@ -57,7 +58,7 @@ public final class DroneModels {
     }
 
     public static ResourceLocation rl(String id) {
-        return ResourceLocation.fromNamespaceAndPath(WFLib.MODID, id);
+        return Ids.of(WFLib.MODID, id);
     }
 
     /** @return where an airframe's glTF lives. One asset per airframe; the parts are nodes inside it. */
@@ -69,7 +70,7 @@ public final class DroneModels {
         if (id == null || id.isEmpty()) {
             return DEFAULT;
         }
-        ResourceLocation parsed = id.indexOf(':') >= 0 ? ResourceLocation.tryParse(id) : rl(id);
+        ResourceLocation parsed = id.indexOf(':') >= 0 ? Ids.tryParse(id) : rl(id);
         return parsed != null && RIGS.containsKey(parsed) ? parsed : DEFAULT;
     }
 
@@ -219,7 +220,7 @@ public final class DroneModels {
 
     private static void reg(Builder builder) {
         ResourceLocation key = rl(builder.id);
-        ResourceLocation asset = ResourceLocation.fromNamespaceAndPath(WFLib.MODID,
+        ResourceLocation asset = Ids.of(WFLib.MODID,
                 "raw_models/drones/" + builder.id + ".gltf");
         GltfBounds graph = GltfBounds.of(asset);
 
@@ -269,7 +270,7 @@ public final class DroneModels {
 
     /** A piece's id: the airframe it belongs to and the node it is, lowercased. */
     private static ResourceLocation piecePath(String airframe, ResourceLocation asset, String node) {
-        return ResourceLocation.fromNamespaceAndPath(WFLib.MODID,
+        return Ids.of(WFLib.MODID,
                 "drones/" + airframe + "/" + node.toLowerCase(Locale.ROOT)
                         .replaceAll("[^a-z0-9_.-]", "_"));
     }

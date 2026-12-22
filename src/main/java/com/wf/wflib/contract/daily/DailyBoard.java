@@ -21,6 +21,8 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Random;
+import com.wf.wflib.platform.ids.Ids;
+import com.wf.wflib.platform.nbt.Nbt;
 
 /**
  * The day's randomised contracts, and the day's soldiers. Each in-game day the board is redrawn (offers from yesterday that someone is
@@ -57,7 +59,7 @@ public final class DailyBoard extends SavedData {
         }
         if (board.day != today) {
             board.redraw(server, today);
-        } else if (Contracts.get(board.defs.keySet().stream().findFirst().orElse(ResourceLocation.parse("wflib:none"))).isEmpty() && !board.defs.isEmpty()) {
+        } else if (Contracts.get(board.defs.keySet().stream().findFirst().orElse(Ids.parse("wflib:none"))).isEmpty() && !board.defs.isEmpty()) {
             Contracts.setDaily(board.defs.values());                 // after a restart or a reload
         }
     }
@@ -83,7 +85,7 @@ public final class DailyBoard extends SavedData {
             kinds.add(kind);
             // easy to hard: the day's tier, a little under it up to well over it
             double tier = Math.max(0, Math.min(difficulty.curve().max(), world + rnd.nextDouble() * 3 - 1));
-            ResourceLocation id = ResourceLocation.fromNamespaceAndPath(com.wf.wflib.core.api.WFLib.MODID, "daily/d" + today + "_" + i);
+            ResourceLocation id = Ids.of(com.wf.wflib.core.api.WFLib.MODID, "daily/d" + today + "_" + i);
             try {
                 ContractDef def = DailyGen.generate(id, kind, rnd, tier, difficulty.rewardScale(), forces);
                 defs.put(id, def);
@@ -100,11 +102,11 @@ public final class DailyBoard extends SavedData {
 
     private static DailyBoard load(CompoundTag tag) {
         DailyBoard b = new DailyBoard();
-        b.day = tag.getLong("day");
-        JsonArray list = JsonParser.parseString(tag.getString("defs")).getAsJsonArray();
+        b.day = Nbt.getLong(tag, "day");
+        JsonArray list = JsonParser.parseString(Nbt.getString(tag, "defs")).getAsJsonArray();
         for (JsonElement e : list) {
             JsonObject o = e.getAsJsonObject();
-            ResourceLocation id = ResourceLocation.parse(o.get("id").getAsString());
+            ResourceLocation id = Ids.parse(o.get("id").getAsString());
             try {
                 b.defs.put(id, ContractDef.parse(id, o.getAsJsonObject("def")));
             } catch (RuntimeException ex) {

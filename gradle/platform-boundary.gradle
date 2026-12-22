@@ -1,0 +1,108 @@
+def boundaryDenylist = rootProject.file('platform-denylist.txt')
+def boundaryBaseline = rootProject.file('platform-baseline.txt')
+def boundaryReport = layout.buildDirectory.file('platform-boundary/violations.txt')
+
+def boundarySources = rootProject.fileTree(rootProject.projectDir) {
+    include 'src/main/java/**/*.java', 'src/test/java/**/*.java',
+            'src/variant/*/java/**/*.java', 'src/variant/*/test/java/**/*.java'
+    exclude '**/com/wf/wflib/platform/**'
+}
+
+tasks.register('checkPlatformBoundary') {
+    group = 'verification'
+    description = 'Fails on a version-sensitive class reference or //? directive outside com.wf.wflib.platform that is not in platform-baseline.txt'
+    inputs.files(boundaryDenylist, boundaryBaseline).withPropertyName('boundaryLists')
+    inputs.files(boundarySources).withPropertyName('boundarySources')
+    outputs.file(boundaryReport)
+    doLast {
+        def lines = { File f ->
+            f.readLines().collect { it.trim() }.findAll { !it.isEmpty() && !it.startsWith('#') }
+        }
+        Set<String> deny = lines(boundaryDenylist) as Set
+        Set<String> denyPackages = deny.collect { it.substring(0, it.lastIndexOf('.')) } as Set
+        Set<String> baseline = lines(boundaryBaseline) as Set
+        def directive = ~/^\s*(\/\/|\/\*)[?$]/
+        def stringLiteral = ~/"(?:\\.|[^"\\])*"/
+        def qualified = ~/\b(?:net\.minecraft|net\.neoforged|com\.mojang)(?:\.[A-Za-z_]\w*)+/
+        def wildcardImport = ~/^\s*import\s+([\w.]+)\.\*\s*;/
+        def staticWildcardImport = ~/^\s*import\s+static\s+[\w.]+\.\*\s*;/
+        def resolve = { String token ->
+            def parts = token.tokenize('.')
+            for (int end = parts.size(); end >= 1; end--) {
+                for (int nested = 0; nested < end; nested++) {
+                    int split = end - nested
+                    String name = parts.subList(0, split).join('.')
+                    if (nested > 0) name += '$' + parts.subList(split, end).join('$')
+                    if (deny.contains(name)) return name
+                }
+            }
+            return null
+        }
+        def root = rootProject.projectDir.toPath()
+        Set<String> found = new TreeSet<>()
+        boundarySources.each { File f ->
+            String rel = root.relativize(f.toPath()).toString().replace('\\', '/')
+            boolean inBlock = false
+            f.eachLine { raw ->
+                if (!inBlock && directive.matcher(raw).find()) {
+                    found << "${rel}://?".toString()
+                    return
+                }
+                String line = raw
+                if (inBlock) {
+                    int close = line.indexOf('*/')
+                    if (close < 0) return
+                    line = line.substring(close + 2)
+                    inBlock = false
+                }
+                line = stringLiteral.matcher(line).replaceAll('""')
+                while (true) {
+                    int open = line.indexOf('/*')
+                    int lineComment = line.indexOf('//')
+                    if (lineComment >= 0 && (open < 0 || lineComment < open)) {
+                        line = line.substring(0, lineComment)
+                        break
+                    }
+                    if (open < 0) break
+                    int close = line.indexOf('*/', open + 2)
+                    if (close < 0) {
+                        line = line.substring(0, open)
+                        inBlock = true
+                        break
+                    }
+                    line = line.substring(0, open) + ' ' + line.substring(close + 2)
+                }
+                def wild = wildcardImport.matcher(line)
+                if (!staticWildcardImport.matcher(line).find() && wild.find()) {
+                    if (denyPackages.contains(wild.group(1))) found << "${rel}:${wild.group(1)}.*".toString()
+                    return
+                }
+                def m = qualified.matcher(line)
+                while (m.find()) {
+                    String hit = resolve(m.group())
+                    if (hit != null) found << "${rel}:${hit}".toString()
+                }
+            }
+        }
+        File report = boundaryReport.get().asFile
+        report.parentFile.mkdirs()
+        report.text = found.collect { it + '\n' }.join()
+        Set<String> added = found - baseline
+        Set<String> stale = baseline - found
+        if (!added.isEmpty() || !stale.isEmpty()) {
+            def msg = new StringBuilder()
+            if (!added.isEmpty()) {
+                msg << "${added.size()} platform-boundary violation(s) not in platform-baseline.txt:\n"
+                added.take(50).each { msg << "  ${it}\n" }
+            }
+            if (!stale.isEmpty()) {
+                msg << "${stale.size()} stale platform-baseline.txt entr(ies); the baseline only shrinks, delete them:\n"
+                stale.take(50).each { msg << "  ${it}\n" }
+            }
+            throw new GradleException(msg.toString())
+        }
+        logger.lifecycle "platform boundary: ${found.size()} baselined violations, 0 new"
+    }
+}
+
+tasks.named('check') { dependsOn tasks.named('checkPlatformBoundary') }

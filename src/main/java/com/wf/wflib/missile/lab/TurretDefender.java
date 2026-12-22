@@ -16,6 +16,7 @@ import java.util.HashSet;
 import java.util.Set;
 import java.util.UUID;
 import java.util.function.Supplier;
+import com.wf.wflib.platform.nbt.Nbt;
 
 /** WFLib interceptor turret block, bound to the defending side's net. */
 public record TurretDefender(String id, Supplier<Block> block) implements LabDefender {
@@ -34,7 +35,7 @@ public record TurretDefender(String id, Supplier<Block> block) implements LabDef
             throw new IllegalStateException(id + ": no interceptor block entity at " + pos);
         }
         CompoundTag tag = new CompoundTag();
-        tag.putUUID("ControlId", UUID.nameUUIDFromBytes((id + "@" + pos.asLong()).getBytes(StandardCharsets.UTF_8)));
+        Nbt.putUUID(tag, "ControlId", UUID.nameUUIDFromBytes((id + "@" + pos.asLong()).getBytes(StandardCharsets.UTF_8)));
         be.loadWithComponents(tag, level.registryAccess());
         be.bindNet(team);
         UUID control = be.controlId();

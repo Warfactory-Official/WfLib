@@ -3,6 +3,10 @@ package com.wf.wflib;
 import com.tngtech.archunit.base.DescribedPredicate;
 import com.tngtech.archunit.core.domain.Dependency;
 import com.tngtech.archunit.core.domain.JavaClass;
+import com.tngtech.archunit.core.domain.JavaCall;
+import com.tngtech.archunit.core.domain.JavaClasses;
+import com.tngtech.archunit.core.domain.JavaField;
+import com.tngtech.archunit.core.importer.ClassFileImporter;
 import com.tngtech.archunit.core.importer.ImportOption;
 import com.tngtech.archunit.junit.AnalyzeClasses;
 import com.tngtech.archunit.junit.ArchTest;
@@ -26,6 +30,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.TreeSet;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import net.neoforged.fml.common.EventBusSubscriber;
@@ -57,12 +62,14 @@ class ArchitectureTest {
             Map.entry("hazard", Set.of("armor")),
             Map.entry("radiation", Set.of("hazard")),
             Map.entry("anomaly", Set.of("hazard")),
+            Map.entry("world", Set.of("anomaly")),
             Map.entry("artifact", Set.of("hazard")),
             Map.entry("colony", Set.of("mine", "industry", "ragdoll")),
             Map.entry("contract", Set.of("worldstats")),
             Map.entry("drone", Set.of("build", "mine")),
             Map.entry("mine", Set.of("probe")),
-            Map.entry("compat", Set.of("armor", "artifact", "backpack", "barrel", "carry", "magazine", "mine", "labs")));
+            Map.entry("compat", Set.of("armor", "artifact", "backpack", "barrel", "carry", "magazine", "mine", "labs",
+                    "world")));
 
     /** Packages that are systems without a {@link WFSystem} entry; all mandatory. */
     private static final Set<String> BARE_MANDATORY = Set.of("core", "geom", "testkit", "recoil");
@@ -159,6 +166,101 @@ class ArchitectureTest {
             .and().doNotHaveFullyQualifiedName(OrderedRegistry.class.getName())
             .should().bePublic()
             .allowEmptyShould(true);
+
+    private static final String PLATFORM = ROOT + "platform..";
+
+    private static Set<String> platformList(String file) {
+        try {
+            Set<String> out = new TreeSet<>();
+            for (String l : Files.readAllLines(Path.of(file))) {
+                String s = l.trim();
+                if (!s.isEmpty() && !s.startsWith("#")) {
+                    out.add(s);
+                }
+            }
+            return out;
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
+    }
+
+    private static final Set<String> CLASS_DENYLIST = platformList("platform-denylist.txt");
+    private static final Set<String> MEMBER_DENYLIST = platformList("platform-member-denylist.txt");
+    private static final Set<String> BYTECODE_BASELINE = platformList("platform-bytecode-baseline.txt");
+
+    private static boolean inPlatform(JavaClass c) {
+        return c.getPackageName().equals(ROOT + "platform") || c.getPackageName().startsWith(ROOT + "platform.");
+    }
+
+    private static String topLevel(JavaClass c) {
+        String name = c.getName();
+        int nested = name.indexOf('$');
+        return nested < 0 ? name : name.substring(0, nested);
+    }
+
+    private static Set<String> memberOwners(JavaCall<?> call) {
+        Set<String> owners = new HashSet<>();
+        owners.add(call.getTargetOwner().getName());
+        call.getTarget().resolveMember().ifPresent(unit -> owners.add(unit.getOwner().getName()));
+        return owners;
+    }
+
+    /**
+     * Class layer: version-divergent classes only through {@code platform..}. Member layer: {@code Owner#name}
+     * entries of platform-member-denylist.txt at call-site level. Violators ratchet via platform-bytecode-baseline.txt,
+     * which only shrinks; the found set lands in versions/<node>/build/platform-boundary/bytecode-violations.txt.
+     */
+    @Test
+    void platformBoundaryRatchet() throws IOException {
+        JavaClasses classes = new ClassFileImporter()
+                .withImportOption(new ImportOption.DoNotIncludeTests())
+                .importPackages("com.wf.wflib");
+        Set<String> found = new TreeSet<>();
+        for (JavaClass c : classes) {
+            if (inPlatform(c)) {
+                continue;
+            }
+            String origin = topLevel(c);
+            for (Dependency d : c.getDirectDependenciesFromSelf()) {
+                String target = d.getTargetClass().getName();
+                if (CLASS_DENYLIST.contains(target)) {
+                    found.add(origin + " -> " + target);
+                }
+            }
+            for (JavaCall<?> call : c.getCodeUnitCallsFromSelf()) {
+                for (String owner : memberOwners(call)) {
+                    String member = owner + "#" + call.getName();
+                    if (MEMBER_DENYLIST.contains(member)) {
+                        found.add(origin + " -> " + member);
+                    }
+                }
+            }
+        }
+        Path report = Path.of(System.getProperty("wflib.boundaryReportDir")).resolve("bytecode-violations.txt");
+        Files.createDirectories(report.getParent());
+        Files.write(report, found);
+        Set<String> added = new TreeSet<>(found);
+        added.removeAll(BYTECODE_BASELINE);
+        Set<String> stale = new TreeSet<>(BYTECODE_BASELINE);
+        stale.removeAll(found);
+        Assertions.assertTrue(added.isEmpty(), added.size() + " platform-boundary violation(s) not in "
+                + "platform-bytecode-baseline.txt: " + added.stream().limit(50).toList());
+        Assertions.assertTrue(stale.isEmpty(), stale.size() + " stale platform-bytecode-baseline.txt entr(ies), "
+                + "delete them: " + stale.stream().limit(50).toList());
+    }
+
+    /** Frozen-registry rule: mutable statics outside {@code platform.internal} are shared state across region workers. */
+    @ArchTest
+    static final ArchRule PLATFORM_HAS_NO_NON_FINAL_STATICS = ArchRuleDefinition.fields()
+            .that().areStatic().and().areNotFinal()
+            .and().areDeclaredInClassesThat().resideInAPackage(PLATFORM)
+            .and().areDeclaredInClassesThat().resideOutsideOfPackage(ROOT + "platform.internal..")
+            .should(new ArchCondition<JavaField>("not exist") {
+                @Override
+                public void check(JavaField f, ConditionEvents events) {
+                    events.add(SimpleConditionEvent.violated(f, f.getFullName() + " is a non-final static"));
+                }
+            }).allowEmptyShould(true);
 
     /** A mandatory system's {@code requires()} names mandatory systems only; else the target is silently mandatory. */
     @Test

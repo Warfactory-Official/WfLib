@@ -29,6 +29,11 @@ public final class ZoneArtifactSystem implements WFSystem {
     }
 
     @Override
+    public boolean defaultEnabled() {
+        return false;
+    }
+
+    @Override
     public Set<String> requires() {
         return Set.of("artifact");
     }

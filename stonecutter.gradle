@@ -1,0 +1,25 @@
+plugins {
+    id 'dev.kikugie.stonecutter'
+}
+
+stonecutter.active "1.21.1-neoforge"
+
+stonecutter.tasks.order 'build'
+
+['build', 'test', 'publishToMavenLocal'].each { name ->
+    tasks.register("${name}All") {
+        group = 'wflib'
+        dependsOn stonecutter.versions.collect { ":${it.project}:${name}" }
+    }
+}
+
+tasks.register('versions') {
+    group = 'wflib'
+    description = 'Prints the configured nodes and which one is active'
+    def active = (stonecutter.current?.project ?: stonecutter.vcsVersion.project)
+    def all = stonecutter.versions.collect { it.project }
+    doLast {
+        println 'wflib nodes:'
+        all.each { println "  ${it == active ? '*' : ' '} ${it}" }
+    }
+}

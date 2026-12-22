@@ -6,17 +6,12 @@ import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 import com.wf.wflib.missile.api.FlightContext;
 import com.wf.wflib.missile.api.FlightStage;
+import com.wf.wflib.missile.api.MissileMotor;
 
-/**
- * Fly toward the target while holding a terrain-safe (or fixed) altitude, easing altitude corrections so the
- * missile doesn't twitch, until it closes inside {@link #BRAKING_RANGE} and hands off to the terminal dive.
- */
+
 public final class CruiseStage implements FlightStage {
 
     public static final CruiseStage INSTANCE = new CruiseStage();
-    /**
-     * Horizontal distance to the target at which cruise hands off to the terminal attack.
-     */
     public static final double BRAKING_RANGE = 30.0;
     // Low-pass factor easing the guidance altitude toward the raw heightmap scan each tick.
     private static final double TERRAIN_TARGET_SMOOTHING = 0.12;
@@ -83,7 +78,9 @@ public final class CruiseStage implements FlightStage {
         double lead = 0.0;
         if (missile.flight().attackStage().needsPitchoverLead()) {
             double turnRate = missile.flight().getMaxTurnRate();
-            double radius = turnRate > 1.0e-4 ? AttackStage.terminalSpeed(missile) / turnRate : 0.0;
+            double speed = missile.flight().attackStage().terminalSpeed(missile);
+            double govSpeed = MissileMotor.governedSpeed(speed, -Math.sin(theta), missile.motor().getDragK());
+            double radius = turnRate > 1.0e-4 ? govSpeed / turnRate : 0.0;
             lead = radius * Math.tan(theta / 2.0);
         }
         double required = height / tan + lead;

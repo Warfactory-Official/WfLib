@@ -11,6 +11,7 @@ import java.util.Map;
 import com.wf.wflib.wiki.api.Article;
 import com.wf.wflib.wiki.api.Wiki;
 import org.junit.jupiter.api.Assertions;
+import com.wf.wflib.platform.ids.Ids;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -42,7 +43,7 @@ class WikiTest {
     };
 
     private static ResourceLocation id(String path) {
-        return ResourceLocation.fromNamespaceAndPath("t", path);
+        return Ids.of("t", path);
     }
 
     private static Article parse(String path, String markdown) {
@@ -138,7 +139,7 @@ class WikiTest {
         assertNull(Wiki.resolveLink(from, "../../../x").article());
         assertEquals(id("wiki/guides/img/a.png"), Wiki.resolveAsset(from, "img/a.png"));
         assertEquals(id("wiki/img/a.png"), Wiki.resolveAsset(from, "/img/a.png"));
-        assertEquals(ResourceLocation.fromNamespaceAndPath("m", "textures/a.png"), Wiki.resolveAsset(from, "m:textures/a.png"));
+        assertEquals(Ids.of("m", "textures/a.png"), Wiki.resolveAsset(from, "m:textures/a.png"));
     }
 
     private static void assertSame(Object expected, Object actual) {

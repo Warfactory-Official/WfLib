@@ -1,18 +1,34 @@
 pluginManagement {
     repositories {
-        // ModDevGradle + foojay resolver are on the Gradle Plugin Portal.
         gradlePluginPortal()
-        // Fallback so the moddev plugin can resolve even if the portal mirror lags.
         maven {
             name = 'NeoForged'
             url = 'https://maven.neoforged.net/releases'
+        }
+        maven {
+            name = 'KikuGie'
+            url = 'https://maven.kikugie.dev/releases'
+        }
+        maven {
+            name = 'KikuGie Snapshots'
+            url = 'https://maven.kikugie.dev/snapshots'
         }
     }
 }
 
 plugins {
-    // Auto-provisions the JDK 21 toolchain required by java.toolchain in build.gradle.
     id 'org.gradle.toolchains.foojay-resolver-convention' version '1.0.0'
+    id 'dev.kikugie.stonecutter' version '0.9.8'
 }
 
 rootProject.name = 'wflib'
+
+stonecutter {
+    kotlinController = false
+    centralScript = 'build.gradle'
+
+    create(rootProject) {
+        versions '1.21.1-neoforge'
+        vcsVersion = '1.21.1-neoforge'
+    }
+}

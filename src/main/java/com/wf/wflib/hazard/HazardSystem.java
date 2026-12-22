@@ -41,6 +41,7 @@ import com.mojang.serialization.Codec;
 import com.wf.wflib.core.api.CreativeTabs;
 import com.wf.wflib.core.api.WFLib;
 import java.util.Set;
+import com.wf.wflib.platform.ids.Ids;
 
 /** Item and entity hazards (NTM hazard port): datapack-assigned rows, transformers, per-player inventory scan, geiger counter. */
 public final class HazardSystem implements WFSystem {
@@ -105,11 +106,11 @@ public final class HazardSystem implements WFSystem {
                 .playToClient(HazardSyncPacket.TYPE, HazardSyncPacket.STREAM_CODEC,
                         (pkt, ctx) -> ctx.enqueueWork(() -> HazardClient.handleSync(pkt))));
 
-        ResourceLocation builtin = ResourceLocation.fromNamespaceAndPath(WFLib.MODID, "radiation_nbt");
+        ResourceLocation builtin = Ids.of(WFLib.MODID, "radiation_nbt");
         HazardRules.TRANSFORMERS.register(builtin, 0, new HazardTransformerRadiationNBT());
-        HazardRules.TRANSFORMERS.register(ResourceLocation.fromNamespaceAndPath(WFLib.MODID, "radiation_container"), 0,
+        HazardRules.TRANSFORMERS.register(Ids.of(WFLib.MODID, "radiation_container"), 0,
                 new HazardTransformerRadiationContainer());
-        HazardRules.TRANSFORMERS.register(ResourceLocation.fromNamespaceAndPath(WFLib.MODID, "post_custom"), 0,
+        HazardRules.TRANSFORMERS.register(Ids.of(WFLib.MODID, "post_custom"), 0,
                 new HazardTransformerPostCustom());
 
         // Before radiation's resolved source table, which reads the hazard rows.
@@ -135,6 +136,6 @@ public final class HazardSystem implements WFSystem {
     }
 
     private static SoundEvent sound(String name) {
-        return SoundEvent.createVariableRangeEvent(ResourceLocation.fromNamespaceAndPath(WFLib.MODID, name));
+        return SoundEvent.createVariableRangeEvent(Ids.of(WFLib.MODID, name));
     }
 }

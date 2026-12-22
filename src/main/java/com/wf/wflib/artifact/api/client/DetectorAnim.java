@@ -25,6 +25,7 @@ import java.io.UncheckedIOException;
 import java.util.EnumMap;
 import java.util.Map;
 import com.wf.wflib.core.api.WFLib;
+import com.wf.wflib.platform.ids.Ids;
 
 /**
  * The detector in first person, as GAMMA plays it (Devices of Anomaly Redone): one state at a time, each a baked
@@ -334,14 +335,14 @@ public final class DetectorAnim {
     private static Map<State, Clip> load(DetectorTier t) {
         var resources = Minecraft.getInstance().getResourceManager();
         Map<State, Clip> out = new EnumMap<>(State.class);
-        ResourceLocation states = ResourceLocation.fromNamespaceAndPath(WFLib.MODID,
+        ResourceLocation states = Ids.of(WFLib.MODID,
                 "models/detector/lowpoly/states.json");
         try (Reader in = resources.openAsReader(states)) {
             JsonObject tierJson = JsonParser.parseReader(in).getAsJsonObject().getAsJsonObject(t.id);
             JsonObject rows = tierJson.getAsJsonObject("states");
             for (State s : State.values()) {
                 JsonArray row = rows.getAsJsonArray(s.key);
-                ResourceLocation hands = ResourceLocation.fromNamespaceAndPath(WFLib.MODID,
+                ResourceLocation hands = Ids.of(WFLib.MODID,
                         "detector/hands/" + t.id + "/" + s.key + ".json");
                 if (row != null && resources.getResource(hands).isPresent()) {
                     out.put(s, new Clip(HandClip.load(resources, hands), row.get(1).getAsString(),

@@ -27,6 +27,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Function;
+import com.wf.wflib.platform.ids.Ids;
 
 /** {@code glyphid.glb}, wearing every loaded caste's skin at once; sheet rebuilt when the caste table brings new skins. */
 public final class GlyphidModel {
@@ -127,7 +128,7 @@ public final class GlyphidModel {
     }
 
     private static ResourceLocation texture(String name) {
-        return ResourceLocation.fromNamespaceAndPath(WFLib.MODID, "textures/entity/" + name + ".png");
+        return Ids.of(WFLib.MODID, "textures/entity/" + name + ".png");
     }
 
     private static final class Entry {
@@ -141,7 +142,7 @@ public final class GlyphidModel {
         private volatile List<ResourceLocation> stitched;
 
         private Entry(String name, List<ResourceLocation> skins, Function<GemRenderGltfModel, Model> drawn) {
-            ResourceLocation id = ResourceLocation.fromNamespaceAndPath(WFLib.MODID, "rig/glyphid/" + name);
+            ResourceLocation id = Ids.of(WFLib.MODID, "rig/glyphid/" + name);
             this.stitched = skins;
             this.handle = GemRenderModels.built(id, ignored -> load(id, skins));
             this.drawn = drawn;

@@ -6,6 +6,7 @@ import net.minecraft.nbt.LongArrayTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.util.Mth;
 import net.minecraft.util.SimpleBitStorage;
+import com.wf.wflib.platform.nbt.Nbt;
 
 /** Reads and rewrites the paletted block data of one chunk section, as it is stored on disk. */
 public final class SectionNbt {
@@ -88,7 +89,7 @@ public final class SectionNbt {
      * @param blockName a registry id such as {@code minecraft:deepslate_bricks}
      */
     public static Result fill(CompoundTag section, CellMask mask, String blockName) {
-        if (!section.contains(BLOCK_STATES, Tag.TAG_COMPOUND)) {
+        if (!Nbt.contains(section, BLOCK_STATES, Tag.TAG_COMPOUND)) {
             if (AIR.equals(blockName)) {
                 // No block data stored: the section is air already.
                 return Result.NOTHING;
@@ -100,20 +101,20 @@ public final class SectionNbt {
             states.put(PALETTE, palette);
             section.put(BLOCK_STATES, states);
         }
-        CompoundTag states = section.getCompound(BLOCK_STATES);
-        ListTag palette = states.getList(PALETTE, Tag.TAG_COMPOUND);
+        CompoundTag states = Nbt.getCompound(section, BLOCK_STATES);
+        ListTag palette = Nbt.getList(states, PALETTE, Tag.TAG_COMPOUND);
         if (palette.isEmpty()) {
             return Result.refused("empty palette");
         }
 
-        boolean hasData = states.contains(DATA, Tag.TAG_LONG_ARRAY);
+        boolean hasData = Nbt.contains(states, DATA, Tag.TAG_LONG_ARRAY);
         if (!hasData) {
             return palette.size() == 1
                     ? fillUniform(states, palette, mask, blockName)
                     : Result.refused("palette of " + palette.size() + " with no data array");
         }
 
-        long[] data = states.getLongArray(DATA);
+        long[] data = Nbt.getLongArray(states, DATA);
         int bits = bitsForPalette(palette.size());
         if (bits == 0 || longsForBits(bits) != data.length) {
             // Stored width disagrees with the palette; decoding it would corrupt every cell.
@@ -158,7 +159,7 @@ public final class SectionNbt {
 
     /** A section stored as one repeated state: either already the target, or expanded so part of it can change. */
     private static Result fillUniform(CompoundTag states, ListTag palette, CellMask mask, String blockName) {
-        if (is(palette.getCompound(0), blockName)) {
+        if (is(Nbt.getCompound(palette, 0), blockName)) {
             return Result.NOTHING;
         }
         if (mask.coversAll()) {
@@ -202,7 +203,7 @@ public final class SectionNbt {
 
     private static int indexOf(ListTag palette, String blockName) {
         for (int i = 0; i < palette.size(); i++) {
-            if (is(palette.getCompound(i), blockName)) {
+            if (is(Nbt.getCompound(palette, i), blockName)) {
                 return i;
             }
         }
@@ -217,7 +218,7 @@ public final class SectionNbt {
      * skipped it would leave a flowing cell in the middle of a wall.</p>
      */
     private static boolean is(CompoundTag entry, String blockName) {
-        return blockName.equals(entry.getString(NAME)) && !entry.contains(PROPERTIES, Tag.TAG_COMPOUND);
+        return blockName.equals(Nbt.getString(entry, NAME)) && !Nbt.contains(entry, PROPERTIES, Tag.TAG_COMPOUND);
     }
 
     private static CompoundTag entryFor(String blockName) {

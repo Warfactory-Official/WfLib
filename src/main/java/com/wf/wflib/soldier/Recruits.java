@@ -122,7 +122,7 @@ public final class Recruits {
     }
 
     private static String itemName(String id) {
-        var rl = net.minecraft.resources.ResourceLocation.tryParse(id);
+        var rl = com.wf.wflib.platform.ids.Ids.tryParse(id);
         if (rl != null && net.minecraft.core.registries.BuiltInRegistries.ITEM.containsKey(rl))
             return net.minecraft.core.registries.BuiltInRegistries.ITEM.get(rl).getDescription().getString();
         return rl == null ? id : rl.getPath();

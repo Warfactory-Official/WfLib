@@ -16,6 +16,7 @@ import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
+import com.wf.wflib.platform.nbt.Nbt;
 
 /** A marker a glyphid colony leaves in the world: "go here, and when you arrive, do this". */
 public class GlyphidWaypoint extends Entity {
@@ -133,10 +134,10 @@ public class GlyphidWaypoint extends Entity {
 
     @Override
     protected void readAdditionalSaveData(CompoundTag compound) {
-        setWaypointType(compound.getInt("type"));
-        if (compound.contains("radius")) radius = compound.getInt("radius");
-        if (compound.contains("maxAge")) maxAge = compound.getInt("maxAge");
-        highPriority = compound.getBoolean("highPriority");
+        setWaypointType(Nbt.getInt(compound, "type"));
+        if (Nbt.contains(compound, "radius")) radius = Nbt.getInt(compound, "radius");
+        if (Nbt.contains(compound, "maxAge")) maxAge = Nbt.getInt(compound, "maxAge");
+        highPriority = Nbt.getBoolean(compound, "highPriority");
     }
 
     @Override

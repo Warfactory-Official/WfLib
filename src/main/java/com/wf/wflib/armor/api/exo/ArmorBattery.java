@@ -2,18 +2,18 @@ package com.wf.wflib.armor.api.exo;
 
 import com.wf.wflib.compat.api.GregtechCompat;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.energy.IEnergyStorage;
 import org.jetbrains.annotations.Nullable;
+import com.wf.wflib.platform.ids.Ids;
 
 /** Item energy in FE-equivalent: GTCEu electric item first (EU x ratio), else NeoForge item {@code EnergyStorage}. */
 public final class ArmorBattery {
     public static final TagKey<Item> TAG = TagKey.create(BuiltInRegistries.ITEM.key(),
-            ResourceLocation.fromNamespaceAndPath("wflib", "armor_battery"));
+            Ids.of("wflib", "armor_battery"));
 
     /** Test/override seam; null = real backends. */
     public interface Backend {

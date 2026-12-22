@@ -10,6 +10,7 @@ import net.minecraft.world.item.Items;
 import java.util.LinkedHashMap;
 import java.util.Locale;
 import java.util.Map;
+import com.wf.wflib.platform.ids.Ids;
 
 /**
  * What a railway is made of, and therefore what a work train has to be carrying to build one.
@@ -68,7 +69,7 @@ public record Bill(Item lining, Item track, Item torch) {
      * the train is then charged in air, which it has an infinite amount of.</p>
      */
     private static Item item(String id, Item fallback) {
-        ResourceLocation key = ResourceLocation.tryParse(id == null ? "" : id.toLowerCase(Locale.ROOT));
+        ResourceLocation key = Ids.tryParse(id == null ? "" : id.toLowerCase(Locale.ROOT));
         return key == null ? fallback : itemOf(BuiltInRegistries.ITEM.get(key), fallback);
     }
 

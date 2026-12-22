@@ -7,13 +7,13 @@ import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
 import com.wf.wflib.core.api.WFLib;
+import com.wf.wflib.platform.ids.Ids;
 
 /** The drone pad's config screen talking to its block entity: store the mission, and optionally act on it. */
 public record DronePadConfigPacket(BlockPos pos, DroneMission mission, Action action) implements CustomPacketPayload {
@@ -24,7 +24,7 @@ public record DronePadConfigPacket(BlockPos pos, DroneMission mission, Action ac
     private static final double MAX_USE_DISTANCE_SQR = 64.0 * 64.0;
 
     public static final Type<DronePadConfigPacket> TYPE =
-            new Type<>(ResourceLocation.fromNamespaceAndPath(WFLib.MODID, "drone_pad_config"));
+            new Type<>(Ids.of(WFLib.MODID, "drone_pad_config"));
 
     public static final StreamCodec<RegistryFriendlyByteBuf, DronePadConfigPacket> STREAM_CODEC =
             StreamCodec.of(

@@ -14,6 +14,7 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
 import java.util.Map;
+import com.wf.wflib.platform.ids.Ids;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -32,7 +33,7 @@ class PenRangeTest {
     }
 
     private static ResourceLocation rl(String p) {
-        return ResourceLocation.fromNamespaceAndPath("wflib", p);
+        return Ids.of("wflib", p);
     }
 
     private static double[] pen(String id) {

@@ -34,6 +34,7 @@ import net.neoforged.neoforge.client.extensions.common.RegisterClientExtensionsE
 
 import java.util.Map;
 import com.wf.wflib.missile.api.client.MissileRigs;
+import com.wf.wflib.platform.ids.Ids;
 
 public final class MissileClient {
     private MissileClient() {
@@ -41,7 +42,7 @@ public final class MissileClient {
 
     public static void register(IEventBus modBus) {
         SimGhostEntities.KINDS.register(
-                ResourceLocation.fromNamespaceAndPath(WFLib.MODID, "missile"),
+                Ids.of(WFLib.MODID, "missile"),
                 (level, model, exhaust) -> {
                     var m = new MissileEntity(MissileContent.STEALTH_MISSILE.get(), level);
                     m.setModelId(model);
@@ -124,7 +125,7 @@ public final class MissileClient {
     }
 
     private static ModelResourceLocation itemModel(ResourceLocation preset) {
-        return ModelResourceLocation.inventory(ResourceLocation.fromNamespaceAndPath(preset.getNamespace(),
+        return ModelResourceLocation.inventory(Ids.of(preset.getNamespace(),
                 "missile_" + preset.getPath()));
     }
 }

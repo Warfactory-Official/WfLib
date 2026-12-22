@@ -26,6 +26,7 @@ import org.jetbrains.annotations.Nullable;
 
 import java.util.UUID;
 import com.wf.wflib.missile.api.MissileConfig;
+import com.wf.wflib.platform.nbt.Nbt;
 
 public abstract class TurretInterceptorBlockEntity extends BlockEntity implements InterceptBattery.Mount, ReconBound {
 
@@ -216,24 +217,24 @@ public abstract class TurretInterceptorBlockEntity extends BlockEntity implement
     protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.saveAdditional(tag, registries);
         if (this.controlId != null) {
-            tag.putUUID("ControlId", this.controlId);
+            Nbt.putUUID(tag, "ControlId", this.controlId);
         }
         tag.putInt("Ammo", this.ammo);
         if (this.bound != null) {
-            tag.putUUID("BoundNet", this.bound);
+            Nbt.putUUID(tag, "BoundNet", this.bound);
         }
     }
 
     @Override
     protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.loadAdditional(tag, registries);
-        if (tag.hasUUID("ControlId")) {
-            this.controlId = tag.getUUID("ControlId");
+        if (Nbt.hasUUID(tag, "ControlId")) {
+            this.controlId = Nbt.getUUID(tag, "ControlId");
         }
-        if (tag.contains("Ammo")) {
-            this.ammo = tag.getInt("Ammo");
+        if (Nbt.contains(tag, "Ammo")) {
+            this.ammo = Nbt.getInt(tag, "Ammo");
         }
-        this.bound = tag.hasUUID("BoundNet") ? tag.getUUID("BoundNet") : null;
+        this.bound = Nbt.hasUUID(tag, "BoundNet") ? Nbt.getUUID(tag, "BoundNet") : null;
     }
 
     @Override

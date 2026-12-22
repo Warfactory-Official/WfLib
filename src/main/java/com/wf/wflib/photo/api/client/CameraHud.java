@@ -14,6 +14,7 @@ import com.wf.wflib.ui.api.widget.Point;
 import com.wf.wflib.ui.api.widget.Rect;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.resources.ResourceLocation;
+import com.wf.wflib.platform.ids.Ids;
 
 import static com.wf.wflib.ui.api.Ui.at;
 import static com.wf.wflib.ui.api.Ui.layout;
@@ -32,7 +33,7 @@ import static com.wf.wflib.ui.api.Ui.when;
 public final class CameraHud {
     public static final int WIDTH = 256;
     public static final int HEIGHT = 144;
-    public static final ResourceLocation LAYOUT = ResourceLocation.fromNamespaceAndPath(WFLib.MODID, "camera_hud");
+    public static final ResourceLocation LAYOUT = Ids.of(WFLib.MODID, "camera_hud");
     public static final Subject<Info> HUD = Subject.register("camera_hud", Info.class);
 
     private static final String GREEN = "#DD00FF00";

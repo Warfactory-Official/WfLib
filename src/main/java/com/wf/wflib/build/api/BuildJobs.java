@@ -11,6 +11,8 @@ import org.jetbrains.annotations.Nullable;
 
 import java.util.UUID;
 import com.wf.wflib.core.api.WFLib;
+import com.wf.wflib.platform.ids.Ids;
+import com.wf.wflib.platform.nbt.Nbt;
 
 public final class BuildJobs {
 
@@ -26,7 +28,7 @@ public final class BuildJobs {
     }
 
     private static ResourceLocation rl(String path) {
-        return ResourceLocation.fromNamespaceAndPath(WFLib.MODID, path);
+        return Ids.of(WFLib.MODID, path);
     }
 
     /** {@code supply}: station code to draw from, or null to let the worker pick. */
@@ -38,7 +40,7 @@ public final class BuildJobs {
             detail.putString(SUPPLY, supply);
         }
         if (faction != null) {
-            detail.putUUID(FACTION, faction);
+            Nbt.putUUID(detail, FACTION, faction);
         }
         return new WorkJob(UUID.randomUUID(), CONSTRUCT, level.dimension(), plan.bounds(),
                 "build " + blueprint, level.getGameTime(), WorkQueue.of(plan.orders()), detail);
@@ -52,7 +54,7 @@ public final class BuildJobs {
             detail.putString(DEPOT, depot);
         }
         if (faction != null) {
-            detail.putUUID(FACTION, faction);
+            Nbt.putUUID(detail, FACTION, faction);
         }
         String where = plan.bounds().getCenter().toShortString();
         return new WorkJob(UUID.randomUUID(), SALVAGE, level.dimension(), plan.bounds(),
@@ -69,19 +71,19 @@ public final class BuildJobs {
 
     @Nullable
     public static String blueprintOf(WorkJob job) {
-        return job.kind().equals(CONSTRUCT) && job.detail().contains(BLUEPRINT)
-                ? job.detail().getString(BLUEPRINT) : null;
+        return job.kind().equals(CONSTRUCT) && Nbt.contains(job.detail(), BLUEPRINT)
+                ? Nbt.getString(job.detail(), BLUEPRINT) : null;
     }
 
     @Nullable
     public static String stationOf(WorkJob job) {
         String key = job.kind().equals(CONSTRUCT) ? SUPPLY : DEPOT;
-        return job.detail().contains(key) ? job.detail().getString(key) : null;
+        return Nbt.contains(job.detail(), key) ? Nbt.getString(job.detail(), key) : null;
     }
 
     /** Null: console-started, or started by someone with no faction. */
     @Nullable
     public static UUID factionOf(WorkJob job) {
-        return job.detail().hasUUID(FACTION) ? job.detail().getUUID(FACTION) : null;
+        return Nbt.hasUUID(job.detail(), FACTION) ? Nbt.getUUID(job.detail(), FACTION) : null;
     }
 }

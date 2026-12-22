@@ -6,16 +6,17 @@ import net.neoforged.fml.event.lifecycle.FMLClientSetupEvent;
 import net.neoforged.neoforge.client.event.RegisterGuiLayersEvent;
 import net.neoforged.neoforge.client.gui.VanillaGuiLayers;
 import com.wf.wflib.core.api.WFLib;
+import com.wf.wflib.platform.ids.Ids;
 
 /** The probe's client footprint: panel, node and job layers above the crosshair, and the built-in providers. */
 public final class ProbeClient {
 
     public static final ResourceLocation LAYER =
-            ResourceLocation.fromNamespaceAndPath(WFLib.MODID, "probe");
+            Ids.of(WFLib.MODID, "probe");
     public static final ResourceLocation NODE_LAYER =
-            ResourceLocation.fromNamespaceAndPath(WFLib.MODID, "probe_nodes");
+            Ids.of(WFLib.MODID, "probe_nodes");
     public static final ResourceLocation JOB_LAYER =
-            ResourceLocation.fromNamespaceAndPath(WFLib.MODID, "probe_job");
+            Ids.of(WFLib.MODID, "probe_job");
 
     private ProbeClient() {
     }

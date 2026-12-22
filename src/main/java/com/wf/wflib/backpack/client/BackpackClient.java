@@ -13,7 +13,6 @@ import net.minecraft.client.KeyMapping;
 import net.minecraft.client.renderer.entity.LivingEntityRenderer;
 import net.minecraft.client.resources.PlayerSkin;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.EntityType;
@@ -39,6 +38,7 @@ import java.util.Map;
 import java.util.WeakHashMap;
 import com.wf.wflib.core.api.WFLib;
 import com.wf.wflib.core.api.WFSystems;
+import com.wf.wflib.platform.ids.Ids;
 
 public final class BackpackClient {
     private static final int NODE = 0xFF9ACD60;
@@ -131,7 +131,7 @@ public final class BackpackClient {
         NeoForge.EVENT_BUS.addListener(BackpackPanel::released);
         if (WFSystems.enabled("probe")) {
             for (WornGear gear : WornGear.values()) {
-                ProbeProviders.addEntityNodes(ResourceLocation.fromNamespaceAndPath(WFLib.MODID, gear.key),
+                ProbeProviders.addEntityNodes(Ids.of(WFLib.MODID, gear.key),
                         entity -> entity instanceof Player p && gear.container(p).slots() > 0,
                         (out, ctx, entity) -> node(out, ctx, entity, gear), ProbeProviders.CAPABILITY_PRIORITY);
             }

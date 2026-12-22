@@ -9,6 +9,7 @@ import net.neoforged.neoforge.event.TagsUpdatedEvent;
 import com.wf.wflib.mine.api.MineTarget;
 import com.wf.wflib.core.api.WFLib;
 import net.minecraft.world.entity.Entity;
+import com.wf.wflib.platform.ids.Ids;
 
 /** The stock entity matchers, and the tag generation every {@link MineTarget} memo is keyed against. */
 public final class MineTargets {
@@ -48,7 +49,7 @@ public final class MineTargets {
     }
 
     public static ResourceLocation rl(String path) {
-        return ResourceLocation.fromNamespaceAndPath(WFLib.MODID, path);
+        return Ids.of(WFLib.MODID, path);
     }
 
     /** @return the current tag generation; a memo labelled with an older one is stale. */

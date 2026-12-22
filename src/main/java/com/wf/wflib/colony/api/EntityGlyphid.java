@@ -92,10 +92,11 @@ import net.minecraft.world.phys.shapes.CollisionContext;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.List;
 import java.util.function.Predicate;
 import com.wf.wflib.colony.glyphid.PreyTracker;
+import com.wf.wflib.platform.ids.Ids;
+import com.wf.wflib.platform.nbt.Nbt;
 
 /** The base glyphid: an armoured, wall-climbing, terrain-chewing swarm mob. */
 public class EntityGlyphid extends Monster implements DynamicResistance, GlyphidCarrier, OBBEntity {
@@ -250,7 +251,7 @@ public class EntityGlyphid extends Monster implements DynamicResistance, Glyphid
             return c;
         }
         String id = entityData.get(DW_CASTE);
-        c = id.isEmpty() ? null : GlyphidCastes.get(ResourceLocation.parse(id));
+        c = id.isEmpty() ? null : GlyphidCastes.get(Ids.parse(id));
         if (c == null) {
             c = GlyphidCastes.fallback();
             if (!id.isEmpty() && UNKNOWN_CASTES.add(id)) {
@@ -777,8 +778,8 @@ public class EntityGlyphid extends Monster implements DynamicResistance, Glyphid
     private static final double BLAST_FALLOFF = 0.6;
     /** Melee reach searched for the struck part, blocks. */
     private static final double MELEE_REACH = 8.0;
-    private static final ResourceLocation LEGS = ResourceLocation.fromNamespaceAndPath(com.wf.wflib.core.api.WFLib.MODID, "glyphid_legs");
-    private static final ResourceLocation JAWS = ResourceLocation.fromNamespaceAndPath(com.wf.wflib.core.api.WFLib.MODID, "glyphid_jaws");
+    private static final ResourceLocation LEGS = Ids.of(com.wf.wflib.core.api.WFLib.MODID, "glyphid_legs");
+    private static final ResourceLocation JAWS = Ids.of(com.wf.wflib.core.api.WFLib.MODID, "glyphid_jaws");
     /** Speed = {@code LEG_FLOOR + (1 - LEG_FLOOR) legs / 6}. */
     private static final double LEG_FLOOR = 0.25;
     /** Attack x per arm lost, x mandibles lost; dig x per arm lost. */
@@ -1781,40 +1782,40 @@ public class EntityGlyphid extends Monster implements DynamicResistance, Glyphid
     @Override
     public void readAdditionalSaveData(CompoundTag compound) {
         super.readAdditionalSaveData(compound);
-        entityData.set(DW_CASTE, compound.getString("caste"));
+        entityData.set(DW_CASTE, Nbt.getString(compound, "caste"));
         refreshCaste();
-        CompoundTag caps = compound.getCompound("capabilities");
+        CompoundTag caps = Nbt.getCompound(compound, "capabilities");
         for (int i = 0; i < capSlots.size(); i++) {
-            capSlots.get(i).load(capStates[i], caps.getCompound(capSlots.get(i).capability().id().toString()));
+            capSlots.get(i).load(capStates[i], Nbt.getCompound(caps, capSlots.get(i).capability().id().toString()));
         }
-        entityData.set(DW_ARMOR, compound.contains("armor") ? compound.getByte("armor") : FULL_ARMOR);
-        entityData.set(DW_SUBTYPE, compound.getByte("subtype"));
-        if (compound.contains("anatomy")) {
-            anatomy.load(compound.getCompound("anatomy"));
+        entityData.set(DW_ARMOR, Nbt.contains(compound, "armor") ? Nbt.getByte(compound, "armor") : FULL_ARMOR);
+        entityData.set(DW_SUBTYPE, Nbt.getByte(compound, "subtype"));
+        if (Nbt.contains(compound, "anatomy")) {
+            anatomy.load(Nbt.getCompound(compound, "anatomy"));
             entityData.set(DW_LOST, anatomy.destroyed());
             limbs();
         }
-        setCanFly(compound.getBoolean("canFly"));
+        setCanFly(Nbt.getBoolean(compound, "canFly"));
         setAirborne(false);
-        bombs = compound.getInt("bombs");
+        bombs = Nbt.getInt(compound, "bombs");
 
-        hasHome = compound.getBoolean("hasHome");
-        garrison = compound.getBoolean("garrison");
-        homeX = compound.getInt("homeX");
-        homeY = compound.getInt("homeY");
-        homeZ = compound.getInt("homeZ");
+        hasHome = Nbt.getBoolean(compound, "hasHome");
+        garrison = Nbt.getBoolean(compound, "garrison");
+        homeX = Nbt.getInt(compound, "homeX");
+        homeY = Nbt.getInt(compound, "homeY");
+        homeZ = Nbt.getInt(compound, "homeZ");
 
-        hasWaypoint = compound.getBoolean("hasWaypoint");
-        taskX = compound.getInt("taskX");
-        taskY = compound.getInt("taskY");
-        taskZ = compound.getInt("taskZ");
+        hasWaypoint = Nbt.getBoolean(compound, "hasWaypoint");
+        taskX = Nbt.getInt(compound, "taskX");
+        taskY = Nbt.getInt(compound, "taskY");
+        taskZ = Nbt.getInt(compound, "taskZ");
 
-        hasRally = compound.getBoolean("hasRally");
-        rallyX = compound.getInt("rallyX");
-        rallyY = compound.getInt("rallyY");
-        rallyZ = compound.getInt("rallyZ");
+        hasRally = Nbt.getBoolean(compound, "hasRally");
+        rallyX = Nbt.getInt(compound, "rallyX");
+        rallyY = Nbt.getInt(compound, "rallyY");
+        rallyZ = Nbt.getInt(compound, "rallyZ");
 
-        currentTask = compound.getInt("task");
+        currentTask = Nbt.getInt(compound, "task");
         applyEntityAttributes();
     }
 }

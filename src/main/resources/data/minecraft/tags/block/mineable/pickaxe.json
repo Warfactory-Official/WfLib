@@ -12,6 +12,14 @@
     {
       "id": "wflib:deep_mining_charge",
       "required": false
+    },
+    {
+      "id": "wflib:deeprock",
+      "required": false
+    },
+    {
+      "id": "wflib:cobbled_deeprock",
+      "required": false
     }
   ]
 }

@@ -17,6 +17,7 @@ import com.wf.wflib.pda.api.client.PdaClient;
 import com.wf.wflib.pda.api.client.PdaShell;
 import com.wf.wflib.pda.api.client.FullscreenControl;
 import com.wf.wflib.core.api.WFLib;
+import com.wf.wflib.platform.ids.Ids;
 
 import static com.wf.wflib.ui.api.Ui.at;
 import static com.wf.wflib.ui.api.Ui.layout;
@@ -32,7 +33,7 @@ import static com.wf.wflib.ui.api.Ui.when;
  */
 public final class PdaFullscreen {
     static final Subject<PdaFullscreen> FULL = Subject.register("pda_full", PdaFullscreen.class, PdaFullscreen::active);
-    private static final ResourceLocation LAYOUT = ResourceLocation.fromNamespaceAndPath(WFLib.MODID, "pda_full");
+    private static final ResourceLocation LAYOUT = Ids.of(WFLib.MODID, "pda_full");
     private static final PdaFullscreen INSTANCE = new PdaFullscreen();
     /** {@code LocalPlayer.turn} units -> degrees at zoom 1 (= TV link). */
     static final double TURN_SCALE = 0.15;
@@ -65,7 +66,7 @@ public final class PdaFullscreen {
                         "x{pda_full.zoom|.1}  scroll zoom  [{key:key.attack}] take control  [{key:key.use}] / Esc",
                         PdaShell.TEXT), shadowed("x{pda_full.zoom|.1}  scroll zoom  [{key:key.use}] / Esc",
                         PdaShell.TEXT))))));
-        UiHud.addSource(UiHud.Layer.MAIN, ResourceLocation.fromNamespaceAndPath(WFLib.MODID, "pda_fullscreen"), 0, out -> {
+        UiHud.addSource(UiHud.Layer.MAIN, Ids.of(WFLib.MODID, "pda_fullscreen"), 0, out -> {
             int feed = PdaClient.fullscreenFeed();
             DroneCamHud.watch(feed, feed == 0 ? null : FullscreenControl.HOOK.get().name(feed));
             if (feed == 0) {

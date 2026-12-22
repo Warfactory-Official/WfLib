@@ -8,6 +8,7 @@ import net.neoforged.neoforge.common.ModConfigSpec;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Supplier;
+import com.wf.wflib.platform.ids.Ids;
 
 /** {@code wflib/recruiting.toml} (per world): which ways of getting soldiers are on, what they cost, and the wage soldiers draw. */
 public final class RecruitConfig {
@@ -93,7 +94,7 @@ public final class RecruitConfig {
 
     private static Cost cost(String item, int count, int currency) {
         List<Cost> parts = new ArrayList<>();
-        ResourceLocation id = item.isBlank() ? null : ResourceLocation.tryParse(item);
+        ResourceLocation id = item.isBlank() ? null : Ids.tryParse(item);
         if (id != null && BuiltInRegistries.ITEM.containsKey(id)) parts.add(Cost.items(BuiltInRegistries.ITEM.get(id), count));
         parts.add(Cost.currency(currency));
         return Cost.all(parts);

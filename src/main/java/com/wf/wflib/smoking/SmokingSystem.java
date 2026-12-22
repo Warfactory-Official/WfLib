@@ -8,7 +8,6 @@ import com.wf.wflib.smoking.client.CigaretteItemClient;
 import com.wf.wflib.smoking.client.SmokingClient;
 import com.wf.wflib.smoking.client.SmokingEffects;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.world.item.Item;
 import net.neoforged.bus.api.IEventBus;
@@ -23,12 +22,13 @@ import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredRegister;
 import net.neoforged.neoforge.registries.NeoForgeRegistries;
 import com.wf.wflib.core.api.WFLib;
+import com.wf.wflib.platform.ids.Ids;
 
 /** Cigarette: one per tap, hand animation, smoke and ember lights; posts {@code CigaretteSmokedEvent}. */
 public final class SmokingSystem implements WFSystem {
     /** GAMMA cigarette use sound (third-party, internal only), whole {@link SmokingTimeline}. */
     public static final DeferredHolder<SoundEvent, SoundEvent> CIGARETTE_SOUND = DeferredHolder.create(
-            Registries.SOUND_EVENT, ResourceLocation.fromNamespaceAndPath(WFLib.MODID, "smoking.cigarette"));
+            Registries.SOUND_EVENT, Ids.of(WFLib.MODID, "smoking.cigarette"));
 
     @Override
     public String id() {

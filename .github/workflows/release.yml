@@ -101,4 +101,4 @@ jobs:
           make_latest: false
           generate_release_notes: true
           fail_on_unmatched_files: true
-          files: build/libs/wflib-${{ steps.version.outputs.version }}.jar
+          files: versions/1.21.1-neoforge/build/libs/wflib-${{ steps.version.outputs.version }}.jar

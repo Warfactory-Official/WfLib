@@ -16,6 +16,7 @@ import java.util.Set;
 import com.wf.wflib.core.api.WFLib;
 import java.util.concurrent.ConcurrentHashMap;
 import net.neoforged.fml.loading.FMLEnvironment;
+import com.wf.wflib.platform.ids.Ids;
 
 /**
  * Loadable {@link KineticPreset}s, keyed by {@link ResourceLocation}. Catalogue entries live once requested
@@ -36,7 +37,7 @@ public final class KineticPresets {
     }
 
     public static ResourceLocation rl(String path) {
-        return ResourceLocation.fromNamespaceAndPath(WFLib.MODID, path);
+        return Ids.of(WFLib.MODID, path);
     }
 
     public static synchronized void register(KineticPreset preset) {

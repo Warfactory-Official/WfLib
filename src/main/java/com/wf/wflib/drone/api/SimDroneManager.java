@@ -24,6 +24,7 @@ import java.util.List;
 import com.wf.wflib.core.api.WFLib;
 import java.util.UUID;
 import java.util.function.Predicate;
+import com.wf.wflib.platform.ids.Ids;
 
 /** Drones entity <-> {@link SimDrone} record. Records keep flying on the real AI ({@link DroneAiScheduler}). */
 public final class SimDroneManager implements SimKind<SimDrone> {
@@ -73,7 +74,7 @@ public final class SimDroneManager implements SimKind<SimDrone> {
 
     @Override
     public ResourceLocation id() {
-        return ResourceLocation.fromNamespaceAndPath(WFLib.MODID, "drone");
+        return Ids.of(WFLib.MODID, "drone");
     }
 
     @Override

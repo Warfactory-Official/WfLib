@@ -21,6 +21,7 @@ import java.util.List;
 import java.util.Map;
 import com.wf.wflib.xray.XrPostEffect;
 import com.wf.wflib.core.api.WFLib;
+import com.wf.wflib.platform.ids.Ids;
 
 /**
  * STALKER's screen and camera effectors, client side: post-process effectors ({@code .ppe}) by id, each with a factor
@@ -31,7 +32,7 @@ import com.wf.wflib.core.api.WFLib;
  */
 public final class XrScreen {
     private static final Logger LOGGER = LogUtils.getLogger();
-    private static final ResourceLocation CHAIN = ResourceLocation.fromNamespaceAndPath(WFLib.MODID,
+    private static final ResourceLocation CHAIN = Ids.of(WFLib.MODID,
             "shaders/post/xray_pp.json");
 
     private static final class Post {
@@ -78,11 +79,11 @@ public final class XrScreen {
 
     /** {@code wflib:alcohol} -> {@code assets/wflib/xray/anims/alcohol.ppe}. */
     public static ResourceLocation ppe(String namespace, String name) {
-        return ResourceLocation.fromNamespaceAndPath(namespace, "xray/anims/" + name + ".ppe");
+        return Ids.of(namespace, "xray/anims/" + name + ".ppe");
     }
 
     public static ResourceLocation anm(String namespace, String name) {
-        return ResourceLocation.fromNamespaceAndPath(namespace, "xray/anims/camera_effects/" + name + ".anm");
+        return Ids.of(namespace, "xray/anims/camera_effects/" + name + ".anm");
     }
 
     /**

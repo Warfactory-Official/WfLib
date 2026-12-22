@@ -18,6 +18,7 @@ import java.io.UncheckedIOException;
 import java.util.concurrent.CompletableFuture;
 import com.wf.wflib.radio.client.StationStream;
 import com.wf.wflib.core.api.WFLib;
+import com.wf.wflib.platform.ids.Ids;
 
 /**
  * One carrier's set at the station playhead. Aboard: stereo, unmuffled. Off board: mono at the carrier, gain x
@@ -25,7 +26,7 @@ import com.wf.wflib.core.api.WFLib;
  * {@link #getStream}.
  */
 final class RadioEmitter extends Emitter {
-    private static final ResourceLocation EVENT = ResourceLocation.fromNamespaceAndPath(WFLib.MODID, "radio");
+    private static final ResourceLocation EVENT = Ids.of(WFLib.MODID, "radio");
 
     private final Entity carrier;
     private final RadioVoice voice;

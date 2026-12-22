@@ -1,0 +1,62 @@
+{
+  "variants": {
+    "axis=x": [
+      {
+        "model": "wflib:block/deeprock",
+        "x": 90,
+        "y": 90
+      },
+      {
+        "model": "wflib:block/deeprock_mirrored",
+        "x": 90,
+        "y": 90
+      },
+      {
+        "model": "wflib:block/deeprock",
+        "x": 90,
+        "y": 90
+      },
+      {
+        "model": "wflib:block/deeprock_mirrored",
+        "x": 90,
+        "y": 90
+      }
+    ],
+    "axis=y": [
+      {
+        "model": "wflib:block/deeprock"
+      },
+      {
+        "model": "wflib:block/deeprock_mirrored"
+      },
+      {
+        "model": "wflib:block/deeprock",
+        "y": 180
+      },
+      {
+        "model": "wflib:block/deeprock_mirrored",
+        "y": 180
+      }
+    ],
+    "axis=z": [
+      {
+        "model": "wflib:block/deeprock",
+        "x": 90
+      },
+      {
+        "model": "wflib:block/deeprock_mirrored",
+        "x": 90
+      },
+      {
+        "model": "wflib:block/deeprock",
+        "x": 90,
+        "y": 180
+      },
+      {
+        "model": "wflib:block/deeprock_mirrored",
+        "x": 90,
+        "y": 180
+      }
+    ]
+  }
+}

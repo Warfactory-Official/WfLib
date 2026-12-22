@@ -9,6 +9,7 @@ import net.neoforged.neoforge.registries.DeferredHolder;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import com.wf.wflib.core.api.WFLib;
+import com.wf.wflib.platform.ids.Ids;
 
 /** Holders registered by {@code ArtifactSystem}: artefacts, detectors, bolt, and the entities that carry them. */
 public final class ArtifactContent {
@@ -38,7 +39,7 @@ public final class ArtifactContent {
     }
 
     private static ResourceLocation id(String path) {
-        return ResourceLocation.fromNamespaceAndPath(WFLib.MODID, path);
+        return Ids.of(WFLib.MODID, path);
     }
 
     private static DeferredHolder<Item, Item> item(String path) {

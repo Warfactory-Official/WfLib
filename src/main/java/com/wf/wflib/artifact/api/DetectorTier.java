@@ -2,6 +2,7 @@ package com.wf.wflib.artifact.api;
 
 import net.minecraft.resources.ResourceLocation;
 import com.wf.wflib.core.api.WFLib;
+import com.wf.wflib.platform.ids.Ids;
 
 /**
  * STALKER's artefact detectors (GAMMA's numbers: {@code detector_simple / _advanced / _elite}). All hear artefacts
@@ -42,11 +43,11 @@ public enum DetectorTier {
     }
 
     public ResourceLocation model() {
-        return ResourceLocation.fromNamespaceAndPath(WFLib.MODID, "models/detector/lowpoly/" + id + ".glb");
+        return Ids.of(WFLib.MODID, "models/detector/lowpoly/" + id + ".glb");
     }
 
     public ResourceLocation texture() {
-        return ResourceLocation.fromNamespaceAndPath(WFLib.MODID, "textures/detector/" + id + ".png");
+        return Ids.of(WFLib.MODID, "textures/detector/" + id + ".png");
     }
 
     /** Seconds between beeps for an artefact {@code distance} away: linear from far to near, as X-Ray lerps it. */

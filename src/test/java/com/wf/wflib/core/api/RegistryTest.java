@@ -4,12 +4,13 @@ import net.minecraft.resources.ResourceLocation;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
+import com.wf.wflib.platform.ids.Ids;
 
 import static org.junit.jupiter.api.Assertions.*;
 
 class RegistryTest {
     private static ResourceLocation rl(String p) {
-        return ResourceLocation.fromNamespaceAndPath("wflib", p);
+        return Ids.of("wflib", p);
     }
 
     @Test

@@ -22,6 +22,7 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.AABB;
 import net.neoforged.fml.ModList;
+import com.wf.wflib.platform.ids.Ids;
 
 /**
  * A soldier is killed, then keeps being hit in the same tick: death must happen once, and the corpse's armour must not
@@ -29,8 +30,8 @@ import net.neoforged.fml.ModList;
  */
 @PrefixGameTestTemplate(false)
 public class DeathGameTest {
-    private static final ResourceLocation HELMET = ResourceLocation.fromNamespaceAndPath(WFLib.MODID, "combat_helmet"),
-            VEST = ResourceLocation.fromNamespaceAndPath(WFLib.MODID, "plate_carrier");
+    private static final ResourceLocation HELMET = Ids.of(WFLib.MODID, "combat_helmet"),
+            VEST = Ids.of(WFLib.MODID, "plate_carrier");
 
     @GameTest(templateNamespace = WFLib.MODID, template = "empty", timeoutTicks = 100)
     public static void aSoldierDiesOnceAndItsArmourIsNotSpentOnTheCorpse(GameTestHelper h) {

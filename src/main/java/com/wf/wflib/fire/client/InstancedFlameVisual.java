@@ -21,7 +21,7 @@ public class InstancedFlameVisual extends AbstractVisual implements EffectVisual
     public InstancedFlameVisual(VisualizationContext ctx, InstancedFlameEffect effect, float partialTick) {
         super(ctx, (Level) effect.level(), partialTick);
         this.pool = new ParticlePool(ctx, effect.emitter(), FLAME,
-                ParticleModels.glowing(WFParticleTextures.FLAME));
+                ParticleModels.glowingCrisp(WFParticleTextures.FLAME));
     }
 
     @Override

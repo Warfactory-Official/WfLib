@@ -11,6 +11,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.UUID;
+import com.wf.wflib.platform.nbt.Nbt;
 
 public abstract class OrbitalNodeBlockEntity extends BlockEntity implements ReconBound, NamedNode {
 
@@ -101,7 +102,7 @@ public abstract class OrbitalNodeBlockEntity extends BlockEntity implements Reco
     protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.saveAdditional(tag, registries);
         if (this.bound != null) {
-            tag.putUUID("BoundNet", this.bound);
+            Nbt.putUUID(tag, "BoundNet", this.bound);
         }
         if (!this.name.isEmpty()) {
             tag.putString("Name", this.name);
@@ -111,8 +112,8 @@ public abstract class OrbitalNodeBlockEntity extends BlockEntity implements Reco
     @Override
     protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.loadAdditional(tag, registries);
-        this.bound = tag.hasUUID("BoundNet") ? tag.getUUID("BoundNet") : null;
-        this.name = tag.getString("Name");
+        this.bound = Nbt.hasUUID(tag, "BoundNet") ? Nbt.getUUID(tag, "BoundNet") : null;
+        this.name = Nbt.getString(tag, "Name");
         this.resolveIn = 0;
     }
 

@@ -2,6 +2,7 @@ package com.wf.wflib.drone.api;
 
 import net.minecraft.nbt.CompoundTag;
 import com.wf.wflib.geom.api.flight.FlightAttitude;
+import com.wf.wflib.platform.nbt.Nbt;
 
 /** Flight state machine, attitude, cruise envelope. */
 public final class DroneFlight {
@@ -119,15 +120,15 @@ public final class DroneFlight {
     public void load(CompoundTag tag) {
         DroneState loaded;
         try {
-            loaded = DroneState.valueOf(tag.getString("State"));
+            loaded = DroneState.valueOf(Nbt.getString(tag, "State"));
         } catch (IllegalArgumentException ignored) {
             loaded = DroneState.IDLE;
         }
         this.state = loaded;
-        this.stateTicks = tag.getInt("StateTicks");
-        this.cruiseSpeed = tag.contains("CruiseSpeed") ? tag.getDouble("CruiseSpeed") : DEFAULT_CRUISE_SPEED;
-        this.cruiseAltitude = tag.contains("CruiseAltitude") ? tag.getDouble("CruiseAltitude") : DEFAULT_CRUISE_ALTITUDE;
-        this.climbRate = tag.contains("ClimbRate") ? tag.getDouble("ClimbRate") : DEFAULT_CLIMB_RATE;
-        this.releaseSpeed = tag.contains("ReleaseSpeed") ? tag.getDouble("ReleaseSpeed") : DEFAULT_RELEASE_SPEED;
+        this.stateTicks = Nbt.getInt(tag, "StateTicks");
+        this.cruiseSpeed = Nbt.contains(tag, "CruiseSpeed") ? Nbt.getDouble(tag, "CruiseSpeed") : DEFAULT_CRUISE_SPEED;
+        this.cruiseAltitude = Nbt.contains(tag, "CruiseAltitude") ? Nbt.getDouble(tag, "CruiseAltitude") : DEFAULT_CRUISE_ALTITUDE;
+        this.climbRate = Nbt.contains(tag, "ClimbRate") ? Nbt.getDouble(tag, "ClimbRate") : DEFAULT_CLIMB_RATE;
+        this.releaseSpeed = Nbt.contains(tag, "ReleaseSpeed") ? Nbt.getDouble(tag, "ReleaseSpeed") : DEFAULT_RELEASE_SPEED;
     }
 }

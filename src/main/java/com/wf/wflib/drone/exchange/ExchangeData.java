@@ -16,6 +16,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import com.wf.wflib.drone.api.Exchange;
+import com.wf.wflib.platform.nbt.Nbt;
 
 /** Every arranged exchange, live and recently finished. */
 public final class ExchangeData extends SavedData {
@@ -40,9 +41,9 @@ public final class ExchangeData extends SavedData {
 
     public static ExchangeData load(CompoundTag tag) {
         ExchangeData registry = new ExchangeData();
-        ListTag list = tag.getList("Exchanges", Tag.TAG_COMPOUND);
+        ListTag list = Nbt.getList(tag, "Exchanges", Tag.TAG_COMPOUND);
         for (int i = 0; i < list.size(); i++) {
-            Exchange exchange = Exchange.load(list.getCompound(i));
+            Exchange exchange = Exchange.load(Nbt.getCompound(list, i));
             registry.byId.put(exchange.id(), exchange);
         }
         return registry;

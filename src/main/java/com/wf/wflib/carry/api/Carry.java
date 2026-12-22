@@ -46,6 +46,7 @@ import com.wf.wflib.ragdoll.api.Ragdolls;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import org.jetbrains.annotations.Nullable;
+import com.wf.wflib.platform.ids.Ids;
 
 /**
  * Open carry of one {@link #CARRIABLE} item in both hands: player attachment {@link #CARRIED}, no inventory slot; or of
@@ -57,10 +58,10 @@ import org.jetbrains.annotations.Nullable;
  */
 public final class Carry {
     public static final TagKey<Item> CARRIABLE = TagKey.create(Registries.ITEM,
-            ResourceLocation.fromNamespaceAndPath(WFLib.MODID, "carriable"));
+            Ids.of(WFLib.MODID, "carriable"));
     /** Subset of {@link #CARRIABLE} (the carriable tag includes it). */
     public static final TagKey<Item> CARRY_ONLY = TagKey.create(Registries.ITEM,
-            ResourceLocation.fromNamespaceAndPath(WFLib.MODID, "carry_only"));
+            Ids.of(WFLib.MODID, "carry_only"));
     /** Reach for picking a dropped item up. */
     public static final double REACH = 4;
     /** Reach for lifting a body, eye to its box. */
@@ -68,17 +69,24 @@ public final class Carry {
 
     /** Registered by {@code CarrySystem}. */
     public static final DeferredHolder<AttachmentType<?>, AttachmentType<ItemStack>> CARRIED = DeferredHolder.create(
-            NeoForgeRegistries.Keys.ATTACHMENT_TYPES, ResourceLocation.fromNamespaceAndPath(WFLib.MODID, "carried"));
+            NeoForgeRegistries.Keys.ATTACHMENT_TYPES, Ids.of(WFLib.MODID, "carried"));
 
     /** Carried body's entity id, -1 none. Not saved: the hold ends with the session. Registered by {@code CarrySystem}. */
     public static final DeferredHolder<AttachmentType<?>, AttachmentType<Integer>> BODY = DeferredHolder.create(
-            NeoForgeRegistries.Keys.ATTACHMENT_TYPES, ResourceLocation.fromNamespaceAndPath(WFLib.MODID, "carried_body"));
+            NeoForgeRegistries.Keys.ATTACHMENT_TYPES, Ids.of(WFLib.MODID, "carried_body"));
 
-    private static final ResourceLocation NO_JUMP = ResourceLocation.fromNamespaceAndPath(WFLib.MODID, "carry_no_jump");
-    private static final ResourceLocation BODY_SLOW = ResourceLocation.fromNamespaceAndPath(WFLib.MODID, "carry_body_slow");
+    private static final ResourceLocation NO_JUMP = Ids.of(WFLib.MODID, "carry_no_jump");
+    private static final ResourceLocation BODY_SLOW = Ids.of(WFLib.MODID, "carry_body_slow");
     private static final double BODY_SPEED = -0.3;
 
+    /** Set while {@link #pickup} fires the pickup event: the carry-only refusal of vanilla pickup does not apply to lifting. */
+    private static final ThreadLocal<Boolean> LIFTING = ThreadLocal.withInitial(() -> false);
+
     private Carry() {
+    }
+
+    public static boolean lifting() {
+        return LIFTING.get();
     }
 
     public static ItemStack carried(Player player) {
@@ -128,7 +136,13 @@ public final class Carry {
                     || item.getBoundingBox().inflate(0.5).distanceToSqr(player.getEyePosition()) > REACH * REACH) {
                 return;
             }
-            TriState allowed = EventHooks.fireItemPickupPre(item, player).canPickup();
+            TriState allowed;
+            LIFTING.set(true);
+            try {
+                allowed = EventHooks.fireItemPickupPre(item, player).canPickup();
+            } finally {
+                LIFTING.set(false);
+            }
             if (allowed.isFalse() || allowed.isDefault() && item.getTarget() != null && !item.getTarget().equals(player.getUUID())) {
                 return;
             }

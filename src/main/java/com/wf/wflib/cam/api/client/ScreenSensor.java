@@ -89,7 +89,7 @@ public final class ScreenSensor {
             return;
         }
         float partial = event.getPartialTick().getGameTimeDeltaPartialTick(true);
-        GlMarkers.push("wf screen sensor " + m.id());
+        GlMarkers.push("wf screen sensor ", m.id());
         try {
             if (m == CameraMode.THERMAL) {
                 CameraHeatMask.render(chain, main, event.getCamera(), event.getModelViewMatrix(),

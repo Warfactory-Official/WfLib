@@ -53,6 +53,8 @@ import org.slf4j.Logger;
 import java.util.List;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
+import com.wf.wflib.platform.ids.Ids;
+import com.wf.wflib.platform.nbt.Nbt;
 
 /**
  * Guided missile. Entity = body (model, OBB, synced look, allegiance, telemetry, chunk tickets) + tick order;
@@ -594,7 +596,7 @@ public class MissileEntity extends Projectile implements OBBEntity, InterceptTar
     @Nullable
     public ResourceLocation getLook() {
         String id = this.entityData.get(LOOK);
-        return id.isEmpty() ? null : ResourceLocation.tryParse(id);
+        return id.isEmpty() ? null : Ids.tryParse(id);
     }
 
     /** Must be a registered {@link SoundEvent}; null = default loop. */
@@ -606,7 +608,7 @@ public class MissileEntity extends Projectile implements OBBEntity, InterceptTar
     @Nullable
     public ResourceLocation getFlightSoundId() {
         String id = this.entityData.get(FLIGHT_SOUND);
-        return id.isEmpty() ? null : ResourceLocation.tryParse(id);
+        return id.isEmpty() ? null : Ids.tryParse(id);
     }
 
     public void setFlightSoundShape(double range, float basePitch, double speedPitch) {
@@ -807,13 +809,13 @@ public class MissileEntity extends Projectile implements OBBEntity, InterceptTar
         tag.putFloat("FlightSoundBasePitch", this.flightSoundBasePitch);
         tag.putDouble("FlightSoundSpeedPitch", this.flightSoundSpeedPitch);
         if (this.controlId != null) {
-            tag.putUUID("ControlId", this.controlId);
+            Nbt.putUUID(tag, "ControlId", this.controlId);
         }
         if (this.teamId != null) {
-            tag.putUUID("TeamId", this.teamId);
+            Nbt.putUUID(tag, "TeamId", this.teamId);
         }
         if (this.operatorId != null) {
-            tag.putUUID("OperatorId", this.operatorId);
+            Nbt.putUUID(tag, "OperatorId", this.operatorId);
         }
         tag.putBoolean("GroundTarget", this.groundTarget);
         tag.putFloat("DownedRoll", this.downedRoll());
@@ -828,28 +830,28 @@ public class MissileEntity extends Projectile implements OBBEntity, InterceptTar
     @Override
     public void readAdditionalSaveData(CompoundTag tag) {
         super.readAdditionalSaveData(tag);
-        this.setModelId(MissileModels.parse(tag.getString("ModelId")));
-        this.setExhaustColor(tag.getInt("ExhaustColor"));
-        this.entityData.set(FLIGHT_SOUND, tag.getString("FlightSound"));
-        this.entityData.set(LOOK, tag.getString("Look"));
-        this.entityData.set(LOOK_DATA, tag.getCompound("LookData"));
-        this.setFlightSoundShape(tag.getDouble("FlightSoundRange"), tag.getFloat("FlightSoundBasePitch"),
-                tag.getDouble("FlightSoundSpeedPitch"));
-        this.controlId = tag.hasUUID("ControlId") ? tag.getUUID("ControlId") : null;
-        this.teamId = tag.hasUUID("TeamId") ? tag.getUUID("TeamId") : null;
-        this.operatorId = tag.hasUUID("OperatorId") ? tag.getUUID("OperatorId") : null;
-        this.groundTarget = tag.getBoolean("GroundTarget");
-        this.flight.load(tag.getCompound("Flight"));
-        this.motor.load(tag.getCompound("Motor"));
-        this.fuze.load(tag.getCompound("Fuze"));
-        this.damage.load(tag.getCompound("Damage"));
-        this.swarm.load(tag.getCompound("Swarm"));
-        this.interceptor.load(tag.getCompound("Interceptor"));
-        this.signature.load(tag.getCompound("Signature"));
-        this.seeker.load(tag.getCompound("Seeker"));
-        this.syncDownedRoll(tag.getFloat("DownedRoll"));
-        if (tag.contains("DudHX")) {
-            this.syncDud(new Vector3f(tag.getFloat("DudHX"), tag.getFloat("DudHY"), tag.getFloat("DudHZ")));
+        this.setModelId(MissileModels.parse(Nbt.getString(tag, "ModelId")));
+        this.setExhaustColor(Nbt.getInt(tag, "ExhaustColor"));
+        this.entityData.set(FLIGHT_SOUND, Nbt.getString(tag, "FlightSound"));
+        this.entityData.set(LOOK, Nbt.getString(tag, "Look"));
+        this.entityData.set(LOOK_DATA, Nbt.getCompound(tag, "LookData"));
+        this.setFlightSoundShape(Nbt.getDouble(tag, "FlightSoundRange"), Nbt.getFloat(tag, "FlightSoundBasePitch"),
+                Nbt.getDouble(tag, "FlightSoundSpeedPitch"));
+        this.controlId = Nbt.hasUUID(tag, "ControlId") ? Nbt.getUUID(tag, "ControlId") : null;
+        this.teamId = Nbt.hasUUID(tag, "TeamId") ? Nbt.getUUID(tag, "TeamId") : null;
+        this.operatorId = Nbt.hasUUID(tag, "OperatorId") ? Nbt.getUUID(tag, "OperatorId") : null;
+        this.groundTarget = Nbt.getBoolean(tag, "GroundTarget");
+        this.flight.load(Nbt.getCompound(tag, "Flight"));
+        this.motor.load(Nbt.getCompound(tag, "Motor"));
+        this.fuze.load(Nbt.getCompound(tag, "Fuze"));
+        this.damage.load(Nbt.getCompound(tag, "Damage"));
+        this.swarm.load(Nbt.getCompound(tag, "Swarm"));
+        this.interceptor.load(Nbt.getCompound(tag, "Interceptor"));
+        this.signature.load(Nbt.getCompound(tag, "Signature"));
+        this.seeker.load(Nbt.getCompound(tag, "Seeker"));
+        this.syncDownedRoll(Nbt.getFloat(tag, "DownedRoll"));
+        if (Nbt.contains(tag, "DudHX")) {
+            this.syncDud(new Vector3f(Nbt.getFloat(tag, "DudHX"), Nbt.getFloat(tag, "DudHY"), Nbt.getFloat(tag, "DudHZ")));
         }
     }
 
@@ -869,14 +871,16 @@ public class MissileEntity extends Projectile implements OBBEntity, InterceptTar
 
     /** What the missile travels through: decides what "terrain" means. */
     public enum Medium {
-        AIR(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, 32.0, 24.0),
-        WATER(Heightmap.Types.OCEAN_FLOOR, 12.0, 8.0);
+        AIR(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, 32.0, 24.0, 1.0),
+        WATER(Heightmap.Types.OCEAN_FLOOR, 12.0, 8.0, 4.0);
 
         private final Heightmap.Types heightmap;
         private final double lookAhead;
         private final double scanRadius;
+        private final double inertia;
 
-        Medium(Heightmap.Types heightmap, double lookAhead, double scanRadius) {
+        Medium(Heightmap.Types heightmap, double lookAhead, double scanRadius, double inertia) {
+            this.inertia = inertia;
             this.heightmap = heightmap;
             this.lookAhead = lookAhead;
             this.scanRadius = scanRadius;
@@ -898,6 +902,12 @@ public class MissileEntity extends Projectile implements OBBEntity, InterceptTar
         }
 
         /** Bounded above as well as below. */
+        /** Divisor on speed-rate limits and vertical-command blend; water ~4x air (added mass + drag, gameplay-capped). */
+        public double inertia() {
+            return this.inertia;
+        }
+
+
         public boolean hasCeiling() {
             return this == WATER;
         }

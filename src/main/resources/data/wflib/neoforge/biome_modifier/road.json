@@ -1,0 +1,12 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "wflib:system",
+      "system": "world"
+    }
+  ],
+  "type": "neoforge:add_features",
+  "biomes": "#minecraft:is_overworld",
+  "features": "wflib:road",
+  "step": "top_layer_modification"
+}

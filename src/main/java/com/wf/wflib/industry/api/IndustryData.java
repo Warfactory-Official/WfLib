@@ -12,6 +12,7 @@ import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.saveddata.SavedData;
 import com.wf.wflib.industry.IndustryConfig;
 import java.util.Arrays;
+import com.wf.wflib.platform.nbt.Nbt;
 
 /** Per-level record of provocative industry: where it is, and what it is worth. */
 public final class IndustryData extends SavedData {
@@ -253,8 +254,8 @@ public final class IndustryData extends SavedData {
     public static IndustryData load(CompoundTag tag) {
         IndustryData registry = new IndustryData();
 
-        long[] positions = tag.getLongArray("positions");
-        int[] values = tag.getIntArray("values");
+        long[] positions = Nbt.getLongArray(tag, "positions");
+        int[] values = Nbt.getIntArray(tag, "values");
         int count = Math.min(positions.length, values.length);
         for (int i = 0; i < count; i++) {
             if (values[i] > 0) {
@@ -262,7 +263,7 @@ public final class IndustryData extends SavedData {
             }
         }
 
-        registry.scanned.addAll(Arrays.stream(tag.getLongArray("scanned")).boxed().toList());
+        registry.scanned.addAll(Arrays.stream(Nbt.getLongArray(tag, "scanned")).boxed().toList());
         registry.cellChunks = IndustryConfig.cellChunks();
         registry.reindex();
         return registry;

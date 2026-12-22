@@ -25,6 +25,7 @@ import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 
 import java.util.Comparator;
+import com.wf.wflib.platform.nbt.Nbt;
 
 /**
  * The head of a wall camera: where it is turned (pan, relative to the way the mount faces) and tilted (positive looks down).
@@ -199,7 +200,7 @@ public class SecurityCameraBlockEntity extends BlockEntity {
     @Override
     protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.loadAdditional(tag, registries);
-        if (tag.contains("auto")) auto = tag.getBoolean("auto");
+        if (Nbt.contains(tag, "auto")) auto = Nbt.getBoolean(tag, "auto");
     }
 
     @Override
@@ -215,9 +216,9 @@ public class SecurityCameraBlockEntity extends BlockEntity {
     public void handleUpdateTag(CompoundTag tag, HolderLookup.Provider registries) {
         super.handleUpdateTag(tag, registries);
         boolean first = pan == 0 && tilt == restTilt() && drawPan == 0;
-        pan = tag.getFloat("pan");
-        tilt = tag.getFloat("tilt");
-        tracking = tag.getBoolean("tracking");
+        pan = Nbt.getFloat(tag, "pan");
+        tilt = Nbt.getFloat(tag, "tilt");
+        tracking = Nbt.getBoolean(tag, "tracking");
         if (first) {                                                   // a camera that has just come into view starts where it is
             drawPan = pan;
             drawTilt = tilt;

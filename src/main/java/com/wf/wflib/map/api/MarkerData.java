@@ -16,6 +16,8 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import com.wf.wflib.platform.ids.Ids;
+import com.wf.wflib.platform.nbt.Nbt;
 
 /** Map markers per side ({@link #side}); overworld data, every dimension's markers. */
 public final class MarkerData extends SavedData {
@@ -80,7 +82,7 @@ public final class MarkerData extends SavedData {
         ListTag sides = new ListTag();
         bySide.forEach((side, markers) -> {
             CompoundTag s = new CompoundTag();
-            s.putUUID("side", side);
+            Nbt.putUUID(s, "side", side);
             ListTag list = new ListTag();
             for (Marker m : markers) {
                 CompoundTag t = new CompoundTag();
@@ -99,16 +101,16 @@ public final class MarkerData extends SavedData {
 
     private static MarkerData load(CompoundTag tag) {
         MarkerData store = new MarkerData();
-        store.nextId = tag.getLong("next");
-        for (Tag raw : tag.getList("sides", Tag.TAG_COMPOUND)) {
+        store.nextId = Nbt.getLong(tag, "next");
+        for (Tag raw : Nbt.getList(tag, "sides", Tag.TAG_COMPOUND)) {
             CompoundTag s = (CompoundTag) raw;
             List<Marker> list = new ArrayList<>();
-            for (Tag m : s.getList("markers", Tag.TAG_COMPOUND)) {
+            for (Tag m : Nbt.getList(s, "markers", Tag.TAG_COMPOUND)) {
                 CompoundTag t = (CompoundTag) m;
-                list.add(new Marker(t.getLong("id"), ResourceLocation.parse(t.getString("dim")),
-                        BlockPos.of(t.getLong("pos")), t.getString("label")));
+                list.add(new Marker(Nbt.getLong(t, "id"), Ids.parse(Nbt.getString(t, "dim")),
+                        BlockPos.of(Nbt.getLong(t, "pos")), Nbt.getString(t, "label")));
             }
-            store.bySide.put(s.getUUID("side"), list);
+            store.bySide.put(Nbt.getUUID(s, "side"), list);
         }
         return store;
     }

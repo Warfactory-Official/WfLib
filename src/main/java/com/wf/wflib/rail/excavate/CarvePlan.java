@@ -8,6 +8,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import org.jetbrains.annotations.Nullable;
 import org.slf4j.Logger;
+import com.wf.wflib.platform.ids.Ids;
 
 /**
  * What one carve does: a volume to open, and the shell to line it with first.
@@ -182,7 +183,7 @@ public record CarvePlan(CarveVolume bore, @Nullable CarveVolume shell, @Nullable
 
     /** A block id as a state, falling back to the default lining when the id is not a block. */
     public static BlockState stateOf(String block) {
-        ResourceLocation id = ResourceLocation.tryParse(block);
+        ResourceLocation id = Ids.tryParse(block);
         if (id != null && BuiltInRegistries.BLOCK.containsKey(id)) {
             return BuiltInRegistries.BLOCK.get(id).defaultBlockState();
         }

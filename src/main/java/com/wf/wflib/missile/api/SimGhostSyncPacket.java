@@ -9,6 +9,7 @@ import java.util.ArrayList;
 import java.util.List;
 import com.wf.wflib.core.api.WFLib;
 import java.util.UUID;
+import com.wf.wflib.platform.ids.Ids;
 
 /**
  * Off-world {@link SimGhosts} near one player, render only: no target, owner or orders on the wire.
@@ -35,7 +36,7 @@ public record SimGhostSyncPacket(List<Added> added, List<Moved> moved, int[] rem
     }
 
     public static final Type<SimGhostSyncPacket> TYPE =
-            new Type<>(ResourceLocation.fromNamespaceAndPath(WFLib.MODID, "sim_ghosts"));
+            new Type<>(Ids.of(WFLib.MODID, "sim_ghosts"));
 
     public static final StreamCodec<RegistryFriendlyByteBuf, SimGhostSyncPacket> STREAM_CODEC =
             StreamCodec.of(SimGhostSyncPacket::encode, SimGhostSyncPacket::decode);

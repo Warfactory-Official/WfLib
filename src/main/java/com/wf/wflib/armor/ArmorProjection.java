@@ -1,7 +1,6 @@
 package com.wf.wflib.armor;
 
 import com.wf.wflib.core.api.WFLib;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.tags.TagKey;
 import net.minecraft.core.registries.Registries;
 import java.util.List;
@@ -20,6 +19,7 @@ import org.jetbrains.annotations.Nullable;
 
 import java.util.Optional;
 import com.wf.wflib.armor.api.ProtectionType;
+import com.wf.wflib.platform.ids.Ids;
 
 /**
  * {@code DamageSource} -> {@link ProtectionType}, many-to-one. Kept outside the pure core (core stays
@@ -33,7 +33,7 @@ public final class ArmorProjection {
 
     /** {@code wflib:protection/none}: no armour answers. */
     public static final TagKey<DamageType> UNPROTECTED = TagKey.create(Registries.DAMAGE_TYPE,
-            ResourceLocation.fromNamespaceAndPath(WFLib.MODID, "protection/none"));
+            Ids.of(WFLib.MODID, "protection/none"));
     @Nullable
     private static volatile List<ProtectionType> order;
     @Nullable
@@ -47,7 +47,7 @@ public final class ArmorProjection {
             TagKey<DamageType>[] made = new TagKey[ProtectionType.count()];
             for (ProtectionType p : ProtectionType.all()) {
                 made[p.index()] = TagKey.create(Registries.DAMAGE_TYPE,
-                        ResourceLocation.fromNamespaceAndPath(p.id().getNamespace(), "protection/" + p.id().getPath()));
+                        Ids.of(p.id().getNamespace(), "protection/" + p.id().getPath()));
             }
             tags = t = made;
         }

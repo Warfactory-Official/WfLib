@@ -24,6 +24,7 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import com.wf.wflib.core.api.WFLib;
+import com.wf.wflib.platform.ids.Ids;
 
 // Per-entity hazard state; not copied on death.
 public final class LivingHazardProps {
@@ -45,7 +46,7 @@ public final class LivingHazardProps {
     /**
      * Id of the (0.5^digamma - 1) ADD_MULTIPLIED_TOTAL max-health modifier (1.7 digamma_UUID).
      */
-    private static final ResourceLocation DIGAMMA_MODIFIER_ID = ResourceLocation.fromNamespaceAndPath(WFLib.MODID, "digamma_health");
+    private static final ResourceLocation DIGAMMA_MODIFIER_ID = Ids.of(WFLib.MODID, "digamma_health");
     /**
      * Null until something contaminates: an eager list would allocate on almost every entity that ever ticks.
      */

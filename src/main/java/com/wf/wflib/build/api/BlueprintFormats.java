@@ -8,6 +8,7 @@ import java.util.LinkedHashSet;
 import java.util.Locale;
 import java.util.Set;
 import com.wf.wflib.core.api.WFLib;
+import com.wf.wflib.platform.ids.Ids;
 
 /** {@link BlueprintFormat} extension point, keyed {@code wflib:<id>}; one format per file extension. */
 public final class BlueprintFormats {
@@ -18,7 +19,7 @@ public final class BlueprintFormats {
     }
 
     public static ResourceLocation rl(String path) {
-        return ResourceLocation.fromNamespaceAndPath(WFLib.MODID, path);
+        return Ids.of(WFLib.MODID, path);
     }
 
     /** Dup id or dup extension throws. */

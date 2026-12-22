@@ -5,7 +5,6 @@ import com.wf.wflib.soldier.api.*;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.EquipmentSlot;
@@ -13,6 +12,7 @@ import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import java.util.*;
+import com.wf.wflib.platform.ids.Ids;
 
 /** All editor actions (GUI, commands, eggs) cross this server-side authorization/validation boundary. */
 public final class SoldierEditor {
@@ -47,8 +47,8 @@ public final class SoldierEditor {
         if (u==null || !r.factions().containsKey(u.faction())) throw new IllegalArgumentException("This saved variant or faction no longer exists");
         var c=catalogue(s); c.validate(u);
         var f=r.factions().get(u.faction());
-        var spec=new SoldierSpec(f.id(),u.name(),f.hostile(),ResourceLocation.parse(u.gun()),
-                u.grenades().stream().map(ResourceLocation::parse).toList(),Map.of(),u.spares(),u.role());
+        var spec=new SoldierSpec(f.id(),u.name(),f.hostile(),Ids.parse(u.gun()),
+                u.grenades().stream().map(Ids::parse).toList(),Map.of(),u.spares(),u.role());
         var armour=new EnumMap<EquipmentSlot,net.minecraft.world.item.ItemStack>(EquipmentSlot.class);
         for (var e:u.armour().entrySet()) armour.put(SoldierCatalogue.slot(e.getKey()),c.get(e.getValue()).stack().copy());
         return new Loadout(u,f,spec,armour);
@@ -67,8 +67,8 @@ public final class SoldierEditor {
         var s=level.getServer(); var r=SoldierRoster.get(s); var u=r.units().get(id);
         if (u==null || !r.factions().containsKey(u.faction())) throw new IllegalArgumentException("This saved variant or faction no longer exists");
         var c=catalogue(s); c.validate(u);
-        var f=r.factions().get(u.faction()); var spec=new SoldierSpec(f.id(),com.wf.wflib.soldier.api.SoldierNames.random(new java.util.Random(),f.hostile()),f.hostile(),ResourceLocation.parse(u.gun()),
-                u.grenades().stream().map(ResourceLocation::parse).toList(),Map.of(),u.spares(),u.role());
+        var f=r.factions().get(u.faction()); var spec=new SoldierSpec(f.id(),com.wf.wflib.soldier.api.SoldierNames.random(new java.util.Random(),f.hostile()),f.hostile(),Ids.parse(u.gun()),
+                u.grenades().stream().map(Ids::parse).toList(),Map.of(),u.spares(),u.role());
         var p=Soldiers.spawn(level,feet,yaw,spec,owner);
         for (var e:u.armour().entrySet()) p.setItemSlot(SoldierCatalogue.slot(e.getKey()),c.get(e.getValue()).stack().copy());
         if (u.role()==SoldierRole.HEAVY) {

@@ -8,6 +8,7 @@ import java.util.List;
 import com.wf.wflib.magazine.api.LoadPreset;
 import com.wf.wflib.magazine.api.MagContents;
 import com.wf.wflib.magazine.api.Run;
+import com.wf.wflib.platform.ids.Ids;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -17,9 +18,9 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /** Variant ids; the math only compares them. */
 class MagContentsTest {
-    static final ResourceLocation BALL = ResourceLocation.parse("wflib:5.56x45/ball");
-    static final ResourceLocation TRACER = ResourceLocation.parse("wflib:5.56x45/tracer");
-    static final ResourceLocation AP = ResourceLocation.parse("wflib:5.56x45/ap");
+    static final ResourceLocation BALL = Ids.parse("wflib:5.56x45/ball");
+    static final ResourceLocation TRACER = Ids.parse("wflib:5.56x45/tracer");
+    static final ResourceLocation AP = Ids.parse("wflib:5.56x45/ap");
 
     static MagContents mag(int links, Object... kindCount) {
         List<Run> runs = new ArrayList<>();

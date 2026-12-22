@@ -1,0 +1,103 @@
+{
+  "_comment": "Ordinary paved road. Matches every paved link highway.json did not claim.",
+  "match": {
+    "kinds": [
+      "paved"
+    ],
+    "priority": 20
+  },
+  "deck": {
+    "width": 11,
+    "shoulder": 1,
+    "clearance": 5,
+    "surface": "minecraft:gray_concrete",
+    "edge": "minecraft:light_gray_concrete",
+    "markings": {
+      "block": "minecraft:white_concrete",
+      "width": 1,
+      "dash": 5,
+      "gap": 5
+    }
+  },
+  "earthworks": {
+    "base": "minecraft:stone",
+    "base_depth": 3,
+    "embankment": "minecraft:dirt",
+    "margin": 12,
+    "batter": 0.67,
+    "cut_batter": 1.0
+  },
+  "grade": {
+    "max": 0.1,
+    "smoothing_radius": 6,
+    "sample_spacing": 16,
+    "fill_cost": 1.3
+  },
+  "water": {
+    "min_deck_y": 90,
+    "clearance": 4,
+    "sea_crossing_length": 256,
+    "ford_length": 12
+  },
+  "bridge": {
+    "structure": "minecraft:stone_bricks",
+    "accent": "minecraft:smooth_stone",
+    "railing": "minecraft:stone_brick_wall",
+    "railing_height": 1,
+    "pier_spacing": 12,
+    "pier_radius": 2,
+    "min_height": 7,
+    "arch_rise": 5
+  },
+  "tunnel": {
+    "wall": "minecraft:stone_bricks",
+    "ceiling": "minecraft:stone_bricks",
+    "floor": "minecraft:gray_concrete",
+    "light": "minecraft:glowstone",
+    "light_spacing": 8,
+    "height": 6,
+    "min_cover": 8,
+    "min_length": 40
+  },
+  "junction": {
+    "corner_radius": 5
+  },
+  "furniture": {
+    "lamp": {
+      "post": "minecraft:andesite_wall",
+      "light": "minecraft:lantern",
+      "height": 4,
+      "spacing": 0
+    },
+    "guard_rail": {
+      "block": "minecraft:iron_bars",
+      "min_fill": 3
+    },
+    "sign": {
+      "block": "minecraft:oak_sign",
+      "lines": [
+        "",
+        "STOP"
+      ]
+    }
+  },
+  "themes": [
+    {
+      "biomes": [
+        "minecraft:desert",
+        "minecraft:badlands",
+        "minecraft:eroded_badlands",
+        "minecraft:wooded_badlands"
+      ],
+      "structure": "minecraft:sandstone",
+      "accent": "minecraft:smooth_sandstone",
+      "wall": "minecraft:cut_sandstone"
+    },
+    {
+      "biomes": "#minecraft:is_jungle",
+      "structure": "minecraft:mossy_stone_bricks",
+      "accent": "minecraft:mossy_cobblestone",
+      "wall": "minecraft:mossy_stone_bricks"
+    }
+  ]
+}

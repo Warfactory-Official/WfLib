@@ -8,13 +8,14 @@ import net.minecraft.util.Mth;
 import net.neoforged.neoforge.client.event.RegisterGuiLayersEvent;
 import net.neoforged.neoforge.client.gui.VanillaGuiLayers;
 import com.wf.wflib.core.api.WFLib;
+import com.wf.wflib.platform.ids.Ids;
 
 /**
  * A Flash taking the local player: the world whites out, darkens into a blackout and comes back hours later (the
  * server says how many, on the action bar). Over everything but chat.
  */
 public final class TimeSlipOverlay implements LayeredDraw.Layer {
-    private static final ResourceLocation LAYER = ResourceLocation.fromNamespaceAndPath(WFLib.MODID, "time_slip");
+    private static final ResourceLocation LAYER = Ids.of(WFLib.MODID, "time_slip");
     /** Seconds: white in, white to black, black held, black out. */
     private static final float WHITE = 0.25F;
     private static final float DARKEN = 1.0F;

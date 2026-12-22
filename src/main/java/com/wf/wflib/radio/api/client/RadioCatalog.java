@@ -20,6 +20,7 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
+import com.wf.wflib.platform.ids.Ids;
 
 /**
  * Stations from {@code assets/<ns>/radio/<station>/**.opus}: id {@code <ns>:<station>}, tracks in path order, looped.
@@ -69,7 +70,7 @@ public final class RadioCatalog extends SimplePreparableReloadListener<Map<Resou
             }
             try (InputStream in = e.getValue().open()) {
                 long length = OggOpus.parse(in.readAllBytes()).length();
-                found.computeIfAbsent(ResourceLocation.fromNamespaceAndPath(file.getNamespace(), parts[1]),
+                found.computeIfAbsent(Ids.of(file.getNamespace(), parts[1]),
                         k -> new ArrayList<>()).add(new Track(file, length));
             } catch (IOException | RuntimeException ex) {
                 LOGGER.error("Radio track {} unreadable: {}", file, ex.toString());
@@ -91,7 +92,7 @@ public final class RadioCatalog extends SimplePreparableReloadListener<Map<Resou
 
     @Nullable
     public static Station get(String id) {
-        ResourceLocation rl = id.isEmpty() || !RadioCarrier.validStation(id) ? null : ResourceLocation.tryParse(id);
+        ResourceLocation rl = id.isEmpty() || !RadioCarrier.validStation(id) ? null : Ids.tryParse(id);
         return rl == null ? null : stations.get(rl);
     }
 
@@ -110,7 +111,7 @@ public final class RadioCatalog extends SimplePreparableReloadListener<Map<Resou
         if (id.isEmpty()) {
             return Component.translatable("wflib.radio.off");
         }
-        ResourceLocation rl = RadioCarrier.validStation(id) ? ResourceLocation.tryParse(id) : null;
+        ResourceLocation rl = RadioCarrier.validStation(id) ? Ids.tryParse(id) : null;
         return rl == null ? Component.literal("?")
                 : Component.translatableWithFallback("radio." + rl.getNamespace() + "." + rl.getPath(), rl.getPath());
     }
@@ -119,7 +120,7 @@ public final class RadioCatalog extends SimplePreparableReloadListener<Map<Resou
     public static String next(String current, int step) {
         List<ResourceLocation> ids = order;
         int n = ids.size() + 1;
-        ResourceLocation rl = current.isEmpty() ? null : ResourceLocation.tryParse(current);
+        ResourceLocation rl = current.isEmpty() ? null : Ids.tryParse(current);
         int at = rl == null ? 0 : ids.indexOf(rl) + 1;
         int next = Math.floorMod(at + step, n);
         return next == 0 ? "" : ids.get(next - 1).toString();

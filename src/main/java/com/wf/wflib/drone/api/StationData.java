@@ -19,6 +19,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
+import com.wf.wflib.platform.nbt.Nbt;
 
 /** The code-to-station directory, and the only thing that knows what a station code means. */
 public final class StationData extends SavedData {
@@ -45,9 +46,9 @@ public final class StationData extends SavedData {
 
     public static StationData load(CompoundTag tag) {
         StationData registry = new StationData();
-        ListTag list = tag.getList("Stations", Tag.TAG_COMPOUND);
+        ListTag list = Nbt.getList(tag, "Stations", Tag.TAG_COMPOUND);
         for (int i = 0; i < list.size(); i++) {
-            StationRecord record = StationRecord.load(list.getCompound(i));
+            StationRecord record = StationRecord.load(Nbt.getCompound(list, i));
             registry.byCode.put(record.code(), record);
         }
         return registry;

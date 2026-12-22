@@ -21,7 +21,7 @@ jobs:
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: '17'
+          java-version: '21'
 
       - uses: gradle/actions/setup-gradle@v4
 
@@ -39,7 +39,7 @@ jobs:
 
       - name: Stage jar
         run: |
-          SRC=$(find build/libs -maxdepth 1 -name 'wflib-*.jar' ! -name '*-sources.jar' ! -name '*-javadoc.jar' | head -1)
+          SRC=$(find versions/1.21.1-neoforge/build/libs -maxdepth 1 -name 'wflib-*.jar' ! -name '*-sources.jar' ! -name '*-javadoc.jar' | head -1)
           cp "$SRC" wflib.jar
 
       - name: Publish wf release

@@ -7,7 +7,6 @@ import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.neoforge.network.PacketDistributor;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
@@ -18,6 +17,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import com.wf.wflib.platform.ids.Ids;
 
 /**
  * The gear screen's wire format. Optional channel. The client asks (open, save or delete a preset, give soldiers gear);
@@ -112,7 +112,7 @@ public final class GearPackets {
     }
 
     public record Request(String json) implements CustomPacketPayload {
-        public static final Type<Request> TYPE = new Type<>(ResourceLocation.parse("wflib:soldier_gear"));
+        public static final Type<Request> TYPE = new Type<>(Ids.parse("wflib:soldier_gear"));
         static final StreamCodec<FriendlyByteBuf, Request> CODEC = CustomPacketPayload.codec((p, b) -> b.writeUtf(p.json, 16384), b -> new Request(b.readUtf(16384)));
 
         @Override
@@ -165,7 +165,7 @@ public final class GearPackets {
     }
 
     public record State(String json) implements CustomPacketPayload {
-        public static final Type<State> TYPE = new Type<>(ResourceLocation.parse("wflib:soldier_gear_state"));
+        public static final Type<State> TYPE = new Type<>(Ids.parse("wflib:soldier_gear_state"));
         static final StreamCodec<FriendlyByteBuf, State> CODEC = CustomPacketPayload.codec((p, b) -> b.writeUtf(p.json, MAX_JSON * 4), b -> new State(b.readUtf(MAX_JSON * 4)));
 
         @Override

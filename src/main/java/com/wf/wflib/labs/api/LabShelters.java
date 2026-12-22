@@ -3,7 +3,6 @@ package com.wf.wflib.labs.api;
 import com.wf.wflib.core.api.WFRegistry;
 import java.util.ArrayList;
 import java.util.Comparator;
-import net.minecraft.resources.ResourceLocation;
 
 import java.util.List;
 import java.util.function.Function;
@@ -11,6 +10,7 @@ import java.util.function.Supplier;
 import java.util.function.ToDoubleFunction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.LivingEntity;
+import com.wf.wflib.platform.ids.Ids;
 
 /** Shelters; {@code hazards} tables run every hazard in the open plus in each of these. Same freeze rules as {@link LabLaunchers}. */
 public final class LabShelters {
@@ -21,11 +21,11 @@ public final class LabShelters {
     }
 
     public static LabShelter register(LabShelter shelter) {
-        return REGISTRY.register(ResourceLocation.parse(shelter.id()), shelter);
+        return REGISTRY.register(Ids.parse(shelter.id()), shelter);
     }
 
     public static void registerLazy(String id, Supplier<List<LabShelter>> shelters) {
-        LAZY.register(ResourceLocation.parse(id), shelters);
+        LAZY.register(Ids.parse(id), shelters);
     }
 
     public static List<LabShelter> all() {

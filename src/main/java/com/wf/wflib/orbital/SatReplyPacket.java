@@ -4,13 +4,13 @@ import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.minecraft.resources.ResourceLocation;
 import com.wf.wflib.core.api.WFLib;
+import com.wf.wflib.platform.ids.Ids;
 
 /** Command bus answer to a {@link SatCommandPacket}, for the Satellites console. */
 public record SatReplyPacket(long satId, String line) implements CustomPacketPayload {
     public static final Type<SatReplyPacket> TYPE =
-            new Type<>(ResourceLocation.fromNamespaceAndPath(WFLib.MODID, "pda_sat_reply"));
+            new Type<>(Ids.of(WFLib.MODID, "pda_sat_reply"));
     public static final StreamCodec<FriendlyByteBuf, SatReplyPacket> STREAM_CODEC = StreamCodec.composite(
             ByteBufCodecs.VAR_LONG, SatReplyPacket::satId, ByteBufCodecs.stringUtf8(512), SatReplyPacket::line,
             SatReplyPacket::new);

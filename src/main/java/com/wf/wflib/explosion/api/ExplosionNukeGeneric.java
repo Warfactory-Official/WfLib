@@ -58,7 +58,7 @@ public final class ExplosionNukeGeneric {
 
         e.igniteForSeconds(5F);
 
-        if (doKnockback) {
+        if (doKnockback && !(e instanceof BlastTarget t && !t.pushedByBlast())) {
             double knockX = entX - x;
             double knockY = entY - y;
             double knockZ = entZ - z;

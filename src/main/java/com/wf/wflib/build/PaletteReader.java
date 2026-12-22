@@ -14,6 +14,8 @@ import net.minecraft.util.datafix.fixes.References;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
+import com.wf.wflib.platform.ids.Ids;
+import com.wf.wflib.platform.nbt.Nbt;
 
 /** Turns a {@code {Name, Properties}} palette entry into a {@link BlockState}, upgrading it on the way. */
 final class PaletteReader {
@@ -31,7 +33,7 @@ final class PaletteReader {
 
     BlockState read(CompoundTag entry) {
         CompoundTag fixed = this.upgrade(entry);
-        ResourceLocation id = ResourceLocation.tryParse(fixed.getString("Name"));
+        ResourceLocation id = Ids.tryParse(Nbt.getString(fixed, "Name"));
         if (id == null || this.blocks.get(ResourceKey.create(Registries.BLOCK, id)).isEmpty()) {
             this.unresolved++;
             return Blocks.AIR.defaultBlockState();

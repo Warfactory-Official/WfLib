@@ -44,6 +44,8 @@ import java.util.UUID;
 import com.wf.wflib.mine.MineSectionWatch;
 import com.wf.wflib.missile.api.Defusal;
 import com.wf.wflib.missile.api.DefuseMethod;
+import com.wf.wflib.platform.ids.Ids;
+import com.wf.wflib.platform.nbt.Nbt;
 
 /**
  * A mine: ordnance that is deployed rather than fired, lies where it was put, and goes off when something it was
@@ -372,7 +374,7 @@ public class MineEntity extends Entity implements WarheadCarrier, IDetonatableEn
     @Nullable
     public ResourceLocation getPresetId() {
         String id = this.entityData.get(PRESET);
-        return id.isEmpty() ? null : ResourceLocation.tryParse(id);
+        return id.isEmpty() ? null : Ids.tryParse(id);
     }
 
     /** @return the finish this mine is wearing, which is a fact about the ground it is lying on. */
@@ -448,7 +450,7 @@ public class MineEntity extends Entity implements WarheadCarrier, IDetonatableEn
     @Nullable
     public ResourceLocation canisterMineId() {
         String id = this.entityData.get(CANISTER_MINE);
-        return id.isEmpty() ? null : ResourceLocation.tryParse(id);
+        return id.isEmpty() ? null : Ids.tryParse(id);
     }
 
     /** @return how full the rack is, 0 (empty) to 1 (full); 0 for anything that is not a rack. */
@@ -1385,10 +1387,10 @@ public class MineEntity extends Entity implements WarheadCarrier, IDetonatableEn
         }
 
         if (this.teamId != null) {
-            tag.putUUID("TeamId", this.teamId);
+            Nbt.putUUID(tag, "TeamId", this.teamId);
         }
         if (this.ownerId != null) {
-            tag.putUUID("OwnerId", this.ownerId);
+            Nbt.putUUID(tag, "OwnerId", this.ownerId);
         }
         if (this.presetId != null) {
             tag.putString("Preset", this.presetId.toString());
@@ -1405,95 +1407,95 @@ public class MineEntity extends Entity implements WarheadCarrier, IDetonatableEn
 
     @Override
     protected void readAdditionalSaveData(CompoundTag tag) {
-        if (tag.contains("Model")) {
-            ResourceLocation model = MineModels.parse(tag.getString("Model"));
+        if (Nbt.contains(tag, "Model")) {
+            ResourceLocation model = MineModels.parse(Nbt.getString(tag, "Model"));
             this.entityData.set(MODEL_ID, model.toString());
-            if (!(tag.contains("Width") && tag.contains("Height"))) {
+            if (!(Nbt.contains(tag, "Width") && Nbt.contains(tag, "Height"))) {
                 Vec3 size = MineModels.size(model);
                 setSize(size.x, size.y);
             }
         }
-        if (tag.contains("Width") && tag.contains("Height")) {
-            setSize(tag.getFloat("Width"), tag.getFloat("Height"));
+        if (Nbt.contains(tag, "Width") && Nbt.contains(tag, "Height")) {
+            setSize(Nbt.getFloat(tag, "Width"), Nbt.getFloat(tag, "Height"));
         }
 
-        if (tag.contains("Detonation")) {
-            this.detonationId = Warheads.parse(tag.getString("Detonation"));
+        if (Nbt.contains(tag, "Detonation")) {
+            this.detonationId = Warheads.parse(Nbt.getString(tag, "Detonation"));
             this.detonation = Warheads.get(this.detonationId);
         }
-        if (tag.contains("Trigger")) {
-            this.triggerId = MineTriggers.parse(tag.getString("Trigger"));
+        if (Nbt.contains(tag, "Trigger")) {
+            this.triggerId = MineTriggers.parse(Nbt.getString(tag, "Trigger"));
             this.trigger = MineTriggers.get(this.triggerId);
-        } else if (tag.contains("Target")) {
-            this.triggerId = MineTriggers.parse(tag.getString("Target"));
+        } else if (Nbt.contains(tag, "Target")) {
+            this.triggerId = MineTriggers.parse(Nbt.getString(tag, "Target"));
             this.trigger = MineTriggers.get(this.triggerId);
         }
-        this.fragmentCount = tag.contains("FragmentCount") ? tag.getInt("FragmentCount") : this.fragmentCount;
-        this.blastHalfAngle = tag.contains("BlastHalfAngle")
-                ? Mth.clamp(tag.getFloat("BlastHalfAngle"), 1.0f, 89.0f) : this.blastHalfAngle;
-        this.blastDirection = tag.contains("BlastY")
-                ? new Vec3(tag.getDouble("BlastX"), tag.getDouble("BlastY"), tag.getDouble("BlastZ"))
+        this.fragmentCount = Nbt.contains(tag, "FragmentCount") ? Nbt.getInt(tag, "FragmentCount") : this.fragmentCount;
+        this.blastHalfAngle = Nbt.contains(tag, "BlastHalfAngle")
+                ? Mth.clamp(Nbt.getFloat(tag, "BlastHalfAngle"), 1.0f, 89.0f) : this.blastHalfAngle;
+        this.blastDirection = Nbt.contains(tag, "BlastY")
+                ? new Vec3(Nbt.getDouble(tag, "BlastX"), Nbt.getDouble(tag, "BlastY"), Nbt.getDouble(tag, "BlastZ"))
                 : null;
-        this.blastAlongFacing = tag.getBoolean("BlastAlongFacing");
+        this.blastAlongFacing = Nbt.getBoolean(tag, "BlastAlongFacing");
 
-        this.triggerRange = tag.contains("TriggerRange") ? tag.getDouble("TriggerRange") : this.triggerRange;
-        this.sneakTriggerRange = tag.contains("SneakTriggerRange")
-                ? tag.getDouble("SneakTriggerRange") : this.sneakTriggerRange;
-        this.arc = tag.contains("Arc") ? tag.getDouble("Arc") : this.arc;
-        this.scanInterval = Math.max(1, tag.contains("ScanInterval") ? tag.getInt("ScanInterval") : this.scanInterval);
+        this.triggerRange = Nbt.contains(tag, "TriggerRange") ? Nbt.getDouble(tag, "TriggerRange") : this.triggerRange;
+        this.sneakTriggerRange = Nbt.contains(tag, "SneakTriggerRange")
+                ? Nbt.getDouble(tag, "SneakTriggerRange") : this.sneakTriggerRange;
+        this.arc = Nbt.contains(tag, "Arc") ? Nbt.getDouble(tag, "Arc") : this.arc;
+        this.scanInterval = Math.max(1, Nbt.contains(tag, "ScanInterval") ? Nbt.getInt(tag, "ScanInterval") : this.scanInterval);
 
-        this.armDelay = tag.contains("ArmDelay") ? tag.getInt("ArmDelay") : this.armDelay;
-        this.requiresActivation = tag.getBoolean("RequiresActivation");
-        setState(tag.contains("State") ? State.byId(tag.getByte("State")) : this.state);
-        this.armTicks = tag.getInt("ArmTicks");
-        this.fuse = tag.contains("Fuse") ? tag.getInt("Fuse") : -1;
-        this.bouncing = tag.getBoolean("Bouncing");
+        this.armDelay = Nbt.contains(tag, "ArmDelay") ? Nbt.getInt(tag, "ArmDelay") : this.armDelay;
+        this.requiresActivation = Nbt.getBoolean(tag, "RequiresActivation");
+        setState(Nbt.contains(tag, "State") ? State.byId(Nbt.getByte(tag, "State")) : this.state);
+        this.armTicks = Nbt.getInt(tag, "ArmTicks");
+        this.fuse = Nbt.contains(tag, "Fuse") ? Nbt.getInt(tag, "Fuse") : -1;
+        this.bouncing = Nbt.getBoolean(tag, "Bouncing");
 
-        if (tag.contains("DefuseMethod")) {
-            this.defuseMethod = defuseMethod(tag.getString("DefuseMethod"));
+        if (Nbt.contains(tag, "DefuseMethod")) {
+            this.defuseMethod = defuseMethod(Nbt.getString(tag, "DefuseMethod"));
         }
-        if (tag.contains("DefuseTool")) {
-            ResourceLocation toolTag = ResourceLocation.tryParse(tag.getString("DefuseTool"));
+        if (Nbt.contains(tag, "DefuseTool")) {
+            ResourceLocation toolTag = Ids.tryParse(Nbt.getString(tag, "DefuseTool"));
             this.defuseTool = toolTag == null ? null : TagKey.create(Registries.ITEM, toolTag);
         }
-        this.defuseTicks = tag.contains("DefuseTicks") ? tag.getInt("DefuseTicks") : this.defuseTicks;
-        this.defuseFailChance = tag.contains("DefuseFailChance")
-                ? tag.getFloat("DefuseFailChance") : this.defuseFailChance;
+        this.defuseTicks = Nbt.contains(tag, "DefuseTicks") ? Nbt.getInt(tag, "DefuseTicks") : this.defuseTicks;
+        this.defuseFailChance = Nbt.contains(tag, "DefuseFailChance")
+                ? Nbt.getFloat(tag, "DefuseFailChance") : this.defuseFailChance;
 
-        if (tag.contains("Camo")) {
-            this.entityData.set(CAMO, MineCamo.parse(tag.getString("Camo"))
+        if (Nbt.contains(tag, "Camo")) {
+            this.entityData.set(CAMO, MineCamo.parse(Nbt.getString(tag, "Camo"))
                     .id());
         }
-        this.buriable = tag.getBoolean("Buriable");
+        this.buriable = Nbt.getBoolean(tag, "Buriable");
         this.entityData.set(BURIABLE, this.buriable);
-        if (tag.contains("CanisterCapacity")) {
-            this.entityData.set(CANISTER_CAPACITY, tag.getByte("CanisterCapacity"));
-            setCanisters(tag.getByte("Canisters"));
+        if (Nbt.contains(tag, "CanisterCapacity")) {
+            this.entityData.set(CANISTER_CAPACITY, Nbt.getByte(tag, "CanisterCapacity"));
+            setCanisters(Nbt.getByte(tag, "Canisters"));
         }
-        if (tag.contains("CanisterMine")) {
-            this.entityData.set(CANISTER_MINE, tag.getString("CanisterMine"));
+        if (Nbt.contains(tag, "CanisterMine")) {
+            this.entityData.set(CANISTER_MINE, Nbt.getString(tag, "CanisterMine"));
         }
-        this.entityData.set(BURIED, tag.getBoolean("Buried"));
+        this.entityData.set(BURIED, Nbt.getBoolean(tag, "Buried"));
         refreshDimensions();
 
-        this.floats = tag.getBoolean("Floats");
-        this.draught = tag.getDouble("Draught");
-        this.selfDestructTicks = tag.getInt("SelfDestruct");
-        this.lifeTicks = tag.getInt("Life");
-        this.armsOnlyInWater = tag.getBoolean("WaterOnly");
-        this.entityData.set(MOORED, tag.getBoolean("Moored"));
-        this.bounceHeight = tag.contains("BounceHeight") ? tag.getDouble("BounceHeight") : this.bounceHeight;
-        this.tumble = tag.contains("Tumble") ? Math.max(0.0f, tag.getFloat("Tumble")) : this.tumble;
-        this.restTilt = tag.contains("RestTilt") ? Mth.clamp(tag.getFloat("RestTilt"), 0.0f, 89.0f) : this.restTilt;
-        setRoll(tag.getFloat("Roll"));
+        this.floats = Nbt.getBoolean(tag, "Floats");
+        this.draught = Nbt.getDouble(tag, "Draught");
+        this.selfDestructTicks = Nbt.getInt(tag, "SelfDestruct");
+        this.lifeTicks = Nbt.getInt(tag, "Life");
+        this.armsOnlyInWater = Nbt.getBoolean(tag, "WaterOnly");
+        this.entityData.set(MOORED, Nbt.getBoolean(tag, "Moored"));
+        this.bounceHeight = Nbt.contains(tag, "BounceHeight") ? Nbt.getDouble(tag, "BounceHeight") : this.bounceHeight;
+        this.tumble = Nbt.contains(tag, "Tumble") ? Math.max(0.0f, Nbt.getFloat(tag, "Tumble")) : this.tumble;
+        this.restTilt = Nbt.contains(tag, "RestTilt") ? Mth.clamp(Nbt.getFloat(tag, "RestTilt"), 0.0f, 89.0f) : this.restTilt;
+        setRoll(Nbt.getFloat(tag, "Roll"));
         this.rollO = this.roll;
-        this.spinYaw = tag.getFloat("SpinYaw");
-        this.spinPitch = tag.getFloat("SpinPitch");
-        this.spinRoll = tag.getFloat("SpinRoll");
+        this.spinYaw = Nbt.getFloat(tag, "SpinYaw");
+        this.spinPitch = Nbt.getFloat(tag, "SpinPitch");
+        this.spinRoll = Nbt.getFloat(tag, "SpinRoll");
 
-        this.teamId = tag.hasUUID("TeamId") ? tag.getUUID("TeamId") : null;
-        this.ownerId = tag.hasUUID("OwnerId") ? tag.getUUID("OwnerId") : null;
-        this.presetId = tag.contains("Preset") ? ResourceLocation.tryParse(tag.getString("Preset")) : null;
+        this.teamId = Nbt.hasUUID(tag, "TeamId") ? Nbt.getUUID(tag, "TeamId") : null;
+        this.ownerId = Nbt.hasUUID(tag, "OwnerId") ? Nbt.getUUID(tag, "OwnerId") : null;
+        this.presetId = Nbt.contains(tag, "Preset") ? Ids.tryParse(Nbt.getString(tag, "Preset")) : null;
         this.entityData.set(PRESET, this.presetId == null ? "" : this.presetId.toString());
 
         // The world may have changed under it while it was unloaded, so it settles once more on load.

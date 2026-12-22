@@ -2,9 +2,9 @@ package com.wf.wflib.damage.api;
 
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.damagesource.DamageType;
 import com.wf.wflib.core.api.WFLib;
+import com.wf.wflib.platform.ids.Ids;
 
 /** {@link ResourceKey}s for the mod's custom {@link DamageType}s. */
 public final class WFDamageTypes {
@@ -28,6 +28,6 @@ public final class WFDamageTypes {
     }
 
     private static ResourceKey<DamageType> key(String name) {
-        return ResourceKey.create(Registries.DAMAGE_TYPE, ResourceLocation.fromNamespaceAndPath(WFLib.MODID, name));
+        return ResourceKey.create(Registries.DAMAGE_TYPE, Ids.of(WFLib.MODID, name));
     }
 }

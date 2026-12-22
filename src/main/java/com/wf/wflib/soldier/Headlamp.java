@@ -9,7 +9,6 @@ import java.util.UUID;
 import net.minecraft.core.component.DataComponentType;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.codec.ByteBufCodecs;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
@@ -24,6 +23,7 @@ import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredRegister;
 import top.theillusivec4.curios.api.CuriosApi;
 import top.theillusivec4.curios.api.SlotResult;
+import com.wf.wflib.platform.ids.Ids;
 
 /**
  * The headlamp: a Curios {@code head} item soldiers wear, and the only source of a soldier's light. Without Curios
@@ -31,11 +31,11 @@ import top.theillusivec4.curios.api.SlotResult;
  */
 public final class Headlamp {
     public static final DeferredHolder<Item, Item> ITEM = DeferredHolder.create(Registries.ITEM,
-            ResourceLocation.fromNamespaceAndPath(WFLib.MODID, "headlamp"));
+            Ids.of(WFLib.MODID, "headlamp"));
 
     /** On the headlamp stack a player wears: switched on. Soldiers' lamps follow the dark instead and ignore it. */
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<Boolean>> LIT = DeferredHolder.create(
-            Registries.DATA_COMPONENT_TYPE, ResourceLocation.fromNamespaceAndPath(WFLib.MODID, "headlamp_on"));
+            Registries.DATA_COMPONENT_TYPE, Ids.of(WFLib.MODID, "headlamp_on"));
     /** Players whose lamp the server last told clients is on. */
     private static final Set<UUID> SHINING = new HashSet<>();
 

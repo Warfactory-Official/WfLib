@@ -12,6 +12,7 @@ import net.minecraft.world.level.saveddata.SavedData;
 import java.util.Collection;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import com.wf.wflib.platform.nbt.Nbt;
 
 /** Per-level store of every sim kind's records. Unknown kinds in a save (addon removed) are dropped. */
 public final class SimWorld extends SavedData {
@@ -46,8 +47,8 @@ public final class SimWorld extends SavedData {
         SimWorld world = new SimWorld();
         for (SimTier<?> tier : world.tiers.values()) {
             String key = tier.kind().id().toString();
-            if (tier.kind().persistent() && tag.contains(key)) {
-                tier.load(tag.getCompound(key));
+            if (tier.kind().persistent() && Nbt.contains(tag, key)) {
+                tier.load(Nbt.getCompound(tag, key));
             }
         }
         return world;

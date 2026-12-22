@@ -21,6 +21,7 @@ import java.util.ArrayList;
 import java.util.List;
 import com.wf.wflib.core.api.WFLib;
 import net.minecraft.core.registries.BuiltInRegistries;
+import com.wf.wflib.platform.ids.Ids;
 
 @PrefixGameTestTemplate(false)
 public class MagazineGameTest {
@@ -29,7 +30,7 @@ public class MagazineGameTest {
     private static final ResourceLocation TRACER = rl("12.7x99/tracer");
 
     private static ResourceLocation rl(String p) {
-        return ResourceLocation.fromNamespaceAndPath(WFLib.MODID, p);
+        return Ids.of(WFLib.MODID, p);
     }
 
     @GameTest(templateNamespace = WFLib.MODID, template = TEMPLATE)

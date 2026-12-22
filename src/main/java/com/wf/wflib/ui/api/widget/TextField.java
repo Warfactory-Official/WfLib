@@ -38,11 +38,12 @@ public record TextField(TextLine line, String prompt, float w, float h, int back
             Canvas canvas = ev.canvas;
             boolean focused = line.focused();
             boolean gamma = UiSkin.current().active();
-            int back = gamma ? PdaTheme.GAMMA.field() : TextField.this.back;
-            int edge = gamma ? PdaTheme.GAMMA.edge() : TextField.this.edge;
-            int focusEdge = gamma ? PdaTheme.GAMMA.text() : TextField.this.focusEdge;
-            int textColour = gamma ? PdaTheme.GAMMA.text() : TextField.this.textColour;
-            int promptColour = gamma ? PdaTheme.GAMMA.dim() : TextField.this.promptColour;
+            PdaTheme t = UiSkin.current().theme();
+            int back = gamma ? t.field() : TextField.this.back;
+            int edge = gamma ? t.edge() : TextField.this.edge;
+            int focusEdge = gamma ? t.text() : TextField.this.focusEdge;
+            int textColour = gamma ? t.text() : TextField.this.textColour;
+            int promptColour = gamma ? t.dim() : TextField.this.promptColour;
             canvas.fill(x, y, x + w, y + h, focused ? focusEdge : edge);
             canvas.fill(x + 1, y + 1, x + w - 1, y + h - 1, back);
             float ty = y + (h - canvas.lineHeight()) / 2 + 1;

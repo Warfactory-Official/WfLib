@@ -15,6 +15,7 @@ import java.util.List;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.Future;
 import java.util.function.Predicate;
+import com.wf.wflib.platform.nbt.Nbt;
 
 /**
  * One kind's records in one level. While a pass is in flight the list belongs to the worker: reads await it,
@@ -165,10 +166,10 @@ public final class SimTier<R> {
 
     /** {@link SimWorld} only. */
     public void load(CompoundTag tag) {
-        ListTag list = tag.getList("Records", Tag.TAG_COMPOUND);
+        ListTag list = Nbt.getList(tag, "Records", Tag.TAG_COMPOUND);
         for (int i = 0; i < list.size(); i++) {
-            this.records.add(this.kind.load(list.getCompound(i)));
+            this.records.add(this.kind.load(Nbt.getCompound(list, i)));
         }
-        this.meta = tag.getCompound("Meta");
+        this.meta = Nbt.getCompound(tag, "Meta");
     }
 }

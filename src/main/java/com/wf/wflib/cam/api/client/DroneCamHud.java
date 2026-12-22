@@ -15,8 +15,8 @@ import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.resources.ResourceLocation;
 import org.jetbrains.annotations.Nullable;
-import com.wf.wflib.cam.client.FeedGimbal;
 import com.wf.wflib.core.api.WFLib;
+import com.wf.wflib.platform.ids.Ids;
 
 import static com.wf.wflib.ui.api.Ui.at;
 import static com.wf.wflib.ui.api.Ui.column;
@@ -33,7 +33,7 @@ import static com.wf.wflib.ui.api.Ui.when;
  * leaves those to the host mod's flight HUD. Watched drone/mounted feeds skip the burned-in {@link CameraOsd}.
  */
 public final class DroneCamHud {
-    public static final ResourceLocation LAYOUT = ResourceLocation.fromNamespaceAndPath(WFLib.MODID, "drone_cam");
+    public static final ResourceLocation LAYOUT = Ids.of(WFLib.MODID, "drone_cam");
     static final Subject<DroneCamHud> CAM = Subject.register("drone_cam", DroneCamHud.class, DroneCamHud::active);
     private static final DroneCamHud INSTANCE = new DroneCamHud();
     /** Client ticks a pilot report stays live. */
@@ -138,7 +138,7 @@ public final class DroneCamHud {
     /** After every HUD source it must draw over. */
     public static void addToHud() {
         UiLayout hud = UiLayouts.get(LAYOUT);
-        UiHud.addSource(UiHud.Layer.MAIN, ResourceLocation.fromNamespaceAndPath(WFLib.MODID, "drone_cam"), 0, out -> {
+        UiHud.addSource(UiHud.Layer.MAIN, Ids.of(WFLib.MODID, "drone_cam"), 0, out -> {
             if (active() == null) {
                 return;
             }

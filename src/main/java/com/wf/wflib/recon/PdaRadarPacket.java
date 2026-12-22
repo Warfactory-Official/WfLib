@@ -5,14 +5,14 @@ import com.wf.wflib.recon.api.ScopeFrame;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.minecraft.resources.ResourceLocation;
 import org.jetbrains.annotations.Nullable;
 import com.wf.wflib.core.api.WFLib;
+import com.wf.wflib.platform.ids.Ids;
 
 /** Radar app picture: {@code frame} null <=> no uplink (or no net). */
 public record PdaRadarPacket(boolean hasNet, Uplink.Link link, @Nullable ScopeFrame frame) implements CustomPacketPayload {
     public static final Type<PdaRadarPacket> TYPE =
-            new Type<>(ResourceLocation.fromNamespaceAndPath(WFLib.MODID, "pda_radar"));
+            new Type<>(Ids.of(WFLib.MODID, "pda_radar"));
     public static final StreamCodec<RegistryFriendlyByteBuf, PdaRadarPacket> STREAM_CODEC =
             StreamCodec.of(PdaRadarPacket::write, PdaRadarPacket::read);
 

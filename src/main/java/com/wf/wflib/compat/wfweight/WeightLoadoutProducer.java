@@ -36,6 +36,7 @@ import net.neoforged.neoforge.common.util.FakePlayer;
 
 import java.util.ArrayList;
 import java.util.List;
+import com.wf.wflib.platform.ids.Ids;
 
 /**
  * Armour piece x weapon x ammo load x kit on a real player inventory: wfweight's own stack weights, carry capacity,
@@ -268,7 +269,7 @@ public final class WeightLoadoutProducer implements LabProducer {
                 if (star < 0) {
                     throw new IllegalArgumentException("load part needs id*count: " + part);
                 }
-                ResourceLocation id = ResourceLocation.parse(part.substring(0, star));
+                ResourceLocation id = Ids.parse(part.substring(0, star));
                 int count = Integer.parseInt(part.substring(star + 1));
                 stack(id, count, stacks);
             }

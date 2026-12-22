@@ -5,7 +5,6 @@ import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import com.wf.wflib.round.terrain.AsyncTerrainSource;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -18,6 +17,7 @@ import org.slf4j.Logger;
 
 import java.util.Optional;
 import com.wf.wflib.core.api.WFLib;
+import com.wf.wflib.platform.ids.Ids;
 
 /**
  * Block penetration resistance, mm steel-eq per metre, impulse toughness, kg m/s, and ricochet critical grazing
@@ -31,7 +31,7 @@ import com.wf.wflib.core.api.WFLib;
 public final class PenTable {
 
     public static final DataMapType<Block, Resistance> PENETRATION = DataMapType.builder(
-                    ResourceLocation.fromNamespaceAndPath(WFLib.MODID, "penetration"), Registries.BLOCK, Resistance.CODEC)
+                    Ids.of(WFLib.MODID, "penetration"), Registries.BLOCK, Resistance.CODEC)
             .synced(Resistance.CODEC, false).build();
     private static final Logger LOGGER = LogUtils.getLogger();
     /** By {@code Block.BLOCK_STATE_REGISTRY} id; null => resolve per call. */

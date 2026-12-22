@@ -6,7 +6,6 @@ import com.wf.wflib.fire.api.WFFireData;
 import com.wf.wflib.fire.client.FireClient;
 import com.wf.wflib.fire.debug.FireDebug;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobCategory;
@@ -20,6 +19,7 @@ import net.neoforged.neoforge.registries.DeferredRegister;
 import net.neoforged.neoforge.registries.NeoForgeRegistries;
 import com.wf.wflib.core.api.WFLib;
 import com.wf.wflib.fire.api.FireLingeringEntity;
+import com.wf.wflib.platform.ids.Ids;
 
 public final class FireSystem implements WFSystem {
     private static final DeferredRegister<EntityType<?>> ENTITY_TYPES =
@@ -42,7 +42,7 @@ public final class FireSystem implements WFSystem {
 
     public static final DeferredHolder<SoundEvent, SoundEvent> FIRE_DISINTEGRATION = SOUND_EVENTS.register(
             "weapon.fire.disintegration", () -> SoundEvent.createVariableRangeEvent(
-                    ResourceLocation.fromNamespaceAndPath(WFLib.MODID, "weapon.fire.disintegration")));
+                    Ids.of(WFLib.MODID, "weapon.fire.disintegration")));
 
     public static final DeferredHolder<AttachmentType<?>, AttachmentType<WFFireData>> FIRE_DATA =
             ATTACHMENT_TYPES.register("fire", () ->

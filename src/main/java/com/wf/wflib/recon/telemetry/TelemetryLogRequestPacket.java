@@ -4,17 +4,17 @@ import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.neoforge.network.PacketDistributor;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
 import com.wf.wflib.recon.api.TelemetryLog;
 import com.wf.wflib.core.api.WFLib;
+import com.wf.wflib.platform.ids.Ids;
 
 /** Telemetry app open -> history after {@code seq}. */
 public record TelemetryLogRequestPacket(long after) implements CustomPacketPayload {
     public static final Type<TelemetryLogRequestPacket> TYPE =
-            new Type<>(ResourceLocation.fromNamespaceAndPath(WFLib.MODID, "telemetry_log_request"));
+            new Type<>(Ids.of(WFLib.MODID, "telemetry_log_request"));
     public static final StreamCodec<FriendlyByteBuf, TelemetryLogRequestPacket> STREAM_CODEC = StreamCodec.composite(
             ByteBufCodecs.VAR_LONG, TelemetryLogRequestPacket::after, TelemetryLogRequestPacket::new);
 

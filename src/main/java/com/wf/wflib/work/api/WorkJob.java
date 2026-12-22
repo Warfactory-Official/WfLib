@@ -11,6 +11,8 @@ import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import java.util.UUID;
 import net.minecraft.core.registries.Registries;
 import org.jetbrains.annotations.Nullable;
+import com.wf.wflib.platform.ids.Ids;
+import com.wf.wflib.platform.nbt.Nbt;
 
 /** A {@link WorkQueue} with somewhere to be and a name on it. */
 public final class WorkJob {
@@ -132,7 +134,7 @@ public final class WorkJob {
 
     public CompoundTag save() {
         CompoundTag tag = new CompoundTag();
-        tag.putUUID("Id", this.id);
+        Nbt.putUUID(tag, "Id", this.id);
         tag.putString("Kind", this.kind.toString());
         tag.putString("Dimension", this.dimension.location().toString());
         tag.putIntArray("Bounds", new int[]{this.bounds.minX(), this.bounds.minY(), this.bounds.minZ(),
@@ -148,19 +150,19 @@ public final class WorkJob {
     }
 
     public static WorkJob load(CompoundTag tag) {
-        int[] b = tag.getIntArray("Bounds");
+        int[] b = Nbt.getIntArray(tag, "Bounds");
         BoundingBox bounds = b.length == 6
                 ? new BoundingBox(b[0], b[1], b[2], b[3], b[4], b[5])
                 : new BoundingBox(BlockPos.ZERO);
-        ResourceLocation dimensionId = ResourceLocation.tryParse(tag.getString("Dimension"));
+        ResourceLocation dimensionId = Ids.tryParse(Nbt.getString(tag, "Dimension"));
         ResourceKey<Level> dimension = ResourceKey.create(Registries.DIMENSION,
                 dimensionId != null ? dimensionId : Level.OVERWORLD.location());
-        ResourceLocation kind = ResourceLocation.tryParse(tag.getString("Kind"));
-        WorkJob job = new WorkJob(tag.getUUID("Id"),
-                kind != null ? kind : ResourceLocation.withDefaultNamespace("unknown"),
-                dimension, bounds, tag.getString("Label"), tag.getLong("CreatedAt"),
-                WorkQueue.load(tag.getCompound("Queue")), tag.getCompound("Detail"));
-        job.cancelled = tag.getBoolean("Cancelled");
+        ResourceLocation kind = Ids.tryParse(Nbt.getString(tag, "Kind"));
+        WorkJob job = new WorkJob(Nbt.getUUID(tag, "Id"),
+                kind != null ? kind : Ids.withDefaultNamespace("unknown"),
+                dimension, bounds, Nbt.getString(tag, "Label"), Nbt.getLong(tag, "CreatedAt"),
+                WorkQueue.load(Nbt.getCompound(tag, "Queue")), Nbt.getCompound(tag, "Detail"));
+        job.cancelled = Nbt.getBoolean(tag, "Cancelled");
         return job;
     }
 }

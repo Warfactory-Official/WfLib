@@ -15,6 +15,7 @@ import java.util.EnumSet;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
+import com.wf.wflib.platform.ids.Ids;
 
 /**
  * Dev-only test pieces: Modular Warfare archive models ({@code modular-archive-gltf}) via GemRender.
@@ -85,14 +86,14 @@ final class MwTestArmor {
                         ExoFeature.REACTOR, ExoFeature.LIFE_SUPPORT),
                         Set.of("torso")));
         return new ExoSpec(on, off, 20.0D, parts, true, true,
-                Set.of(ResourceLocation.fromNamespaceAndPath("minecraft", "logs")), null);
+                Set.of(Ids.of("minecraft", "logs")), null);
     }
 
     private static void add(Map<ResourceLocation, ArmorPreset> presets, String path, ArmorItem.Type type,
                             String model, EquipmentSlot... occupies) {
         ArmorPreset preset = ArmorPreset.piece(path, type, 100)
                 .row(ProtectionType.IMPACT, 0.0D, 0.05D, 0.0D, 0.0D)
-                .model(ResourceLocation.fromNamespaceAndPath("mwarchive", "models/" + model + ".gltf"))
+                .model(Ids.of("mwarchive", "models/" + model + ".gltf"))
                 .occupies(occupies)
                 .build();
         presets.put(preset.id(), preset);

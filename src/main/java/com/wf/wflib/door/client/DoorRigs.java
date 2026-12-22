@@ -27,6 +27,7 @@ import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import com.wf.wflib.core.api.WFLib;
 import java.util.EnumMap;
+import com.wf.wflib.platform.ids.Ids;
 
 /**
  * Every door as a GemRender model: the meshes NTM ships, given a skeleton, and the motion its renderers did by hand
@@ -85,7 +86,7 @@ public final class DoorRigs {
             this.handle = type == DoorType.TRANSITION_SEAL
                     ? GemRenderModels.handle(mesh("transition_seal.glb"))
                     : GemRenderModels.built(
-                            ResourceLocation.fromNamespaceAndPath(WFLib.MODID,
+                            Ids.of(WFLib.MODID,
                                     "rig/door/" + type.id() + "/" + skin),
                             id -> build(type, skin));
         }
@@ -533,11 +534,11 @@ public final class DoorRigs {
     }
 
     private static ResourceLocation mesh(String file) {
-        return ResourceLocation.fromNamespaceAndPath(WFLib.MODID, MESH_ROOT + file);
+        return Ids.of(WFLib.MODID, MESH_ROOT + file);
     }
 
     private static ResourceLocation skinTexture(String name) {
-        return ResourceLocation.fromNamespaceAndPath(WFLib.MODID, SKIN_ROOT + name + ".png");
+        return Ids.of(WFLib.MODID, SKIN_ROOT + name + ".png");
     }
 
     /** A door sheet, alpha-tested. */

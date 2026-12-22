@@ -43,6 +43,7 @@ import com.wf.wflib.pda.api.client.PdaTheme;
 import com.wf.wflib.core.api.WFLib;
 import com.wf.wflib.pda.api.client.PdaSounds;
 import com.wf.wflib.ui.api.Ui;
+import com.wf.wflib.platform.ids.Ids;
 
 import static com.wf.wflib.ui.api.Ui.at;
 import static com.wf.wflib.ui.api.Ui.list;
@@ -57,7 +58,7 @@ import static com.wf.wflib.ui.api.Ui.when;
  * coming overhead, a hunter closing.
  */
 public final class SatellitesApp implements PdaApp {
-    private static final ResourceLocation ID = ResourceLocation.fromNamespaceAndPath(WFLib.MODID, "satellites");
+    private static final ResourceLocation ID = Ids.of(WFLib.MODID, "satellites");
     static final Subject<SatellitesApp> APP = Subject.register("pda_sats", SatellitesApp.class,
             () -> SatellitesApp.instance);
     static final Subject<Row> ROW = Subject.register("pda_sat", Row.class);

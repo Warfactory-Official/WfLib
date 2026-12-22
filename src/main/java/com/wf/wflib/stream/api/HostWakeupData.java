@@ -19,6 +19,8 @@ import java.util.Collection;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
+import com.wf.wflib.platform.ids.Ids;
+import com.wf.wflib.platform.nbt.Nbt;
 
 /** Last known position of every {@link com.wf.wflib.stream.api.DetachedBodyHost}, for waking one from unloaded terrain. */
 public final class HostWakeupData extends SavedData {
@@ -48,18 +50,18 @@ public final class HostWakeupData extends SavedData {
 
     private static HostWakeupData load(CompoundTag tag, HolderLookup.Provider registries) {
         HostWakeupData data = new HostWakeupData();
-        ListTag list = tag.getList("Hosts", Tag.TAG_COMPOUND);
+        ListTag list = Nbt.getList(tag, "Hosts", Tag.TAG_COMPOUND);
         for (int i = 0; i < list.size(); i++) {
-            CompoundTag entry = list.getCompound(i);
-            ResourceLocation dimensionId = ResourceLocation.tryParse(entry.getString("Dimension"));
-            if (dimensionId == null || !entry.hasUUID("Id")) {
+            CompoundTag entry = Nbt.getCompound(list, i);
+            ResourceLocation dimensionId = Ids.tryParse(Nbt.getString(entry, "Dimension"));
+            if (dimensionId == null || !Nbt.hasUUID(entry, "Id")) {
                 continue;
             }
-            UUID id = entry.getUUID("Id");
+            UUID id = Nbt.getUUID(entry, "Id");
             data.entries.put(id, new Entry(id,
                     ResourceKey.create(Registries.DIMENSION, dimensionId),
-                    new Vec3(entry.getDouble("X"), entry.getDouble("Y"), entry.getDouble("Z")),
-                    entry.getLong("GameTime")));
+                    new Vec3(Nbt.getDouble(entry, "X"), Nbt.getDouble(entry, "Y"), Nbt.getDouble(entry, "Z")),
+                    Nbt.getLong(entry, "GameTime")));
         }
         return data;
     }
@@ -69,7 +71,7 @@ public final class HostWakeupData extends SavedData {
         ListTag list = new ListTag();
         for (Entry entry : this.entries.values()) {
             CompoundTag element = new CompoundTag();
-            element.putUUID("Id", entry.hostId());
+            Nbt.putUUID(element, "Id", entry.hostId());
             element.putString("Dimension", entry.dimension().location().toString());
             element.putDouble("X", entry.position().x);
             element.putDouble("Y", entry.position().y);

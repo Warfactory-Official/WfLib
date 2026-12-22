@@ -28,6 +28,7 @@ import java.util.Map;
 import java.util.Set;
 import com.wf.wflib.core.api.WFLib;
 import java.util.Collections;
+import com.wf.wflib.platform.ids.Ids;
 
 /** Tracks heard by this player's PDA, with the trail each has flown; drawn on every map host and the PDA. */
 @EventBusSubscriber(modid = WFLib.MODID, value = Dist.CLIENT)
@@ -49,9 +50,9 @@ public final class TelemetryClient {
     private static final int COLOUR_LOST = 0x9AA0A6;
 
     private static final ResourceLocation ICON_MISSILE =
-            ResourceLocation.fromNamespaceAndPath(WFLib.MODID, "textures/map/telemetry_missile.png");
+            Ids.of(WFLib.MODID, "textures/map/telemetry_missile.png");
     private static final ResourceLocation ICON_DRONE =
-            ResourceLocation.fromNamespaceAndPath(WFLib.MODID, "textures/map/telemetry_drone.png");
+            Ids.of(WFLib.MODID, "textures/map/telemetry_drone.png");
 
     public static final class Track {
         final long id;

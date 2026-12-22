@@ -17,6 +17,7 @@ import java.util.Collections;
 import java.util.HashSet;
 import java.util.Set;
 import java.util.zip.ZipFile;
+import com.wf.wflib.platform.ids.Ids;
 
 /** External, audio-only ZIP. A pack owns its namespace; it cannot replace other resources. */
 record VoicePack(String id, Path file, Map<String, Map<String, List<Clip>>> speakers) {
@@ -78,7 +79,7 @@ record VoicePack(String id, Path file, Map<String, Map<String, List<Clip>>> spea
                     List<Clip> clips = new ArrayList<>();
                     for (var value : event.getValue().getAsJsonArray()) {
                         var clip = value.getAsJsonObject();
-                        var sound = ResourceLocation.parse(clip.get("sound").getAsString());
+                        var sound = Ids.parse(clip.get("sound").getAsString());
                         int ticks = clip.get("ticks").getAsInt();
                         if (!sound.getNamespace().equals(id) || ticks < 1 || ticks > 600 || clips.size() >= 128)
                             throw new IOException("Invalid sound, duration or variant count: " + sound);

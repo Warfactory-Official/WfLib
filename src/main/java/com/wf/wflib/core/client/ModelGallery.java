@@ -34,6 +34,7 @@ import com.wf.wflib.core.api.client.GalleryEntry;
 import com.wf.wflib.core.api.client.GltfEntry;
 import com.wf.wflib.view.api.client.Rig;
 import java.util.Locale;
+import com.wf.wflib.platform.ids.Ids;
 
 /** Every model this mod has, gathered out of the registries that hold them. */
 // TODO(C-sweep): per-owner GalleryContributor registry replaces the system imports below; no piece owns this yet.
@@ -247,7 +248,7 @@ public final class ModelGallery {
             int skins = Math.max(1, type.skins());
             for (int index = 0; index < skins; index++) {
                 int skin = index;
-                ResourceLocation id = ResourceLocation.fromNamespaceAndPath(WFLib.MODID,
+                ResourceLocation id = Ids.of(WFLib.MODID,
                         "door/" + type.id() + "/" + skin);
                 entries.add(GltfEntry.of(id, () -> doorModel(type, skin))
                         .label(skins > 1 ? type.id() + " " + skin : type.id())
@@ -304,7 +305,7 @@ public final class ModelGallery {
     }
 
     private static GalleryEntry glyphid(String name, Supplier<GlyphidModel.Skin> skin) {
-        ResourceLocation id = ResourceLocation.fromNamespaceAndPath(WFLib.MODID, "glyphid/" + name);
+        ResourceLocation id = Ids.of(WFLib.MODID, "glyphid/" + name);
         return GltfEntry.of(id, () -> {
                     GlyphidModel.Skin resolved = skin.get();
                     return resolved == null ? null : resolved.model();

@@ -4,7 +4,6 @@ import com.wf.wflib.core.api.WFSystem;
 import com.wf.wflib.explosion.client.ExplosionClient;
 import com.wf.wflib.explosion.debug.ExplosionDebug;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobCategory;
@@ -20,6 +19,7 @@ import net.neoforged.neoforge.registries.DeferredRegister;
 import com.wf.wflib.core.api.WFLib;
 import com.wf.wflib.explosion.api.EntityNukeTorex;
 import com.wf.wflib.explosion.api.ExplosionSounds;
+import com.wf.wflib.platform.ids.Ids;
 
 public final class ExplosionSystem implements WFSystem {
     private static final DeferredRegister<EntityType<?>> ENTITY_TYPES =
@@ -47,7 +47,7 @@ public final class ExplosionSystem implements WFSystem {
 
     public static final DeferredHolder<SoundEvent, SoundEvent> NUCLEAR_EXPLOSION = SOUND_EVENTS.register(
             "weapon.nuclear_explosion", () -> SoundEvent.createVariableRangeEvent(
-                    ResourceLocation.fromNamespaceAndPath(WFLib.MODID, "weapon.nuclear_explosion")));
+                    Ids.of(WFLib.MODID, "weapon.nuclear_explosion")));
 
     @Override
     public String id() {

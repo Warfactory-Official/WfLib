@@ -17,6 +17,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import com.wf.wflib.core.api.WFLib;
+import com.wf.wflib.platform.ids.Ids;
 
 /**
  * Effect registry: id -> {@link Factory}, bound per preset with trigger, chance and params
@@ -127,7 +128,7 @@ public final class ImpactEffects {
     }
 
     public static ResourceLocation rl(String path) {
-        return ResourceLocation.fromNamespaceAndPath(WFLib.MODID, path);
+        return Ids.of(WFLib.MODID, path);
     }
 
     /** An effect's params; {@link #end} refuses keys no getter read. */
@@ -181,7 +182,7 @@ public final class ImpactEffects {
                 return fallback;
             }
             ResourceLocation rl = e instanceof JsonPrimitive p && p.isString() && p.getAsString().indexOf(':') > 0
-                    ? ResourceLocation.tryParse(p.getAsString()) : null;
+                    ? Ids.tryParse(p.getAsString()) : null;
             if (rl == null) {
                 throw new IllegalArgumentException(key + ": expected namespace:path, got " + e);
             }

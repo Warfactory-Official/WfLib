@@ -7,6 +7,7 @@ import net.minecraft.world.level.block.Block;
 import net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent;
 import com.wf.wflib.door.api.DoorBlockEntity;
 import net.minecraft.core.BlockPos;
+import com.wf.wflib.platform.nbt.Nbt;
 
 /** The one thing about a door the client is not told: how many of its blocks are being powered. */
 public final class DoorProbeData {
@@ -29,6 +30,6 @@ public final class DoorProbeData {
     }
 
     public static int powered(CompoundTag data) {
-        return data.getInt(POWERED);
+        return Nbt.getInt(data, POWERED);
     }
 }

@@ -18,13 +18,14 @@ import net.minecraft.world.phys.Vec3;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import com.wf.wflib.platform.ids.Ids;
 
 import static com.wf.wflib.ui.api.Ui.layout;
 import static com.wf.wflib.ui.api.Ui.text;
 
 /** The order's name over each soldier that took it, projected onto the HUD, sized as a 0.03-block-per-pixel world billboard, brief, see-through. */
 final class OrderLabels {
-    private static final ResourceLocation LAYOUT = ResourceLocation.fromNamespaceAndPath(WFLib.MODID, "order_labels");
+    private static final ResourceLocation LAYOUT = Ids.of(WFLib.MODID, "order_labels");
     private static final OrderLabels INSTANCE = new OrderLabels();
     private static final Subject<OrderLabels> LABELS = Subject.register("order_labels", OrderLabels.class, () -> INSTANCE);
     private static final Subject<Label> LABEL = Subject.register("order_label", Label.class);

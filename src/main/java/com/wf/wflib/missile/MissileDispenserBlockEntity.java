@@ -19,6 +19,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.UUID;
+import com.wf.wflib.platform.nbt.Nbt;
 
 public class MissileDispenserBlockEntity extends BlockEntity implements MenuProvider {
 
@@ -77,7 +78,7 @@ public class MissileDispenserBlockEntity extends BlockEntity implements MenuProv
     protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.saveAdditional(tag, registries);
         if (this.controlId != null) {
-            tag.putUUID("ControlId", this.controlId);
+            Nbt.putUUID(tag, "ControlId", this.controlId);
         }
         if (this.config != null) {
             CompoundTag c = new CompoundTag();
@@ -90,11 +91,11 @@ public class MissileDispenserBlockEntity extends BlockEntity implements MenuProv
     @Override
     protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.loadAdditional(tag, registries);
-        if (tag.hasUUID("ControlId")) {
-            this.controlId = tag.getUUID("ControlId");
+        if (Nbt.hasUUID(tag, "ControlId")) {
+            this.controlId = Nbt.getUUID(tag, "ControlId");
         }
-        this.config = tag.contains("Config") ? LaunchConfig.load(tag.getCompound("Config")) : null;
-        this.wasPowered = tag.getBoolean("WasPowered");
+        this.config = Nbt.contains(tag, "Config") ? LaunchConfig.load(Nbt.getCompound(tag, "Config")) : null;
+        this.wasPowered = Nbt.getBoolean(tag, "WasPowered");
     }
 
     @Override

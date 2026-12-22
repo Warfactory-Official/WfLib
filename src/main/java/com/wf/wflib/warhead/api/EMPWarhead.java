@@ -13,10 +13,11 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import com.wf.wflib.core.api.WFLib;
+import com.wf.wflib.platform.ids.Ids;
 
 public final class EMPWarhead {
 
-    public static final ResourceLocation ID = ResourceLocation.fromNamespaceAndPath(WFLib.MODID, "emp");
+    public static final ResourceLocation ID = Ids.of(WFLib.MODID, "emp");
 
     private static final int RADIUS = 48;
     private static final int CHARGE_LOCK_SECONDS = 10;

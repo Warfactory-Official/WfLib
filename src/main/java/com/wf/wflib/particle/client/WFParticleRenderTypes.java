@@ -11,10 +11,11 @@ import net.minecraft.client.renderer.GameRenderer;
 import net.minecraft.client.renderer.texture.TextureManager;
 import net.minecraft.resources.ResourceLocation;
 import com.wf.wflib.core.api.WFLib;
+import com.wf.wflib.platform.ids.Ids;
 
 public final class WFParticleRenderTypes {
 
-    private static final ResourceLocation PARTICLE_ATLAS = ResourceLocation.withDefaultNamespace("textures/atlas/particles.png");
+    private static final ResourceLocation PARTICLE_ATLAS = Ids.withDefaultNamespace("textures/atlas/particles.png");
 
     public static final ParticleRenderType ADDITIVE = new ParticleRenderType() {
         @Override
@@ -33,7 +34,7 @@ public final class WFParticleRenderTypes {
         }
     };
     public static final ResourceLocation SHOCKWAVE_TEXTURE =
-            ResourceLocation.fromNamespaceAndPath(WFLib.MODID, "textures/particle/shockwave.png");
+            Ids.of(WFLib.MODID, "textures/particle/shockwave.png");
     public static final ParticleRenderType SHOCKWAVE = new ParticleRenderType() {
         @Override
         public BufferBuilder begin(Tesselator tesselator, TextureManager textureManager) {

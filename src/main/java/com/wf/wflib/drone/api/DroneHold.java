@@ -32,6 +32,8 @@ import org.jetbrains.annotations.Nullable;
 
 import java.util.Set;
 import net.minecraft.world.level.gameevent.GameEvent;
+import com.wf.wflib.platform.ids.Ids;
+import com.wf.wflib.platform.nbt.Nbt;
 
 /** What is slung under a drone: a crate and its hold, a strike payload, a mine rack. */
 public final class DroneHold {
@@ -510,7 +512,7 @@ public final class DroneHold {
     @Nullable
     public ResourceLocation slungMineModel() {
         String raw = this.drone.getEntityData().get(DroneEntity.LOAD_ID);
-        return raw.isEmpty() ? null : ResourceLocation.tryParse(raw);
+        return raw.isEmpty() ? null : Ids.tryParse(raw);
     }
 
     /** @return how many mines are still on the rack, as the client sees it. */
@@ -568,10 +570,10 @@ public final class DroneHold {
     }
 
     void load(CompoundTag tag) {
-        if (tag.contains("Cargo")) {
-            this.loadCargo(tag.getCompound("Cargo"));
+        if (Nbt.contains(tag, "Cargo")) {
+            this.loadCargo(Nbt.getCompound(tag, "Cargo"));
         }
-        this.setPayload(tag.contains("Payload") ? Warheads.parse(tag.getString("Payload")) : null);
-        this.setMines(tag.contains("Mines") ? MineLoad.load(tag.getCompound("Mines")) : null);
+        this.setPayload(Nbt.contains(tag, "Payload") ? Warheads.parse(Nbt.getString(tag, "Payload")) : null);
+        this.setMines(Nbt.contains(tag, "Mines") ? MineLoad.load(Nbt.getCompound(tag, "Mines")) : null);
     }
 }

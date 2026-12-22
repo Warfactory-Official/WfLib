@@ -30,6 +30,7 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.WeakHashMap;
 import com.wf.wflib.core.api.WFLib;
+import com.wf.wflib.platform.ids.Ids;
 
 /** Goggle models: item cell ({@link #INSTANCE}), on the head harness ({@link #HARNESS}), at a helmet's {@code socket_nvg}. */
 public final class NvgItemClient implements IClientItemExtensions {
@@ -45,7 +46,7 @@ public final class NvgItemClient implements IClientItemExtensions {
     private static final Map<Item, ModelCache.Handle<GemRenderGltfModel>> GOGGLES = new HashMap<>();
     private static final Map<LivingEntity, Hinge> HINGES = new WeakHashMap<>();
     private static final ModelCache.Handle<GemRenderGltfModel> HARNESS_MODEL = GemRenderModels.armor(
-            ResourceLocation.fromNamespaceAndPath(WFLib.MODID, "models/nvg/harness.glb"));
+            Ids.of(WFLib.MODID, "models/nvg/harness.glb"));
 
     /** Worn goggles: head harness with the goggle at its socket. */
     public static final ArmorAppearance HARNESS = new ArmorAppearance() {

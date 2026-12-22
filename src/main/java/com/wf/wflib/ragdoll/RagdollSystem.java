@@ -10,7 +10,6 @@ import com.wf.wflib.ragdoll.api.Ragdolls;
 import com.wf.wflib.ragdoll.client.RagdollClient;
 import net.minecraft.commands.Commands;
 import net.minecraft.commands.arguments.EntityArgument;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.bus.api.EventPriority;
@@ -26,6 +25,7 @@ import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 
 import java.util.Set;
+import com.wf.wflib.platform.ids.Ids;
 
 /** Player ragdolls: XPBD server sim -> AHF rig + jointed body through {@link AhfHooks.RigPose}. */
 public final class RagdollSystem implements WFSystem {
@@ -49,9 +49,9 @@ public final class RagdollSystem implements WFSystem {
     public void register(IEventBus modBus, ModContainer container) {
         active = true;
         AhfHooks.addRigPose(RagdollStore.HOOK);
-        ServerTicks.LEVEL_POST.register(ResourceLocation.fromNamespaceAndPath(WFLib.MODID, "ragdoll"), TickOrder.RAGDOLL,
+        ServerTicks.LEVEL_POST.register(Ids.of(WFLib.MODID, "ragdoll"), TickOrder.RAGDOLL,
                 RagdollServer::tick);
-        ServerTicks.STOPPING.register(ResourceLocation.fromNamespaceAndPath(WFLib.MODID, "ragdoll"), TickOrder.RAGDOLL_STOP,
+        ServerTicks.STOPPING.register(Ids.of(WFLib.MODID, "ragdoll"), TickOrder.RAGDOLL_STOP,
                 server -> RagdollServer.stopped());
         NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, true, LivingIncomingDamageEvent.class,
                 RagdollServer::onIncomingDamage);

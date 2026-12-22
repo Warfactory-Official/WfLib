@@ -20,11 +20,12 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.phys.Vec3;
 import com.wf.wflib.core.api.WFLib;
+import com.wf.wflib.platform.ids.Ids;
 
 /** Streak sparks from a burning source while it lives; expires once its last spark is out. Units/s. */
 public final class SparkFountain implements WFFlywheelEffect {
 
-    public static final ResourceLocation TEXTURE = ResourceLocation.fromNamespaceAndPath(WFLib.MODID,
+    public static final ResourceLocation TEXTURE = Ids.of(WFLib.MODID,
             "textures/particle/spark.png");
     static final int CAPACITY = 4096;
     static final float MAX_LIFE = 1.6f;

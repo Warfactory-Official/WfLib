@@ -12,8 +12,10 @@ import com.wf.wflib.ui.api.WidgetDef;
 import com.wf.wflib.ui.api.widget.Point;
 import net.minecraft.resources.ResourceLocation;
 import com.wf.wflib.cam.api.client.CameraTarget;
+import com.wf.wflib.cam.api.client.FeedGimbal;
 import com.wf.wflib.core.api.WFLib;
 import com.wf.wflib.ui.api.widget.Rect;
+import com.wf.wflib.platform.ids.Ids;
 
 import static com.wf.wflib.ui.api.Ui.*;
 
@@ -22,7 +24,7 @@ import static com.wf.wflib.ui.api.Ui.*;
  * 320 x 180 unit space; subject {@code feed} = the feed being drawn.
  */
 public final class CameraOsd {
-    public static final ResourceLocation LAYOUT = ResourceLocation.fromNamespaceAndPath(WFLib.MODID, "camera_osd");
+    public static final ResourceLocation LAYOUT = Ids.of(WFLib.MODID, "camera_osd");
     public static final Subject<CameraFeed> FEED = Subject.register("feed", CameraFeed.class);
 
     /** 16:9, small enough that vanilla's font reads as a HUD. */

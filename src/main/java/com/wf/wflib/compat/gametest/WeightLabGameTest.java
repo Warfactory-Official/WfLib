@@ -14,8 +14,6 @@ import com.wf.wflib.labs.api.LabTable;
 import com.wf.wflib.radiation.gametest.NeutronActivationGameTest;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
-import net.minecraft.resources.ResourceLocation;
-import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.item.Item;
@@ -27,6 +25,7 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import com.wf.wflib.platform.ids.Ids;
 
 /** {@code wfweight:loadout} rows == the live wfweight runtime on a real server player. Needs wfweight. */
 @PrefixGameTestTemplate(false)
@@ -78,7 +77,7 @@ public class WeightLabGameTest {
         }
         if (!kit.equals("none")) {
             int star = kit.lastIndexOf('*');
-            Item item = BuiltInRegistries.ITEM.get(ResourceLocation.parse(kit.substring(0, star)));
+            Item item = BuiltInRegistries.ITEM.get(Ids.parse(kit.substring(0, star)));
             for (int i = Integer.parseInt(kit.substring(star + 1)); i > 0; i--) {
                 p.getInventory().add(new ItemStack(item));
             }
@@ -97,7 +96,6 @@ public class WeightLabGameTest {
         List<Object[]> rows = rows(helper, Map.of("armor", set.garment(), "kits", DRUM + "*3," + DRUM + "*6," + DRUM
                 + "*9"));
         helper.assertTrue(rows.size() == 6, "rows " + rows.size());
-        MinecraftServer server = helper.getLevel().getServer();
         WeightConfig.Stamina st = UltimateWeightCommon.bootstrap().config().stamina();
         double speeds = 0;
         double last = Double.NaN;
@@ -120,13 +118,15 @@ public class WeightLabGameTest {
                 int sprintTicks = 0;
                 while (!UltimateWeight1211.isSprintBlocked(p) && sprintTicks < 20 * 3600) {
                     p.setSprinting(true);
-                    UltimateWeight1211.onServerTick(server);
+                    UltimateWeight1211.onServerTickStart();
+                    UltimateWeight1211.onPlayerTick(p);
                     sprintTicks++;
                 }
                 p.setSprinting(false);
                 int regenTicks = 0;
                 while (UltimateWeight1211.isSprintBlocked(p) && regenTicks < 20 * 3600) {
-                    UltimateWeight1211.onServerTick(server);
+                    UltimateWeight1211.onServerTickStart();
+                    UltimateWeight1211.onPlayerTick(p);
                     regenTicks++;
                 }
                 near(helper, sprintTicks / 20.0, num(row, "sprint_s"), what + " sprint_s");
@@ -140,7 +140,8 @@ public class WeightLabGameTest {
                 UltimateWeight1211.onPlayerJoin(j);
                 double before = j.getData(WeightAttachments.STAMINA.get()).currentStamina();
                 near(helper, UltimateWeight1211.jumpMultiplier(j), num(row, "jump_mult"), what + " jump_mult");
-                UltimateWeight1211.onServerTick(server);
+                UltimateWeight1211.onServerTickStart();
+                UltimateWeight1211.onPlayerTick(j);
                 double drain = before - j.getData(WeightAttachments.STAMINA.get()).currentStamina()
                         + st.staminaGainRate();
                 near(helper, drain, before - StaminaMath.drained(st, before, before, st.jumpStaminaLoss(),

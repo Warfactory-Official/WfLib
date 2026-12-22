@@ -15,6 +15,8 @@ import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import com.wf.wflib.platform.ids.Ids;
+import com.wf.wflib.platform.nbt.Nbt;
 
 /**
  * A soldier that belongs to a player. Soldiers are not saved with the world, so this is the record that brings one back:
@@ -59,7 +61,7 @@ public final class Companion {
 
     CompoundTag save(HolderLookup.Provider registries) {
         CompoundTag t = new CompoundTag();
-        t.putUUID("id", id);
+        Nbt.putUUID(t, "id", id);
         t.putString("callsign", callsign);
         t.putString("side", side);
         t.putString("voice", voice);
@@ -78,20 +80,20 @@ public final class Companion {
     }
 
     static Companion read(CompoundTag t, HolderLookup.Provider registries) {
-        Companion c = new Companion(t.getUUID("id"), t.getString("callsign"), t.getString("side"),
-                SoldierRole.tactics(t.getString("role")), t.contains("gun") ? ResourceLocation.parse(t.getString("gun")) : null);
-        c.voice = t.getString("voice");
-        c.fireTeam = Math.floorMod(t.getInt("fireTeam"), TEAMS.length);
-        c.grenades = Tags.ids(t.getList("grenades", Tag.TAG_STRING));
-        c.spares = t.getInt("spares");
-        c.range = t.getInt("range");
-        c.spread = t.getFloat("spread");
-        c.armour.putAll(Tags.armour(t.getCompound("armour"), registries));
-        c.order = Tags.order(t.getCompound("order"));
-        c.lamp = !t.getBoolean("noLamp");
-        if (t.contains("want")) {
+        Companion c = new Companion(Nbt.getUUID(t, "id"), Nbt.getString(t, "callsign"), Nbt.getString(t, "side"),
+                SoldierRole.tactics(Nbt.getString(t, "role")), Nbt.contains(t, "gun") ? Ids.parse(Nbt.getString(t, "gun")) : null);
+        c.voice = Nbt.getString(t, "voice");
+        c.fireTeam = Math.floorMod(Nbt.getInt(t, "fireTeam"), TEAMS.length);
+        c.grenades = Tags.ids(Nbt.getList(t, "grenades", Tag.TAG_STRING));
+        c.spares = Nbt.getInt(t, "spares");
+        c.range = Nbt.getInt(t, "range");
+        c.spread = Nbt.getFloat(t, "spread");
+        c.armour.putAll(Tags.armour(Nbt.getCompound(t, "armour"), registries));
+        c.order = Tags.order(Nbt.getCompound(t, "order"));
+        c.lamp = !Nbt.getBoolean(t, "noLamp");
+        if (Nbt.contains(t, "want")) {
             try {
-                c.want = Want.read(com.google.gson.JsonParser.parseString(t.getString("want")).getAsJsonObject());
+                c.want = Want.read(com.google.gson.JsonParser.parseString(Nbt.getString(t, "want")).getAsJsonObject());
             } catch (RuntimeException ignored) {
                 // an unreadable want is dropped: the soldier keeps what it wears
             }

@@ -22,6 +22,8 @@ import org.slf4j.Logger;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.nbt.StringTag;
+import com.wf.wflib.platform.ids.Ids;
+import com.wf.wflib.platform.nbt.Nbt;
 
 /**
  * Block changes owed to chunks that are not loaded, applied the moment they are: the answer to "the colony expanded
@@ -129,17 +131,17 @@ public final class PendingChunkEditData extends SavedData {
 
     public static PendingChunkEditData load(CompoundTag tag) {
         PendingChunkEditData edits = new PendingChunkEditData();
-        ListTag chunks = tag.getList("chunks", Tag.TAG_COMPOUND);
+        ListTag chunks = Nbt.getList(tag, "chunks", Tag.TAG_COMPOUND);
         for (int i = 0; i < chunks.size(); i++) {
-            CompoundTag chunkTag = chunks.getCompound(i);
-            long key = chunkTag.getLong("c");
-            long[] positions = chunkTag.getLongArray("p");
-            ListTag blocks = chunkTag.getList("b", Tag.TAG_STRING);
+            CompoundTag chunkTag = Nbt.getCompound(chunks, i);
+            long key = Nbt.getLong(chunkTag, "c");
+            long[] positions = Nbt.getLongArray(chunkTag, "p");
+            ListTag blocks = Nbt.getList(chunkTag, "b", Tag.TAG_STRING);
 
             int count = Math.min(positions.length, blocks.size());
             List<Edit> queue = new ArrayList<>(count);
             for (int j = 0; j < count; j++) {
-                ResourceLocation id = ResourceLocation.tryParse(blocks.getString(j));
+                ResourceLocation id = Ids.tryParse(Nbt.getString(blocks, j));
                 if (id != null) {
                     queue.add(new Edit(positions[j], id));
                 }

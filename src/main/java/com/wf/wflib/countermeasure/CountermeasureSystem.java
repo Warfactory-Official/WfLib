@@ -21,6 +21,7 @@ import net.neoforged.neoforge.registries.RegisterEvent;
 import com.wf.wflib.core.api.WFLib;
 import java.util.Set;
 import net.minecraft.core.registries.BuiltInRegistries;
+import com.wf.wflib.platform.ids.Ids;
 
 /** Holders named through {@link com.wf.wflib.countermeasure.api.Countermeasures}. */
 public final class CountermeasureSystem implements WFSystem {
@@ -33,7 +34,7 @@ public final class CountermeasureSystem implements WFSystem {
     public static final DeferredHolder<SoundEvent, SoundEvent> FLARE_BURN = sound("countermeasure.flare_burn");
 
     private static DeferredHolder<SoundEvent, SoundEvent> sound(String path) {
-        ResourceLocation id = ResourceLocation.fromNamespaceAndPath(WFLib.MODID, path);
+        ResourceLocation id = Ids.of(WFLib.MODID, path);
         return SOUNDS.register(path, () -> SoundEvent.createVariableRangeEvent(id));
     }
 

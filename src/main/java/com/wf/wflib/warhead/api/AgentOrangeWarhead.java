@@ -11,13 +11,14 @@ import net.minecraft.world.phys.Vec3;
 import com.wf.wflib.core.api.WFLib;
 import com.wf.wflib.mist.api.WFFluids;
 import com.wf.wflib.mist.api.spray.SprayCurtainEntity;
+import com.wf.wflib.platform.ids.Ids;
 
 /** Defoliant: releases a {@link SprayCurtainEntity} of {@link WFFluids#AGENT_ORANGE}; blast size = footprint radius, blocks. */
 public final class AgentOrangeWarhead {
 
-    public static final ResourceLocation ID = ResourceLocation.fromNamespaceAndPath(WFLib.MODID, "agent_orange");
+    public static final ResourceLocation ID = Ids.of(WFLib.MODID, "agent_orange");
     /** Blocks the spray turns to air. */
-    public static final TagKey<Block> TARGETS = BlockTags.create(ResourceLocation.fromNamespaceAndPath(WFLib.MODID,
+    public static final TagKey<Block> TARGETS = BlockTags.create(Ids.of(WFLib.MODID,
             "defoliant_targets"));
     public static final float RADIUS = 12.0f;
 

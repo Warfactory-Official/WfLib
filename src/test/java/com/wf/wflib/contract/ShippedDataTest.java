@@ -12,6 +12,7 @@ import java.util.List;
 import java.util.stream.Stream;
 import net.minecraft.resources.ResourceLocation;
 import org.junit.jupiter.api.Test;
+import com.wf.wflib.platform.ids.Ids;
 
 /** Every data file the mod ships must load, or the game silently drops it with only a log line. */
 class ShippedDataTest {
@@ -24,7 +25,7 @@ class ShippedDataTest {
     }
 
     private static ResourceLocation id(Path p) {
-        return ResourceLocation.fromNamespaceAndPath("wflib", p.getFileName().toString().replace(".json", ""));
+        return Ids.of("wflib", p.getFileName().toString().replace(".json", ""));
     }
 
     @Test

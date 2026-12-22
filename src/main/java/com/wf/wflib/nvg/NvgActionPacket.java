@@ -4,11 +4,11 @@ import io.netty.buffer.ByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
 import com.wf.wflib.core.api.PlayerGap;
 import com.wf.wflib.core.api.WFLib;
+import com.wf.wflib.platform.ids.Ids;
 
 public record NvgActionPacket(Action action) implements CustomPacketPayload {
     public enum Action {
@@ -16,7 +16,7 @@ public record NvgActionPacket(Action action) implements CustomPacketPayload {
     }
 
     public static final Type<NvgActionPacket> TYPE =
-            new Type<>(ResourceLocation.fromNamespaceAndPath(WFLib.MODID, "nvg_action"));
+            new Type<>(Ids.of(WFLib.MODID, "nvg_action"));
     public static final StreamCodec<ByteBuf, NvgActionPacket> STREAM_CODEC = ByteBufCodecs.idMapper(
             i -> Action.values()[i], Action::ordinal).map(NvgActionPacket::new, NvgActionPacket::action);
 

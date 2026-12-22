@@ -15,6 +15,7 @@ public final class CameraLink {
     private static CameraMode mode = CameraMode.OPTICAL;
     private static int sinceRenew;
     private static boolean dirty;
+    private static double stickRoll;
 
     private CameraLink() {
     }
@@ -25,6 +26,7 @@ public final class CameraLink {
      */
     public static void open(int id) {
         feedId = id;
+        stickRoll = 0.0;
         active = true;
         sinceRenew = CameraControlPacket.RENEW_INTERVAL;
         var feed = CameraFeedCache.feed(id);
@@ -41,8 +43,19 @@ public final class CameraLink {
             return;
         }
         active = false;
+        stickRoll = 0.0;
         WFNetwork.sendToServer(new CameraControlPacket(feedId, yaw, pitch, zoom,
                 (byte) mode.ordinal(), false));
+    }
+
+    /** Roll stick deflection published by the flown round's controller, once per tick. */
+    public static void stickRoll(double x) {
+        stickRoll = x;
+    }
+
+    /** @return horizontal stick deflection for the feed being flown, else 0. */
+    public static double stickRoll(int id) {
+        return active && id == feedId ? stickRoll : 0.0;
     }
 
     public static boolean active() {

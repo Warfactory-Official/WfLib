@@ -5,7 +5,6 @@ import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.saveddata.SavedData;
@@ -25,6 +24,8 @@ import java.util.concurrent.ConcurrentHashMap;
 import com.wf.wflib.core.api.ChunkTicketOps;
 import com.wf.wflib.core.api.LevelCache;
 import com.wf.wflib.core.api.WFLib;
+import com.wf.wflib.platform.ids.Ids;
+import com.wf.wflib.platform.nbt.Nbt;
 
 /** Per-dimension registry of things that want a chance to engage a passing missile. */
 public final class MissileListenerData extends SavedData {
@@ -35,7 +36,7 @@ public final class MissileListenerData extends SavedData {
 
     /** Registered on the mod bus by {@code WFServerEvents.ModBusEvents#onRegisterTicketControllers}. */
     public static final TicketController CHUNK_TICKET = new TicketController(
-            ResourceLocation.fromNamespaceAndPath(WFLib.MODID, "missile_listener"),
+            Ids.of(WFLib.MODID, "missile_listener"),
             WFChunkValidation::validateTickets);
 
     private static final BlockRecord[] NO_RECORDS = new BlockRecord[0];
@@ -56,12 +57,12 @@ public final class MissileListenerData extends SavedData {
 
     public static MissileListenerData load(CompoundTag tag) {
         MissileListenerData r = new MissileListenerData();
-        ListTag list = tag.getList("Blocks", Tag.TAG_COMPOUND);
+        ListTag list = Nbt.getList(tag, "Blocks", Tag.TAG_COMPOUND);
         for (int i = 0; i < list.size(); i++) {
-            CompoundTag t = list.getCompound(i);
-            BlockPos pos = new BlockPos(t.getInt("X"), t.getInt("Y"), t.getInt("Z"));
-            Vec3 center = new Vec3(t.getDouble("CX"), t.getDouble("CY"), t.getDouble("CZ"));
-            r.blockRecords.put(pos, new BlockRecord(pos, center, t.getDouble("Range")));
+            CompoundTag t = Nbt.getCompound(list, i);
+            BlockPos pos = new BlockPos(Nbt.getInt(t, "X"), Nbt.getInt(t, "Y"), Nbt.getInt(t, "Z"));
+            Vec3 center = new Vec3(Nbt.getDouble(t, "CX"), Nbt.getDouble(t, "CY"), Nbt.getDouble(t, "CZ"));
+            r.blockRecords.put(pos, new BlockRecord(pos, center, Nbt.getDouble(t, "Range")));
         }
         r.publish();
         return r;

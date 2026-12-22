@@ -6,6 +6,7 @@ import net.minecraft.world.phys.Vec3;
 
 import java.util.Set;
 import com.wf.wflib.core.api.WFLib;
+import com.wf.wflib.platform.ids.Ids;
 
 /**
  * Registry of squad {@link Formation}s, keyed by id in the same shape as {@code FlightStages}: add a shape
@@ -120,7 +121,7 @@ public final class Formations {
     }
 
     public static ResourceLocation rl(String path) {
-        return ResourceLocation.fromNamespaceAndPath(WFLib.MODID, path);
+        return Ids.of(WFLib.MODID, path);
     }
 
     public static Formation get(ResourceLocation id) {
@@ -132,7 +133,7 @@ public final class Formations {
         if (id == null || id.isEmpty()) {
             return DEFAULT;
         }
-        ResourceLocation parsed = id.indexOf(':') >= 0 ? ResourceLocation.tryParse(id) : rl(id);
+        ResourceLocation parsed = id.indexOf(':') >= 0 ? Ids.tryParse(id) : rl(id);
         return parsed != null && REGISTRY.containsKey(parsed) ? parsed : DEFAULT;
     }
 

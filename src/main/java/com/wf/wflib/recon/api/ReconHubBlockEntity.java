@@ -16,6 +16,7 @@ import org.jetbrains.annotations.Nullable;
 import java.util.Objects;
 import java.util.UUID;
 import com.wf.wflib.recon.ReconSystem;
+import com.wf.wflib.platform.nbt.Nbt;
 
 public class ReconHubBlockEntity extends BlockEntity implements ReconBound, NamedNode {
 
@@ -199,7 +200,7 @@ public class ReconHubBlockEntity extends BlockEntity implements ReconBound, Name
     protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.saveAdditional(tag, registries);
         if (this.gridId != null) {
-            tag.putUUID("GridId", this.gridId);
+            Nbt.putUUID(tag, "GridId", this.gridId);
         }
         if (this.named) {
             tag.putBoolean("NamedNet", true);
@@ -218,13 +219,13 @@ public class ReconHubBlockEntity extends BlockEntity implements ReconBound, Name
     @Override
     protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.loadAdditional(tag, registries);
-        this.gridId = tag.hasUUID("GridId") ? tag.getUUID("GridId") : null;
-        this.named = tag.getBoolean("NamedNet");
-        this.name = tag.getString("Name");
-        if (tag.contains("EventCap")) {
-            this.events.setCapacity(tag.getInt("EventCap"));
+        this.gridId = Nbt.hasUUID(tag, "GridId") ? Nbt.getUUID(tag, "GridId") : null;
+        this.named = Nbt.getBoolean(tag, "NamedNet");
+        this.name = Nbt.getString(tag, "Name");
+        if (Nbt.contains(tag, "EventCap")) {
+            this.events.setCapacity(Nbt.getInt(tag, "EventCap"));
         }
-        this.events.load(tag.getList("Events", Tag.TAG_COMPOUND));
+        this.events.load(Nbt.getList(tag, "Events", Tag.TAG_COMPOUND));
     }
 
     @Override

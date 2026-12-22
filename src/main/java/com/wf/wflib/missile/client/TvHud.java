@@ -16,6 +16,7 @@ import net.minecraft.locale.Language;
 import net.minecraft.resources.ResourceLocation;
 import com.wf.wflib.core.api.WFLib;
 import net.minecraft.network.chat.Component;
+import com.wf.wflib.platform.ids.Ids;
 
 import static com.wf.wflib.ui.api.Ui.*;
 
@@ -24,7 +25,7 @@ import static com.wf.wflib.ui.api.Ui.*;
  * right (34% of the width). Subject {@code tv} exists while a TV round is linked.
  */
 public final class TvHud {
-    public static final ResourceLocation LAYOUT = ResourceLocation.fromNamespaceAndPath(WFLib.MODID, "tv");
+    public static final ResourceLocation LAYOUT = Ids.of(WFLib.MODID, "tv");
     public static final Subject<TvHud> TV = Subject.register("tv", TvHud.class, TvHud::active);
 
     private static final TvHud INSTANCE = new TvHud();
@@ -35,6 +36,9 @@ public final class TvHud {
     private static UiInstance instance;
     private static String hint = "";
     private static long hintAt;
+    private static Component hintLink;
+    private static Component hintView;
+    private static Language hintLanguage;
 
     private TvHud() {
     }
@@ -43,13 +47,20 @@ public final class TvHud {
         return TvClient.missileId() == 0 ? null : INSTANCE;
     }
 
-    /** Key names re-read once a second: a rebind shows up, a frame does not allocate. */
+    /** Key names re-read once a second; text rebuilt only when a key or the language changed. */
     private static String hint() {
         long now = System.currentTimeMillis();
         if (now - hintAt > 1000) {
             hintAt = now;
-            hint = Component.translatable("wflib.tv.hint",
-                    TvKeys.LINK.getTranslatedKeyMessage(), TvKeys.VIEW.getTranslatedKeyMessage()).getString();
+            Component link = TvKeys.LINK.getTranslatedKeyMessage();
+            Component view = TvKeys.VIEW.getTranslatedKeyMessage();
+            Language language = Language.getInstance();
+            if (language != hintLanguage || !link.equals(hintLink) || !view.equals(hintView)) {
+                hintLink = link;
+                hintView = view;
+                hintLanguage = language;
+                hint = Component.translatable("wflib.tv.hint", link, view).getString();
+            }
         }
         return hint;
     }
@@ -68,11 +79,18 @@ public final class TvHud {
         Signals.bool(TV, "lost", t -> TvClient.lost());
         Signals.bool(TV, "picture", t -> !TvClient.lost() && CameraFeedCache.texture(TvClient.missileId()) != null
                 && CameraFeedCache.drawable(TvClient.missileId()));
+        Signals.num(TV, "ax", t -> TvClient.markerX());
+        Signals.num(TV, "ay", t -> TvClient.markerY());
+        Signals.num(TV, "sx", t -> TvClient.stickX());
+        Signals.num(TV, "sy", t -> TvClient.stickY());
         Signals.text(TV, "reason", 64, t -> reason());
         Signals.text(TV, "hint", 96, t -> hint());
         double aspect = CameraTarget.ASPECT;
         String w = "(tv.full ? min(ui.width, round(ui.height * " + aspect + ")) : round(ui.width * 0.34))";
         String h = "round(" + w + " / " + aspect + ")";
+        String ringR = "(" + h + ") * 0.06";
+        String ringX = "(" + w + ") / 2 + tv.ax * (" + w + ") / 2";
+        String ringY = "(" + h + ") / 2 - tv.ay * (" + h + ") / 2";
         String x = "(tv.full ? floor((ui.width - " + w + ") / 2) : ui.width - " + w + " - 6)";
         String y = "(tv.full ? floor((ui.height - " + h + ") / 2) : 6)";
         UiLayouts.register(layout(LAYOUT, when("tv.present", stack(
@@ -82,10 +100,14 @@ public final class TvHud {
                         when("!tv.picture", stack(rect(w, h, "#ff05080a"),
                                 place("floor((" + w + ") / 2)", "(" + h + ") / 2 - 4", Point.TOP,
                                         shadowed("{tv.reason}", "tv.lost ? " + ALERT + " : " + TEXT)))),
-                        new Feed("tv.lost ? 0 : tv.missile", w, h)))),
+                        new Feed("tv.lost ? 0 : tv.missile", w, h),
+                        when("tv.picture", stack(
+                                arc(ringX, ringY, ringR, "1.5", "0", "360", TEXT),
+                                arc(ringX + " + tv.sx * (" + ringR + " - 2)", ringY + " + tv.sy * (" + ringR + " - 2)",
+                                        "2", "0", "0", "360", TEXT)))))),
                 when("tv.full", at(x + " + 8", y + " + (" + h + ") - 12", text("{tv.hint}", DIM)),
                         place(x + " + (" + w + ")", y + " + (" + h + ") + 3", Point.TOP_RIGHT, text("{tv.hint}", DIM)))))));
-        UiHud.addSource(UiHud.Layer.MAIN, ResourceLocation.fromNamespaceAndPath(WFLib.MODID, "tv"), 0, out -> {
+        UiHud.addSource(UiHud.Layer.MAIN, Ids.of(WFLib.MODID, "tv"), 0, out -> {
             if (TvClient.missileId() == 0 || Minecraft.getInstance().player == null) {
                 return;
             }

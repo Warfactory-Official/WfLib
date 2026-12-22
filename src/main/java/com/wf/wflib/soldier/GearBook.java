@@ -12,6 +12,7 @@ import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.UUID;
+import com.wf.wflib.platform.nbt.Nbt;
 
 /** Each player's named loadouts. Unlike the workshop's variants they belong to a player, not the world, and need no operator. */
 public final class GearBook extends SavedData {
@@ -79,7 +80,7 @@ public final class GearBook extends SavedData {
 
     static GearBook load(CompoundTag tag) {
         var book = new GearBook();
-        for (var e : JsonParser.parseString(tag.getString("presets")).getAsJsonArray()) {
+        for (var e : JsonParser.parseString(Nbt.getString(tag, "presets")).getAsJsonArray()) {
             var j = e.getAsJsonObject();
             try {
                 book.presets.computeIfAbsent(UUID.fromString(j.get("owner").getAsString()), k -> new LinkedHashMap<>()).put(j.get("name").getAsString(), Preset.read(j));

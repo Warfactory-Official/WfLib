@@ -55,6 +55,7 @@ import java.util.Random;
 import java.util.Set;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.server.level.ServerLevel;
+import com.wf.wflib.platform.ids.Ids;
 
 /**
  * In-game checks for the parts of the drone system that are pure functions: the battery policy, the ballistics, the
@@ -945,7 +946,7 @@ public final class DroneSelfTest {
                     "every registered model must resolve back to itself by id"));
         }
         out.add(check("coord/unknown-falls-back",
-                CoordinationModels.get(ResourceLocation.fromNamespaceAndPath("wflib", "nope"))
+                CoordinationModels.get(Ids.of("wflib", "nope"))
                         == CoordinationModels.get(CoordinationModels.DEFAULT),
                 "an id that names nothing must fall back to the default, not fly nothing at all"));
         out.add(check("coord/legacy-is-leader-follower",
@@ -1806,7 +1807,7 @@ public final class DroneSelfTest {
         out.add(check("warhead/all-resolve", allResolve,
                 "a registered warhead id did not resolve to a detonation"));
         out.add(check("warhead/unknown-rejected", !Warheads.exists(
-                        ResourceLocation.fromNamespaceAndPath("wflib", "definitely_not_a_warhead")),
+                        Ids.of("wflib", "definitely_not_a_warhead")),
                 "an unregistered warhead id was reported as existing"));
     }
 

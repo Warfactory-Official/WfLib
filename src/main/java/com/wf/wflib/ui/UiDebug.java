@@ -36,6 +36,7 @@ import com.wf.wflib.ui.api.Widget;
 import com.wf.wflib.ui.api.WidgetDef;
 import com.wf.wflib.core.api.WFLib;
 import com.wf.wflib.core.api.client.DebugGate;
+import com.wf.wflib.platform.ids.Ids;
 
 import static com.wf.wflib.ui.api.Ui.*;
 
@@ -54,7 +55,7 @@ public final class UiDebug {
     }
 
     public static void register() {
-        UiHud.addSource(UiHud.Layer.MAIN, ResourceLocation.fromNamespaceAndPath(WFLib.MODID, "ui_debug"), 0,
+        UiHud.addSource(UiHud.Layer.MAIN, Ids.of(WFLib.MODID, "ui_debug"), 0,
                 UiDebug::collect);
     }
 
@@ -94,7 +95,7 @@ public final class UiDebug {
         if (surface) {
             if (surfaceView == null) {
                 UiLayout demoLayout = demoLayout();
-                surfaceView = layout(ResourceLocation.fromNamespaceAndPath(WFLib.MODID, "demo_surface"),
+                surfaceView = layout(Ids.of(WFLib.MODID, "demo_surface"),
                         new SurfaceImage(demoLayout)).instantiate();
             }
             out.add(surfaceView);
@@ -133,7 +134,7 @@ public final class UiDebug {
 
     static UiLayout screenLayout() {
         String w = "#ffffff";
-        return layout(ResourceLocation.fromNamespaceAndPath(WFLib.MODID, "demo_screen"), stack(
+        return layout(Ids.of(WFLib.MODID, "demo_screen"), stack(
                 rect(240, 120, "#e0101014"),
                 at("8", "6", text("wfui screen", w)),
                 at("8", "22", row(8, Align.CENTER,
@@ -151,7 +152,7 @@ public final class UiDebug {
 
     static UiLayout demoLayout() {
         String green = "#33ff33";
-        return layout(ResourceLocation.fromNamespaceAndPath(WFLib.MODID, "demo"), stack(
+        return layout(Ids.of(WFLib.MODID, "demo"), stack(
                 place("ui.width / 2", "12", Point.TOP, new Tape("camera.yaw", false, false, false, 4, 5, 3, "120", 6, 8, 1,
                         true, 12, 0, -180, 180, Map.of(0f, "S", 90f, "W", -180f, "N", -90f, "E"), green, green)),
                 place("ui.width / 2", "41", Point.TOP, poly(green, 0, 0, -3, 6, 3, 6)),
@@ -166,7 +167,7 @@ public final class UiDebug {
                                         "#40000000", "#80ffffff", Bar.Direction.RIGHT, false, "0.5", "#ffffff"),
                                 new Bar(120, 5, "sin(ui.time)", green, "#40000000", "0", Bar.Direction.RIGHT, true, "0/0", "0"),
                                 row(4, Align.CENTER,
-                                        new Image(ResourceLocation.withDefaultNamespace("textures/item/diamond.png"), 16, 16,
+                                        new Image(Ids.withDefaultNamespace("textures/item/diamond.png"), 16, 16,
                                                 0, 0, 1, 1, "#ffffffff", "ui.time * 90"),
                                         text("yaw {camera.yaw|+.1}  pitch {camera.pitch|03}", "#ffffff"),
                                         when("blink(1)", text("BLINK", "#ffcc00"))),

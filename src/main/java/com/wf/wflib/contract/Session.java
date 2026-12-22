@@ -10,6 +10,7 @@ import org.jetbrains.annotations.Nullable;
 import java.util.LinkedHashSet;
 import java.util.Set;
 import java.util.UUID;
+import com.wf.wflib.platform.ids.Ids;
 
 /** A contract being worked: who took it, who shares it, where it is, when it ends. Saved with the world, so a restart loses nothing. */
 public record Session(UUID id, ResourceLocation def, UUID owner, Set<UUID> party, String siteId, String dimension, Vec3 centre,
@@ -46,7 +47,7 @@ public record Session(UUID id, ResourceLocation def, UUID owner, Set<UUID> party
         Set<UUID> party = new LinkedHashSet<>();
         j.getAsJsonArray("party").forEach(e -> party.add(UUID.fromString(e.getAsString())));
         JsonArray c = j.getAsJsonArray("centre");
-        return new Session(UUID.fromString(j.get("id").getAsString()), ResourceLocation.parse(j.get("def").getAsString()),
+        return new Session(UUID.fromString(j.get("id").getAsString()), Ids.parse(j.get("def").getAsString()),
                 UUID.fromString(j.get("owner").getAsString()), party, j.get("site").getAsString(), j.get("dimension").getAsString(),
                 new Vec3(c.get(0).getAsDouble(), c.get(1).getAsDouble(), c.get(2).getAsDouble()), j.get("deadline").getAsLong(),
                 j.has("cache") ? BlockPos.of(j.get("cache").getAsLong()) : null);

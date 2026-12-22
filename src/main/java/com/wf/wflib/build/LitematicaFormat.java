@@ -15,6 +15,7 @@ import java.util.List;
 import java.util.Map;
 import com.wf.wflib.build.api.Blueprint;
 import com.wf.wflib.build.api.BlueprintFormat;
+import com.wf.wflib.platform.nbt.Nbt;
 
 /** Reads Litematica's {@code .litematic}. */
 public final class LitematicaFormat implements BlueprintFormat {
@@ -41,15 +42,15 @@ public final class LitematicaFormat implements BlueprintFormat {
     @Override
     public Blueprint read(CompoundTag root, HolderGetter<Block> blocks, String name)
             throws BlueprintException {
-        if (!root.contains("Regions", Tag.TAG_COMPOUND)) {
+        if (!Nbt.contains(root, "Regions", Tag.TAG_COMPOUND)) {
             throw new BlueprintException("not a litematica schematic: no Regions");
         }
-        int schema = root.getInt("Version");
+        int schema = Nbt.getInt(root, "Version");
         if (schema < MIN_SCHEMA || schema > MAX_SCHEMA) {
             throw new BlueprintException("litematica schema version " + schema
                     + " is not supported (need " + MIN_SCHEMA + ".." + MAX_SCHEMA + ")");
         }
-        CompoundTag regionsTag = root.getCompound("Regions");
+        CompoundTag regionsTag = Nbt.getCompound(root, "Regions");
         if (regionsTag.isEmpty()) {
             throw new BlueprintException("schematic has no regions");
         }
@@ -57,11 +58,11 @@ public final class LitematicaFormat implements BlueprintFormat {
             throw new BlueprintException("schematic has " + regionsTag.size() + " regions, limit is "
                     + MAX_REGIONS);
         }
-        int dataVersion = root.getInt("MinecraftDataVersion");
+        int dataVersion = Nbt.getInt(root, "MinecraftDataVersion");
 
         List<Region> regions = new ArrayList<>(regionsTag.size());
-        for (String key : regionsTag.getAllKeys()) {
-            Region region = Region.of(regionsTag.getCompound(key));
+        for (String key : Nbt.keys(regionsTag)) {
+            Region region = Region.of(Nbt.getCompound(regionsTag, key));
             if (region != null) {
                 regions.add(region);
             }
@@ -128,7 +129,7 @@ public final class LitematicaFormat implements BlueprintFormat {
     }
 
     private static String displayName(CompoundTag root, String fallback) {
-        String named = root.getCompound("Metadata").getString("Name");
+        String named = Nbt.getString(Nbt.getCompound(root, "Metadata"), "Name");
         return named.isBlank() ? fallback : named;
     }
 
@@ -158,21 +159,21 @@ public final class LitematicaFormat implements BlueprintFormat {
         }
 
         static Region of(CompoundTag tag) {
-            CompoundTag pos = tag.getCompound("Position");
-            CompoundTag size = tag.getCompound("Size");
-            int sx = size.getInt("x");
-            int sy = size.getInt("y");
-            int sz = size.getInt("z");
+            CompoundTag pos = Nbt.getCompound(tag, "Position");
+            CompoundTag size = Nbt.getCompound(tag, "Size");
+            int sx = Nbt.getInt(size, "x");
+            int sy = Nbt.getInt(size, "y");
+            int sz = Nbt.getInt(size, "z");
             if (sx == 0 || sy == 0 || sz == 0) {
                 return null;
             }
-            ListTag palette = tag.getList("BlockStatePalette", Tag.TAG_COMPOUND);
+            ListTag palette = Nbt.getList(tag, "BlockStatePalette", Tag.TAG_COMPOUND);
             if (palette.isEmpty()) {
                 return null;
             }
-            return new Region(min(pos.getInt("x"), sx), min(pos.getInt("y"), sy), min(pos.getInt("z"), sz),
-                    Math.abs(sx), Math.abs(sy), Math.abs(sz), palette, tag.getLongArray("BlockStates"),
-                    tag.getList("TileEntities", Tag.TAG_COMPOUND).size());
+            return new Region(min(Nbt.getInt(pos, "x"), sx), min(Nbt.getInt(pos, "y"), sy), min(Nbt.getInt(pos, "z"), sz),
+                    Math.abs(sx), Math.abs(sy), Math.abs(sz), palette, Nbt.getLongArray(tag, "BlockStates"),
+                    Nbt.getList(tag, "TileEntities", Tag.TAG_COMPOUND).size());
         }
 
         /** Negative extent runs back from {@code position}: position is then the last cell, not the first. */
@@ -184,7 +185,7 @@ public final class LitematicaFormat implements BlueprintFormat {
         int[] remap(PaletteReader reader, Map<BlockState, Integer> shared) throws BlueprintException {
             int[] remap = new int[this.palette.size()];
             for (int i = 0; i < this.palette.size(); i++) {
-                BlockState state = reader.read(this.palette.getCompound(i));
+                BlockState state = reader.read(Nbt.getCompound(this.palette, i));
                 if (state.isAir()) {
                     remap[i] = 0;
                     continue;

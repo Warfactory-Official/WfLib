@@ -5,6 +5,7 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.phys.Vec3;
+import com.wf.wflib.platform.nbt.Nbt;
 
 /** What air defence sees (radar cross-section) and how well the missile dodges it. */
 public final class MissileSignature {
@@ -95,8 +96,8 @@ public final class MissileSignature {
     }
 
     public void load(CompoundTag tag) {
-        this.rcs = tag.getFloat("Rcs");
-        this.evasion = tag.getFloat("Evasion");
-        this.evasiveManeuver = tag.getBoolean("EvasiveManeuver");
+        this.rcs = Nbt.getFloat(tag, "Rcs");
+        this.evasion = Nbt.getFloat(tag, "Evasion");
+        this.evasiveManeuver = Nbt.getBoolean(tag, "EvasiveManeuver");
     }
 }

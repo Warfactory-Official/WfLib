@@ -12,6 +12,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import com.wf.wflib.platform.nbt.Nbt;
 
 /** Every player's companions, saved with the world. */
 public final class SquadBook extends SavedData {
@@ -112,18 +113,18 @@ public final class SquadBook extends SavedData {
 
     static SquadBook load(CompoundTag tag, HolderLookup.Provider registries) {
         SquadBook book = new SquadBook();
-        CompoundTag all = tag.getCompound("squads");
-        for (String key : all.getAllKeys()) {
+        CompoundTag all = Nbt.getCompound(tag, "squads");
+        for (String key : Nbt.keys(all)) {
             List<Companion> list = new ArrayList<>();
-            for (Tag t : all.getList(key, Tag.TAG_COMPOUND)) list.add(Companion.read((CompoundTag) t, registries));
+            for (Tag t : Nbt.getList(all, key, Tag.TAG_COMPOUND)) list.add(Companion.read((CompoundTag) t, registries));
             book.squads.put(UUID.fromString(key), list);
         }
-        for (Tag t : tag.getList("pending", Tag.TAG_COMPOUND)) {
+        for (Tag t : Nbt.getList(tag, "pending", Tag.TAG_COMPOUND)) {
             CompoundTag c = (CompoundTag) t;
-            book.pending.add(new Pending(c.getUUID("owner"), c.getString("variant"), c.getLong("due")));
+            book.pending.add(new Pending(Nbt.getUUID(c, "owner"), Nbt.getString(c, "variant"), Nbt.getLong(c, "due")));
         }
-        CompoundTag wages = tag.getCompound("wages");
-        for (String key : wages.getAllKeys()) book.wageDay.put(UUID.fromString(key), wages.getLong(key));
+        CompoundTag wages = Nbt.getCompound(tag, "wages");
+        for (String key : Nbt.keys(wages)) book.wageDay.put(UUID.fromString(key), Nbt.getLong(wages, key));
         return book;
     }
 
@@ -139,7 +140,7 @@ public final class SquadBook extends SavedData {
         ListTag arriving = new ListTag();
         for (Pending p : pending) {
             CompoundTag c = new CompoundTag();
-            c.putUUID("owner", p.owner());
+            Nbt.putUUID(c, "owner", p.owner());
             c.putString("variant", p.variant());
             c.putLong("due", p.due());
             arriving.add(c);

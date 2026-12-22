@@ -27,6 +27,7 @@ import org.joml.Matrix4fc;
 import java.util.Map;
 import java.util.WeakHashMap;
 import com.wf.wflib.core.api.WFLib;
+import com.wf.wflib.platform.ids.Ids;
 
 /**
  * First-person player arms: skinned {@link #MODEL} (authoring tool: {@code player-arms}), joints
@@ -41,9 +42,9 @@ import com.wf.wflib.core.api.WFLib;
  * {@code .ahf_bent} joints (vertices sliced at that elbow) ride the forearm; absent => whole sleeve on the upper bone.
  */
 public final class PlayerArms {
-    public static final ResourceLocation MODEL = ResourceLocation.fromNamespaceAndPath(WFLib.MODID, "models/arms/player_arms.glb");
+    public static final ResourceLocation MODEL = Ids.of(WFLib.MODID, "models/arms/player_arms.glb");
     /** {@link ViewClientConfig#armTestSkin}: wide skin layout, faces labelled (authoring tool: {@code test_skin}). */
-    private static final ResourceLocation TEST_SKIN = ResourceLocation.fromNamespaceAndPath(WFLib.MODID,
+    private static final ResourceLocation TEST_SKIN = Ids.of(WFLib.MODID,
             "textures/entity/arm_test_skin.png");
     private static final String[] SIDES = {"right", "left"};
     /** Vanilla arm, part px / 16: elbow = AHF {@code player_wide.glb} elbow pivot; fist end = MA reach. */

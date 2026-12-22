@@ -84,6 +84,11 @@ public record SensorSpec(long netId, Band band, SensorRole role,
                 height, sweepTicks, notchThreshold, emitting, radiating);
     }
 
+    public SensorSpec withBeamWidth(double width) {
+        return new SensorSpec(netId, band, role, baseRange, width, rangeError,
+                mastHeight, sweepTicks, notchThreshold, emitting, radiating);
+    }
+
     public SensorSpec withSweep(int ticks) {
         return new SensorSpec(netId, band, role, baseRange, beamWidth, rangeError,
                 mastHeight, Math.max(1, ticks), notchThreshold, emitting, radiating);

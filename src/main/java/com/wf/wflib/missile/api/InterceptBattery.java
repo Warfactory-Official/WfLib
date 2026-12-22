@@ -10,6 +10,7 @@ import com.wf.wflib.recon.api.SensorSpec;
 import com.wf.wflib.recon.api.FireControl;
 import com.wf.wflib.recon.api.IffState;
 import com.wf.wflib.recon.api.Track;
+import com.wf.wflib.recon.api.TrackPicture;
 import com.wf.wflib.recon.api.TrackQuality;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
@@ -26,72 +27,60 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.function.Predicate;
 
-/**
- * Automatic air defence fire control: pick a track off a recon net picture, claim it, lay, fire interceptors locked
- * on it. The {@link Mount} is the launcher (a turret block, a vehicle's rack).
- */
+
 public final class InterceptBattery {
 
     public static final Set<ContactClass> ENGAGED_CLASSES = EnumSet.of(ContactClass.MISSILE, ContactClass.DRONE);
-    /** Widest track error a battery launches on. */
     public static final double MAX_TRACK_ERROR = 32.0;
-    /** Ticks a battery holds its claim on a track. */
     public static final int CLAIM_TICKS = 120;
-    /** Listener reach past {@link Settings#range}: sim missiles materialise before they are in range. */
     private static final double LISTENER_MARGIN = 80.0;
     private static final int SWEEP_TICKS = 4;
-    /** Not laid by then => give the track up. */
     private static final int LAY_TIMEOUT = 100;
 
-    /**
-     * @param organic register own surveillance radar ({@code range}, {@code mast}) on the net; false => network
-     *                coverage only
-     * @param salvo   interceptors per track
-     * @param spacing ticks between rounds of a salvo
-     * @param cooldown ticks after a salvo
-     */
-    public record Settings(double range, boolean organic, double mast, int salvo, int spacing, int cooldown) {
+
+    public record Settings(double range, boolean organic, double mast, int salvo, int spacing, int cooldown,
+                           boolean early) {
+
+        public Settings(double range, boolean organic, double mast, int salvo, int spacing, int cooldown) {
+            this(range, organic, mast, salvo, spacing, cooldown, false);
+        }
     }
 
-    /** The launcher a battery fires from. */
+    /** A track-derived early shot: the target's identity and the meeting point solved from the network picture. */
+    public record EarlyShot(UUID targetId, Vec3 targetPos, Vec3 targetVel, long observedTick, Vec3 meetPoint) {
+    }
+
     public interface Mount {
 
-        /** Where range and lead are measured from. */
         Vec3 muzzle();
 
         UUID controlId();
 
-        /** Side; null = unaffiliated. */
         @Nullable
         UUID team();
 
-        /** Net read (and fed when organic). */
         long netId();
 
-        /** Speed of the next interceptor; NaN = none ready. */
         double interceptorSpeed();
 
-        /**
-         * Lay toward the lead point.
-         *
-         * @return true once laid
-         */
         boolean lay(Vec3 aimPoint);
 
-        /** @return true if an interceptor locked on {@code target} left */
         boolean fire(InterceptTarget target);
+
+        /** Fires an interceptor at a network-tracked target at {@code shot.meetPoint()}; false if not supported. */
+        default boolean fireEarly(EarlyShot shot) {
+            return false;
+        }
 
         boolean valid();
     }
 
-    /** {@link #tick} outcome, for status displays. */
     public enum State {
         IDLE, NO_ROUND, NO_PICTURE, LAYING, FIRED, COOLDOWN
     }
 
     private final Mount mount;
     private final long claimant;
-    /** {@link BlockPos} = saved block listener (wakes its chunk); {@link UUID} = entity listener. */
     private final Object listenerKey;
     private final Listener listener = new Listener();
     private double listenRange;
@@ -148,6 +137,9 @@ public final class InterceptBattery {
             this.sensorNet = net;
         } else {
             this.dropSensor(sl);
+        }
+        if (settings.early()) {
+            return this.tickEarly(sl, settings);
         }
         if (this.wait > 0) {
             this.wait--;
@@ -214,10 +206,160 @@ public final class InterceptBattery {
         this.targetTrack = null;
     }
 
-    /**
-     * Nearest confirmed, non-friendly, unclaimed track in range that resolves to a hostile entity. Class
-     * {@code UNKNOWN} counts: classification needs a strong return, which a distant missile does not give.
-     */
+    /** Early fire: engage any hostile network track the battery can solve a meeting point for. */
+    private State tickEarly(ServerLevel sl, Settings settings) {
+        if (this.wait > 0) {
+            this.wait--;
+            return this.target == null ? State.COOLDOWN : State.LAYING;
+        }
+        double speed = this.mount.interceptorSpeed();
+        if (Double.isNaN(speed)) {
+            this.forget();
+            return State.NO_ROUND;
+        }
+        ReconNetwork net = ReconNet.existing(sl, this.mount.netId());
+        if (net == null) {
+            return State.NO_PICTURE;
+        }
+        long now = sl.getGameTime();
+        Track track = this.earlyEngaged(sl, net, now);
+        if (track == null) {
+            UUID id = this.acquireEarly(sl, net, now);
+            if (id == null) {
+                return State.IDLE;
+            }
+            track = this.targetTrack;
+            this.target = id;
+            this.targetNet = net;
+            this.left = settings.salvo();
+            this.laying = 0;
+        }
+        net.claim(track.id(), this.claimant, now, CLAIM_TICKS);
+        Vec3 muzzle = this.mount.muzzle();
+        Vec3 tPos = Vec3.ZERO.add(track.predictedX(now), track.predictedY(now), track.predictedZ(now));
+        Vec3 tVel = Vec3.ZERO.add(track.vx(), track.vy(), track.vz());
+        double t = Lead.time(tPos.subtract(muzzle), tVel, speed);
+        if (t <= 0.0) {
+            this.forget();
+            return State.IDLE;
+        }
+        Vec3 meet = tPos.add(tVel.scale(t));
+        if (!this.mount.lay(meet)) {
+            if (++this.laying > LAY_TIMEOUT) {
+                this.forget();
+            }
+            return State.LAYING;
+        }
+        if (!this.mount.fireEarly(new EarlyShot(this.target, tPos, tVel, now, meet))) {
+            return State.LAYING;
+        }
+        if (--this.left > 0) {
+            this.wait = settings.spacing();
+        } else {
+            this.forget();
+            this.wait = settings.cooldown();
+        }
+        return State.FIRED;
+    }
+
+    @Nullable
+    private Track earlyEngaged(ServerLevel sl, ReconNetwork net, long now) {
+        if (this.target == null || this.targetTrack == null || !this.targetExists(sl, this.target)) {
+            this.forget();
+            return null;
+        }
+        TrackPicture picture = net.picture();
+        List<Track> tracks = picture.tracks();
+        for (int i = 0; i < tracks.size(); i++) {
+            Track t = tracks.get(i);
+            if (t.id().equals(this.targetTrack.id())) {
+                if (!this.trackEngageable(t)) {
+                    this.forget();
+                    return null;
+                }
+                this.targetTrack = t;
+                this.targetNet = net;
+                return t;
+            }
+        }
+        this.forget();
+        return null;
+    }
+
+    @Nullable
+    private UUID acquireEarly(ServerLevel sl, ReconNetwork net, long now) {
+        Vec3 m = this.mount.muzzle();
+        List<Track> candidates = net.picture().tracks().stream()
+                .filter(t -> this.trackEngageable(t)
+                        && !net.claimedByOther(t.id(), this.claimant, now))
+                .sorted(Comparator.comparingDouble(t -> t.distanceSqTo(m.x, m.y, m.z)))
+                .toList();
+        for (Track track : candidates) {
+            UUID id = this.resolveEarlyTarget(sl, track, now);
+            if (id != null) {
+                this.targetNet = net;
+                this.targetTrack = track;
+                return id;
+            }
+        }
+        return null;
+    }
+
+    private boolean trackEngageable(Track t) {
+        return (t.guess() == ContactClass.UNKNOWN || ENGAGED_CLASSES.contains(t.guess()))
+                && t.quality().atLeast(TrackQuality.CONFIRMED)
+                && t.iff() != IffState.FRIENDLY;
+    }
+
+    @Nullable
+    private UUID resolveEarlyTarget(ServerLevel sl, Track track, long now) {
+        double error = Math.max(MAX_TRACK_ERROR, track.predictedError(now) + 16.0);
+        double px = track.predictedX(now);
+        double py = track.predictedY(now);
+        double pz = track.predictedZ(now);
+        SimMissile best = null;
+        double bestSq = error * error;
+        for (SimMissile sm : SimMissileManager.tier(sl).view()) {
+            if (!this.hostileSim(sm)) {
+                continue;
+            }
+            double dx = sm.pos.x - px;
+            double dy = sm.simY - py;
+            double dz = sm.pos.z - pz;
+            double dsq = dx * dx + dy * dy + dz * dz;
+            if (dsq <= bestSq) {
+                bestSq = dsq;
+                best = sm;
+            }
+        }
+        if (best != null) {
+            return best.id;
+        }
+        Entity resolved = FireControl.resolve(sl, Entity.class, track, error, e -> {
+            InterceptTarget t = InterceptTargets.of(e);
+            return t != null && this.engageable(t);
+        });
+        return resolved == null ? null : resolved.getUUID();
+    }
+
+    private boolean hostileSim(SimMissile sm) {
+        return sm.role == SimMissile.Role.NORMAL
+                && !this.mount.controlId().equals(sm.controlId)
+                && !this.mount.controlId().equals(sm.id)
+                && !WarforgeCompat.areFactionsFriendly(this.mount.team(), sm.teamId);
+    }
+
+    private boolean targetExists(ServerLevel sl, UUID id) {
+        Entity e = sl.getEntity(id);
+        if (e != null) {
+            InterceptTarget t = InterceptTargets.of(e);
+            return t != null && this.engageable(t);
+        }
+        SimMissile sm = SimMissileManager.find(sl, id);
+        return sm != null && this.hostileSim(sm);
+    }
+
+
     @Nullable
     private InterceptTarget acquire(ServerLevel sl, ReconNetwork net, double range) {
         long now = sl.getGameTime();
@@ -251,23 +393,18 @@ public final class InterceptBattery {
         return t.interceptEngageable() && hostile(t, this.mount.controlId(), this.mount.team());
     }
 
-    /** Not {@code controlId}'s body (unmanned hosts are drones), not fired by it, not a friendly side's. */
     public static boolean hostile(InterceptTarget t, UUID controlId, @Nullable UUID team) {
         return !controlId.equals(t.interceptEntity().getUUID()) && !controlId.equals(t.interceptControlId())
                 && !WarforgeCompat.areFactionsFriendly(team, t.interceptTeamId());
     }
 
-    /** Stamp an interceptor as fired by {@code controlId} for {@code team}, locked on {@code target}. */
     public static void arm(MissileEntity interceptor, UUID controlId, @Nullable UUID team, Entity target) {
         interceptor.setControlId(controlId);
         interceptor.setTeamId(team);
         interceptor.interceptor().setLock(target.getUUID());
     }
 
-    /**
-     * Engageable target nearest the look ray within {@code cone} radians, out to {@code range}. Either side: the
-     * client lock pick reads what it is tracking.
-     */
+
     @Nullable
     public static Entity lockCandidate(Level level, Vec3 eye, Vec3 look, double range, double cone,
                                        Predicate<Entity> filter) {

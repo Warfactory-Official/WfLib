@@ -16,6 +16,7 @@ out
 # gradle
 # Anchored: a bare 'build' also matches the source package src/main/java/com/wf/wflib/build.
 /build
+/versions/*/build/
 .gradle
 
 # other

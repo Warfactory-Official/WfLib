@@ -17,6 +17,7 @@ import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.HashMap;
 import java.util.Map;
+import com.wf.wflib.platform.ids.Ids;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -47,14 +48,14 @@ class GlyphidPackTest {
     }
 
     static GlyphidBodyPlan plan(String name) {
-        ResourceLocation id = ResourceLocation.fromNamespaceAndPath("wflib", name);
+        ResourceLocation id = Ids.of("wflib", name);
         return GlyphidBodyPlan.parse(id, JsonParser.parseString(file("glyphid_body_plans/" + name + ".json")).getAsJsonObject());
     }
 
     private static Map<ResourceLocation, String> files(String dir, String... names) {
         Map<ResourceLocation, String> out = new HashMap<>();
         for (String n : names) {
-            out.put(ResourceLocation.fromNamespaceAndPath("wflib", n), file(dir + "/" + n + ".json"));
+            out.put(Ids.of("wflib", n), file(dir + "/" + n + ".json"));
         }
         return out;
     }
@@ -64,7 +65,7 @@ class GlyphidPackTest {
     }
 
     private static GlyphidCaste caste(GlyphidCastes.Table t, String name) {
-        return t.byId().get(ResourceLocation.fromNamespaceAndPath("wflib", name));
+        return t.byId().get(Ids.of("wflib", name));
     }
 
     @Test
@@ -101,8 +102,8 @@ class GlyphidPackTest {
         String leap = file("glyphid_castes/brawler.json");
         String detonate = file("glyphid_castes/nuclear.json");
         String detonateBlock = detonate.substring(detonate.indexOf("\"wflib:detonate\""), detonate.lastIndexOf('}', detonate.lastIndexOf('}') - 1));
-        castes.put(ResourceLocation.parse("mypack:sapper"), leap.replace("\"wflib:leap\"", detonateBlock + ",\n    \"wflib:leap\""));
-        GlyphidCaste sapper = parse(castes).byId().get(ResourceLocation.parse("mypack:sapper"));
+        castes.put(Ids.parse("mypack:sapper"), leap.replace("\"wflib:leap\"", detonateBlock + ",\n    \"wflib:leap\""));
+        GlyphidCaste sapper = parse(castes).byId().get(Ids.parse("mypack:sapper"));
         assertTrue(sapper.has(GlyphidTags.SABOTAGE) && sapper.has(GlyphidTags.ASSAULT));
         assertNotNull(sapper.params(Capabilities.LEAP));
     }
@@ -134,11 +135,11 @@ class GlyphidPackTest {
         assertTrue(assertThrows(IllegalArgumentException.class, () -> parse(unknownCap)).getMessage().contains("wflib:nope"));
 
         Map<ResourceLocation, String> badBrood = files("glyphid_castes", CASTES);
-        badBrood.put(ResourceLocation.fromNamespaceAndPath("wflib", "brenda"),
+        badBrood.put(Ids.of("wflib", "brenda"),
                 file("glyphid_castes/brenda.json").replace("\"caste\": \"wflib:grunt\"", "\"caste\": \"wflib:ghost\""));
         assertTrue(assertThrows(IllegalArgumentException.class, () -> parse(badBrood)).getMessage().contains("wflib:ghost"));
 
-        Map<ResourceLocation, String> shares = Map.of(ResourceLocation.fromNamespaceAndPath("wflib", "standard"),
+        Map<ResourceLocation, String> shares = Map.of(Ids.of("wflib", "standard"),
                 file("glyphid_body_plans/standard.json").replace("0.36", "0.5"));
         assertTrue(assertThrows(IllegalArgumentException.class,
                 () -> GlyphidCastes.parse(shares, files("glyphid_castes", CASTES), Map.of())).getMessage().contains("sum"));

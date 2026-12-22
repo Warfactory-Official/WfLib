@@ -28,13 +28,14 @@ import com.wf.wflib.cam.api.client.FeedTexture;
 import com.wf.wflib.cam.api.client.OffscreenView;
 import com.wf.wflib.core.api.WFLib;
 import com.wf.wflib.core.api.client.DebugGate;
+import com.wf.wflib.platform.ids.Ids;
 
 /** {@code /wfview}: an {@link OffscreenView} blitted top-left, with CPU/GPU pass timing. */
 @EventBusSubscriber(modid = WFLib.MODID, value = Dist.CLIENT)
 public final class OffscreenViewDebug {
 
     private static final Logger LOGGER = LogUtils.getLogger();
-    private static final ResourceLocation TEXTURE = ResourceLocation.fromNamespaceAndPath(WFLib.MODID, "offscreen_debug");
+    private static final ResourceLocation TEXTURE = Ids.of(WFLib.MODID, "offscreen_debug");
     /** GPU timestamp pairs, read {@code FRAMES-1} frames late => no stall. GL_TIME_ELAPSED FORBIDDEN: vanilla
      * {@code TimerQuery} (F3 / metrics recording) holds one open across the frame => begin fails, end closes theirs. */
     private static final int FRAMES = 4;

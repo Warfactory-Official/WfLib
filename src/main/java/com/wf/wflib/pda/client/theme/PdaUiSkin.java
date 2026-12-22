@@ -6,14 +6,13 @@ import com.wf.wflib.pda.api.client.PdaText;
 import com.wf.wflib.pda.api.client.PdaThemeState;
 import com.wf.wflib.ui.api.UiEval;
 import com.wf.wflib.ui.api.UiSkin;
-import com.wf.wflib.ui.api.theme.PdaFont;
 import com.wf.wflib.ui.api.theme.PdaTheme;
 
 /** The PDA's chrome on the shared widgets; installed by {@code PdaSystem}. */
 public final class PdaUiSkin implements UiSkin {
     @Override
     public boolean active() {
-        return PdaFont.active();
+        return PdaThemeState.inPda();
     }
 
     @Override

@@ -57,7 +57,7 @@ public final class SightSensor implements AutoCloseable {
         }
         Minecraft mc = Minecraft.getInstance();
         float partial = delta.getGameTimeDeltaPartialTick(true);
-        GlMarkers.push("wf sight sensor " + mode.id());
+        GlMarkers.push("wf sight sensor ", mode.id());
         try {
             if (thermal) {
                 CameraHeatMask.render(this.chain, target, this.view.camera(), this.view.frustum(),

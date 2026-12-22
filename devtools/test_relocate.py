@@ -730,5 +730,125 @@ class VerifyReusedNameTest(Base):
         self.assertEqual(rc, 1, out)
 
 
+SPLIT_TSV = (
+    'piece\tkind\told\tnew\n'
+    'A1\tmember\tcom.wf.wflib.a.Ids#parse\tcom.wf.wflib.a.Facade#parse\n')
+
+
+class SplitLineMemberTest(Base):
+    def setUp(self):
+        self.tmp = tempfile.mkdtemp()
+        self.root = os.path.join(self.tmp, 'repo')
+        self.tsv = os.path.join(self.tmp, 'r.tsv')
+        with open(self.tsv, 'w') as f:
+            f.write(SPLIT_TSV)
+        self.write_tree(self.root, {
+            'src/main/java/com/wf/wflib/a/Ids.java':
+                'package com.wf.wflib.a;\n\npublic class Ids { public static int parse(String s) { return 0; } }\n',
+            'src/main/java/com/wf/wflib/a/Facade.java':
+                'package com.wf.wflib.a;\n\npublic class Facade { public static int parse(String s) { return com.wf.wflib.a.Ids.parse(s); } }\n',
+            'src/main/java/dep/Uses.java':
+                'package dep;\n\nimport com.wf.wflib.a.Ids;\n\nclass Uses {\n'
+                '    int a = Ids\n        .parse("x");\n'
+                '    int b = com.wf.wflib.a.Ids\n        .parse("y");\n'
+                '    int c = Ids.parse("z");\n'
+                '    // Ids\n    // .parse\n'
+                '    String s = "Ids.parse";\n}\n',
+        })
+        subprocess.run(['git', 'init', '-q', self.root], check=True)
+        subprocess.run(['git', '-C', self.root, 'add', '-A'], check=True)
+
+    def test_verify_flags_split_call_then_apply_rewrites(self):
+        rc, out = run('--tsv', self.tsv, 'verify', self.root)
+        self.assertEqual(rc, 1, out)
+        self.assertIn('Uses.java:6: member', out)
+        self.assertIn('Uses.java:8: member', out)
+        rc, out = self.apply()
+        self.assertEqual(rc, 0, out)
+        user = self.read('src/main/java/dep/Uses.java')
+        self.assertIn('int a = Facade.parse("x");', user)
+        self.assertIn('int b = com.wf.wflib.a.Facade.parse("y");', user)
+        self.assertIn('int c = Facade.parse("z");', user)
+        self.assertIn('    // Ids\n    // .parse\n', user)
+        self.assertIn('"Ids.parse"', user)
+        self.assertIn('return com.wf.wflib.a.Ids.parse(s);', self.read('src/main/java/com/wf/wflib/a/Facade.java'))
+        rc, out = run('--tsv', self.tsv, 'verify', self.root)
+        self.assertEqual(rc, 0, out)
+
+
+CALL_FILES = {
+    'src/main/java/fake/Tag.java': 'package fake;\n\npublic class Tag {\n    public int getInt(String k) { return 0; }\n'
+                                   '    public Tag getTag(String k) { return this; }\n}\n',
+    'src/main/java/fake/Json.java': 'package fake;\n\npublic class Json {\n    public int getInt(String k) { return 1; }\n}\n',
+    'src/main/java/com/wf/wflib/platform/Nbt.java': 'package com.wf.wflib.platform;\n\nimport fake.Tag;\n\n'
+                                                    'public final class Nbt {\n    public static int getInt(Tag t, String k) { return t.getInt(k); }\n'
+                                                    '    public static Tag getTag(Tag t, String k) { return t.getTag(k); }\n}\n',
+    'src/main/java/app/User.java': '''package app;
+
+import fake.Json;
+import fake.Tag;
+
+class User {
+    int run(Tag t, Json j) {
+        int a = t.getInt("a");
+        int b = t.getTag("x").getTag("y").getInt("b");
+        int c = j.getInt("c");
+        java.util.function.ToIntFunction<String> f = t::getInt;
+        java.util.function.ToIntBiFunction<Tag, String> g = Tag::getInt;
+        return a + b + c + foo(t.getInt("d"), t.getTag("z").getInt("e"));
+    }
+
+    int foo(int x, int y) { return x + y; }
+}
+''',
+}
+CALL_TSV = ('piece\tkind\told\tnew\n'
+            'N1\tcall\tfake.Tag#getInt\tcom.wf.wflib.platform.Nbt#getInt\n'
+            'N1\tcall\tfake.Tag#getTag\tcom.wf.wflib.platform.Nbt#getTag\n')
+
+
+@unittest.skipUnless(shutil.which('java'), 'needs a JDK')
+class CallRewriteTest(Base):
+    def setUp(self):
+        self.tmp = tempfile.mkdtemp()
+        self.root = os.path.join(self.tmp, 'repo')
+        self.tsv = os.path.join(self.tmp, 'r.tsv')
+        self.sites = os.path.join(self.tmp, 'sites.tsv')
+        with open(self.tsv, 'w') as f:
+            f.write(CALL_TSV)
+        self.write_tree(self.root, CALL_FILES)
+
+    def sites_pass(self):
+        rc, out = run('--tsv', self.tsv, 'sites', '--pieces', 'N1', '--classpath', '', '--out', self.sites, self.root)
+        self.assertEqual(rc, 0, out)
+        return self.apply('N1', '--sites', self.sites)
+
+    def test_rewrites_attributed_receivers_only_and_converges(self):
+        outs = []
+        for _ in range(4):
+            rc, out = self.sites_pass()
+            self.assertEqual(rc, 0, out)
+            outs.append(out)
+            if ' 0 sites' in out:
+                break
+        else:
+            self.fail(outs)
+        user = self.read('src/main/java/app/User.java')
+        self.assertIn('Nbt.getInt(t, "a")', user)
+        self.assertIn('Nbt.getInt(Nbt.getTag(Nbt.getTag(t, "x"), "y"), "b")', user)
+        self.assertIn('j.getInt("c")', user)
+        self.assertIn('foo(Nbt.getInt(t, "d"), Nbt.getInt(Nbt.getTag(t, "z"), "e"))', user)
+        self.assertIn('import com.wf.wflib.platform.Nbt;', user)
+        self.assertIn('t::getInt', user)
+        self.assertIn('Nbt::getInt', user)
+        self.assertIn('bound method reference', ''.join(outs))
+        nbt = self.read('src/main/java/com/wf/wflib/platform/Nbt.java')
+        self.assertIn('t.getInt(k)', nbt)
+
+    def test_call_rows_require_sites(self):
+        with self.assertRaises(SystemExit):
+            self.apply('N1')
+
+
 if __name__ == '__main__':
     unittest.main()

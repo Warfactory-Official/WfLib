@@ -29,11 +29,12 @@ import java.util.UUID;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import org.jetbrains.annotations.Nullable;
+import com.wf.wflib.platform.ids.Ids;
 
 /** The PDA gallery: the player's photographs on the left, the selected one on the right. */
 final class PhotoApp implements PdaApp {
-    private static final ResourceLocation ID = ResourceLocation.fromNamespaceAndPath(WFLib.MODID, "photos");
-    private static final ResourceLocation SHOWN = ResourceLocation.fromNamespaceAndPath(WFLib.MODID, "photo/pda_shown");
+    private static final ResourceLocation ID = Ids.of(WFLib.MODID, "photos");
+    private static final ResourceLocation SHOWN = Ids.of(WFLib.MODID, "photo/pda_shown");
     private static final DateTimeFormatter WHEN = DateTimeFormatter.ofPattern("MM-dd HH:mm")
             .withZone(ZoneId.systemDefault());
     private static final long CONFIRM_MS = 3000;

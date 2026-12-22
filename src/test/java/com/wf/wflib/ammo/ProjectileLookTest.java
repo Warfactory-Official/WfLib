@@ -1,11 +1,11 @@
 package com.wf.wflib.ammo;
 
-import net.minecraft.resources.ResourceLocation;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import com.wf.wflib.ammo.api.Ammo;
 import com.wf.wflib.ammo.api.AmmoVariant;
 import com.wf.wflib.ammo.api.ProjectileLook;
+import com.wf.wflib.platform.ids.Ids;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -20,7 +20,7 @@ class ProjectileLookTest {
     }
 
     private static ProjectileLook look(String variant) {
-        AmmoVariant v = Ammo.catalogueVariant(ResourceLocation.fromNamespaceAndPath("wflib", variant));
+        AmmoVariant v = Ammo.catalogueVariant(Ids.of("wflib", variant));
         return ProjectileLook.resolve(Ammo.catalogueCalibre(v.calibre()), v);
     }
 
@@ -56,8 +56,8 @@ class ProjectileLookTest {
         assertTrue(look("rpg7/heat").flame());
         assertFalse(look("rpg7/frag").flame(), "OG-7V: no sustainer");
         assertFalse(look("40x46/he").flame());
-        AmmoVariant v = AmmoVariant.builder(ResourceLocation.fromNamespaceAndPath("t", "y"),
-                        ResourceLocation.fromNamespaceAndPath("wflib", "40x46"), "y").flight(76, 0.23f, 0)
+        AmmoVariant v = AmmoVariant.builder(Ids.of("t", "y"),
+                        Ids.of("wflib", "40x46"), "y").flight(76, 0.23f, 0)
                 .look(new ProjectileLook.Override(null, null, null, null, null, null, null, null, null, true, null)).build();
         IllegalArgumentException e = assertThrows(IllegalArgumentException.class,
                 () -> ProjectileLook.resolve(Ammo.catalogueCalibre(v.calibre()), v));
@@ -66,8 +66,8 @@ class ProjectileLookTest {
 
     @Test
     void overrideWins() {
-        AmmoVariant v = AmmoVariant.builder(ResourceLocation.fromNamespaceAndPath("t", "x"),
-                        ResourceLocation.fromNamespaceAndPath("wflib", "5.56x45"), "x").flight(900, 0.004f, 0)
+        AmmoVariant v = AmmoVariant.builder(Ids.of("t", "x"),
+                        Ids.of("wflib", "5.56x45"), "x").flight(900, 0.004f, 0)
                 .look(ProjectileLook.Override.visible(true)).build();
         ProjectileLook l = ProjectileLook.resolve(Ammo.catalogueCalibre(v.calibre()), v);
         assertTrue(l.visible());

@@ -6,16 +6,16 @@ import io.netty.buffer.ByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.minecraft.resources.ResourceLocation;
 
 import java.util.List;
 import com.wf.wflib.core.api.WFLib;
+import com.wf.wflib.platform.ids.Ids;
 
 /** S2C: one-shot layers at a point; the client adds travel time. {@code seed}: same variant + pitch for everyone. */
 public record SoundAtPacket(List<SoundSpec> layers, double x, double y, double z, AudioCategory category,
                             long seed) implements CustomPacketPayload {
     public static final Type<SoundAtPacket> TYPE =
-            new Type<>(ResourceLocation.fromNamespaceAndPath(WFLib.MODID, "sound_at"));
+            new Type<>(Ids.of(WFLib.MODID, "sound_at"));
 
     public static final StreamCodec<ByteBuf, SoundAtPacket> STREAM_CODEC = StreamCodec.of((b, p) -> {
         SoundSpec.LIST_STREAM_CODEC.encode(b, p.layers);

@@ -12,6 +12,7 @@ import java.util.Collection;
 import java.util.List;
 import java.util.Set;
 import com.wf.wflib.core.api.WFLib;
+import com.wf.wflib.platform.ids.Ids;
 
 /**
  * Deploy-ready {@link MinePreset}s. Every catalogue definition is present (carrier data: a placed mine resolves its
@@ -29,14 +30,14 @@ public final class MinePresets {
     }
 
     public static ResourceLocation rl(String path) {
-        return ResourceLocation.fromNamespaceAndPath(WFLib.MODID, path);
+        return Ids.of(WFLib.MODID, path);
     }
 
     public static ResourceLocation parse(String id) {
         if (id == null || id.isEmpty()) {
             return DEFAULT_ID;
         }
-        ResourceLocation parsed = id.indexOf(':') >= 0 ? ResourceLocation.tryParse(id) : rl(id);
+        ResourceLocation parsed = id.indexOf(':') >= 0 ? Ids.tryParse(id) : rl(id);
         return parsed != null ? parsed : DEFAULT_ID;
     }
 
@@ -84,7 +85,7 @@ public final class MinePresets {
     }
 
     public static ResourceLocation itemId(ResourceLocation preset) {
-        return ResourceLocation.fromNamespaceAndPath(preset.getNamespace(), "mine_" + preset.getPath());
+        return Ids.of(preset.getNamespace(), "mine_" + preset.getPath());
     }
 
     public static boolean defined(ResourceLocation id) {

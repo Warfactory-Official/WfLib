@@ -13,10 +13,11 @@ import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 import java.nio.IntBuffer;
 import com.wf.wflib.core.api.WFLib;
+import com.wf.wflib.platform.ids.Ids;
 
 /** Now-playing cover as the fixed texture {@link #TEXTURE}, letterboxed into a square. */
 public final class CoverArt {
-    static final ResourceLocation TEXTURE = ResourceLocation.fromNamespaceAndPath(WFLib.MODID, "pda_music/cover");
+    static final ResourceLocation TEXTURE = Ids.of(WFLib.MODID, "pda_music/cover");
     private static final int MAX_DIM = 2048;
     private static boolean present;
 

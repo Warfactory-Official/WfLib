@@ -3,6 +3,8 @@ package com.wf.wflib.grenade.api;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.resources.ResourceLocation;
+import com.wf.wflib.platform.ids.Ids;
+import com.wf.wflib.platform.nbt.Nbt;
 
 /**
  * Hand-charge behaviour carried by a thrown grenade.
@@ -48,8 +50,8 @@ public record ChargeSpec(ResourceLocation warhead, int fuseTicks, float bounce, 
     }
 
     public static ChargeSpec load(CompoundTag tag) {
-        return new ChargeSpec(ResourceLocation.parse(tag.getString("warhead")), tag.getInt("fuse"),
-                tag.getFloat("bounce"), tag.getBoolean("sticky"), tag.getBoolean("impact"), tag.getFloat("size"),
-                tag.getInt("fragments"), tag.getFloat("speed"));
+        return new ChargeSpec(Ids.parse(Nbt.getString(tag, "warhead")), Nbt.getInt(tag, "fuse"),
+                Nbt.getFloat(tag, "bounce"), Nbt.getBoolean(tag, "sticky"), Nbt.getBoolean(tag, "impact"), Nbt.getFloat(tag, "size"),
+                Nbt.getInt(tag, "fragments"), Nbt.getFloat(tag, "speed"));
     }
 }

@@ -28,6 +28,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import com.wf.wflib.wiki.api.Article;
+import com.wf.wflib.platform.ids.Ids;
 
 /**
  * Markdown (CommonMark + GFM tables / strikethrough / task lists) with YAML front matter:
@@ -84,7 +85,7 @@ public final class ArticleParser {
     /** Explicit {@code icon}, else the first bound item id, else a book. */
     private static Article.Icon icon(String value, List<Article.Binding> bindings) {
         if (value != null) {
-            ResourceLocation rl = ResourceLocation.parse(value.strip());
+            ResourceLocation rl = Ids.parse(value.strip());
             return rl.getPath().endsWith(".png") ? new Article.Icon(null, rl) : new Article.Icon(rl, null);
         }
         for (Article.Binding binding : bindings) {
@@ -92,7 +93,7 @@ public final class ArticleParser {
                 return new Article.Icon(binding.id(), null);
             }
         }
-        return new Article.Icon(ResourceLocation.withDefaultNamespace("book"), null);
+        return new Article.Icon(Ids.withDefaultNamespace("book"), null);
     }
 
     private static String single(Map<String, List<String>> meta, String key) {

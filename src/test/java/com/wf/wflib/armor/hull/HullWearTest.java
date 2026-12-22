@@ -4,6 +4,7 @@ import com.wf.wflib.armor.api.hull.HullWear;
 import net.minecraft.nbt.CompoundTag;
 import org.joml.Vector3f;
 import org.junit.jupiter.api.Test;
+import com.wf.wflib.platform.nbt.Nbt;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -34,7 +35,7 @@ class HullWearTest {
         assertEquals(w.wear(7), synced.wear(7), 0.5F / 255);
         CompoundTag tag = new CompoundTag();
         w.save(tag);
-        assertTrue(tag.contains("ArmorWear"));
+        assertTrue(Nbt.contains(tag, "ArmorWear"));
         HullWear loaded = new HullWear();
         loaded.load(tag);
         for (int r = 0; r < HullWear.COUNT; r++) {
@@ -42,7 +43,7 @@ class HullWearTest {
         }
         CompoundTag empty = new CompoundTag();
         new HullWear().save(empty);
-        assertFalse(empty.contains("ArmorWear"), "unworn => no tag");
+        assertFalse(Nbt.contains(empty, "ArmorWear"), "unworn => no tag");
     }
 
     @Test

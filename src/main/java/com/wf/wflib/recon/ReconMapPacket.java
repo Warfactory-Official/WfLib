@@ -8,18 +8,18 @@ import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.Level;
 
 import java.util.ArrayList;
 import java.util.List;
 import com.wf.wflib.core.api.WFLib;
+import com.wf.wflib.platform.ids.Ids;
 
 /** One network's grid and coverage, sent to a player who asked to see it. */
 public record ReconMapPacket(ResourceKey<Level> dimension, ReconMapView view) implements CustomPacketPayload {
 
     public static final Type<ReconMapPacket> TYPE =
-            new Type<>(ResourceLocation.fromNamespaceAndPath(WFLib.MODID, "recon_map"));
+            new Type<>(Ids.of(WFLib.MODID, "recon_map"));
 
     public static final StreamCodec<RegistryFriendlyByteBuf, ReconMapPacket> STREAM_CODEC =
             StreamCodec.of(ReconMapPacket::encode, ReconMapPacket::decode);

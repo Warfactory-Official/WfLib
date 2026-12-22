@@ -1,6 +1,7 @@
 package com.wf.wflib.drone.api;
 
 import net.minecraft.nbt.CompoundTag;
+import com.wf.wflib.platform.nbt.Nbt;
 
 /**
  * A drone's battery: the drone equivalent of {@code MissileEntity}'s fuel tank, held by both the live entity and
@@ -23,7 +24,7 @@ public final class DroneBattery {
     }
 
     public static DroneBattery load(CompoundTag tag) {
-        return new DroneBattery(tag.getDouble("Charge"), tag.getDouble("Capacity"));
+        return new DroneBattery(Nbt.getDouble(tag, "Charge"), Nbt.getDouble(tag, "Capacity"));
     }
 
     public void save(CompoundTag tag) {

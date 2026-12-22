@@ -21,6 +21,7 @@ import java.util.TreeMap;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
+import com.wf.wflib.platform.ids.Ids;
 
 /**
  * Packs of one dependent. Jar roots fixed at {@link PackHosts#register}; {@code scan} rereads the game dir.
@@ -175,7 +176,7 @@ public final class PackHost {
                         for (Path file : walk.filter(p -> p.toString().endsWith(".json")).sorted().toList()) {
                             String path = typeDir.relativize(file).toString().replace('\\', '/');
                             path = path.substring(0, path.length() - ".json".length());
-                            ResourceLocation id = ResourceLocation.tryBuild(PackScanner.name(ns), path);
+                            ResourceLocation id = Ids.tryBuild(PackScanner.name(ns), path);
                             if (id == null) {
                                 problems.add(pack.id() + ": " + file + ": invalid id");
                                 continue;

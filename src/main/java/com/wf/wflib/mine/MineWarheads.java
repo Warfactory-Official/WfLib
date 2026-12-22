@@ -30,6 +30,7 @@ import org.jetbrains.annotations.Nullable;
 import java.util.List;
 import com.wf.wflib.mine.api.MineEntity;
 import com.wf.wflib.core.api.WFLib;
+import com.wf.wflib.platform.ids.Ids;
 
 /** The warheads a mine actually carries. */
 public final class MineWarheads {
@@ -111,7 +112,7 @@ public final class MineWarheads {
     }
 
     public static ResourceLocation rl(String path) {
-        return ResourceLocation.fromNamespaceAndPath(WFLib.MODID, path);
+        return Ids.of(WFLib.MODID, path);
     }
 
     /** Adds the mine warheads to {@link Warheads}. */

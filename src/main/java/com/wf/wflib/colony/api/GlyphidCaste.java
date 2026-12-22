@@ -15,6 +15,7 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import com.wf.wflib.platform.ids.Ids;
 
 /**
  * Pack data {@code data/<ns>/wflib/glyphid_castes/<id>.json}: numbers + capabilities; no Java per caste.
@@ -47,7 +48,7 @@ public record GlyphidCaste(ResourceLocation id, GlyphidStats.StatBundle stats, G
     private static final float UNLOCK_SHARE = 0.25F;
 
     static GlyphidCaste parse(ResourceLocation id, JsonObject o, Map<ResourceLocation, GlyphidBodyPlan> plans, int index) {
-        ResourceLocation planId = ResourceLocation.parse(GsonHelper.getAsString(o, "body_plan"));
+        ResourceLocation planId = Ids.parse(GsonHelper.getAsString(o, "body_plan"));
         GlyphidBodyPlan plan = plans.get(planId);
         if (plan == null) {
             throw new IllegalArgumentException("unknown body_plan " + planId);
@@ -66,7 +67,7 @@ public record GlyphidCaste(ResourceLocation id, GlyphidStats.StatBundle stats, G
         Set<ResourceLocation> tags = new LinkedHashSet<>();
         JsonObject caps = GsonHelper.getAsJsonObject(o, "capabilities");
         for (Map.Entry<String, JsonElement> e : caps.entrySet()) {
-            ResourceLocation capId = ResourceLocation.parse(e.getKey());
+            ResourceLocation capId = Ids.parse(e.getKey());
             GlyphidCapability<?, ?> cap = GlyphidCapabilities.get(capId);
             if (cap == null) {
                 throw new IllegalArgumentException("unknown capability " + capId);
@@ -82,7 +83,7 @@ public record GlyphidCaste(ResourceLocation id, GlyphidStats.StatBundle stats, G
             throw new IllegalArgumentException("two capabilities own the death");
         }
         for (JsonElement t : GsonHelper.getAsJsonArray(o, "tags")) {
-            tags.add(ResourceLocation.parse(t.getAsString()));
+            tags.add(Ids.parse(t.getAsString()));
         }
         int swing = GsonHelper.getAsInt(o, "swing_ticks");
         if (swing <= 0) {
@@ -90,7 +91,7 @@ public record GlyphidCaste(ResourceLocation id, GlyphidStats.StatBundle stats, G
         }
         return new GlyphidCaste(id, stats, plan, GsonHelper.getAsDouble(armor, "plate_break"),
                 positive(size, "scale"), (float) positive(size, "width"), (float) positive(size, "height"),
-                ResourceLocation.parse(GsonHelper.getAsString(o, "skin")), GsonHelper.getAsFloat(spawn, "evolution"),
+                Ids.parse(GsonHelper.getAsString(o, "skin")), GsonHelper.getAsFloat(spawn, "evolution"),
                 GsonHelper.getAsFloat(spawn, "weight"), GsonHelper.getAsBoolean(spawn, "ramp"),
                 new Senses(positive(senses, "range"), GsonHelper.getAsBoolean(senses, "extended"),
                         GsonHelper.getAsBoolean(senses, "ignore_creative"), GsonHelper.getAsBoolean(senses, "prey"),

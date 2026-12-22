@@ -15,6 +15,7 @@ import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.saveddata.SavedData;
+import com.wf.wflib.platform.nbt.Nbt;
 
 /**
  * Divergence from NTM {@code EntityFalloutRain} (terrain -> fallout / waste blocks): per-chunk ground source, no
@@ -122,9 +123,9 @@ public final class FalloutData extends SavedData {
 
     private static FalloutData load(CompoundTag tag, HolderLookup.Provider registries) {
         FalloutData f = new FalloutData();
-        long[] keys = tag.getLongArray("chunks");
-        long[] bits = tag.getLongArray("strength");
-        long[] times = tag.getLongArray("since");
+        long[] keys = Nbt.getLongArray(tag, "chunks");
+        long[] bits = Nbt.getLongArray(tag, "strength");
+        long[] times = Nbt.getLongArray(tag, "since");
         for (int i = 0; i < keys.length; i++) {
             f.strength.put(keys[i], Double.longBitsToDouble(bits[i]));
             f.since.put(keys[i], times[i]);

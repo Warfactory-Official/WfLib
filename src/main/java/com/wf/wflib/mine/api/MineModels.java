@@ -8,6 +8,7 @@ import net.minecraft.world.phys.Vec3;
 
 import java.util.Set;
 import com.wf.wflib.core.api.WFLib;
+import com.wf.wflib.platform.ids.Ids;
 
 /**
  * Registry of the models a {@link MineEntity} can render with, keyed by a stable {@link ResourceLocation} that is
@@ -29,7 +30,7 @@ public final class MineModels {
      * @param proud how much of the mine stands clear of the ground when it is dug in, in blocks
      */
     public static void register(String id, double proud) {
-        register(rl(id), ResourceLocation.fromNamespaceAndPath(WFLib.MODID, "raw_models/mines/" + id + ".gltf"), proud);
+        register(rl(id), Ids.of(WFLib.MODID, "raw_models/mines/" + id + ".gltf"), proud);
     }
 
     /** Another mod's mine model: {@code asset} = its glTF. */
@@ -90,7 +91,7 @@ public final class MineModels {
     }
 
     public static ResourceLocation rl(String id) {
-        return ResourceLocation.fromNamespaceAndPath(WFLib.MODID, id);
+        return Ids.of(WFLib.MODID, id);
     }
 
     static ResourceLocation defaultId() {
@@ -106,7 +107,7 @@ public final class MineModels {
         if (id == null || id.isEmpty()) {
             return DEFAULT;
         }
-        ResourceLocation parsed = id.indexOf(':') >= 0 ? ResourceLocation.tryParse(id) : rl(id);
+        ResourceLocation parsed = id.indexOf(':') >= 0 ? Ids.tryParse(id) : rl(id);
         return parsed != null && MODELS.containsKey(parsed) ? parsed : DEFAULT;
     }
 

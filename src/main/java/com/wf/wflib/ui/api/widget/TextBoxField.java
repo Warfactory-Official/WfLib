@@ -60,7 +60,7 @@ public record TextBoxField(TextBox box, String placeholder, String w, float h, C
             Canvas canvas = ev.canvas;
             boolean focused = box.focused();
             gamma = UiSkin.current().active();
-            PdaTheme t = PdaTheme.GAMMA;
+            PdaTheme t = UiSkin.current().theme();
             Colours colours = gamma ? new Colours(t.field(), t.edge(), t.text(), t.alert(), t.text(), t.dim(), t.select()) : TextBoxField.this.colours;
             int edge = box.error() ? colours.errorEdge() : focused ? colours.focusEdge() : colours.edge();
             canvas.fill(x, y, x + width, y + h, edge);

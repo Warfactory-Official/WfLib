@@ -13,6 +13,7 @@ import net.minecraft.world.phys.shapes.CollisionContext;
 import java.util.ArrayList;
 import java.util.List;
 import org.jetbrains.annotations.Nullable;
+import com.wf.wflib.platform.nbt.Nbt;
 
 /**
  * A wandering anomaly's loop over the ground round its block, one point per tick (so a position is the game time
@@ -58,7 +59,7 @@ public final class AnomalyPath {
 
     @Nullable
     public static AnomalyPath load(CompoundTag tag) {
-        int[] bits = tag.getIntArray("path");
+        int[] bits = Nbt.getIntArray(tag, "path");
         if (bits.length < 6 || bits.length % 3 != 0) {
             return null;
         }
