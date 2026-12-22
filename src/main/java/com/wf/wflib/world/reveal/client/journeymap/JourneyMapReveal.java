@@ -66,6 +66,7 @@ public final class JourneyMapReveal {
                     px[z * REGION + x] = read.getPixelRGBA(x, z);
                 }
             }
+            painter.dropRough(x0, z0, REGION, 1, kind, px);
         }
         if (!painter.fill(x0, z0, REGION, 1, kind, px)) {
             return read;

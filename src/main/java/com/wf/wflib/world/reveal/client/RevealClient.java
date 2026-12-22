@@ -96,7 +96,7 @@ public final class RevealClient {
         MapSnapshot snapshot;
         try {
             snapshot = MapSnapshot.read(new ByteArrayInputStream(bytes));
-            if (store) {
+            if (store && !snapshot.rough()) {
                 Path file = cache(hash);
                 Files.createDirectories(file.getParent());
                 Path tmp = file.resolveSibling(file.getFileName() + ".tmp");

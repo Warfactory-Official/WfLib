@@ -33,6 +33,8 @@ import com.wf.wflib.platform.ids.Ids;
 public final class MapSnapshot {
 
     public static final int SPACING = 8;
+    /** First picture while the {@link #SPACING} one is built: 1/64 of the work. Multiple of {@link #SPACING}. */
+    public static final int ROUGH_SPACING = 64;
     private static final int MAGIC = 0x57464D53;
     private static final int VERSION = 1;
 
@@ -44,11 +46,17 @@ public final class MapSnapshot {
     public final int seaLevel;
     public final List<ResourceLocation> palette;
     public final List<PreviewRoads.Line> roads;
-    public final short[] height;
-    public final short[] biome;
+    public final PackedGrid height;
+    public final PackedGrid biome;
 
     public MapSnapshot(int originX, int originZ, int spacing, int width, int depth, int seaLevel,
             List<ResourceLocation> palette, List<PreviewRoads.Line> roads, short[] height, short[] biome) {
+        this(originX, originZ, spacing, width, depth, seaLevel, palette, roads,
+                PackedGrid.of(height, width, depth, false), PackedGrid.of(biome, width, depth, true));
+    }
+
+    private MapSnapshot(int originX, int originZ, int spacing, int width, int depth, int seaLevel,
+            List<ResourceLocation> palette, List<PreviewRoads.Line> roads, PackedGrid height, PackedGrid biome) {
         this.originX = originX;
         this.originZ = originZ;
         this.spacing = spacing;
@@ -87,35 +95,38 @@ public final class MapSnapshot {
     }
 
     /**
-     * Tiles at the level nearest {@link #SPACING}; {@code cancelled} polled per tile => null. Palette sorted: engine
+     * Tiles at the level nearest {@code wanted}; {@code cancelled} polled per tile => null. Palette sorted: engine
      * palette order = parallel first-seen => same world, different bytes.
      */
-    public static MapSnapshot build(PreviewEngine engine, Zone zone, List<PreviewRoads.Line> roads, ForkJoinPool pool,
-            BooleanSupplier cancelled) {
-        int level = Math.max(0, Integer.numberOfTrailingZeros(Math.max(1, SPACING / engine.cellWidth)));
-        int spacing = engine.cellWidth << level;
-        int tileBlocks = PreviewTile.SIZE * spacing;
-        int tx0 = Math.floorDiv((int) Math.floor(zone.x() - zone.half()), tileBlocks);
-        int tx1 = Math.floorDiv((int) Math.ceil(zone.x() + zone.half()), tileBlocks);
-        int tz0 = Math.floorDiv((int) Math.floor(zone.z() - zone.half()), tileBlocks);
-        int tz1 = Math.floorDiv((int) Math.ceil(zone.z() + zone.half()), tileBlocks);
-        int width = (tx1 - tx0 + 1) * PreviewTile.SIZE;
-        int depth = (tz1 - tz0 + 1) * PreviewTile.SIZE;
+    public static MapSnapshot build(PreviewEngine engine, int wanted, Zone zone, List<PreviewRoads.Line> roads,
+            ForkJoinPool pool, BooleanSupplier cancelled) {
+        int spacing = spacing(engine, wanted);
+        int level = Integer.numberOfTrailingZeros(spacing / engine.cellWidth);
+        // Extent from the SPACING tiles at every spacing: toRough() must match the rough build cell for cell.
+        int unit = PreviewTile.SIZE * spacing(engine, SPACING);
+        int x0 = Math.floorDiv((int) Math.floor(zone.x() - zone.half()), unit) * unit;
+        int z0 = Math.floorDiv((int) Math.floor(zone.z() - zone.half()), unit) * unit;
+        int width = (Math.floorDiv((int) Math.ceil(zone.x() + zone.half()), unit) + 1) * unit - x0;
+        int depth = (Math.floorDiv((int) Math.ceil(zone.z() + zone.half()), unit) + 1) * unit - z0;
+        width /= spacing;
+        depth /= spacing;
+        int i0 = x0 / spacing;
+        int j0 = z0 / spacing;
         short[] height = new short[width * depth];
         short[] biome = new short[width * depth];
-        for (int tz = tz0; tz <= tz1; tz++) {
-            for (int tx = tx0; tx <= tx1; tx++) {
+        for (int tz = Math.floorDiv(j0, PreviewTile.SIZE); tz * PreviewTile.SIZE < j0 + depth; tz++) {
+            for (int tx = Math.floorDiv(i0, PreviewTile.SIZE); tx * PreviewTile.SIZE < i0 + width; tx++) {
                 if (cancelled.getAsBoolean()) {
                     return null;
                 }
                 PreviewTile t = engine.tile(level, tx, tz, PreviewEngine.NO_FIELD, PreviewEngine.SURFACE, pool);
-                int baseI = (tx - tx0) * PreviewTile.SIZE;
-                int baseJ = (tz - tz0) * PreviewTile.SIZE;
-                for (int j = 0; j < PreviewTile.SIZE; j++) {
-                    int row = (baseJ + j) * width + baseI;
-                    for (int i = 0; i < PreviewTile.SIZE; i++) {
-                        height[row + i] = (short) t.heightAt(i, j);
-                        biome[row + i] = t.biome[j * PreviewTile.SIZE + i];
+                int baseI = tx * PreviewTile.SIZE - i0;
+                int baseJ = tz * PreviewTile.SIZE - j0;
+                for (int j = Math.max(0, -baseJ); j < Math.min(PreviewTile.SIZE, depth - baseJ); j++) {
+                    for (int i = Math.max(0, -baseI); i < Math.min(PreviewTile.SIZE, width - baseI); i++) {
+                        int at = (baseJ + j) * width + baseI + i;
+                        height[at] = (short) t.heightAt(i, j);
+                        biome[at] = t.biome[j * PreviewTile.SIZE + i];
                     }
                 }
             }
@@ -129,8 +140,38 @@ public final class MapSnapshot {
         for (int k = 0; k < biome.length; k++) {
             biome[k] = remap[biome[k]];
         }
-        return new MapSnapshot(tx0 * tileBlocks, tz0 * tileBlocks, spacing, width, depth, engine.src.seaLevel(),
+        return new MapSnapshot(x0, z0, spacing, width, depth, engine.src.seaLevel(),
                 sorted, roads, height, biome);
+    }
+
+    private static int spacing(PreviewEngine engine, int wanted) {
+        return engine.cellWidth << Math.max(0, Integer.numberOfTrailingZeros(Math.max(1, wanted / engine.cellWidth)));
+    }
+
+    public boolean rough() {
+        return spacing >= ROUGH_SPACING;
+    }
+
+    /** The {@link #ROUGH_SPACING} snapshot of the same world, from this one's samples; empty when already that coarse. */
+    public Optional<MapSnapshot> toRough() {
+        int step = ROUGH_SPACING / spacing;
+        if (step <= 1) {
+            return Optional.empty();
+        }
+        int skipX = Math.floorMod(-originX, ROUGH_SPACING) / spacing;
+        int skipZ = Math.floorMod(-originZ, ROUGH_SPACING) / spacing;
+        int w = (width - skipX + step - 1) / step;
+        int d = (depth - skipZ + step - 1) / step;
+        short[] h = new short[w * d];
+        short[] b = new short[w * d];
+        for (int j = 0; j < d; j++) {
+            for (int i = 0; i < w; i++) {
+                h[j * w + i] = height.get(skipX + i * step, skipZ + j * step);
+                b[j * w + i] = biome.get(skipX + i * step, skipZ + j * step);
+            }
+        }
+        return Optional.of(new MapSnapshot(originX + skipX * spacing, originZ + skipZ * spacing, ROUGH_SPACING, w, d,
+                seaLevel, palette, roads, h, b));
     }
 
     public void write(OutputStream raw) throws IOException {
@@ -165,7 +206,7 @@ public final class MapSnapshot {
             for (int j = 0; j < depth; j++) {
                 short prev = 0;
                 for (int i = 0; i < width; i++) {
-                    short h = height[j * width + i];
+                    short h = height.get(i, j);
                     putShort(buf, i, (short) (h - prev));
                     prev = h;
                 }
@@ -173,7 +214,7 @@ public final class MapSnapshot {
             }
             for (int j = 0; j < depth; j++) {
                 for (int i = 0; i < width; i++) {
-                    putShort(buf, i, biome[j * width + i]);
+                    putShort(buf, i, biome.get(i, j));
                 }
                 out.write(buf);
             }
@@ -216,25 +257,28 @@ public final class MapSnapshot {
                 }
                 roads.add(new PreviewRoads.Line(x, z, track));
             }
-            short[] height = new short[width * depth];
-            short[] biome = new short[width * depth];
+            PackedGrid.Writer height = new PackedGrid.Writer(width, depth, false);
+            PackedGrid.Writer biome = new PackedGrid.Writer(width, depth, true);
+            short[] row = new short[width];
             byte[] buf = new byte[width * 2];
             for (int j = 0; j < depth; j++) {
                 in.readFully(buf);
                 short prev = 0;
                 for (int i = 0; i < width; i++) {
                     prev = (short) (prev + getShort(buf, i));
-                    height[j * width + i] = prev;
+                    row[i] = prev;
                 }
+                height.row(row, 0);
             }
             for (int j = 0; j < depth; j++) {
                 in.readFully(buf);
                 for (int i = 0; i < width; i++) {
-                    biome[j * width + i] = getShort(buf, i);
+                    row[i] = getShort(buf, i);
                 }
+                biome.row(row, 0);
             }
             return new MapSnapshot(originX, originZ, spacing, width, depth, seaLevel, List.copyOf(palette),
-                    List.copyOf(roads), height, biome);
+                    List.copyOf(roads), height.finish(), biome.finish());
         } finally {
             inflater.end();
         }

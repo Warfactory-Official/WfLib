@@ -1,5 +1,6 @@
 package com.wf.wflib.world.reveal.client;
 
+import org.jetbrains.annotations.Nullable;
 import com.wf.wflib.world.preview.PreviewRoads;
 import com.wf.wflib.world.reveal.MapSnapshot;
 
@@ -21,6 +22,9 @@ public final class RevealPainter {
     private final int[] surface;
     private final int[] water;
     private final int[] biome;
+    /** What clients painted before this snapshot arrived; null while this is that picture. */
+    @Nullable
+    private final RevealPainter rough;
 
     public RevealPainter(long hash, MapSnapshot s, int[] surface, int[] water, int[] biome) {
         this.hash = hash;
@@ -28,6 +32,24 @@ public final class RevealPainter {
         this.surface = surface;
         this.water = water;
         this.biome = biome;
+        this.rough = s.toRough().map(r -> new RevealPainter(hash, r, surface, water, biome)).orElse(null);
+    }
+
+    /**
+     * Clears pixels the rough picture left in a saved map image (JourneyMap saves live edits and fill as one PNG), so
+     * {@link #fill} repaints them.
+     */
+    public void dropRough(int x0, int z0, int size, int step, Kind kind, int[] abgr) {
+        if (rough == null) {
+            return;
+        }
+        int[] old = new int[size * size];
+        rough.fill(x0, z0, size, step, kind, old);
+        for (int k = 0; k < old.length; k++) {
+            if (old[k] != 0 && old[k] == abgr[k]) {
+                abgr[k] = 0;
+            }
+        }
     }
 
     public int minX() {
@@ -88,8 +110,8 @@ public final class RevealPainter {
         if (fx < 0 || fz < 0 || fx > s.width - 1 || fz > s.depth - 1) {
             return -1;
         }
-        int b = s.biome[Math.min(s.depth - 1, (int) Math.round(fz)) * s.width
-                + Math.min(s.width - 1, (int) Math.round(fx))];
+        int b = s.biome.get(Math.min(s.width - 1, (int) Math.round(fx)),
+                Math.min(s.depth - 1, (int) Math.round(fz)));
         if (kind == Kind.BIOME) {
             return biome[b];
         }
@@ -113,10 +135,10 @@ public final class RevealPainter {
         int j = Math.min(s.depth - 2, (int) fz);
         double u = fx - i;
         double v = fz - j;
-        double a = s.height[j * s.width + i];
-        double b = s.height[j * s.width + i + 1];
-        double c = s.height[(j + 1) * s.width + i];
-        double d = s.height[(j + 1) * s.width + i + 1];
+        double a = s.height.get(i, j);
+        double b = s.height.get(i + 1, j);
+        double c = s.height.get(i, j + 1);
+        double d = s.height.get(i + 1, j + 1);
         return (a * (1 - u) + b * u) * (1 - v) + (c * (1 - u) + d * u) * v;
     }
 

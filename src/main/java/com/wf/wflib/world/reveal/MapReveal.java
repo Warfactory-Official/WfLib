@@ -1,5 +1,6 @@
 package com.wf.wflib.world.reveal;
 
+import org.jetbrains.annotations.Nullable;
 import com.wf.wflib.core.api.WFLib;
 import com.wf.wflib.world.WorldSystem;
 import com.wf.wflib.world.preview.PreviewCommands;
@@ -158,18 +159,16 @@ public final class MapReveal {
         Path file = server.getWorldPath(LevelResource.ROOT).resolve(WFLib.MODID).resolve("map_snapshot.bin");
         Thread worker = new Thread(() -> {
             try {
-                byte[] bytes = Files.isRegularFile(file) ? Files.readAllBytes(file)
-                        : build(server, zone.get(), file, stopped);
-                if (bytes == null) {
+                if (Files.isRegularFile(file)) {
+                    publish(server, Files.readAllBytes(file), stopped);
                     return;
                 }
-                Ready r = new Ready(hash(bytes), bytes);
-                server.execute(() -> {
-                    if (!stopped.get()) {
-                        ready = r;
-                        server.getPlayerList().getPlayers().forEach(this::offer);
-                    }
-                });
+                publish(server, build(server, MapSnapshot.ROUGH_SPACING, zone.get(), stopped), stopped);
+                byte[] fine = build(server, MapSnapshot.SPACING, zone.get(), stopped);
+                if (fine != null) {
+                    save(file, fine);
+                    publish(server, fine, stopped);
+                }
             } catch (IOException | RuntimeException e) {
                 WorldSystem.LOGGER.error("map reveal: snapshot failed", e);
             }
@@ -178,10 +177,24 @@ public final class MapReveal {
         worker.start();
     }
 
-    private static byte[] build(MinecraftServer server, MapSnapshot.Zone zone, Path file, AtomicBoolean stopped)
-            throws IOException {
+    private void publish(MinecraftServer server, byte @Nullable [] bytes, AtomicBoolean stopped) {
+        if (bytes == null) {
+            return;
+        }
+        Ready r = new Ready(hash(bytes), bytes);
+        server.execute(() -> {
+            if (!stopped.get()) {
+                ready = r;
+                server.getPlayerList().getPlayers().forEach(this::offer);
+            }
+        });
+    }
+
+    /** Null once {@code stopped}. */
+    private static byte @Nullable [] build(MinecraftServer server, int spacing, MapSnapshot.Zone zone,
+            AtomicBoolean stopped) throws IOException {
         long started = System.nanoTime();
-        MapSnapshot snapshot = MapSnapshot.build(PreviewCommands.engine(server.overworld()), zone,
+        MapSnapshot snapshot = MapSnapshot.build(PreviewCommands.engine(server.overworld()), spacing, zone,
                 PreviewRoads.of(server.registryAccess(), Level.OVERWORLD), PreviewNet.POOL, stopped::get);
         if (snapshot == null) {
             return null;
@@ -192,13 +205,16 @@ public final class MapReveal {
         if (bytes.length > MAX_SIZE) {
             throw new IOException("snapshot " + bytes.length + " B > " + MAX_SIZE);
         }
+        WorldSystem.LOGGER.info("map reveal: {}x{} samples every {} blocks, {} KiB, {} s", snapshot.width,
+                snapshot.depth, snapshot.spacing, bytes.length / 1024, (System.nanoTime() - started) / 1_000_000_000L);
+        return bytes;
+    }
+
+    private static void save(Path file, byte[] bytes) throws IOException {
         Files.createDirectories(file.getParent());
         Path tmp = file.resolveSibling(file.getFileName() + ".tmp");
         Files.write(tmp, bytes);
         Files.move(tmp, file, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
-        WorldSystem.LOGGER.info("map reveal: {}x{} samples every {} blocks, {} KiB, {} s", snapshot.width,
-                snapshot.depth, snapshot.spacing, bytes.length / 1024, (System.nanoTime() - started) / 1_000_000_000L);
-        return bytes;
     }
 
     @SubscribeEvent
