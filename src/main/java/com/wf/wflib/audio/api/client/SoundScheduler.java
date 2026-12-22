@@ -1,6 +1,7 @@
 package com.wf.wflib.audio.api.client;
 
 import com.wf.wflib.audio.api.Acoustics;
+import com.wf.wflib.audio.client.Surroundings;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.resources.sounds.SoundInstance;
 import net.minecraft.world.phys.Vec3;
@@ -106,8 +107,11 @@ public final class SoundScheduler {
 
     private static void start(SoundInstance sound, double emitted, double due, double now, double distance,
                               @Nullable Started hook) {
-        if (sound instanceof Emitter e && !e.refresh()) {
-            return;
+        if (sound instanceof Emitter e) {
+            if (!e.refresh()) {
+                return;
+            }
+            Surroundings.refresh();
         }
         Minecraft.getInstance().getSoundManager().play(sound);
         started++;

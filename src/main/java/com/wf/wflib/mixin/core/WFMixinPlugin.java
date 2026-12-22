@@ -46,6 +46,9 @@ public class WFMixinPlugin implements IMixinConfigPlugin {
         if (mixinClassName.endsWith("MixinCameraOverhaulGate")) {
             return isModLoaded("cameraoverhaulneoforge");
         }
+        if (mixinClassName.endsWith("MixinSoundPhysics")) {
+            return isModLoaded("sound_physics_remastered");
+        }
         if (mixinClassName.contains(".compat.")) {
             return isModLoaded("gtceu");
         }

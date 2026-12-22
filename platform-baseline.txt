@@ -144,9 +144,14 @@ src/main/java/com/wf/wflib/artifact/gametest/BoltGameTest.java:net.minecraft.gam
 src/main/java/com/wf/wflib/artifact/gametest/BoltGameTest.java:net.neoforged.neoforge.gametest.PrefixGameTestTemplate
 src/main/java/com/wf/wflib/audio/AudioClientConfig.java:net.neoforged.neoforge.common.ModConfigSpec
 src/main/java/com/wf/wflib/audio/AudioSystem.java:net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent
+src/main/java/com/wf/wflib/audio/ShotPacket.java:net.minecraft.network.codec.ByteBufCodecs
+src/main/java/com/wf/wflib/audio/ShotPacket.java:net.minecraft.network.codec.StreamCodec
+src/main/java/com/wf/wflib/audio/ShotPacket.java:net.minecraft.network.protocol.common.custom.CustomPacketPayload
 src/main/java/com/wf/wflib/audio/SoundAtPacket.java:net.minecraft.network.codec.ByteBufCodecs
 src/main/java/com/wf/wflib/audio/SoundAtPacket.java:net.minecraft.network.codec.StreamCodec
 src/main/java/com/wf/wflib/audio/SoundAtPacket.java:net.minecraft.network.protocol.common.custom.CustomPacketPayload
+src/main/java/com/wf/wflib/audio/api/Report.java:net.minecraft.network.codec.ByteBufCodecs
+src/main/java/com/wf/wflib/audio/api/Report.java:net.minecraft.network.codec.StreamCodec
 src/main/java/com/wf/wflib/audio/api/SoundSpec.java:net.minecraft.network.codec.ByteBufCodecs
 src/main/java/com/wf/wflib/audio/api/SoundSpec.java:net.minecraft.network.codec.StreamCodec
 src/main/java/com/wf/wflib/audio/api/client/AudioMixer.java:net.neoforged.fml.common.EventBusSubscriber
@@ -1261,6 +1266,7 @@ src/main/java/com/wf/wflib/round/api/Rounds.java:net.minecraft.network.protocol.
 src/main/java/com/wf/wflib/round/api/Rounds.java:net.neoforged.neoforge.common.NeoForge
 src/main/java/com/wf/wflib/round/api/client/ClientRounds.java:net.neoforged.fml.common.EventBusSubscriber
 src/main/java/com/wf/wflib/round/api/client/ClientRounds.java:net.neoforged.neoforge.client.event.ClientTickEvent
+src/main/java/com/wf/wflib/round/api/client/RoundCracks.java:net.neoforged.neoforge.common.NeoForge
 src/main/java/com/wf/wflib/round/client/CustomRoundsRenderer.java:net.neoforged.fml.common.EventBusSubscriber
 src/main/java/com/wf/wflib/round/client/RoundClient.java:net.minecraft.client.renderer.BlockEntityWithoutLevelRenderer
 src/main/java/com/wf/wflib/round/client/RoundClient.java:net.neoforged.neoforge.client.extensions.common.RegisterClientExtensionsEvent

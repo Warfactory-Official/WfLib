@@ -1,6 +1,7 @@
 package com.wf.wflib.demolition;
 
 import net.minecraft.core.registries.Registries;
+import com.wf.wflib.audio.api.Blasts;
 import com.wf.wflib.audio.api.SoundSpec;
 import net.minecraft.sounds.SoundEvent;
 import net.neoforged.bus.api.IEventBus;
@@ -25,7 +26,8 @@ public final class DemolitionSounds {
     public static List<SoundSpec> blast() {
         return List.of(
                 new SoundSpec(MINING_CHARGE_BLAST.getId(), 1, 1, 0, 48, 0),
-                new SoundSpec(MINING_CHARGE_BLAST_DISTANT.getId(), 1, 1, 0, 200, 0, 24));
+                new SoundSpec(MINING_CHARGE_BLAST_DISTANT.getId(), 1, 1, 0, 200, 0, 24),
+                Blasts.smallTail(0.5F, 200));
     }
 
     private DemolitionSounds() {

@@ -469,6 +469,9 @@ com.wf.wflib.audio.AudioSystem -> net.neoforged.fml.ModContainer#registerConfig
 com.wf.wflib.audio.AudioSystem -> net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent
 com.wf.wflib.audio.AudioSystem -> net.neoforged.neoforge.network.handling.IPayloadContext
 com.wf.wflib.audio.AudioSystem -> net.neoforged.neoforge.network.registration.PayloadRegistrar
+com.wf.wflib.audio.ShotPacket -> net.minecraft.network.codec.ByteBufCodecs
+com.wf.wflib.audio.ShotPacket -> net.minecraft.network.codec.StreamCodec
+com.wf.wflib.audio.ShotPacket -> net.minecraft.network.protocol.common.custom.CustomPacketPayload
 com.wf.wflib.audio.SoundAtPacket -> net.minecraft.network.codec.ByteBufCodecs
 com.wf.wflib.audio.SoundAtPacket -> net.minecraft.network.codec.StreamCodec
 com.wf.wflib.audio.SoundAtPacket -> net.minecraft.network.protocol.common.custom.CustomPacketPayload
@@ -478,6 +481,8 @@ com.wf.wflib.audio.api.Curve -> com.mojang.serialization.Codec#listOf
 com.wf.wflib.audio.api.Curve -> com.mojang.serialization.DataResult#error
 com.wf.wflib.audio.api.EngineSound -> com.mojang.serialization.Codec#listOf
 com.wf.wflib.audio.api.EngineSound -> com.mojang.serialization.DataResult#getOrThrow
+com.wf.wflib.audio.api.Report -> net.minecraft.network.codec.ByteBufCodecs
+com.wf.wflib.audio.api.Report -> net.minecraft.network.codec.StreamCodec
 com.wf.wflib.audio.api.SoundSpec -> com.mojang.serialization.DataResult#getOrThrow
 com.wf.wflib.audio.api.SoundSpec -> net.minecraft.network.codec.ByteBufCodecs
 com.wf.wflib.audio.api.SoundSpec -> net.minecraft.network.codec.StreamCodec
@@ -491,12 +496,18 @@ com.wf.wflib.audio.api.client.Emitter -> net.minecraft.world.entity.Entity#getRa
 com.wf.wflib.audio.api.client.Emitter -> net.minecraft.world.phys.Vec3#<init>
 com.wf.wflib.audio.api.client.EnginePlayer -> net.minecraft.client.Camera#getPosition
 com.wf.wflib.audio.api.client.EnginePlayer -> net.minecraft.client.sounds.SoundManager#play
+com.wf.wflib.audio.api.client.Reports -> net.minecraft.client.Camera#getPosition
 com.wf.wflib.audio.api.client.SoundScheduler -> net.minecraft.client.Camera#getPosition
 com.wf.wflib.audio.api.client.SoundScheduler -> net.minecraft.client.sounds.SoundManager#play
 com.wf.wflib.audio.api.client.SoundScheduler -> net.minecraft.world.phys.Vec3#<init>
 com.wf.wflib.audio.api.client.Sounds -> net.minecraft.client.Camera#getPosition
 com.wf.wflib.audio.api.client.Sounds -> net.minecraft.world.phys.Vec3#<init>
 com.wf.wflib.audio.client.AudioOptions -> net.neoforged.neoforge.common.ModConfigSpec
+com.wf.wflib.audio.client.SoundAtClient -> net.minecraft.world.phys.Vec3#<init>
+com.wf.wflib.audio.client.Surroundings -> net.minecraft.client.Camera#getPosition
+com.wf.wflib.audio.client.Surroundings -> net.minecraft.world.level.ClipContext#<init>
+com.wf.wflib.audio.client.Surroundings -> net.minecraft.world.level.Level#getGameTime
+com.wf.wflib.audio.client.Surroundings -> net.minecraft.world.phys.Vec3#<init>
 com.wf.wflib.backpack.BackpackHandler -> net.minecraft.world.item.ItemStack#isSameItemSameComponents
 com.wf.wflib.backpack.BackpackPackets -> net.minecraft.network.RegistryFriendlyByteBuf
 com.wf.wflib.backpack.BackpackPackets -> net.minecraft.network.codec.ByteBufCodecs
@@ -4098,6 +4109,9 @@ com.wf.wflib.round.api.client.ClientRounds -> net.minecraft.core.Direction#getNo
 com.wf.wflib.round.api.client.ClientRounds -> net.minecraft.world.level.ClipContext#<init>
 com.wf.wflib.round.api.client.ClientRounds -> net.minecraft.world.phys.Vec3#<init>
 com.wf.wflib.round.api.client.ClientRounds -> net.neoforged.fml.common.EventBusSubscriber
+com.wf.wflib.round.api.client.RoundCracks -> net.minecraft.client.Camera#getPosition
+com.wf.wflib.round.api.client.RoundCracks -> net.neoforged.bus.api.IEventBus#addListener
+com.wf.wflib.round.api.client.RoundCracks -> net.neoforged.neoforge.common.NeoForge
 com.wf.wflib.round.api.client.RoundRenderer -> net.minecraft.client.multiplayer.ClientLevel#addParticle
 com.wf.wflib.round.client.CustomRoundsRenderer -> net.minecraft.client.Camera#getPosition
 com.wf.wflib.round.client.CustomRoundsRenderer -> net.minecraft.client.DeltaTracker

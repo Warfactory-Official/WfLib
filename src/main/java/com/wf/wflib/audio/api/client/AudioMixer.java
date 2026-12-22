@@ -23,6 +23,9 @@ import java.util.List;
 import java.util.Map;
 import java.util.concurrent.CopyOnWriteArrayList;
 import com.wf.wflib.audio.client.AudioOptions;
+import com.wf.wflib.audio.client.RoomReverb;
+import com.wf.wflib.audio.client.SoundPhysicsCompat;
+import com.wf.wflib.audio.client.Surroundings;
 import com.wf.wflib.core.api.WFLib;
 import net.minecraft.sounds.SoundSource;
 
@@ -31,7 +34,7 @@ import net.minecraft.sounds.SoundSource;
  * ({@code LF 1 - 0.65m}, {@code HF 1 - 0.85m}, {@code m = cabin x category share}; non-wflib world sounds share 1,
  * relative 0), Doppler = {@link Emitter} velocity - camera velocity, c = {@link Acoustics#C_PER_TICK} (listener
  * velocity stays 0). Hearing loss {@code h} ({@link Hearing}, max over providers) on every sound but UI and
- * {@link Cue#ignoresHearing}: {@code LF x (1 - 0.9h)}, {@code HF x (1 - 0.98h)}. Values computed on the client thread, written on the sound thread; at channel start
+ * {@link Cue#ignoresHearing}: {@code LF x (1 - 0.9h)}, {@code HF x (1 - 0.98h)}. {@link SoundPhysicsCompat} occlusion multiplies in; without it {@link RoomReverb}. Values computed on the client thread, written on the sound thread; at channel start
  * (NeoForge play events) and every tick after vanilla's own updates ({@code MixinSoundEngine}).
  */
 @EventBusSubscriber(modid = WFLib.MODID, value = Dist.CLIENT)
@@ -95,6 +98,7 @@ public final class AudioMixer {
         AL11.alSpeedOfSound(Acoustics.C_PER_TICK);
         filter = EXTEfx.alGenFilters();
         EXTEfx.alFilteri(filter, EXTEfx.AL_FILTER_TYPE, EXTEfx.AL_FILTER_LOWPASS);
+        RoomReverb.create();
     }
 
     /** Client thread, end of {@code SoundEngine.tickNonPaused}. */
@@ -114,49 +118,72 @@ public final class AudioMixer {
                 e.getValue().execute(ch -> apply(ch, p));
             }
         }
+        if (live > 0 && !SoundPhysicsCompat.active()) {
+            RoomReverb.shape(Surroundings.refresh());
+        }
         emitters = live;
         filtered = muffled;
     }
 
-    record Params(float low, float high, boolean moving, float vx, float vy, float vz) {
+    /** {@code room}: takes room reverb ({@link Emitter} only); {@code tail}: takes none, from anyone. */
+    record Params(float low, float high, boolean room, boolean tail, float vx, float vy, float vz) {
+        boolean moving() {
+            return room || tail;
+        }
     }
 
     private static Params params(SoundInstance s, float m, float h) {
         if (s instanceof Emitter e) {
             float share = m * e.muffle();
             return new Params(e.low * (1 - 0.65F * share) * (1 - 0.9F * h),
-                    e.high * (1 - 0.85F * share) * (1 - 0.98F * h), true, e.vx - lvx, e.vy - lvy, e.vz - lvz);
+                    e.high * (1 - 0.85F * share) * (1 - 0.98F * h), !e.spec().tail(), e.spec().tail(), e.vx - lvx, e.vy - lvy, e.vz - lvz);
         }
         float share = s.isRelative() ? 0 : m;
         boolean exempt = s instanceof Cue c ? c.ignoresHearing()
                 : s.isRelative() && s.getSource() == SoundSource.MASTER;
         float loss = exempt ? 0 : h;
         return new Params((1 - 0.65F * share) * (1 - 0.9F * loss), (1 - 0.85F * share) * (1 - 0.98F * loss), false,
-                0, 0, 0);
+                false, 0, 0, 0);
     }
 
     /** Sound thread. */
     private static void apply(Channel ch, Params p) {
         int source = ((AccessorChannel) ch).wflib$source();
-        if (p.low >= 1 && p.high >= 1) {
+        boolean physics = SoundPhysicsCompat.active();
+        SoundPhysicsCompat.Occlusion o = physics ? SoundPhysicsCompat.occlusion(source) : SoundPhysicsCompat.Occlusion.NONE;
+        float low = p.low * o.low(), high = p.high * o.high();
+        if (low >= 1 && high >= 1) {
             AL10.alSourcei(source, EXTEfx.AL_DIRECT_FILTER, EXTEfx.AL_FILTER_NULL);
         } else {
-            EXTEfx.alFilterf(filter, EXTEfx.AL_LOWPASS_GAIN, p.low);
-            EXTEfx.alFilterf(filter, EXTEfx.AL_LOWPASS_GAINHF, p.high);
+            EXTEfx.alFilterf(filter, EXTEfx.AL_LOWPASS_GAIN, low);
+            EXTEfx.alFilterf(filter, EXTEfx.AL_LOWPASS_GAINHF, high);
             AL10.alSourcei(source, EXTEfx.AL_DIRECT_FILTER, filter);
         }
-        if (p.moving) {
+        if (p.tail) {
+            RoomReverb.cut(source);
+        } else if (p.room && !physics) {
+            RoomReverb.feed(source, p.low, p.high);
+        }
+        if (p.moving()) {
             AL10.alSource3f(source, AL10.AL_VELOCITY, p.vx, p.vy, p.vz);
+        }
+    }
+
+    private static void started(Channel ch, SoundInstance s) {
+        if (s.isRelative()) {
+            SoundPhysicsCompat.forget(((AccessorChannel) ch).wflib$source());
         }
     }
 
     @SubscribeEvent
     public static void onPlay(PlaySoundSourceEvent e) {
+        started(e.getChannel(), e.getSound());
         apply(e.getChannel(), params(e.getSound(), cabin, hearing));
     }
 
     @SubscribeEvent
     public static void onPlayStreaming(PlayStreamingSourceEvent e) {
+        started(e.getChannel(), e.getSound());
         apply(e.getChannel(), params(e.getSound(), cabin, hearing));
     }
 
@@ -202,5 +229,6 @@ public final class AudioMixer {
     @SubscribeEvent
     public static void onLogout(ClientPlayerNetworkEvent.LoggingOut e) {
         SoundScheduler.reset();
+        Reports.reset();
     }
 }

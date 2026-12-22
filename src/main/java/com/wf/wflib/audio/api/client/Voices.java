@@ -13,11 +13,15 @@ public final class Voices {
 
     /** {@code e} of {@code owner} just started. */
     public void started(int owner, Emitter e, int cap) {
+        started(owner, e, cap, FADE_TICKS);
+    }
+
+    public void started(int owner, Emitter e, int cap, int fadeTicks) {
         ArrayDeque<Emitter> q = live.computeIfAbsent(owner, k -> new ArrayDeque<>());
         q.removeIf(Emitter::isStopped);
         q.addLast(e);
         while (q.size() > cap) {
-            q.pollFirst().fadeOut(FADE_TICKS);
+            q.pollFirst().fadeOut(fadeTicks);
         }
     }
 

@@ -90,6 +90,7 @@
     "audio.AccessorWeighedSoundEvents",
     "audio.MixinSoundEngine",
     "audio.MixinSoundOptionsScreen",
+    "audio.MixinSoundPhysics",
     "cam.MixinMinecraftFeedTarget",
     "ui.MixinEmbeddedScreen",
     "ui.MixinScreenBlur",

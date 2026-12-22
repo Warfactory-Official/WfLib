@@ -2,6 +2,7 @@ package com.wf.wflib.audio.api.client;
 
 import com.wf.wflib.audio.api.AudioCategory;
 import com.wf.wflib.audio.api.SoundSpec;
+import com.wf.wflib.audio.client.Surroundings;
 import net.minecraft.client.Minecraft;
 import net.minecraft.world.phys.Vec3;
 
@@ -18,7 +19,7 @@ public final class Sounds {
         double now = SoundScheduler.now(0);
         for (int i = 0; i < layers.size(); i++) {
             SoundSpec s = layers.get(i);
-            if (d < s.range() && d > s.audibleFrom()) {
+            if (d < s.range() && (s.from() == 0 || d > s.audibleFrom()) && (s = Surroundings.resolve(s)) != null) {
                 SoundScheduler.schedule(Emitter.at(s, category, x, y, z, seed + i), now + s.delay(), d, null);
             }
         }
