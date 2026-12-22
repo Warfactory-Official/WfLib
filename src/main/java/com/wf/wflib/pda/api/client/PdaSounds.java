@@ -30,7 +30,7 @@ public final class PdaSounds {
     private PdaSounds() { }
 
     public static void request(Event event) {
-        if (!PdaThemeState.sounds() || Minecraft.getInstance().player == null) return;
+        if (!PdaThemeState.sounds()) return;
         if (pending == null || event.ordinal() >= pending.ordinal()) pending = event;
     }
     /** Navigation has the same click feedback as every other control. */
@@ -38,7 +38,7 @@ public final class PdaSounds {
     @SubscribeEvent
     public static void tick(ClientTickEvent.Post event) {
         var manager = Minecraft.getInstance().getSoundManager();
-        if (!PdaThemeState.sounds() || Minecraft.getInstance().player == null) {
+        if (!PdaThemeState.sounds()) {
             pending = null;
             owned.forEach(manager::stop); owned.clear(); return;
         }

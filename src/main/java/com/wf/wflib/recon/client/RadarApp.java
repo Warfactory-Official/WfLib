@@ -28,6 +28,7 @@ import java.util.List;
 import com.wf.wflib.pda.api.client.PdaApp;
 import com.wf.wflib.pda.api.client.PdaApps;
 import com.wf.wflib.pda.api.client.PdaShell;
+import com.wf.wflib.pda.api.client.PdaThemeState.Token;
 import com.wf.wflib.core.api.WFLib;
 import com.wf.wflib.platform.ids.Ids;
 
@@ -232,8 +233,6 @@ public final class RadarApp implements PdaApp {
         private static final int FRIENDLY = 0xFFA9D46C;
         private static final int HOSTILE = 0xFFD0584A;
         private static final int UNKNOWN = 0xFFE0B860;
-        private static final int RING = 0xFF5B6259;
-        private static final int SELF = 0xFFD2D6CC;
 
         @Override
         public Widget create(Binder binder) {
@@ -254,11 +253,11 @@ public final class RadarApp implements PdaApp {
                     float cx = x + w / 2;
                     float cy = y + h / 2;
                     float radius = Math.min(w, h) / 2 - 4;
-                    canvas.ring(cx, cy, radius, 1, RING);
-                    canvas.ring(cx, cy, radius / 2, 1, RING);
-                    canvas.line(cx, cy - radius, cx, cy + radius, 1, RING);
-                    canvas.line(cx - radius, cy, cx + radius, cy, 1, RING);
-                    canvas.triangle(cx, cy - 4, cx - 3, cy + 3, cx + 3, cy + 3, SELF);
+                    canvas.ring(cx, cy, radius, 1, Token.HI.argb());
+                    canvas.ring(cx, cy, radius / 2, 1, Token.HI.argb());
+                    canvas.line(cx, cy - radius, cx, cy + radius, 1, Token.HI.argb());
+                    canvas.line(cx - radius, cy, cx + radius, cy, 1, Token.HI.argb());
+                    canvas.triangle(cx, cy - 4, cx - 3, cy + 3, cx + 3, cy + 3, Token.TEXT.argb());
                     if (link == Uplink.Link.NONE) {
                         return;
                     }
@@ -287,7 +286,7 @@ public final class RadarApp implements PdaApp {
                             canvas.ring(bx, by, Math.min(error, radius), 0.6f, argb & 0x80FFFFFF);
                         }
                         if (c == selected) {
-                            canvas.ring(bx, by, 7, 1, SELF);
+                            canvas.ring(bx, by, 7, 1, Token.TEXT.argb());
                         }
                     }
                 }

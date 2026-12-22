@@ -71,8 +71,7 @@ public final class SettingsApp implements PdaApp {
         float listW = rightW - 8;
         WidgetDef choice = new Button(i -> PdaTheme.select(((PdaTheme.Choice) i).name()), "true",
                 "pda_bg.on ? " + PdaShell.PRESS + " : 0", PdaShell.HOVER, PdaShell.PRESS, "0", 0, 0, 0, 0, listW, 14,
-                Point.TOP_LEFT, at("4", "3", clip(listW - 8, 12, text("{pda_bg.label}",
-                "pda_bg.on ? " + PdaShell.ACCENT + " : " + PdaShell.TEXT))));
+                Point.TOP_LEFT, at("4", "3", clip(listW - 8, 12, text("{pda_bg.label}", PdaShell.TEXT))));
         return stack(
                 at("8", "8", PdaShell.panel(leftW, h)),
                 at("12", "14", text("OPACITY", PdaShell.DIM)),
