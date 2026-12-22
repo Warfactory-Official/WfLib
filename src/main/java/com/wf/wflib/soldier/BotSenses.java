@@ -11,8 +11,10 @@ final class BotSenses {
         return delta.lengthSqr() < 0.25 || look.dot(delta.normalize()) >= Math.cos(Math.toRadians(70));
     }
 
+    static final double HEARING_RANGE = 64;
+
     static boolean hears(Vec3 ear, Vec3 shot, boolean clear) {
-        double range = clear ? 64 : 20;
+        double range = clear ? HEARING_RANGE : 20;
         return ear.distanceToSqr(shot) <= range * range;
     }
 

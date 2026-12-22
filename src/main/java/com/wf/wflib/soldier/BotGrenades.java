@@ -10,7 +10,7 @@ import java.util.function.Predicate;
 
 /** Only confirmed sights and audible bounces update a soldier's last-known grenade positions. */
 final class BotGrenades {
-    static final double SIGHT_RANGE = 18, SAFE_DISTANCE = 12;
+    static final double SIGHT_RANGE = 18, HEARING_RANGE = 12, SAFE_DISTANCE = 12;
     static final int MEMORY_TICKS = 100;
     record Notice(Vec3 at, long noticed, long reactAt, String sense) {}
     private final Map<UUID, Notice> known = new HashMap<>();
@@ -22,7 +22,7 @@ final class BotGrenades {
     }
 
     static boolean audible(Vec3 eye, Vec3 at, boolean clear, float volume) {
-        double range = 12 * Math.min(1, Math.max(0, volume)) * (clear ? 1 : 0.35);
+        double range = HEARING_RANGE * Math.min(1, Math.max(0, volume)) * (clear ? 1 : 0.35);
         return range > 0 && eye.distanceToSqr(at) <= range * range;
     }
 
