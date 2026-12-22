@@ -17,7 +17,7 @@ from PIL import Image, features
 MIN_PSNR = 40.0
 MAX_RATIO = 0.9
 MIN_BYTES = 4096
-SKIP = {'pack.png'}
+SKIP = {'pack.png', 'wflib_logo.png'}  # launchers read the logo without GemRender
 
 
 def premultiplied(rgba):

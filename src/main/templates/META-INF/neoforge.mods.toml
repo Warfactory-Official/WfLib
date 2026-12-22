@@ -9,6 +9,7 @@ issueTrackerURL = "https://github.com/Warfactory-Official/WF-Ballistics/issues"
 modId = "wflib"
 version = "${mod_version}"
 displayName = "${mod_name}"
+logoFile = "wflib_logo.png"
 authors = "${mod_authors}"
 description = '''${mod_description}'''
 
