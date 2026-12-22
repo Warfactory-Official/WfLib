@@ -1,5 +1,6 @@
 package com.wf.wflib.ui.api;
 
+import com.wf.wflib.ui.BoundOnly;
 import com.wf.wflib.ui.api.widget.Align;
 import com.wf.wflib.ui.api.widget.Anchor;
 import com.wf.wflib.ui.api.widget.Arc;
@@ -90,7 +91,7 @@ public final class Ui {
 
     /**
      * HUD hint: key cap(s) + {@code label} template; size 0 while {@code condition} is false or hints are off
-     * ({@code ui.key_hints}). {@code right}: label first, for a column on the right edge. JSON type {@code key_hint}.
+     * ({@code ui.key_hints}) or no key is bound. {@code right}: label first, for a column on the right edge. JSON type {@code key_hint}.
      */
     public static WidgetDef keyHint(String condition, String label, boolean right, String... keys) {
         WidgetDef[] caps = new WidgetDef[keys.length];
@@ -100,8 +101,8 @@ public final class Ui {
         }
         WidgetDef capRow = row(1.5F, Align.CENTER, caps);
         WidgetDef name = text(label, "#E8E8E8E0", true, "0.75");
-        return when("ui.key_hints && (" + condition + ")",
-                right ? row(3, Align.CENTER, name, capRow) : row(3, Align.CENTER, capRow, name));
+        return new BoundOnly(keys, when("ui.key_hints && (" + condition + ")",
+                right ? row(3, Align.CENTER, name, capRow) : row(3, Align.CENTER, capRow, name)));
     }
 
     public static WidgetDef when(String condition, WidgetDef then) {

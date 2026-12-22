@@ -17,12 +17,12 @@ public final class TvKeys {
     /** Connect to the newest own TV round / let go of it. */
     public static final KeyMapping LINK = new KeyMapping(
             "key.wflib.tv_link", KeyConflictContext.IN_GAME,
-            InputConstants.Type.KEYSYM, InputConstants.KEY_Y, CATEGORY);
+            InputConstants.Type.KEYSYM, InputConstants.KEY_INSERT, CATEGORY);
 
     /** Full view <-> picture-in-picture. */
     public static final KeyMapping VIEW = new KeyMapping(
             "key.wflib.tv_view", KeyConflictContext.IN_GAME,
-            InputConstants.Type.KEYSYM, InputConstants.KEY_M, CATEGORY);
+            InputConstants.Type.KEYSYM, InputConstants.KEY_HOME, CATEGORY);
 
     private TvKeys() {
     }

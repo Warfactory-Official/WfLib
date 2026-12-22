@@ -41,14 +41,15 @@ import net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent;
 import net.neoforged.neoforge.client.event.RenderHandEvent;
 import net.neoforged.neoforge.client.event.RenderLivingEvent;
 import net.neoforged.neoforge.client.event.ScreenEvent;
-import net.neoforged.neoforge.client.settings.KeyConflictContext;
 import net.neoforged.neoforge.network.PacketDistributor;
+import com.wf.wflib.core.api.client.KeyClaims;
+import com.wf.wflib.core.api.client.KeyContext;
 import org.lwjgl.glfw.GLFW;
 
 import java.util.Optional;
 
 public final class CarryClient {
-    public static final KeyMapping CARRY = new KeyMapping("key.wflib.carry", KeyConflictContext.IN_GAME,
+    public static final KeyMapping CARRY = new KeyMapping("key.wflib.carry", KeyContext.HANDS,
             InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_V, "key.categories.wflib");
 
     private CarryClient() {
@@ -56,6 +57,14 @@ public final class CarryClient {
 
     public static void keys(RegisterKeyMappingsEvent e) {
         e.register(CARRY);
+        KeyClaims.claim(CARRY, CarryClient::hasTarget);
+    }
+
+    /** Carrying, or a body / carriable under the crosshair. */
+    private static boolean hasTarget() {
+        Minecraft mc = Minecraft.getInstance();
+        LocalPlayer player = mc.player;
+        return player != null && (Carry.carrying(player) || aimedItem(mc, player) >= 0);
     }
 
     public static void layers(EntityRenderersEvent.AddLayers e) {

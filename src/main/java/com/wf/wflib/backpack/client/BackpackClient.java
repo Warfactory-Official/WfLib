@@ -26,7 +26,7 @@ import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.EntityRenderersEvent;
 import net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent;
 import net.neoforged.neoforge.client.event.RegisterMenuScreensEvent;
-import net.neoforged.neoforge.client.settings.KeyConflictContext;
+import com.wf.wflib.core.api.client.KeyContext;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.network.PacketDistributor;
 import org.lwjgl.glfw.GLFW;
@@ -48,7 +48,7 @@ public final class BackpackClient {
             .map(g -> (Map<Entity, Drawn>) new WeakHashMap<Entity, Drawn>()).toList();
 
     /** Tap: held gear on. Held {@link #HOLD} ticks: {@link GearWheel}. */
-    public static final KeyMapping WEAR = new KeyMapping("key.wflib.backpack", KeyConflictContext.IN_GAME,
+    public static final KeyMapping WEAR = new KeyMapping("key.wflib.backpack", KeyContext.UNARMED,
             InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_B, "key.categories.wflib");
     private static final int HOLD = 6;
     private static int held;

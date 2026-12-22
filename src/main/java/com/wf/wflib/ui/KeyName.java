@@ -19,6 +19,10 @@ public final class KeyName {
         this.mapping = mapping;
     }
 
+    boolean unbound() {
+        return mapping.isUnbound();
+    }
+
     static KeyName of(String name) {
         for (KeyMapping mapping : Minecraft.getInstance().options.keyMappings) {
             if (mapping.getName().equals(name)) {

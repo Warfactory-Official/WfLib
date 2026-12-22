@@ -18,7 +18,7 @@ import net.neoforged.fml.event.lifecycle.FMLClientSetupEvent;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent;
 import net.neoforged.neoforge.client.event.ScreenEvent;
-import net.neoforged.neoforge.client.settings.KeyConflictContext;
+import com.wf.wflib.core.api.client.KeyContext;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.entity.player.ItemTooltipEvent;
 import org.lwjgl.glfw.GLFW;
@@ -28,7 +28,7 @@ import java.util.List;
 /** Skin key: held item in game, hovered slot in the inventory (armour slots too); tooltip count. */
 public final class SkinClient {
     // Every letter is taken by vanilla or a WF mod; the tooltip names whatever it is bound to.
-    public static final KeyMapping CHOOSE = new KeyMapping("key.wflib.skin", KeyConflictContext.UNIVERSAL,
+    public static final KeyMapping CHOOSE = new KeyMapping("key.wflib.skin", KeyContext.HANDS_OR_GUI,
             InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_SEMICOLON, "key.categories.wflib");
 
     private SkinClient() {

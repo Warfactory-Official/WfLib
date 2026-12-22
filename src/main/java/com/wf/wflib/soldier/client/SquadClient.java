@@ -1,5 +1,7 @@
 package com.wf.wflib.soldier.client;
 
+import com.wf.wflib.core.api.client.KeyClaims;
+import com.wf.wflib.core.api.client.KeyContext;
 import com.mojang.blaze3d.platform.InputConstants;
 import com.wf.wflib.soldier.Companion;
 import com.wf.wflib.soldier.SquadPackets;
@@ -13,7 +15,6 @@ import net.neoforged.fml.event.lifecycle.FMLClientSetupEvent;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.RegisterGuiLayersEvent;
 import net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent;
-import net.neoforged.neoforge.client.settings.KeyConflictContext;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.network.PacketDistributor;
 import org.lwjgl.glfw.GLFW;
@@ -28,8 +29,8 @@ import java.util.List;
  */
 public final class SquadClient {
     private static final String CATEGORY = "key.categories.wflib";
-    static final KeyMapping WHEEL = key("squad_wheel", GLFW.GLFW_KEY_G), QUICK = key("squad_move", GLFW.GLFW_KEY_X),
-            NEXT = key("squad_group", GLFW.GLFW_KEY_INSERT), MANAGE = key("squad_manage", GLFW.GLFW_KEY_HOME);
+    static final KeyMapping WHEEL = key("squad_wheel", GLFW.GLFW_KEY_G), QUICK = key("squad_move", GLFW.GLFW_KEY_UNKNOWN),
+            NEXT = key("squad_group", GLFW.GLFW_KEY_UNKNOWN), MANAGE = key("squad_manage", GLFW.GLFW_KEY_UNKNOWN);
     /** How long an order's marker and labels stay up (ticks). */
     static final int SHOWN = 120;
     static final double AIM_RANGE = 128;
@@ -49,7 +50,7 @@ public final class SquadClient {
     private SquadClient() {}
 
     private static KeyMapping key(String name, int code) {
-        return new KeyMapping("key.wflib." + name, KeyConflictContext.IN_GAME, InputConstants.Type.KEYSYM, code, CATEGORY);
+        return new KeyMapping("key.wflib." + name, KeyContext.HANDS, InputConstants.Type.KEYSYM, code, CATEGORY);
     }
 
     public static void register(IEventBus modBus) {
@@ -149,7 +150,7 @@ public final class SquadClient {
             if (at != null) send("move", at);
             else mc.player.displayClientMessage(net.minecraft.network.chat.Component.translatable("wflib.squad.no_point"), true);
         }
-        if (WHEEL.isDown()) mc.setScreen(new CommandWheel(aim()));
+        if (WHEEL.isDown() && !KeyClaims.taken(WHEEL)) mc.setScreen(new CommandWheel(aim()));
     }
 
     /** True while the wheel's key is held (a screen gets no key state of its own). */
