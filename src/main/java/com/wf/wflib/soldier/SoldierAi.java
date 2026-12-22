@@ -669,6 +669,8 @@ public final class SoldierAi {
             if (!runsOn(b, source.server, filmingServer) || !hostile(b, shooter)) continue;
             ServerPlayer p = source.server.getPlayerList().getPlayerByName(b.name);
             if (p == null || p == source || p.level() != source.level()) continue;
+            // range first: the ray loads every chunk between, and a far shot would load the whole gap
+            if (!BotSenses.hears(p.getEyePosition(), origin, true)) continue;
             boolean clear = BotTactics.clearRay(p.serverLevel(), p.getEyePosition(), origin, p);
             if (!BotSenses.hears(p.getEyePosition(), origin, clear)) continue;
             Threat heard = b.threats.computeIfAbsent(source.getGameProfile().getName().toLowerCase(Locale.ROOT), k -> Threat.told());
@@ -1058,7 +1060,7 @@ public final class SoldierAi {
                 ? clear && line && onAim && (settled || b.onTarget > 6 || p.distanceTo(target) < 15)
                 : clear && !b.moving && b.peek.settled() && settled && line && onAim;
         t0 = SoldierProfiler.begin();
-        trigger(server, p, b, aim, canShoot, inCover(p, b) || low);
+        trigger(server, p, b, aim, canShoot, !hasThreat || inCover(p, b) || low); // calm = safe to reload
         SoldierProfiler.end("trigger", t0);
         b.state = (b.moving ? (sprinting ? "rush" : crawl ? "crawl" : "move") : low ? "cover" : peek ? "peek" : "stand")
                 + (pinned ? "/pinned" : "") + (SoldierServices.weapon().blocked(p) ? "/wounded" : "");
@@ -1479,6 +1481,7 @@ public final class SoldierAi {
             ServerPlayer p = level.getServer().getPlayerList().getPlayerByName(b.name);
             if (p == null || p.level() != level || !p.isAlive()) continue;
             if (friendlySmoke(charge, b)) continue; // the thrower called out smoke to their own squad
+            if (!BotGrenades.audible(p.getEyePosition(), at, true, event.getNewVolume())) continue; // before the ray
             boolean clear = BotTactics.clearRay(level, p.getEyePosition(), at.add(0, 0.1, 0), p);
             if (BotGrenades.audible(p.getEyePosition(), at, clear, event.getNewVolume())) {
                 b.danger.notice(charge.getUUID(), at, level.getGameTime(), "heard");
