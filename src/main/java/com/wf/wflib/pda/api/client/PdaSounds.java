@@ -19,7 +19,7 @@ import com.wf.wflib.core.api.WFLib;
 /** The PDA's two bundled UI sounds, through Minecraft's sound engine and master volume. */
 @EventBusSubscriber(modid = WFLib.MODID, value = Dist.CLIENT)
 public final class PdaSounds {
-    public enum Event { HOVER, CLICK }
+    public enum Event { HOVER, CLICK, POWER }
     // One-line mapping switch: false = hit.wav click / beep.wav hover; true swaps them.
     private static final boolean SWAP_CLICK_AND_HOVER = false;
     private static Event pending;
@@ -54,7 +54,9 @@ public final class PdaSounds {
     }
     private static void play(Event event) {
         boolean hover = (event == Event.HOVER) != SWAP_CLICK_AND_HOVER;
-        var instance = SimpleSoundInstance.forUI((hover ? PdaSystem.PDA_HOVER : PdaSystem.PDA_CLICK).get(), 1, .35f);
+        var instance = event == Event.POWER
+                ? SimpleSoundInstance.forUI(PdaSystem.PDA_CLICK.get(), .6f, .6f)
+                : SimpleSoundInstance.forUI((hover ? PdaSystem.PDA_HOVER : PdaSystem.PDA_CLICK).get(), 1, .35f);
         owned.add(instance);
         Minecraft.getInstance().getSoundManager().play(instance);
         if (AUDIT) {

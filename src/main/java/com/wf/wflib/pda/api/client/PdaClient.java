@@ -6,8 +6,11 @@ import com.wf.wflib.pda.api.Pda;
 import com.wf.wflib.ui.api.UiSurfaces;
 import com.wf.wflib.ui.api.input.UiInput;
 import com.wf.wflib.ui.api.input.UiKeyboard;
+import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.Options;
 import net.minecraft.client.gui.screens.PauseScreen;
+import net.minecraft.client.gui.screens.ReceivingLevelScreen;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.InteractionHand;
@@ -37,6 +40,11 @@ public final class PdaClient {
     private static final float RAISE_STEP = 0.25f;
     /** 1 / (GAMMA pda_draw 0.70 s) in ticks. */
     private static final float DRAW_STEP = 1 / 14f;
+    /** After the first draw since joining. */
+    private static final float FAST_DRAW_STEP = 1 / 9f;
+    /** Rest of the draw once input cut it short. */
+    private static final float SKIP_STEP = 1 / 3f;
+    private static final float TICK = 0.05f;
     /** Surface units per {@code LocalPlayer.turn} unit (~1 mouse count at default sensitivity). */
     private static final float CURSOR_GAIN = 0.55f;
 
@@ -54,6 +62,14 @@ public final class PdaClient {
     private static float raiseO;
     private static float equip;
     private static float equipO;
+    private static final PdaPower POWER = new PdaPower();
+    /** Drawn once since joining. */
+    private static boolean booted;
+    private static boolean firstDraw;
+    private static boolean skipped;
+    /** Since the draw began, s. */
+    private static float drawTime;
+    private static float drawTimeO;
     private static float cursorX = PdaShell.WIDTH / 2;
     private static float cursorY = PdaShell.HEIGHT / 2;
     private static boolean pressed;
@@ -143,6 +159,32 @@ public final class PdaClient {
     /** 0 = away, 1 = drawn (held in the main-hand view). */
     public static float equip(float partialTick) {
         return equipO + (equip - equipO) * partialTick;
+    }
+
+    public static PdaPower power() {
+        return POWER;
+    }
+
+    /** Input during the pull-out: screen on now, arms catch up. */
+    private static void skipDraw() {
+        if (focused && (POWER.running() || equip < 1)) {
+            skipped = true;
+            POWER.finish();
+        }
+    }
+
+    static void drawFrame(float partialTick) {
+        if (!skipped) {
+            POWER.seconds(drawTimeO + (drawTime - drawTimeO) * partialTick);
+        }
+    }
+
+    private static void away() {
+        equip = equipO = 0;
+        drawTime = drawTimeO = 0;
+        skipped = false;
+        firstDraw = !booted;
+        POWER.arm(firstDraw);
     }
 
     /** 0 = rest, 1 = raised. */
@@ -262,6 +304,7 @@ public final class PdaClient {
         LocalPlayer player = mc.player;
         raiseO = raise;
         equipO = equip;
+        drawTimeO = drawTime;
         PdaTheme.restore();
         if (player == null) {
             carried = false;
@@ -269,7 +312,8 @@ public final class PdaClient {
             lower();
             open(null);
             raise = raiseO = 0;
-            equip = equipO = 0;
+            booted = false;
+            away();
             pendingRaise = null;
             useLatch = false;
             return;
@@ -300,7 +344,16 @@ public final class PdaClient {
         if (!carried) {
             open(null);
         }
-        equip = held ? Math.min(1, equip + DRAW_STEP) : 0;
+        if (!held) {
+            away();
+        } else if (!(mc.screen instanceof ReceivingLevelScreen) && mc.getOverlay() == null) {
+            booted = true;
+            equip = Math.min(1, equip + (skipped ? SKIP_STEP : firstDraw ? DRAW_STEP : FAST_DRAW_STEP));
+            if (drawTime == POWER.end()) {
+                POWER.seconds(drawTime);   // no hand pass: third person, hidden GUI
+            }
+            drawTime = Math.min(POWER.end(), drawTime + TICK);
+        }
         raise = focused ? Math.min(1, raise + RAISE_STEP) : Math.max(0, raise - RAISE_STEP);
         PdaApps.refresh(player);
         // Drain clicks even when a screen/text field owns input: never replay a typing key later.
@@ -361,9 +414,22 @@ public final class PdaClient {
     static void onKey(InputEvent.Key event) {
         Minecraft mc = Minecraft.getInstance();
         if (focused && mc.screen == null) {
+            if (event.getAction() == GLFW.GLFW_PRESS && !moves(mc.options, event.getKey())) {
+                skipDraw();
+            }
             while (mc.options.keyDrop.consumeClick()) { }
             while (mc.options.keySwapOffhand.consumeClick()) { }
         }
+    }
+
+    private static boolean moves(Options options, int key) {
+        for (KeyMapping mapping : new KeyMapping[]{options.keyUp, options.keyDown, options.keyLeft, options.keyRight,
+                options.keyJump, options.keyShift, options.keySprint}) {
+            if (mapping.getKey().getValue() == key) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /** Primary button = pointer; never reaches attack while focused. */
@@ -378,6 +444,9 @@ public final class PdaClient {
         }
         if (!focused || Minecraft.getInstance().screen != null) {
             return;
+        }
+        if (event.getAction() == GLFW.GLFW_PRESS) {
+            skipDraw();
         }
         if (event.getButton() == GLFW.GLFW_MOUSE_BUTTON_RIGHT && fullscreenFeed == 0 && app != null
                 && app.ownsSecondary()) {
@@ -402,6 +471,7 @@ public final class PdaClient {
                 event.setCanceled(true);
                 return;
             }
+            skipDraw();
             wheel += (float) event.getScrollDeltaY();
             event.setCanceled(true);
         }
@@ -432,6 +502,9 @@ public final class PdaClient {
     static void onFrame(RenderFrameEvent.Pre event) {
         if (fullscreenFeed != 0 && !CameraLink.active()) {
             fullscreenFeed = 0;
+        }
+        if (fullscreenFeed != 0) {
+            skipDraw();
         }
         if (!focused || fullscreenFeed != 0) {
             return;
