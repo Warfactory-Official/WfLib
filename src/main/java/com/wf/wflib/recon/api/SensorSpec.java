@@ -45,8 +45,8 @@ public record SensorSpec(long netId, Band band, SensorRole role,
     /**
      * A tracking set: narrow beam, tight ranging, a fast sweep, and correspondingly short-ranged.
      */
-    public static SensorSpec fireControlRadar(long netId, double baseRange) {
-        return new SensorSpec(netId, Band.RADAR, SensorRole.FIRE_CONTROL, baseRange,
+    public static SensorSpec trackingRadar(long netId, double baseRange) {
+        return new SensorSpec(netId, Band.RADAR, SensorRole.TRACKING, baseRange,
                 0.012, 1.0, 0.5, 2, 0.01, true, true);
     }
 
@@ -58,7 +58,7 @@ public record SensorSpec(long netId, Band band, SensorRole role,
 
     /** A thermal imager: a very narrow beam, a short reach, and a fast frame. */
     public static SensorSpec thermalImager(long netId, double baseRange) {
-        return new SensorSpec(netId, Band.THERMAL, SensorRole.FIRE_CONTROL, baseRange,
+        return new SensorSpec(netId, Band.THERMAL, SensorRole.TRACKING, baseRange,
                 0.008, 0.0, 2.0, 10, 0.0, true, false);
     }
 

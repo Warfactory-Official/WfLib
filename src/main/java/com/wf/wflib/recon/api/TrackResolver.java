@@ -9,12 +9,12 @@ import java.util.List;
 import java.util.function.Predicate;
 
 /** Turning a contact back into something you can shoot. */
-public final class FireControl {
+public final class TrackResolver {
 
     /** Blocks of search box even for a perfect track. */
     private static final double MIN_BOX = 2.0;
 
-    private FireControl() {
+    private TrackResolver() {
     }
 
     /**

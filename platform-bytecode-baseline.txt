@@ -3992,7 +3992,6 @@ com.wf.wflib.recon.TelemetryPacket -> net.minecraft.network.codec.StreamCodec
 com.wf.wflib.recon.TelemetryPacket -> net.minecraft.network.protocol.common.custom.CustomPacketPayload
 com.wf.wflib.recon.api.EntityTargetSource -> net.minecraft.server.level.ServerPlayer#isSpectator
 com.wf.wflib.recon.api.EntityTargetSource -> net.minecraft.world.level.material.FluidState#is
-com.wf.wflib.recon.api.FireControl -> net.minecraft.world.level.Level#getGameTime
 com.wf.wflib.recon.api.HubIndex -> net.minecraft.world.level.Level#getGameTime
 com.wf.wflib.recon.api.Interference -> net.minecraft.world.level.Level#getGameTime
 com.wf.wflib.recon.api.PortableJammerItem -> net.minecraft.world.InteractionResultHolder
@@ -4040,6 +4039,7 @@ com.wf.wflib.recon.api.TelemetryLogPacket -> net.minecraft.network.FriendlyByteB
 com.wf.wflib.recon.api.TelemetryLogPacket -> net.minecraft.network.FriendlyByteBuf#writeLong
 com.wf.wflib.recon.api.TelemetryLogPacket -> net.minecraft.network.codec.StreamCodec
 com.wf.wflib.recon.api.TelemetryLogPacket -> net.minecraft.network.protocol.common.custom.CustomPacketPayload
+com.wf.wflib.recon.api.TrackResolver -> net.minecraft.world.level.Level#getGameTime
 com.wf.wflib.recon.client.RadarApp -> net.neoforged.neoforge.network.PacketDistributor#sendToServer
 com.wf.wflib.recon.client.RadarScopeRenderer -> com.mojang.blaze3d.vertex.PoseStack#mulPose
 com.wf.wflib.recon.client.RadarScopeRenderer -> com.mojang.blaze3d.vertex.VertexConsumer#addVertex
