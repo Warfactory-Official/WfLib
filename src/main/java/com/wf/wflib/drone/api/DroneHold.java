@@ -343,14 +343,14 @@ public final class DroneHold {
     }
 
     /**
-     * Load up to {@code each} of every wanted item from a base's stores.
+     * Fill up to {@code each} of every wanted item from a base's stores.
      *
      * @return how many items were taken
      */
     public int loadFrom(List<? extends Container> stores, Set<Item> wanted, int each) {
         int taken = 0;
         for (Item item : wanted) {
-            int left = each;
+            int left = each - this.cargo.stream().filter(stack -> stack.is(item)).mapToInt(ItemStack::getCount).sum();
             for (Container store : stores) {
                 for (int i = 0; i < store.getContainerSize() && left > 0; i++) {
                     ItemStack stack = store.getItem(i);

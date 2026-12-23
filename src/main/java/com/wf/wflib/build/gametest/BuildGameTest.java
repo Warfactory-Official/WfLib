@@ -10,6 +10,9 @@ import com.wf.wflib.build.api.WorkPlan;
 import com.wf.wflib.core.api.WFLib;
 import com.wf.wflib.drone.api.DroneContent;
 import com.wf.wflib.drone.api.DroneEntity;
+import net.minecraft.world.item.Items;
+import net.minecraft.server.level.ServerLevel;
+import com.wf.wflib.drone.api.CrateEntity;
 import com.wf.wflib.drone.api.DroneMission;
 import com.wf.wflib.drone.api.DronePadBlockEntity;
 import com.wf.wflib.work.api.WorkData;
@@ -48,6 +51,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import java.util.stream.IntStream;
 
@@ -211,5 +215,80 @@ public class BuildGameTest {
             helper.assertTrue(store.isEmpty(), "left over: " + store);
             WorkBases.remove(base.id());
         });
+    }
+
+    /** Two posts, far from the store: one drone is on its way back when another sets the last block. */
+    @GameTest(templateNamespace = WFLib.MODID, template = "empty", timeoutTicks = 3000)
+    public static void aBasesDronesBringTheirLoadBack(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        BlockPos origin = helper.absolutePos(new BlockPos(1, HEIGHT + 60, 1));
+        for (BlockPos floor : List.of(origin.offset(1, -1, 3), origin.offset(30, -1, 1))) {
+            BlockPos.betweenClosed(floor.offset(-3, 0, -5), floor.offset(3, 0, 5))
+                    .forEach(pos -> level.setBlock(pos, Blocks.STONE.defaultBlockState(), Block.UPDATE_ALL));
+        }
+        SimpleContainer store = new SimpleContainer(27);
+        for (int i = 0; i < 12; i++) {
+            store.setItem(i, new ItemStack(Items.COBBLESTONE, 64));
+        }
+        int stock = store.countItem(Items.COBBLESTONE);
+        List<UUID> home = new ArrayList<>();
+        UUID id = UUID.randomUUID();
+        Map<BlockPos, BlockState> pillar = new LinkedHashMap<>();
+        for (int y = 0; y < 8; y++) {
+            pillar.put(origin.above(y), Blocks.COBBLESTONE.defaultBlockState());
+            pillar.put(origin.offset(0, y, 5), Blocks.COBBLESTONE.defaultBlockState());
+        }
+        WorkJob job = BuildJobs.place(level, pillar, "gametest pillar", id, null);
+        WorkData.get(level).add(job);
+        WorkBase base = new WorkBase() {
+            @Override
+            public UUID id() {
+                return id;
+            }
+
+            @Override
+            public Vec3 pad() {
+                return Vec3.atBottomCenterOf(origin).add(30, 0, 1);
+            }
+
+            @Override
+            public List<? extends Container> stores() {
+                return List.of(store);
+            }
+
+            @Override
+            public boolean takes(WorkJob other) {
+                return other == job;
+            }
+
+            @Override
+            public void home(UUID drone) {
+                home.add(drone);
+            }
+        };
+        WorkBases.put(base);
+        for (int i = 0; i < 3; i++) {
+            WorkBases.launch(level, base, job, 8);
+        }
+        helper.succeedWhen(() -> {
+            List<String> crates = level.getEntitiesOfClass(CrateEntity.class, new AABB(origin).inflate(50)).stream()
+                    .map(c -> c.position().subtract(Vec3.atLowerCornerOf(origin)).toString()).toList();
+            helper.assertTrue(job.over() && home.size() == 3, job.progress() + ", home " + home.size() + ", crates " + crates);
+            int back = store.countItem(Items.COBBLESTONE);
+            helper.assertTrue(back == stock - pillar.size(), "back " + back + " of " + (stock - pillar.size()) + ", crates " + crates);
+            WorkBases.remove(id);
+        });
+    }
+
+    @GameTest(templateNamespace = WFLib.MODID, template = "empty")
+    public static void aDroneFillsUpToOneLoad(GameTestHelper helper) {
+        DroneEntity drone = new DroneMission().spawn(helper.getLevel(), Vec3.atCenterOf(helper.absolutePos(new BlockPos(1, HEIGHT, 1))), 0L, 0, 1);
+        SimpleContainer store = new SimpleContainer(new ItemStack(Items.COBBLESTONE, 64), new ItemStack(Items.COBBLESTONE, 64));
+        for (int trip = 0; trip < 2; trip++) {
+            drone.hold().loadFrom(List.of(store), Set.of(Items.COBBLESTONE), 32);
+        }
+        drone.discard();
+        helper.assertTrue(store.countItem(Items.COBBLESTONE) == 96, "left " + store.countItem(Items.COBBLESTONE));
+        helper.succeed();
     }
 }

@@ -208,17 +208,18 @@ public final class BuildPilot {
             return;
         }
         int moved;
+        Set<Item> wanted = shoppingList(level, job);
         if (job.kind().equals(BuildJobs.CONSTRUCT)) {
             WorkBase base = WorkBases.get(drone.orders().base());
-            moved = base != null ? drone.hold().loadFrom(base.stores(), shoppingList(level, job), BASE_LOAD)
-                    : drone.hold().loadFromStation(level, work.station(), shoppingList(level, job));
+            moved = base != null ? drone.hold().loadFrom(base.stores(), wanted, BASE_LOAD)
+                    : drone.hold().loadFromStation(level, work.station(), wanted);
             drone.recordEvent(WFEventType.CARGO_PICKUP, "loaded " + moved + " item(s)");
         } else {
             moved = drone.hold().unloadToStation(level, work.station());
             drone.recordEvent(WFEventType.CARGO_DROP, "handed over " + moved + " item(s)");
         }
         drone.orders().setAssignment(work.withStation(null));
-        if (moved == 0 && job.kind().equals(BuildJobs.CONSTRUCT)) {
+        if (moved == 0 && job.kind().equals(BuildJobs.CONSTRUCT) && wanted.stream().noneMatch(drone.hold()::hasItem)) {
             detach(drone, "the supplier has nothing this job needs");
             return;
         }
@@ -290,6 +291,8 @@ public final class BuildPilot {
             job.queue().abandon(drone.getUUID());
         }
         drone.orders().setAssignment(null);
+        // Kept, it would deliver its building material there.
+        drone.route().setDestination(null);
         drone.recordEvent(WFEventType.MISSION_COMPLETE, why);
     }
 
