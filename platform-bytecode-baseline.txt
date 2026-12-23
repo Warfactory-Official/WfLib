@@ -613,6 +613,7 @@ com.wf.wflib.build.BuildSystem -> net.neoforged.bus.api.IEventBus#addListener
 com.wf.wflib.build.BuildSystem -> net.neoforged.neoforge.common.NeoForge
 com.wf.wflib.build.StructureNbtFormat -> net.minecraft.nbt.ListTag#<init>
 com.wf.wflib.build.api.BuildJobs -> net.minecraft.nbt.CompoundTag#<init>
+com.wf.wflib.build.api.BuildJobs -> net.minecraft.nbt.ListTag#<init>
 com.wf.wflib.build.api.BuildJobs -> net.minecraft.world.level.Level#getGameTime
 com.wf.wflib.build.api.BuildPilot -> net.minecraft.world.item.Item#getDescription
 com.wf.wflib.build.api.BuildPilot -> net.minecraft.world.level.Level#getGameTime
@@ -622,7 +623,17 @@ com.wf.wflib.build.api.BuildSelfTest -> net.minecraft.nbt.CompoundTag#remove
 com.wf.wflib.build.api.BuildSelfTest -> net.minecraft.nbt.ListTag#<init>
 com.wf.wflib.build.api.BuildSelfTest -> net.minecraft.world.level.ChunkPos#asLong
 com.wf.wflib.build.api.BuildSelfTest -> net.minecraft.world.phys.Vec3#<init>
+com.wf.wflib.build.api.WorkBases -> net.minecraft.world.level.Level#getGameTime
 com.wf.wflib.build.api.WorkPlan -> net.minecraft.world.item.Item#getDescription
+com.wf.wflib.build.gametest.BuildGameTest -> net.minecraft.gametest.framework.GameTest
+com.wf.wflib.build.gametest.BuildGameTest -> net.minecraft.nbt.CompoundTag#<init>
+com.wf.wflib.build.gametest.BuildGameTest -> net.minecraft.nbt.ListTag#<init>
+com.wf.wflib.build.gametest.BuildGameTest -> net.minecraft.nbt.NbtIo#writeCompressed
+com.wf.wflib.build.gametest.BuildGameTest -> net.minecraft.world.item.Item#getDefaultMaxStackSize
+com.wf.wflib.build.gametest.BuildGameTest -> net.minecraft.world.item.ItemStack#<init>
+com.wf.wflib.build.gametest.BuildGameTest -> net.minecraft.world.level.Level#getGameTime
+com.wf.wflib.build.gametest.BuildGameTest -> net.neoforged.neoforge.gametest.PrefixGameTestTemplate
+com.wf.wflib.build.gametest.BuildGameTest -> net.neoforged.neoforge.registries.DeferredHolder
 com.wf.wflib.cam.CamConfig -> net.neoforged.fml.config.ModConfig#getSpec
 com.wf.wflib.cam.CamConfig -> net.neoforged.neoforge.common.ModConfigSpec
 com.wf.wflib.cam.CamSystem -> net.minecraft.core.component.DataComponentType
@@ -1622,6 +1633,7 @@ com.wf.wflib.drone.ai.state.DownedHandler -> net.minecraft.world.phys.Vec3#<init
 com.wf.wflib.drone.ai.state.MineLayHandler -> net.minecraft.world.phys.Vec3#<init>
 com.wf.wflib.drone.ai.state.PayloadRunHandler -> net.minecraft.world.phys.Vec3#<init>
 com.wf.wflib.drone.ai.state.Routing -> net.minecraft.world.phys.Vec3#<init>
+com.wf.wflib.drone.ai.state.SupplyHandler -> net.minecraft.world.phys.Vec3#<init>
 com.wf.wflib.drone.ai.state.SurveilHandler -> net.minecraft.world.phys.Vec3#<init>
 com.wf.wflib.drone.ai.state.TakeoffHandler -> net.minecraft.world.phys.Vec3#<init>
 com.wf.wflib.drone.api.CrateEntity -> net.minecraft.nbt.CompoundTag#<init>
@@ -2990,6 +3002,7 @@ com.wf.wflib.orbital.OrbitalImpact -> net.minecraft.world.phys.Vec3#<init>
 com.wf.wflib.orbital.OrbitalImpact -> net.neoforged.neoforge.registries.DeferredHolder
 com.wf.wflib.orbital.OrbitalManager -> net.minecraft.world.level.Level#getGameTime
 com.wf.wflib.orbital.OrbitalManager -> net.minecraft.world.level.Level#isDay
+com.wf.wflib.orbital.OrbitalManager -> net.minecraft.world.phys.Vec3#<init>
 com.wf.wflib.orbital.OrbitalSelfTest -> net.minecraft.nbt.CompoundTag#<init>
 com.wf.wflib.orbital.OrbitalSelfTest -> net.minecraft.world.level.Level#getGameTime
 com.wf.wflib.orbital.OrbitalSystem -> net.minecraft.world.item.ItemStack#<init>
@@ -3729,7 +3742,6 @@ com.wf.wflib.ragdoll.gametest.RagdollGameTest -> net.neoforged.neoforge.common.N
 com.wf.wflib.ragdoll.gametest.RagdollGameTest -> net.neoforged.neoforge.gametest.PrefixGameTestTemplate
 com.wf.wflib.rail.RailAlignmentPacket -> net.minecraft.network.FriendlyByteBuf#readUUID
 com.wf.wflib.rail.RailAlignmentPacket -> net.minecraft.network.FriendlyByteBuf#writeBoolean
-com.wf.wflib.rail.RailAlignmentPacket -> net.minecraft.network.FriendlyByteBuf#writeDouble
 com.wf.wflib.rail.RailAlignmentPacket -> net.minecraft.network.FriendlyByteBuf#writeFloat
 com.wf.wflib.rail.RailAlignmentPacket -> net.minecraft.network.FriendlyByteBuf#writeInt
 com.wf.wflib.rail.RailAlignmentPacket -> net.minecraft.network.FriendlyByteBuf#writeUUID
@@ -3766,14 +3778,10 @@ com.wf.wflib.rail.RailRightOfWayPacket -> net.minecraft.network.FriendlyByteBuf#
 com.wf.wflib.rail.RailRightOfWayPacket -> net.minecraft.network.RegistryFriendlyByteBuf
 com.wf.wflib.rail.RailRightOfWayPacket -> net.minecraft.network.codec.StreamCodec
 com.wf.wflib.rail.RailRightOfWayPacket -> net.minecraft.network.protocol.common.custom.CustomPacketPayload
-com.wf.wflib.rail.RailRightOfWayRequestPacket -> net.minecraft.network.FriendlyByteBuf#writeDouble
-com.wf.wflib.rail.RailRightOfWayRequestPacket -> net.minecraft.network.FriendlyByteBuf#writeFloat
 com.wf.wflib.rail.RailRightOfWayRequestPacket -> net.minecraft.network.RegistryFriendlyByteBuf
 com.wf.wflib.rail.RailRightOfWayRequestPacket -> net.minecraft.network.codec.StreamCodec
 com.wf.wflib.rail.RailRightOfWayRequestPacket -> net.minecraft.network.protocol.common.custom.CustomPacketPayload
 com.wf.wflib.rail.RailSavePacket -> net.minecraft.network.FriendlyByteBuf#readUUID
-com.wf.wflib.rail.RailSavePacket -> net.minecraft.network.FriendlyByteBuf#writeDouble
-com.wf.wflib.rail.RailSavePacket -> net.minecraft.network.FriendlyByteBuf#writeFloat
 com.wf.wflib.rail.RailSavePacket -> net.minecraft.network.FriendlyByteBuf#writeInt
 com.wf.wflib.rail.RailSavePacket -> net.minecraft.network.FriendlyByteBuf#writeUUID
 com.wf.wflib.rail.RailSavePacket -> net.minecraft.network.RegistryFriendlyByteBuf
@@ -3803,6 +3811,10 @@ com.wf.wflib.rail.align.AlignmentEdits -> net.minecraft.world.level.border.World
 com.wf.wflib.rail.align.AlignmentService -> net.minecraft.server.MinecraftServer#getProfileCache
 com.wf.wflib.rail.align.AlignmentService -> net.minecraft.world.entity.Entity#hasPermissions
 com.wf.wflib.rail.align.RightOfWaySurvey -> net.minecraft.world.level.ChunkPos#<init>
+com.wf.wflib.rail.api.AlignPoint -> net.minecraft.network.FriendlyByteBuf#writeDouble
+com.wf.wflib.rail.api.AlignPoint -> net.minecraft.network.FriendlyByteBuf#writeFloat
+com.wf.wflib.rail.api.Routes -> net.minecraft.server.level.ServerPlayer#serverLevel
+com.wf.wflib.rail.api.Routes -> net.minecraft.world.level.ChunkPos#<init>
 com.wf.wflib.rail.build.BoreTrain -> net.minecraft.world.Container#getMaxStackSize
 com.wf.wflib.rail.build.BoreTrain -> net.minecraft.world.entity.Entity#moveTo
 com.wf.wflib.rail.build.BoreTrain -> net.minecraft.world.item.Item#getDescription

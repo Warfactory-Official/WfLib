@@ -42,17 +42,17 @@ public final class WorkData extends SavedData {
         return get(level.getServer());
     }
 
-    public void add(WorkJob job) {
+    public synchronized void add(WorkJob job) {
         this.jobs.put(job.id(), job);
         setDirty();
     }
 
     @Nullable
-    public WorkJob byId(UUID id) {
+    public synchronized WorkJob byId(UUID id) {
         return id == null ? null : this.jobs.get(id);
     }
 
-    public List<WorkJob> all() {
+    public synchronized List<WorkJob> all() {
         return new ArrayList<>(this.jobs.values());
     }
 
@@ -70,7 +70,7 @@ public final class WorkData extends SavedData {
         return open;
     }
 
-    public boolean cancel(UUID id) {
+    public synchronized boolean cancel(UUID id) {
         WorkJob job = this.byId(id);
         if (job == null || job.cancelled()) {
             return false;
@@ -80,7 +80,7 @@ public final class WorkData extends SavedData {
         return true;
     }
 
-    public boolean remove(UUID id) {
+    public synchronized boolean remove(UUID id) {
         boolean gone = this.jobs.remove(id) != null;
         if (gone) {
             this.finishedAt.remove(id);
@@ -89,12 +89,12 @@ public final class WorkData extends SavedData {
         return gone;
     }
 
-    public int size() {
+    public synchronized int size() {
         return this.jobs.size();
     }
 
     /** Expire lapsed claims and sweep jobs that have been over for a while. */
-    public void tick(ServerLevel level) {
+    public synchronized void tick(ServerLevel level) {
         long now = level.getGameTime();
         List<UUID> sweep = null;
         for (WorkJob job : this.jobs.values()) {
@@ -129,7 +129,7 @@ public final class WorkData extends SavedData {
      *
      * @return how many claims were released
      */
-    public int abandonAll(UUID worker) {
+    public synchronized int abandonAll(UUID worker) {
         int released = 0;
         for (WorkJob job : this.jobs.values()) {
             released += job.queue().abandon(worker);
@@ -151,7 +151,7 @@ public final class WorkData extends SavedData {
     }
 
     @Override
-    public CompoundTag save(CompoundTag tag, HolderLookup.Provider registries) {
+    public synchronized CompoundTag save(CompoundTag tag, HolderLookup.Provider registries) {
         ListTag list = new ListTag();
         for (WorkJob job : this.jobs.values()) {
             list.add(job.save());

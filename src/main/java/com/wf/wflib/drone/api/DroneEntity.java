@@ -1,6 +1,7 @@
 package com.wf.wflib.drone.api;
 
 import com.wf.wflib.build.api.BuildPilot;
+import com.wf.wflib.build.api.WorkBases;
 import com.wf.wflib.stream.api.DetachedAnchors;
 import com.wf.wflib.stream.api.DetachedBodyHost;
 import com.wf.wflib.missile.api.WFLibAPI;
@@ -186,6 +187,12 @@ public class DroneEntity extends Entity implements OBBEntity, InterceptTarget, C
 
         if (this.orders.assignment() != null && WFSystems.enabled("build")) {
             BuildPilot.advance(serverLevel, this);
+        }
+        if (this.orders.base() != null) {
+            WorkBases.advance(serverLevel, this);
+            if (this.isRemoved()) {
+                return;
+            }
         }
 
         LivingEntity pilot = this.pilot();
@@ -464,7 +471,9 @@ public class DroneEntity extends Entity implements OBBEntity, InterceptTarget, C
     private void resolveContacts() {
         AABB box = this.getBoundingBox();
         List<DroneEntity> touching = this.level().getEntitiesOfClass(DroneEntity.class, box,
-                other -> other != this && other.isAlive());
+                other -> other != this && other.isAlive()
+                        // Climbing off a pad through others' lanes: neither ever gives way.
+                        && (this.orders.lane() == 0 || other.orders.lane() == 0));
         if (touching.isEmpty()) {
             return;
         }

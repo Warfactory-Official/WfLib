@@ -1,5 +1,7 @@
 package com.wf.wflib.drone.ai.state;
 
+import com.wf.wflib.work.api.WorkAssignment;
+
 /**
  * Shared thresholds for the stock drone state handlers.
  */
@@ -15,6 +17,17 @@ public final class Tuning {
     public static final double DROP_HEIGHT = 3.0;
     /** How far above the block it is working on a drone hovers. */
     public static final double WORK_HEIGHT = 4.0;
+    /** Between the lanes of drones on one job: an airframe with its load. */
+    static final double LANE_HEIGHT = 2.0;
+
+    /**
+     * @return the first height from {@code y} up that belongs to {@code lane}; absolute, so lanes stay apart over
+     *      orders of any height. Lane 0 is no lane.
+     */
+    static double inLane(double y, int lane) {
+        double stack = WorkAssignment.LANES * LANE_HEIGHT;
+        return lane == 0 ? y : lane * LANE_HEIGHT + Math.ceil((y - lane * LANE_HEIGHT) / stack) * stack;
+    }
     /**
      * How far a drone may be from a block and still work it, measured from the hover point rather than the ground.
      */

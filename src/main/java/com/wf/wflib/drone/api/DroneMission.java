@@ -1,6 +1,7 @@
 package com.wf.wflib.drone.api;
 
 import com.wf.wflib.build.api.BuildJobs;
+import com.wf.wflib.work.api.WorkAssignment;
 import com.wf.wflib.core.api.WFSystems;
 import com.wf.wflib.drone.ai.PowerPolicy;
 import com.wf.wflib.drone.exchange.Obfuscation;
@@ -415,6 +416,7 @@ public final class DroneMission {
         drone.orders().setExchange(exchangeId, stationCode, mode.classified(), collecting,
                 approachLegs, egressLegs);
         if (jobId != null && WFSystems.enabled("build")) {
+            drone.orders().setLane(index % WorkAssignment.LANES + 1);
             drone.orders().setAssignment(BuildJobs.joining(jobId, level));
         }
         if (payloadId != null) {

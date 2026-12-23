@@ -182,6 +182,7 @@ neoForge {
         gameTestServer {
             type = 'gameTestServer'
             systemProperty 'neoforge.enabledGameTestNamespaces', project.mod_id
+            systemProperty 'wflib.test.systems', project.findProperty('testSystems') ?: ''
         }
         data {
             data()

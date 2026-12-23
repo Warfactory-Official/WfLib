@@ -37,10 +37,14 @@ public final class WorkHandler implements DroneStateHandler {
         }
         Vec3 over = Vec3.atCenterOf(work.order());
         boolean above = self.horizontalDistanceTo(over) <= Tuning.RELEASE_RADIUS
-                && self.pos().y - over.y <= Tuning.WORK_HEIGHT + 1.0
+                && self.pos().y <= hoverY(work) + 1.0
                 && self.pos().y > over.y;
         return above && (self.velocity().horizontalDistance() <= Tuning.RELEASE_DRIFT
                 || self.stateTicks() >= Tuning.SETTLE_TIMEOUT);
+    }
+
+    private static double hoverY(WorkAssignment work) {
+        return Tuning.inLane(Math.max(Vec3.atCenterOf(work.order()).y + Tuning.WORK_HEIGHT, work.clear()), work.lane());
     }
 
     @Override
@@ -82,7 +86,9 @@ public final class WorkHandler implements DroneStateHandler {
                     self.airframe());
         }
         Vec3 over = Vec3.atCenterOf(work.order());
-        return Steering.hold(self.pos(), over, over.y + Tuning.WORK_HEIGHT, self.cruiseSpeed() * 0.4,
+        // Down only once over it: a pier's foot is below the train the drone came from.
+        double y = self.horizontalDistanceTo(over) > Tuning.RELEASE_RADIUS ? Math.max(hoverY(work), self.pos().y) : hoverY(work);
+        return Steering.hold(self.pos(), over, y, self.cruiseSpeed() * 0.4,
                 self.climbRate(), self.airframe());
     }
 

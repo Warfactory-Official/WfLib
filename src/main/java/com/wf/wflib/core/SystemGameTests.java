@@ -14,6 +14,7 @@ import com.wf.wflib.carry.gametest.CarryGameTest;
 import com.wf.wflib.compat.gametest.ItemMassGameTest;
 import com.wf.wflib.compat.gametest.WeightLabGameTest;
 import com.wf.wflib.core.api.WFSystems;
+import com.wf.wflib.build.gametest.BuildGameTest;
 import com.wf.wflib.drone.gametest.DroneGameTest;
 import com.wf.wflib.drone.gametest.PdaDronesGameTest;
 import com.wf.wflib.drone.gametest.StrappedExplosiveGameTest;
@@ -131,6 +132,7 @@ public final class SystemGameTests {
                     PdaCarriedGameTest.class,
                     PdaTerminalGameTest.class,
                     PdaUplinkGameTest.class)),
+            Map.entry("build", List.of(BuildGameTest.class)),
             Map.entry("drone", List.of(
                     DroneGameTest.class,
                     PdaDronesGameTest.class,
@@ -166,7 +168,15 @@ public final class SystemGameTests {
 
     private SystemGameTests() {}
 
+    /** {@code -PtestSystems=a,b}: only these. */
     public static void register(RegisterGameTestsEvent event) {
+        String only = System.getProperty("wflib.test.systems", "");
+        if (!only.isEmpty()) {
+            for (String system : only.split(",")) {
+                BY_SYSTEM.get(system).forEach(event::register);
+            }
+            return;
+        }
         event.register(ForcedChunksGameTest.class);
         if (ModList.get().isLoaded("wfweight") && WFSystems.enabled("labs") && WFSystems.enabled("armor")) {
             event.register(WeightLabGameTest.class);
