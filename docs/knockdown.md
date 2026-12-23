@@ -4,6 +4,7 @@ System `knockdown`, requires `ragdoll`. Input seam: `damage.api.BodyImpulses` (p
 
 ## Rulings (user)
 - 80 kg body. Rifle fire stopped by plates never disables; .50 BMG stopped by a plate floors, also far out; heavy / slow rounds stagger or floor; fast rounds pass through.
+- Landing from > `fallBlocks` (`wflib/knockdown.toml`, default 10): floors, on impact, not in the air.
 - First person view takes part of the head's tilt, never all.
 - Down = no control, first person kept, tumbling injures. Conscious => gets up by itself, onto the feet; into PRONE only with keys out of it (`Knockdowns.endProne`), else stuck there.
 
@@ -34,3 +35,4 @@ System `knockdown`, requires `ragdoll`. Input seam: `damage.api.BodyImpulses` (p
 - `ExplosionNukeGeneric` does not post.
 - Get-up: limbs clip walls (head + trunk held out), hands sink into steps; no headroom / floor => plain 14 tick blend; end pose = unarmed, a held gun's arms blend in after.
 - Mid-air flail and hand-to-wound not seen in game.
+- 0.4% of bodies on a flat floor never sleep (3000 falls, 2000 ticks); 1% need > 500.

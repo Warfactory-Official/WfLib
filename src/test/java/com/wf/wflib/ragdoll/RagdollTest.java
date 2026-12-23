@@ -498,6 +498,38 @@ class RagdollTest {
         }
     }
 
+    /** Highest rise of the chest over its lowest point. Ground: on the feet at falling speed, as a knockdown by landing starts. */
+    @Test
+    void aLandingDoesNotBounce() {
+        StringBuilder rows = new StringBuilder();
+        double worst = 0;
+        for (boolean awake : new boolean[]{false, true}) {
+            for (double height : new double[]{5, 11, 20, 40}) {
+                double speed = Math.min(Math.sqrt(2 * 9.81 * height), 30);
+                for (boolean air : new boolean[]{false, true}) {
+                    Ragdoll sim = standing(air ? height : 0);
+                    sim.kick(0.3, air ? 0 : -speed, 0);
+                    Reflexes reflexes = new Reflexes();
+                    int c = Skeleton.CHEST * 3;
+                    double low = Double.MAX_VALUE, up = 0, sank = 0;
+                    for (int t = 0; t < 160; t++) {
+                        if (awake) {
+                            reflexes.tick(sim, sim.x[c + 1]);
+                        }
+                        sim.step(FLOOR);
+                        low = Math.min(low, sim.x[c + 1]);
+                        up = Math.max(up, sim.x[c + 1] - low);
+                        sank = Math.min(sank, sim.lowest());
+                    }
+                    rows.append(String.format("%nawake %b, %.0f blocks, %s: up %.2f sank %.2f", awake, height, air ? "air" : "ground", up, sank));
+                    worst = Math.max(worst, up);
+                }
+            }
+        }
+        System.out.println("[bounce]" + rows);
+        assertTrue(worst < 1.0, rows.toString());
+    }
+
     @Test
     void rollingDownStairsIsNotOneLongFall() {
         Ragdoll sim = standing(0);

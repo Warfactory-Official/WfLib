@@ -151,6 +151,51 @@ public class KnockdownGameTest {
                 .thenSucceed();
     }
 
+    /** Vanilla charges the landing; the ragdoll that starts at falling speed must not charge it again. */
+    @GameTest(templateNamespace = WFLib.MODID, template = "empty", batch = "wflib_knockdown", timeoutTicks = 500)
+    public static void aLongFallFloorsAndIsChargedOnce(GameTestHelper helper) {
+        BlockPos at = new BlockPos(1288, Y, 9800);
+        ServerPlayer[] p = new ServerPlayer[1];
+        float[] sum = new float[1];
+        Consumer<LivingFallEvent> read = e -> {
+            if (e.getEntity() == p[0]) {
+                sum[0] += e.getDistance();
+            }
+        };
+        lane(helper, at)
+                .thenExecute(() -> {
+                    p[0] = stand(helper.getLevel(), at, "knock-fall");
+                    helper.getLevel().addFreshEntity(p[0]);
+                    land(p[0], 9, 1);
+                })
+                .thenExecuteAfter(3, () -> {
+                    helper.assertFalse(KnockdownServer.down(p[0]), "9 blocks floored them");
+                    land(p[0], 20, 0.2F);
+                })
+                .thenExecuteAfter(3, () -> {
+                    helper.assertFalse(KnockdownServer.down(p[0]), "20 blocks into hay floored them");
+                    p[0].setPos(p[0].getX(), at.getY() + 4, p[0].getZ());
+                })
+                .thenExecuteAfter(5, () -> {
+                    p[0].setPos(p[0].getX(), at.getY() + 1, p[0].getZ());
+                    NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, true, LivingFallEvent.class, read);
+                    land(p[0], 12, 1);
+                })
+                .thenExecuteAfter(2, () -> helper.assertTrue(KnockdownServer.down(p[0]) && Ragdolls.speed(p[0]) > 3,
+                        "12 blocks: down " + KnockdownServer.down(p[0]) + ", " + Ragdolls.speed(p[0]) + " m/s"))
+                .thenWaitUntil(() -> helper.assertFalse(KnockdownServer.down(p[0]) || Ragdolls.active(p[0]), "still down"))
+                .thenExecute(() -> {
+                    NeoForge.EVENT_BUS.unregister(read);
+                    p[0].discard();
+                    helper.assertTrue(sum[0] == 12, "charged " + sum[0] + " blocks");
+                })
+                .thenSucceed();
+    }
+
+    private static void land(ServerPlayer p, float blocks, float multiplier) {
+        p.causeFallDamage(blocks, multiplier, p.damageSources().fall());
+    }
+
     private static final int[] FIFTY_SPEEDS = {250, 400, 600, 880};
 
     /** Live rounds. Bare: both pass through. Steel plate: rifle ball at the muzzle leaves them standing, a .50 it stops floors. */

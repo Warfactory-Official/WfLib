@@ -8,18 +8,21 @@ import com.wf.wflib.damage.api.BodyImpulses;
 import com.wf.wflib.knockdown.client.StaggerClient;
 import com.wf.wflib.knockdown.debug.KnockdownCommands;
 import com.wf.wflib.platform.ids.Ids;
+import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModContainer;
+import net.neoforged.fml.config.ModConfig;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.MovementInputUpdateEvent;
 import net.neoforged.neoforge.client.event.ViewportEvent;
 import net.neoforged.neoforge.event.RegisterCommandsEvent;
+import net.neoforged.neoforge.event.entity.living.LivingFallEvent;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 
 import java.util.Set;
 
-/** Heavy hits and blasts stagger a player or put them on the ground, conscious. */
+/** Heavy hits, blasts and long falls stagger a player or put them on the ground, conscious. */
 public final class KnockdownSystem implements WFSystem {
     @Override
     public String id() {
@@ -33,10 +36,12 @@ public final class KnockdownSystem implements WFSystem {
 
     @Override
     public void register(IEventBus modBus, ModContainer container) {
+        container.registerConfig(ModConfig.Type.COMMON, KnockdownConfig.SPEC, "wflib/knockdown.toml");
         BodyImpulses.LISTENERS.register(Ids.of(WFLib.MODID, "knockdown"), 0, KnockdownServer.LISTENER);
         ServerTicks.LEVEL_POST.register(Ids.of(WFLib.MODID, "knockdown"), TickOrder.KNOCKDOWN, KnockdownServer::tick);
         ServerTicks.STOPPING.register(Ids.of(WFLib.MODID, "knockdown"), TickOrder.KNOCKDOWN_STOP,
                 server -> KnockdownServer.stopped());
+        NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, LivingFallEvent.class, KnockdownServer::onFall);
         NeoForge.EVENT_BUS.addListener(RegisterCommandsEvent.class, KnockdownCommands::register);
         modBus.addListener(RegisterPayloadHandlersEvent.class, event -> event.registrar("knockdown-1")
                 .playToClient(StaggerPacket.TYPE, StaggerPacket.STREAM_CODEC, StaggerPacket::handle));

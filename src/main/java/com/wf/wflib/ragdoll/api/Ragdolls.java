@@ -99,6 +99,13 @@ public final class Ragdolls {
         }
     }
 
+    /** Server: the fall ending this tick is already charged; the body it turns into starts with its speed, unhurt by it. */
+    public static void landed(ServerPlayer player) {
+        if (WFSystems.enabled("ragdoll")) {
+            RagdollServer.landed(player);
+        }
+    }
+
     /** Entity tag: a client sim draws the corpse; server-side corpse motion is invisible. */
     public static final String CLIENT_CORPSE = "wflib_client_ragdoll";
 

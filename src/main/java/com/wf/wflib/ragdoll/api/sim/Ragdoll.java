@@ -19,6 +19,8 @@ public final class Ragdoll {
     private static final int MAX_CONTACTS = 96;
     /** Position error closed per substep: spawn overlap and start-pose gaps ease in, never launch. */
     private static final double MAX_PUSH = 0.03;
+    /** Most the muscles add, W. */
+    private static final double POWER = 600.0;
     private static final double MAX_SPEED = 50.0, MAX_SPIN = 40.0;
     private static final double MU_STATIC = 0.8, MU_DYNAMIC = 0.6, RESTITUTION = 0.05;
     private static final double HARD_COMPLIANCE = 1.0e-5;
@@ -138,7 +140,12 @@ public final class Ragdoll {
             int o = k * World.MOVER + 10;
             fastest = Math.max(fastest, Math.sqrt(sq(moving[o]) + sq(moving[o + 1]) + sq(moving[o + 2])));
         }
+        boolean alone = movers == 0 && !tethered && grip < 0;
+        for (int i = 0; i < n; i++) {
+            alone &= submerged[i] == 0;
+        }
         for (int sub = 0; sub < SUBSTEPS; sub++) {
+            double energy = alone ? motion() + height() : 0;
             if (sub % CONTACT_PERIOD == 0) {
                 gatherContacts(boxes, boxCount, moving, movers, sub * H, CONTACT_PERIOD * H * Math.min(fastest, MAX_SPEED) + 0.02);
             }
@@ -151,9 +158,44 @@ public final class Ragdoll {
             velocities();
             contactVelocities();
             jointDamping();
+            if (alone) {
+                spend(energy + POWER * H);
+            }
         }
         tethered = false;
         settle();
+    }
+
+    /** Overlap and joint gaps of a hard landing come back as speed: a body straight on its feet at 20 m/s rises 4 m. */
+    private void spend(double most) {
+        double motion = motion(), excess = motion + height() - most;
+        if (excess <= 0 || motion <= 0) {
+            return;
+        }
+        double s = Math.sqrt(Math.max(0, 1 - excess / motion));
+        for (int i = 0; i < n * 3; i++) {
+            v[i] *= s;
+            w[i] *= s;
+        }
+    }
+
+    private double motion() {
+        double e = 0;
+        for (int i = 0; i < n; i++) {
+            toLocal(i, w[i * 3], w[i * 3 + 1], w[i * 3 + 2]);
+            double[] ii = skeleton.inverseInertia[i];
+            e += (sq(v[i * 3]) + sq(v[i * 3 + 1]) + sq(v[i * 3 + 2])) / skeleton.inverseMass[i]
+                    + tx * tx / ii[0] + ty * ty / ii[1] + tz * tz / ii[2];
+        }
+        return 0.5 * e;
+    }
+
+    private double height() {
+        double e = 0;
+        for (int i = 0; i < n; i++) {
+            e += gravity * x[i * 3 + 1] / skeleton.inverseMass[i];
+        }
+        return e;
     }
 
     /**

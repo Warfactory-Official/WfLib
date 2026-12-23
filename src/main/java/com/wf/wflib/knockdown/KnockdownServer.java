@@ -13,6 +13,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.common.util.FakePlayer;
+import net.neoforged.neoforge.event.entity.living.LivingFallEvent;
 
 import java.util.Iterator;
 import java.util.Map;
@@ -35,6 +36,8 @@ public final class KnockdownServer {
         /** Horizontal impulse x height above the feet, N m s. */
         double momentX, momentZ;
         Vec3 push = Vec3.ZERO, ram = Vec3.ZERO;
+        /** Landing, in units of the fall that floors. */
+        double fall;
         boolean down, rising;
         /** Released under a low ceiling without keys out of prone: up as soon as there is room. */
         boolean cramped;
@@ -79,6 +82,18 @@ public final class KnockdownServer {
             }
         }
     };
+
+    static void onFall(LivingFallEvent event) {
+        double limit = KnockdownConfig.FALL_BLOCKS.get(), fall = event.getDistance() * event.getDamageMultiplier();
+        if (limit == 0 || fall <= limit || !(event.getEntity() instanceof ServerPlayer p) || exempt(p) || Ragdolls.active(p)) {
+            return;
+        }
+        State s = STATES.computeIfAbsent(p, k -> new State());
+        synchronized (s) {
+            s.fall = fall / limit;
+        }
+        Ragdolls.landed(p);
+    }
 
     private static final Map<ServerPlayer, BiConsumer<Double, Double>> WATCHES = new ConcurrentHashMap<>();
 
@@ -136,7 +151,8 @@ public final class KnockdownServer {
         s.push = Vec3.ZERO;
         s.ram = Vec3.ZERO;
         double ratio = ratio(p, way.length(), push.length(), ram.length());
-        double load = s.balance.take(ratio);
+        double load = Math.max(s.balance.take(ratio), s.fall);
+        s.fall = 0;
         BiConsumer<Double, Double> watch = ratio > 0 ? WATCHES.remove(p) : null;
         if (watch != null) {
             watch.accept(ratio, load);

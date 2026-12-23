@@ -12,10 +12,17 @@ final class ImpactMeter {
 
     private final ArrayDeque<Double> speeds = new ArrayDeque<>();
     private double peak;
+    private int deaf;
 
     /** A push from outside is no impact; a landing already seen still counts. */
     void pushed() {
         speeds.clear();
+    }
+
+    /** The landing under way was charged elsewhere. */
+    void charged() {
+        clear();
+        deaf = 2 * WINDOW;
     }
 
     void clear() {
@@ -25,6 +32,10 @@ final class ImpactMeter {
 
     /** @param v centre of mass velocity after the tick; @return equivalent fall, blocks, once its peak has passed; else 0 */
     double take(double[] v) {
+        if (deaf > 0) {
+            deaf--;
+            return 0;
+        }
         double speed = Math.sqrt(v[0] * v[0] + v[1] * v[1] + v[2] * v[2]);
         double lost = 0;
         for (double s : speeds) {
