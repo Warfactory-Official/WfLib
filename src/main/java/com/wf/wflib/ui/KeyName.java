@@ -28,6 +28,24 @@ public final class KeyName {
                 case InputConstants.KEY_PAGEDOWN -> {
                     return "PgDn";
                 }
+                case InputConstants.KEY_LCONTROL -> {
+                    return "LCtrl";
+                }
+                case InputConstants.KEY_RCONTROL -> {
+                    return "RCtrl";
+                }
+                case InputConstants.KEY_LSHIFT -> {
+                    return "LShift";
+                }
+                case InputConstants.KEY_RSHIFT -> {
+                    return "RShift";
+                }
+                case InputConstants.KEY_LALT -> {
+                    return "LAlt";
+                }
+                case InputConstants.KEY_RALT -> {
+                    return "RAlt";
+                }
                 default -> {
                 }
             }

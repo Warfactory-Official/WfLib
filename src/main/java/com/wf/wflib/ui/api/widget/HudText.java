@@ -3,7 +3,6 @@ package com.wf.wflib.ui.api.widget;
 import com.wf.gemrender.ui.Canvas;
 import com.wf.gemrender.ui.TextBuffer;
 import com.wf.wflib.platform.gui.Styles;
-import com.wf.wflib.platform.ids.Ids;
 import com.wf.wflib.ui.api.Binder;
 import com.wf.wflib.ui.api.ColorProp;
 import com.wf.wflib.ui.api.NumProp;
@@ -19,7 +18,7 @@ import net.minecraft.util.FormattedCharSequence;
  * {@link Text}'s.
  */
 public record HudText(String text, String color, boolean shadow, String scale, String maxWidth) implements WidgetDef {
-    private static final Style STYLE = Styles.font(Ids.of("wflib", "wf2"));
+    private static final Style STYLE = Styles.font(HudFont.FONT);
 
     public HudText(String text, String color, boolean shadow, String scale) {
         this(text, color, shadow, scale, "0");
