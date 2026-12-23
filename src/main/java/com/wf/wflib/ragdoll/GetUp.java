@@ -8,8 +8,8 @@ import org.joml.Vector3d;
 import java.util.Arrays;
 
 /**
- * Kinematic way from any lying pose into prone along the view, written into the sim: a hit on the way hands the body
- * back to physics as it is.
+ * Kinematic way from any lying pose into prone along the view or onto the feet, written into the sim: a hit on the way
+ * hands the body back to physics as it is.
  */
 final class GetUp {
 
@@ -60,6 +60,15 @@ final class GetUp {
             new Key(9, 72, 1, 5, -30, limb(-75, 8, -10), limb(-75, 6, 92)),
             PRONE};
 
+    private static final Key STAND = new Key(10, 0, 1, 0, 0, limb(0, 4, 0), limb(0, 0, 0));
+    private static final Key FOURS = new Key(8, 72, 0.8, 5, -20, limb(-75, 8, -10), limb(-75, 6, 92));
+    /** One foot planted. */
+    private static final Key HALF_KNEEL = new Key(9, 22, 0, 1, 8, 0, limb(-40, 8, -45), limb(-5, 8, -15),
+            limb(-100, 5, 88), limb(-22, 3, 100));
+    private static final Key[] ROLL_UP = {ROLL[0], ROLL[1], FOURS, HALF_KNEEL, STAND};
+    private static final Key[] SIT_UP = {SIT[0], SIT[1], STAND};
+    private static final Key[] PIVOT_UP = {PIVOT[0], PIVOT[1], HALF_KNEEL, STAND};
+
     private static final int[] TRUNK = {Skeleton.TORSO, Skeleton.CHEST, Skeleton.HEAD};
     /** Half width kept out of walls; half height of the slice tested, clear of the floor lain on. */
     private static final double GIRTH = 0.24, BAND = 0.1;
@@ -69,7 +78,7 @@ final class GetUp {
     private static final double FOLLOW = 0.4, FLOOR_FOLLOW = 0.3;
     /** Contact weight falls off with height over the floor, m. */
     private static final double CONTACT = 0.03;
-    /** Grip of the arms while they spread out: planted, they drag the body along. */
+    /** Grip of a limb on its way: arms spreading out, the foot stepping. Planted, it drags the body along. */
     private static final double SWEEP = 0.05;
     /** Crown closer to vertical than this: already sitting up. */
     private static final double UPRIGHT = 0.8;
@@ -80,6 +89,7 @@ final class GetUp {
     private final Key[] keys;
     private final Skeleton skeleton;
     private final int total;
+    private final boolean stand;
     private final double from;
     private final double side, lying;
     private double turn, floor;
@@ -89,7 +99,8 @@ final class GetUp {
     private final Quaterniond[] rel, startRel;
 
     /** @param viewYaw deg, MC */
-    GetUp(Ragdoll sim, double viewYaw) {
+    GetUp(Ragdoll sim, double viewYaw, boolean stand) {
+        this.stand = stand;
         skeleton = sim.skeleton;
         rel = new Quaterniond[skeleton.joints.length];
         startRel = new Quaterniond[rel.length];
@@ -122,12 +133,12 @@ final class GetUp {
         side = Math.signum(roll) == 0 ? 1 : Math.signum(roll);
         lying = Math.abs(roll);
         Key[] way = switch (route) {
-            case ROLL -> ROLL;
-            case SIT -> SIT;
-            case PIVOT -> PIVOT;
+            case ROLL -> stand ? ROLL_UP : ROLL;
+            case SIT -> stand ? SIT_UP : SIT;
+            case PIVOT -> stand ? PIVOT_UP : PIVOT;
         };
         // On the belly already: nothing to roll over.
-        keys = route == Route.ROLL && lying < 60 ? new Key[]{way[2], way[3]} : way;
+        keys = route == Route.ROLL && lying < 60 ? Arrays.copyOfRange(way, 2, way.length) : way;
         int t = 0;
         for (Key k : keys) {
             t += k.ticks;
@@ -136,7 +147,7 @@ final class GetUp {
         floor = sim.lowest();
     }
 
-    /** Ticks; 0 = lying prone. */
+    /** Ticks; 0 = arrived. */
     int left() {
         return Math.max(0, total - age);
     }
@@ -162,11 +173,21 @@ final class GetUp {
             Quaterniond r = k == 0 ? new Quaterniond(startRel[j]) : swing(keys[k - 1], j);
             rel[j].slerp(r.slerp(swing(keys[k], j), u), follow).normalize();
         }
-        place(sim, k == keys.length - 1 ? SWEEP : 1);
+        double[] grip = new double[skeleton.bodies];
+        Arrays.fill(grip, 1);
+        if (k == keys.length - 1) {
+            Arrays.fill(grip, Skeleton.LEFT_ARM, Skeleton.RIGHT_FOREARM + 1, SWEEP);
+        }
+        boolean step = keys[k] == HALF_KNEEL;
+        if (step || k > 0 && keys[k - 1] == HALF_KNEEL) {
+            int leg = step == side > 0 ? Skeleton.RIGHT_LEG : Skeleton.LEFT_LEG;
+            Arrays.fill(grip, leg, leg + 2, SWEEP);
+        }
+        place(sim, grip);
     }
 
     /** FK from the torso; what touches the floor stays where it is, the rest moves over it. */
-    private void place(Ragdoll sim, double arms) {
+    private void place(Ragdoll sim, double[] grip) {
         int n = skeleton.bodies;
         double[] x = new double[n * 3];
         Quaterniond[] q = new Quaterniond[n];
@@ -192,7 +213,7 @@ final class GetUp {
         double sum = 0, dx = 0, dz = 0;
         Quaterniond old = new Quaterniond();
         for (int i = 0; i < n; i++) {
-            double w = Math.exp((low - bottom[i]) / CONTACT) * (i >= Skeleton.LEFT_ARM && i <= Skeleton.RIGHT_FOREARM ? arms : 1);
+            double w = Math.exp((low - bottom[i]) / CONTACT) * grip[i];
             Vector3d now = q[i].transform(new Vector3d(corner[i]));
             Vector3d was = read(sim, i, old).transform(new Vector3d(corner[i]));
             dx += w * (sim.x[i * 3] + was.x - x[i * 3] - now.x);
@@ -253,10 +274,10 @@ final class GetUp {
         }
     }
 
-    /** {@code {x, z}} of the entity whose AHF prone lies where the finished body does. */
+    /** {@code {x, z}} of the entity whose AHF stance is where the finished body does. */
     double[] spot(Ragdoll sim) {
         Vector3d crown = torso.transform(new Vector3d(0, -1, 0));
-        double l = PRONE_LEAD / Math.max(Math.hypot(crown.x, crown.z), 1.0e-6);
+        double l = (stand ? 0 : PRONE_LEAD) / Math.max(Math.hypot(crown.x, crown.z), 1.0e-6);
         int t = Skeleton.TORSO * 3;
         return new double[]{sim.x[t] + crown.x * l, sim.x[t + 2] + crown.z * l};
     }

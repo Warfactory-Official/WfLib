@@ -5,7 +5,7 @@ System `knockdown`, requires `ragdoll`. Input seam: `damage.api.BodyImpulses` (p
 ## Rulings (user)
 - 80 kg body. Rifle fire stopped by plates never disables; .50 BMG stopped by a plate floors, also far out; heavy / slow rounds stagger or floor; fast rounds pass through.
 - First person view takes part of the head's tilt, never all.
-- Down = no control, first person kept, tumbling injures. Conscious => gets up by itself, into PRONE.
+- Down = no control, first person kept, tumbling injures. Conscious => gets up by itself, onto the feet; into PRONE only with keys out of it (`Knockdowns.endProne`), else stuck there.
 
 ## Traps
 - Lock off BEFORE `AhfStance.request`: refused under DOWNED.
@@ -32,5 +32,5 @@ System `knockdown`, requires `ragdoll`. Input seam: `damage.api.BodyImpulses` (p
 ## Gaps
 - Hull collision: boxes, not convex shapes; a turning hull adds no surface speed; pressing down is ignored (no crushing). Decks still not solid.
 - `ExplosionNukeGeneric` does not post.
-- Get-up: limbs clip walls (head + trunk held out); no headroom / floor => plain 14 tick blend; end pose = unarmed prone, a held gun's arms blend in after.
+- Get-up: limbs clip walls (head + trunk held out); no headroom / floor => plain 14 tick blend; end pose = unarmed, a held gun's arms blend in after.
 - Mid-air flail and hand-to-wound not seen in game.

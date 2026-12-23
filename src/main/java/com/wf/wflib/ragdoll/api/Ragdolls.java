@@ -41,15 +41,15 @@ public final class Ragdolls {
     }
 
     /**
-     * Server: a free lying body gets into prone along the player's view by itself, over the side, sitting up or turning
-     * on the knees as it lies. Held down until released with {@link #set}; hits wait for {@link #fallBack}. False: no
+     * Server: a free lying body gets into prone along the player's view, or with {@code stand} onto its feet, by
+     * itself, over the side, sitting up or turning on the knees as it lies. Held down until released with {@link #set}; hits wait for {@link #fallBack}. False: no
      * floor or no room, or not a free running body.
      */
-    public static boolean getUp(ServerPlayer player) {
-        return WFSystems.enabled("ragdoll") && RagdollServer.getUp(player);
+    public static boolean getUp(ServerPlayer player, boolean stand) {
+        return WFSystems.enabled("ragdoll") && RagdollServer.getUp(player, stand);
     }
 
-    /** Server: ticks until prone, 0 arrived, -1 not getting up (interrupted: downed, carried, floor gone). */
+    /** Server: ticks until up, 0 arrived, -1 not getting up (interrupted: downed, carried, floor gone). */
     public static int getUpLeft(ServerPlayer player) {
         return WFSystems.enabled("ragdoll") ? RagdollServer.getUpLeft(player) : -1;
     }

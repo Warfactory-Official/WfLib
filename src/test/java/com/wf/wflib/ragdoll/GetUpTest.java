@@ -38,6 +38,15 @@ class GetUpTest {
     /** Pushed over in 12 directions, seen in 8: every rest ends flat along the view, no limb jumps, none leaves the floor. */
     @Test
     void everyRestEndsProneAlongTheView() {
+        fromEveryRest(false);
+    }
+
+    @Test
+    void everyRestEndsOnItsFeetFacingTheView() {
+        fromEveryRest(true);
+    }
+
+    private static void fromEveryRest(boolean stand) {
         Map<GetUp.Route, double[]> worst = new EnumMap<>(GetUp.Route.class);
         for (int push = 0; push < 360; push += 30) {
             Ragdoll rest = RagdollTest.standing(0);
@@ -50,7 +59,7 @@ class GetUpTest {
                 Ragdoll sim = new Ragdoll(rest.skeleton);
                 System.arraycopy(rest.x, 0, sim.x, 0, sim.x.length);
                 System.arraycopy(rest.q, 0, sim.q, 0, sim.q.length);
-                GetUp way = new GetUp(sim, view);
+                GetUp way = new GetUp(sim, view, stand);
                 double[] w = worst.computeIfAbsent(way.route, k -> new double[6]);
                 String label = way.route + " push " + push + " view " + view;
                 double sx = sim.x[Skeleton.TORSO * 3], sz = sim.x[Skeleton.TORSO * 3 + 2];
@@ -76,12 +85,13 @@ class GetUpTest {
                 w[5] = Math.max(w[5], ticks);
                 double[] crown = axis(sim, Skeleton.TORSO, 0, -1, 0), face = axis(sim, Skeleton.TORSO, 0, 0, -1);
                 double yaw = Math.toRadians(view);
-                assertTrue(crown[0] * -Math.sin(yaw) + crown[2] * Math.cos(yaw) > 0.99, label + " crown off the view");
-                assertTrue(face[1] < -0.99, label + " not face down");
+                double[] ahead = stand ? face : crown, down = stand ? new double[]{0, -crown[1]} : face;
+                assertTrue(ahead[0] * -Math.sin(yaw) + ahead[2] * Math.cos(yaw) > 0.99, label + " off the view");
+                assertTrue(down[1] < -0.99, label + (stand ? " not upright" : " not face down"));
                 assertEquals(0, sim.lowest(), 0.02, label);
             }
         }
-        worst.forEach((r, w) -> System.out.printf("GETUP %s fastest %.1f m/s, turn %.0f deg/tick, floor off %.3f, head top %.2f, travel %.2f, %.0f ticks%n",
+        worst.forEach((r, w) -> System.out.printf("GETUP " + (stand ? "stand " : "prone ") + "%s fastest %.1f m/s, turn %.0f deg/tick, floor off %.3f, head top %.2f, travel %.2f, %.0f ticks%n",
                 r, w[0], w[1], w[2], w[3], w[4], w[5]));
         assertEquals(3, worst.size(), "a route never taken");
         worst.forEach((r, w) -> {
@@ -112,7 +122,7 @@ class GetUpTest {
         for (int i = 0; i < 60; i++) {
             sim.step(room);
         }
-        GetUp way = new GetUp(sim, 0);
+        GetUp way = new GetUp(sim, 0, false);
         assertEquals(GetUp.Route.SIT, way.route);
         while (way.left() > 0) {
             way.step(sim, 0, 0);
@@ -131,7 +141,7 @@ class GetUpTest {
         for (int i = 0; i < 60; i++) {
             sim.step(FLOOR);
         }
-        GetUp way = new GetUp(sim, yaw);
+        GetUp way = new GetUp(sim, yaw, false);
         while (way.left() > 0) {
             way.step(sim, yaw, 0);
         }

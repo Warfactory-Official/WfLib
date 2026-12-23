@@ -29,6 +29,7 @@ import net.minecraft.gametest.framework.GameTestSequence;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.bus.api.EventPriority;
@@ -73,7 +74,7 @@ public class KnockdownGameTest {
     }
 
     @GameTest(templateNamespace = WFLib.MODID, template = "empty", batch = "wflib_knockdown", timeoutTicks = 500)
-    public static void aFiftyOnThePlateFloorsAndTheyGetUpProne(GameTestHelper helper) {
+    public static void aFiftyOnThePlateFloorsAndTheyStandUp(GameTestHelper helper) {
         BlockPos at = new BlockPos(1032, Y, 9544);
         ServerPlayer[] p = new ServerPlayer[1];
         lane(helper, at)
@@ -92,7 +93,7 @@ public class KnockdownGameTest {
                 .thenWaitUntil(() -> helper.assertFalse(KnockdownServer.down(p[0]), "still down"))
                 .thenExecute(() -> {
                     helper.assertFalse(AhfStance.weaponsBlocked(p[0]), "weapons still blocked");
-                    helper.assertTrue(AhfStance.posture(p[0]) == Posture.PRONE, "got up " + AhfStance.posture(p[0]));
+                    helper.assertTrue(AhfStance.posture(p[0]) == Posture.STAND, "got up " + AhfStance.posture(p[0]));
                 })
                 .thenSucceed();
     }
@@ -200,12 +201,11 @@ public class KnockdownGameTest {
                 new Vec3(0, 0, -(speed == 0 ? round.muzzleSpeed() : speed / 20)), null, null);
     }
 
-    /** Knocked onto the back, looking on ahead: gets up over the hips, floored again half way, ends where AHF draws prone. */
+    /** Knocked onto the back, looking on ahead: gets up over the hips, floored again half way, ends on the feet. */
     @GameTest(templateNamespace = WFLib.MODID, template = "empty", batch = "wflib_knockdown", timeoutTicks = 500)
     public static void gettingUpKeepsTheViewAndCanBeKnockedDownAgain(GameTestHelper helper) {
         BlockPos at = new BlockPos(1192, Y, 9704);
         ServerPlayer[] p = new ServerPlayer[1];
-        double[][] last = new double[1][];
         lane(helper, at)
                 .thenExecute(() -> {
                     p[0] = stand(helper.getLevel(), at, "knock-rise");
@@ -220,18 +220,36 @@ public class KnockdownGameTest {
                 })
                 .thenExecuteAfter(2, () -> helper.assertTrue(Ragdolls.getUpLeft(p[0]) < 0 && Ragdolls.speed(p[0]) > 0.5,
                         "a hit half way up left them rising, " + Ragdolls.speed(p[0])))
-                .thenWaitUntil(() -> {
-                    double[] now = Ragdolls.state(p[0]);
-                    if (KnockdownServer.down(p[0]) && now != null) {
-                        last[0] = now;
-                    }
-                    helper.assertFalse(KnockdownServer.down(p[0]), "still down");
+                .thenWaitUntil(() -> helper.assertFalse(KnockdownServer.down(p[0]) || Ragdolls.active(p[0]), "still down"))
+                .thenExecuteAfter(5, () -> {
+                    helper.assertTrue(AhfStance.posture(p[0]) == Posture.STAND, "got up " + AhfStance.posture(p[0]));
+                    helper.assertTrue(Math.abs(p[0].getY() - at.getY() - 1) < 0.1, "stands at " + p[0].getY());
+                    p[0].discard();
+                })
+                .thenSucceed();
+    }
+
+    /** Into prone: ends where AHF draws prone. */
+    @GameTest(templateNamespace = WFLib.MODID, template = "empty", batch = "wflib_knockdown", timeoutTicks = 500)
+    public static void gettingUpIntoProneEndsInTheAhfPose(GameTestHelper helper) {
+        BlockPos at = new BlockPos(1224, Y, 9736);
+        ServerPlayer[] p = new ServerPlayer[1];
+        double[][] last = new double[1][];
+        lane(helper, at)
+                .thenExecute(() -> {
+                    p[0] = stand(helper.getLevel(), at, "knock-prone");
+                    helper.getLevel().addFreshEntity(p[0]);
+                    Ragdolls.set(p[0], Ragdolls.Reason.KNOCKDOWN, true);
+                })
+                .thenExecuteAfter(40, () -> helper.assertTrue(Ragdolls.getUp(p[0], false), "refused"))
+                .thenWaitUntil(() -> helper.assertTrue(Ragdolls.getUpLeft(p[0]) == 0, "not prone yet"))
+                .thenExecute(() -> {
+                    last[0] = Ragdolls.state(p[0]);
+                    Ragdolls.set(p[0], Ragdolls.Reason.KNOCKDOWN, false);
+                    AhfStance.request(p[0], StanceRequest.STAND.withPosture(Posture.PRONE));
                 })
                 .thenWaitUntil(() -> helper.assertFalse(Ragdolls.active(p[0]), "still blending"))
-                .thenExecuteAfter(20, () -> {
-                    helper.assertTrue(AhfStance.posture(p[0]) == Posture.PRONE, "got up " + AhfStance.posture(p[0]));
-                    Ragdolls.set(p[0], true);
-                })
+                .thenExecuteAfter(20, () -> Ragdolls.set(p[0], true))
                 .thenWaitUntil(() -> helper.assertTrue(Ragdolls.state(p[0]) != null, "no pose"))
                 .thenExecute(() -> {
                     double[] prone = Ragdolls.state(p[0]);
@@ -247,6 +265,36 @@ public class KnockdownGameTest {
                     p[0].discard();
                 })
                 .thenSucceed();
+    }
+
+    /** No keys out of prone: released in a crawl space they stay low, and stand once the roof is gone. */
+    @GameTest(templateNamespace = WFLib.MODID, template = "empty", batch = "wflib_knockdown", timeoutTicks = 500)
+    public static void underALowRoofTheyStandOnceThereIsRoom(GameTestHelper helper) {
+        BlockPos at = new BlockPos(1256, Y, 9768);
+        ServerPlayer[] p = new ServerPlayer[1];
+        lane(helper, at)
+                .thenExecute(() -> {
+                    p[0] = stand(helper.getLevel(), at, "knock-roof");
+                    helper.getLevel().addFreshEntity(p[0]);
+                    chest(p[0], PLATE_FIFTY);
+                })
+                .thenExecuteAfter(18, () -> roof(helper.getLevel(), at, Blocks.STONE))
+                .thenWaitUntil(() -> helper.assertFalse(KnockdownServer.down(p[0]) || Ragdolls.active(p[0]), "still down"))
+                .thenExecuteAfter(10, () -> {
+                    helper.assertTrue(AhfStance.posture(p[0]) == Posture.PRONE, "in the roof " + AhfStance.posture(p[0]));
+                    roof(helper.getLevel(), at, Blocks.AIR);
+                })
+                .thenWaitUntil(() -> helper.assertTrue(AhfStance.posture(p[0]) == Posture.STAND, "stuck prone"))
+                .thenExecute(() -> p[0].discard())
+                .thenSucceed();
+    }
+
+    private static void roof(ServerLevel level, BlockPos at, Block block) {
+        for (int x = -7; x <= 7; x++) {
+            for (int z = -7; z <= 7; z++) {
+                level.setBlockAndUpdate(at.offset(x, 2, z), block.defaultBlockState());
+            }
+        }
     }
 
     @GameTest(templateNamespace = WFLib.MODID, template = "empty", batch = "wflib_knockdown", timeoutTicks = 500)

@@ -6,6 +6,7 @@ import com.wf.ahf.stance.StanceRequest;
 import com.wf.ahf.stance.StanceState;
 import com.wf.wflib.core.api.WFNetwork;
 import com.wf.wflib.damage.api.BodyImpulses;
+import com.wf.wflib.knockdown.api.Knockdowns;
 import com.wf.wflib.ragdoll.api.Ragdolls;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -37,6 +38,8 @@ public final class KnockdownServer {
         double momentX, momentZ;
         Vec3 push = Vec3.ZERO, ram = Vec3.ZERO;
         boolean down, rising;
+        /** Released under a low ceiling without keys out of prone: up as soon as there is room. */
+        boolean cramped;
         int age, calm, least;
     }
 
@@ -118,6 +121,8 @@ public final class KnockdownServer {
                 judge(p, s);
                 if (s.down) {
                     lie(p, s);
+                } else if (s.cramped) {
+                    s.cramped = AhfStance.posture(p) == Posture.PRONE && !AhfStance.request(p, StanceRequest.STAND);
                 } else if (s.balance.steady()) {
                     it.remove();
                 }
@@ -189,7 +194,7 @@ public final class KnockdownServer {
                 s.rising = false;
                 s.calm = 0;
             } else {
-                if (left <= STANCE_BLEND) {
+                if (Knockdowns.endsProne() && left <= STANCE_BLEND) {
                     prone(p);
                 }
                 if (left == 0) {
@@ -205,7 +210,7 @@ public final class KnockdownServer {
         }
         s.calm = speed < CALM_SPEED ? s.calm + 1 : 0;
         if (s.age >= s.least && (s.calm >= CALM_TICKS || p.isInWater())) {
-            if (p.isInWater() || !Ragdolls.getUp(p)) {
+            if (p.isInWater() || !Ragdolls.getUp(p, !Knockdowns.endsProne())) {
                 rise(p, s);
             } else {
                 s.rising = true;
@@ -230,8 +235,9 @@ public final class KnockdownServer {
         if (Ragdolls.held(p)) {
             return;
         }
-        if (p.isInWater() || p.isPassenger()) {
+        if (!Knockdowns.endsProne() || p.isInWater() || p.isPassenger()) {
             AhfStance.setDowned(p, false);
+            s.cramped = !Knockdowns.endsProne();
         } else {
             prone(p);
         }

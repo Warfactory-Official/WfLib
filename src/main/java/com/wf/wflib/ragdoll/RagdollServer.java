@@ -66,8 +66,8 @@ public final class RagdollServer {
     private static final double ROUND_GAIN = 2.0, ROUND_MAX = 150.0;
     /** Blast knockback, blocks/tick -> throw, m/s. */
     private static final double PUSH_SPEED = 12.0;
-    /** Getting up: floor searched this far under the pelvis; free height the squat needs, m. */
-    private static final double FOOTING = 1.2, HEADROOM = 1.35;
+    /** Getting up: floor searched this far under the pelvis; free height the squat / standing needs, m. */
+    private static final double FOOTING = 1.2, HEADROOM = 1.35, STANDROOM = 1.85;
     /** Sleeping body: ticks between looks for a vehicle. */
     private static final int HULL_WATCH = 5;
     /** Deeper drops all read as high, m. */
@@ -311,7 +311,7 @@ public final class RagdollServer {
     }
 
     /** False: not lying free, no floor or no room to rise. */
-    public static boolean getUp(ServerPlayer p) {
+    public static boolean getUp(ServerPlayer p, boolean stand) {
         LOCK.lock();
         try {
             Body body = BODIES.get(p.getId());
@@ -319,9 +319,9 @@ public final class RagdollServer {
             if (!loose(body) || body.reasons.contains(Ragdolls.Reason.DOWNED) || body.carrier != null || track == null || track.released()) {
                 return false;
             }
-            GetUp way = new GetUp(body.sim, p.getYRot());
+            GetUp way = new GetUp(body.sim, p.getYRot(), stand);
             double ground = ground(body);
-            if (Double.isNaN(ground) || way.route != GetUp.Route.ROLL && !headroom(body, ground)) {
+            if (Double.isNaN(ground) || (stand || way.route != GetUp.Route.ROLL) && !headroom(body, ground, stand ? STANDROOM : HEADROOM)) {
                 return false;
             }
             body.getUp = way;
@@ -331,7 +331,7 @@ public final class RagdollServer {
         }
     }
 
-    /** Ticks until prone, -1 when not getting up. */
+    /** Ticks until up, -1 when not getting up. */
     public static int getUpLeft(ServerPlayer p) {
         Body body = BODIES.get(p.getId());
         GetUp way = body == null ? null : body.getUp;
@@ -377,12 +377,12 @@ public final class RagdollServer {
         return top;
     }
 
-    private static boolean headroom(Body body, double ground) {
+    private static boolean headroom(Body body, double ground, double height) {
         int t = Skeleton.TORSO * 3;
         double x = body.sim.x[t], z = body.sim.x[t + 2];
-        int n = body.collect(x - 0.25, ground + 0.6, z - 0.25, x + 0.25, ground + HEADROOM, z + 0.25);
+        int n = body.collect(x - 0.25, ground + 0.6, z - 0.25, x + 0.25, ground + height, z + 0.25);
         for (int i = 0; i < n; i++) {
-            if (body.flat[i * 6 + 1] < ground + HEADROOM && body.flat[i * 6 + 4] > ground + 0.6) {
+            if (body.flat[i * 6 + 1] < ground + height && body.flat[i * 6 + 4] > ground + 0.6) {
                 return false;
             }
         }
@@ -914,7 +914,7 @@ public final class RagdollServer {
         ServerPlayer p = (ServerPlayer) body.entity;
         letGo(body);
         RagdollPose pose = store.track(p.getId()).newest();
-        Vec3 spot = body.getUp == null ? standSpot(p, pose) : proneSpot(p, body, pose);
+        Vec3 spot = body.getUp == null ? standSpot(p, pose) : risenSpot(p, body, pose);
         body.getUp = null;
         p.setDeltaMovement(Vec3.ZERO);
         p.fallDistance = 0;
@@ -932,7 +932,7 @@ public final class RagdollServer {
         broadcastStop(p, BLEND_TICKS);
     }
 
-    private static Vec3 proneSpot(ServerPlayer p, Body body, RagdollPose pose) {
+    private static Vec3 risenSpot(ServerPlayer p, Body body, RagdollPose pose) {
         double[] at = body.getUp.spot(body.sim);
         Vec3 spot = new Vec3(at[0], pose.y - pose.footDrop + 0.01, at[1]);
         return p.level().noCollision(p, p.getDimensions(p.getPose()).makeBoundingBox(spot)) ? spot : standSpot(p, pose);
@@ -940,13 +940,15 @@ public final class RagdollServer {
 
     private static Vec3 standSpot(ServerPlayer p, RagdollPose pose) {
         double feet = pose.y - pose.footDrop;
-        AABB box = p.getDimensions(Pose.STANDING).makeBoundingBox(0, 0, 0);
         double[][] rings = {{0, 0}, {0.5, 0}, {-0.5, 0}, {0, 0.5}, {0, -0.5}, {0.7, 0.7}, {-0.7, 0.7}, {0.7, -0.7}, {-0.7, -0.7}};
-        for (double[] ring : rings) {
-            for (double up = 0.01; up <= 1.26; up += 0.25) {
-                Vec3 at = new Vec3(pose.x + ring[0], feet + up, pose.z + ring[1]);
-                if (p.level().noCollision(p, box.move(at))) {
-                    return at;
+        for (Pose as : new Pose[]{Pose.STANDING, Pose.SWIMMING}) {
+            AABB box = p.getDimensions(as).makeBoundingBox(0, 0, 0);
+            for (double[] ring : rings) {
+                for (double up = 0.01; up <= 1.26; up += 0.25) {
+                    Vec3 at = new Vec3(pose.x + ring[0], feet + up, pose.z + ring[1]);
+                    if (p.level().noCollision(p, box.move(at))) {
+                        return at;
+                    }
                 }
             }
         }
