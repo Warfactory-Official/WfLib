@@ -238,6 +238,26 @@ class AmmoMeshesTest {
         assertTrue(n > 100, "cased variants " + n);
     }
 
+    /** Coincident bullet vertices ahead of the shank share one normal: no lit steps along the ogive. */
+    @Test
+    void bulletNoseShadesSmooth() {
+        AmmoVariant ball = Ammo.catalogueVariant(rl("7.62x51/ball"));
+        Calibre c = Ammo.catalogueCalibre(ball.calibre());
+        RigGeometry g = AmmoMeshes.cartridge(c, ProjectileLook.resolve(c, ball), CartridgeLook.resolve(c, ball), palette());
+        float[] p = g.positions(), n = g.normals();
+        float from = (c.caseLengthMm() + (c.overallMm() - c.caseLengthMm()) * 0.3f) / 1000, to = c.overallMm() * 0.995f / 1000;
+        int pairs = 0;
+        for (int i = 0; i < p.length; i += 3) {
+            for (int j = i + 3; j < p.length && p[i + 2] > from && p[i + 2] < to; j += 3) {
+                if (Math.abs(p[i] - p[j]) + Math.abs(p[i + 1] - p[j + 1]) + Math.abs(p[i + 2] - p[j + 2]) < 1e-7f) {
+                    assertEquals(1, n[i] * n[j] + n[i + 1] * n[j + 1] + n[i + 2] * n[j + 2], 1e-4, "z " + p[i + 2]);
+                    pairs++;
+                }
+            }
+        }
+        assertTrue(pairs > 50, "shared vertices " + pairs);
+    }
+
     @Test
     void firedShotshellOpensLonger() {
         Calibre ga = Ammo.catalogueCalibre(rl("12ga"));

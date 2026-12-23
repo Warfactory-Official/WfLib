@@ -18,6 +18,8 @@ import com.wf.wflib.ui.api.widget.Feed;
 import com.wf.wflib.ui.api.widget.FilmFx;
 import com.wf.wflib.ui.api.widget.ImageFit;
 import com.wf.wflib.ui.api.widget.Flow;
+import com.wf.wflib.ui.api.widget.HudText;
+import com.wf.wflib.ui.api.widget.Icon;
 import com.wf.wflib.ui.api.widget.Image;
 import com.wf.wflib.ui.api.widget.Ladder;
 import com.wf.wflib.ui.api.widget.Line;
@@ -72,16 +74,21 @@ public final class BuiltinWidgets {
                 p.expr("scale", "1"), p.expr("max_width", "0")));
         add("coded_text", p -> new CodedText(p.template("text"), p.expr("color", WHITE), p.flag("shadow", false),
                 p.expr("scale", "1")));
+        add("hud_text", p -> new HudText(p.template("text"), p.expr("color", WHITE), p.flag("shadow", true),
+                p.expr("scale", "1"), p.expr("max_width", "0")));
+        add("icon", p -> new Icon(p.id("svg"), p.number("w", 10), p.number("h", 10), p.expr("color", WHITE),
+                p.flag("shadow", true)));
         add("lit", p -> new Lit(p.widget("child")));
         add("when", p -> new When(p.expr("if"), p.widget("then"), p.widgetOrNull("else")));
-        add("ammo_glyph", p -> new AmmoGlyph(p.number("size", 8), p.expr("alpha", "1")));
+        add("ammo_glyph", p -> new AmmoGlyph(p.number("size", 8), p.expr("alpha", "1"), p.flag("plain", false)));
         add("key_hint", p -> {
             String condition = p.expr("if", "true");
             String label = p.template("label");
             boolean right = p.flag("right", false);
             String key = p.template("key");
-            return p.has("key2") ? Ui.keyHint(condition, label, right, key, p.template("key2"))
-                    : Ui.keyHint(condition, label, right, key);
+            var icon = p.has("icon") ? p.id("icon") : null;
+            return p.has("key2") ? Ui.keyHint(condition, icon, label, right, key, p.template("key2"))
+                    : Ui.keyHint(condition, icon, label, right, key);
         });
         add("rect", p -> new Rect(p.expr("w"), p.expr("h"), p.expr("color", WHITE), p.number("radius", 0),
                 p.number("stroke", 0)));

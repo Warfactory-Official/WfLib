@@ -146,7 +146,7 @@ class BeltProbeTest {
                     new Matrix4f(f).invert().transformDirection(new Vector3f(0, -9.81F, 0)), f, DT);
             if (i == 15) lag = b.position(39).distance(b.restPosition(39));
         }
-        assertTrue(lag > 0.05F, "tail lags the turn mid-swing: " + lag);
+        assertTrue(lag > PITCH && lag < 0.05F, "tail lags the turn mid-swing: " + lag);
         assertEquals(hung, p.last().restDev(), 0.1F, "settles after: " + p.last().summary());
         assertEquals("", erratic(p));
     }

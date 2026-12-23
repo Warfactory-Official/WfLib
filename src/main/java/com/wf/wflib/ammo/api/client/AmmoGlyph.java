@@ -10,6 +10,7 @@ import com.wf.wflib.ui.api.Subject;
 import com.wf.wflib.ui.api.UiEval;
 import com.wf.wflib.ui.api.Widget;
 import com.wf.wflib.ui.api.WidgetDef;
+import com.wf.wflib.ui.api.widget.Icon;
 
 import java.util.IdentityHashMap;
 import java.util.Map;
@@ -17,14 +18,18 @@ import java.util.Map;
 /**
  * Chip for the {@link #VARIANT} element of a {@code repeat}: {@link AmmoKind} glyph on the load's tip colour (dark chip
  * without one). Chip, not tinted glyph: black AP tips vanish on a dark HUD. JSON {@code ammo_glyph}; list signal via
- * {@code Signals.items(.., VARIANT)}.
+ * {@code Signals.items(.., VARIANT)}. {@code plain}: white glyph, no chip.
  */
-public record AmmoGlyph(float size, String alpha) implements WidgetDef {
+public record AmmoGlyph(float size, String alpha, boolean plain) implements WidgetDef {
     public static final Subject<AmmoVariant> VARIANT = Subject.register("ammo_variant", AmmoVariant.class);
     private static final Map<AmmoVariant, AmmoKind> KINDS = new IdentityHashMap<>();
     private static final AmmoKind[] KIND_VALUES = AmmoKind.values();
     private static final int CHIP_RGB = 0x141412;
     private static final int EDGE_RGB = 0xE8E8E0;
+
+    public AmmoGlyph(float size, String alpha) {
+        this(size, alpha, false);
+    }
 
     static {
         Signals.num(VARIANT, "kind", v -> KINDS.computeIfAbsent(v, AmmoKind::of).ordinal());
@@ -46,14 +51,29 @@ public record AmmoGlyph(float size, String alpha) implements WidgetDef {
             @Override
             public void draw(UiEval ev, float x, float y, float w, float h) {
                 float a = opacity.getFloat(ev);
-                int rgb = (int) tip.getFloat(ev);
-                drawChip(ev.canvas, KIND_VALUES[(int) kind.getFloat(ev)], rgb, x, y, size, a);
+                AmmoKind k = KIND_VALUES[(int) kind.getFloat(ev)];
+                if (plain) {
+                    drawPlain(ev.canvas, k, x, y, size, Math.round(a * 255) << 24 | 0xF4F4F2);
+                    return;
+                }
+                drawChip(ev.canvas, k, (int) tip.getFloat(ev), x, y, size, a);
             }
         };
     }
 
     public static void drawChip(Canvas c, AmmoVariant variant, float x, float y, float s, float alpha) {
         drawChip(c, KINDS.computeIfAbsent(variant, AmmoKind::of), variant.tip(), x, y, s, alpha);
+    }
+
+    /** Glyph alone, shadowed. */
+    public static void drawPlain(Canvas c, AmmoVariant variant, float x, float y, float s, int argb) {
+        drawPlain(c, KINDS.computeIfAbsent(variant, AmmoKind::of), x, y, s, argb);
+    }
+
+    private static void drawPlain(Canvas c, AmmoKind kind, float x, float y, float s, int argb) {
+        float o = Icon.SHADOW_OFFSET;
+        drawGlyph(c, kind, x + o, y + o, s / 8, Icon.shadow(argb));
+        drawGlyph(c, kind, x, y, s / 8, argb);
     }
 
     /** {@code tip} rgb, {@link AmmoVariant#NONE} => dark chip. */

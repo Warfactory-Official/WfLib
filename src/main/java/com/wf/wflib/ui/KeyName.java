@@ -19,6 +19,22 @@ public final class KeyName {
         this.mapping = mapping;
     }
 
+    private static String label(KeyMapping mapping) {
+        if (mapping.getKeyModifier() == KeyModifier.NONE && mapping.getKey().getType() == InputConstants.Type.KEYSYM) {
+            switch (mapping.getKey().getValue()) {
+                case InputConstants.KEY_PAGEUP -> {
+                    return "PgUp";
+                }
+                case InputConstants.KEY_PAGEDOWN -> {
+                    return "PgDn";
+                }
+                default -> {
+                }
+            }
+        }
+        return mapping.getTranslatedKeyMessage().getString();
+    }
+
     boolean unbound() {
         return mapping.isUnbound();
     }
@@ -36,7 +52,7 @@ public final class KeyName {
         if (mapping.getKey() != key || mapping.getKeyModifier() != modifier) {
             key = mapping.getKey();
             modifier = mapping.getKeyModifier();
-            text = mapping.getTranslatedKeyMessage().getString();
+            text = label(mapping);
         }
         return text;
     }

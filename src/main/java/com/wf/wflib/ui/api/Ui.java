@@ -12,6 +12,8 @@ import com.wf.wflib.ui.api.widget.Box;
 import com.wf.wflib.ui.api.widget.Button;
 import com.wf.wflib.ui.api.widget.DragArea;
 import com.wf.wflib.ui.api.widget.Flow;
+import com.wf.wflib.ui.api.widget.HudText;
+import com.wf.wflib.ui.api.widget.Icon;
 import com.wf.wflib.ui.api.widget.Line;
 import com.wf.wflib.ui.api.widget.ListView;
 import com.wf.wflib.ui.api.widget.Place;
@@ -28,6 +30,8 @@ import com.wf.wflib.ui.api.widget.Transform;
 import com.wf.wflib.ui.api.widget.When;
 import net.minecraft.resources.ResourceLocation;
 
+import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 
 /** Shorthand constructors for layouts built in Java; every argument string is an expression or template. */
@@ -94,15 +98,32 @@ public final class Ui {
      * ({@code ui.key_hints}) or no key is bound. {@code right}: label first, for a column on the right edge. JSON type {@code key_hint}.
      */
     public static WidgetDef keyHint(String condition, String label, boolean right, String... keys) {
+        return keyHint(condition, null, label, right, keys);
+    }
+
+    public static WidgetDef keyCap(String text) {
+        return new Box("#E8F4F4F2", "0", 0, 1.5F, 2, 1, 10, 10, Point.CENTER,
+                new HudText(text, "#FF181A18", false, "0.8"));
+    }
+
+    /** + {@code icon} (SVG, null = none) between cap and label. */
+    public static WidgetDef keyHint(String condition, ResourceLocation icon, String label, boolean right,
+                                    String... keys) {
         WidgetDef[] caps = new WidgetDef[keys.length];
         for (int i = 0; i < keys.length; i++) {
-            caps[i] = new Box("#B8101410", "#70E8E8E0", 0.75F, 0, 2.25F, 1.5F, 10.5F, 9, Point.CENTER,
-                    text("{key:" + keys[i] + "}", "#FFF2F2EA", false, "0.75"));
+            caps[i] = keyCap("{key:" + keys[i] + "}");
         }
-        WidgetDef capRow = row(1.5F, Align.CENTER, caps);
-        WidgetDef name = text(label, "#E8E8E8E0", true, "0.75");
+        List<WidgetDef> parts = new ArrayList<>(3);
+        parts.add(row(1.5F, Align.CENTER, caps));
+        if (icon != null) {
+            parts.add(new Icon(icon, 10, 10, "#FFF4F4F2", true));
+        }
+        parts.add(new HudText(label, "#FFD8D8D4", true, "0.85"));
+        if (right) {
+            Collections.reverse(parts);
+        }
         return new BoundOnly(keys, when("ui.key_hints && (" + condition + ")",
-                right ? row(3, Align.CENTER, name, capRow) : row(3, Align.CENTER, capRow, name)));
+                row(3.5F, Align.CENTER, parts.toArray(WidgetDef[]::new))));
     }
 
     public static WidgetDef when(String condition, WidgetDef then) {

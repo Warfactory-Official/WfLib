@@ -31,6 +31,10 @@ public final class AmmoMeshes {
     private static final float SHELL_OPENED = 1.075f;
     static final int PROJECTILE_SIDES = 16;
     private static final float MM = 0.001f;
+    /** Cosine of the sharpest profile bend still shaded smooth; a bottleneck shoulder (37.6 deg) stays an edge. */
+    private static final float CREASE = 0.83f;
+    private static final int HULL_RIBS = 24;
+    private static final float RIB_DEPTH = 0.03f;
     public static final float FLAME_LENGTH = 25;
     public static final int FLAME_CORE = 0xFFF2B0;
     public static final int FLAME = 0xFF9A30;
@@ -81,7 +85,7 @@ public final class AmmoMeshes {
         }
     }
 
-    /** Lathe with per-segment normals (faceted along the profile, smooth around), base + nose caps. */
+    /** Lathe, smooth around and along the profile up to {@link #CREASE}; base + nose caps. */
     static void lathe(Mesh m, List<Ring> rings, int sides, Uv uv) {
         float[] cos = new float[sides + 1];
         float[] sin = new float[sides + 1];
@@ -90,22 +94,22 @@ public final class AmmoMeshes {
             cos[i] = (float) Math.cos(a);
             sin[i] = (float) Math.sin(a);
         }
+        List<Ring[]> segments = new ArrayList<>();
         for (int s = 1; s < rings.size(); s++) {
-            Ring p = rings.get(s - 1), q = rings.get(s);
-            float dz = q.z - p.z, dr = q.r - p.r;
-            float len = (float) Math.sqrt(dz * dz + dr * dr);
-            if (len < 1e-7f) {
-                continue;
+            if (length(rings.get(s - 1), rings.get(s)) >= 1e-7f) {
+                segments.add(new Ring[]{rings.get(s - 1), rings.get(s)});
             }
-            float nr = dz / len, nz = -dr / len;
+        }
+        for (int s = 0; s < segments.size(); s++) {
+            Ring p = segments.get(s)[0], q = segments.get(s)[1];
+            float[] n = normal(segments.get(s));
+            float[] np = s == 0 ? n : blend(n, normal(segments.get(s - 1)));
+            float[] nq = s == segments.size() - 1 ? n : blend(n, normal(segments.get(s + 1)));
             float u = uv.u(q.rgb), v = uv.v(q.rgb);
-            int base = -1;
+            int base = m.pos.size() / 3;
             for (int i = 0; i <= sides; i++) {
-                int a = m.vertex(p.r * cos[i], p.r * sin[i], p.z, nr * cos[i], nr * sin[i], nz, u, v);
-                m.vertex(q.r * cos[i], q.r * sin[i], q.z, nr * cos[i], nr * sin[i], nz, u, v);
-                if (i == 0) {
-                    base = a;
-                }
+                m.vertex(p.r * cos[i], p.r * sin[i], p.z, np[0] * cos[i], np[0] * sin[i], np[1], u, v);
+                m.vertex(q.r * cos[i], q.r * sin[i], q.z, nq[0] * cos[i], nq[0] * sin[i], nq[1], u, v);
             }
             for (int i = 0; i < sides; i++) {
                 int a = base + 2 * i;
@@ -114,6 +118,52 @@ public final class AmmoMeshes {
         }
         cap(m, rings.getFirst(), sides, -1, uv, cos, sin);
         cap(m, rings.getLast(), sides, 1, uv, cos, sin);
+    }
+
+    private static float length(Ring p, Ring q) {
+        return (float) Math.hypot(q.z - p.z, q.r - p.r);
+    }
+
+    /** (radial, axial). */
+    private static float[] normal(Ring[] segment) {
+        float len = length(segment[0], segment[1]);
+        return new float[]{(segment[1].z - segment[0].z) / len, (segment[0].r - segment[1].r) / len};
+    }
+
+    private static float[] blend(float[] n, float[] neighbour) {
+        if (n[0] * neighbour[0] + n[1] * neighbour[1] < CREASE) {
+            return n;
+        }
+        float x = n[0] + neighbour[0], z = n[1] + neighbour[1];
+        float len = (float) Math.hypot(x, z);
+        return new float[]{x / len, z / len};
+    }
+
+    /** Lengthwise ribs of a plastic hull standing on radius {@code r}, tapering out over {@code r / 4} at both ends. */
+    private static void ribs(Mesh m, float z0, float z1, float r, int rgb, Uv uv) {
+        float u = uv.u(rgb), v = uv.v(rgb);
+        float[] z = {z0, z0 + r / 4, z1 - r / 4, z1};
+        for (int k = 0; k < HULL_RIBS; k++) {
+            float[][] n = new float[3][];
+            int base = m.pos.size() / 3;
+            for (int j = 0; j < 3; j++) {
+                double a = 2 * Math.PI * (k + (j - 1) * 0.32) / HULL_RIBS;
+                double lean = a + (j - 1) * 0.6;
+                n[j] = new float[]{(float) Math.cos(a), (float) Math.sin(a), (float) Math.cos(lean), (float) Math.sin(lean)};
+            }
+            for (int i = 0; i < z.length; i++) {
+                for (int j = 0; j < 3; j++) {
+                    float out = j == 1 && i > 0 && i < z.length - 1 ? r * (1 + RIB_DEPTH) : r * 0.98f;
+                    m.vertex(out * n[j][0], out * n[j][1], z[i], n[j][2], n[j][3], 0, u, v);
+                }
+            }
+            for (int i = 0; i < z.length - 1; i++) {
+                for (int j = 0; j < 2; j++) {
+                    int a = base + 3 * i + j;
+                    m.quad(a, a + 1, a + 4, a + 3);
+                }
+            }
+        }
     }
 
     private static void cap(Mesh m, Ring r, int sides, int dir, Uv uv, float[] cos, float[] sin) {
@@ -479,6 +529,7 @@ public final class AmmoMeshes {
         rs.add(new Ring(rimLen, h, head));
         rs.add(new Ring(brass, h, head));
         rs.add(new Ring(brass, r, hull));
+        ribs(m, brass + 1.5f * MM, c.caseLengthMm() * MM - 10 * MM, r, hull, uv);
         if (fired) {
             switch (cl.closure()) {
                 case STAR_CRIMP -> {
