@@ -158,6 +158,9 @@ public final class AlignmentData extends SavedData {
             p.putDouble("x", point.x());
             p.putDouble("z", point.z());
             p.putDouble("r", point.radius());
+            if (point.hasHeight()) {
+                p.putDouble("y", point.height());
+            }
             points.add(p);
         }
         tag.put("points", points);
@@ -190,7 +193,8 @@ public final class AlignmentData extends SavedData {
         ListTag list = Nbt.getList(tag, "points", Tag.TAG_COMPOUND);
         for (int i = 0; i < list.size() && i < Alignment.MAX_POINTS; i++) {
             CompoundTag p = Nbt.getCompound(list, i);
-            points.add(new AlignPoint(Nbt.getDouble(p, "x"), Nbt.getDouble(p, "z"), Nbt.getDouble(p, "r")));
+            points.add(new AlignPoint(Nbt.getDouble(p, "x"), Nbt.getDouble(p, "z"), Nbt.getDouble(p, "r"),
+                    Nbt.contains(p, "y") ? Nbt.getDouble(p, "y") : AlignPoint.GROUND));
         }
 
         List<BuildProgress.Span> built = new ArrayList<>();

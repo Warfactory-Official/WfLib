@@ -99,6 +99,10 @@ public final class RailMapRenderer {
             int half = i == hoverIndex ? HANDLE_HALF + 1 : HANDLE_HALF;
             MapDraw.handle(graphics, t.toScreenX(p.x()), t.toScreenY(p.z()), half, fill,
                     palette.handleBorder());
+            if (p.hasHeight()) {
+                graphics.text("y " + Math.round(p.height()), (int) t.toScreenX(p.x()) + 7, (int) t.toScreenY(p.z()) - 4,
+                        0xFFFFFFFF, true);
+            }
         }
     }
 

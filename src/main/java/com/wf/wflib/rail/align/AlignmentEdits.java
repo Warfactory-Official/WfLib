@@ -43,12 +43,13 @@ public final class AlignmentEdits {
     private AlignmentEdits() {
     }
 
-    /** Finite radii, every PI inside the world border, PI polyline at most {@link #MAX_LENGTH}. */
+    /** Finite radii, no infinite height, every PI inside the world border, PI polyline at most {@link #MAX_LENGTH}. */
     public static boolean valid(WorldBorder border, List<AlignPoint> points) {
         double length = 0.0;
         for (int i = 0; i < points.size(); i++) {
             AlignPoint point = points.get(i);
-            if (!Double.isFinite(point.radius()) || !border.isWithinBounds(point.x(), point.z())) {
+            if (!Double.isFinite(point.radius()) || Double.isInfinite(point.height())
+                    || !border.isWithinBounds(point.x(), point.z())) {
                 return false;
             }
             if (i > 0) {

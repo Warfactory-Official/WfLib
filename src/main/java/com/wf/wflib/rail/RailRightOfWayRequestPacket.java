@@ -31,10 +31,7 @@ public record RailRightOfWayRequestPacket(DesignClass designClass, List<AlignPoi
         buf.writeVarInt(pkt.designClass.ordinal());
         buf.writeVarInt(Math.min(pkt.points.size(), Alignment.MAX_POINTS));
         for (int i = 0; i < pkt.points.size() && i < Alignment.MAX_POINTS; i++) {
-            AlignPoint point = pkt.points.get(i);
-            buf.writeDouble(point.x());
-            buf.writeDouble(point.z());
-            buf.writeFloat((float) point.radius());
+            pkt.points.get(i).write(buf);
         }
     }
 
@@ -43,7 +40,7 @@ public record RailRightOfWayRequestPacket(DesignClass designClass, List<AlignPoi
         int count = Math.min(buf.readVarInt(), Alignment.MAX_POINTS);
         List<AlignPoint> points = new ArrayList<>(count);
         for (int i = 0; i < count; i++) {
-            points.add(new AlignPoint(buf.readDouble(), buf.readDouble(), buf.readFloat()));
+            points.add(AlignPoint.read(buf));
         }
         DesignClass[] classes = DesignClass.values();
         return new RailRightOfWayRequestPacket(

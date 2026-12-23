@@ -69,10 +69,7 @@ public record RailAlignmentPacket(ResourceKey<Level> dimension, List<AlignmentVi
             List<AlignPoint> points = view.points();
             buf.writeVarInt(Math.min(points.size(), Alignment.MAX_POINTS));
             for (int p = 0; p < points.size() && p < Alignment.MAX_POINTS; p++) {
-                AlignPoint point = points.get(p);
-                buf.writeDouble(point.x());
-                buf.writeDouble(point.z());
-                buf.writeFloat((float) point.radius());
+                points.get(p).write(buf);
             }
         }
     }
@@ -102,7 +99,7 @@ public record RailAlignmentPacket(ResourceKey<Level> dimension, List<AlignmentVi
             int points = Math.min(buf.readVarInt(), Alignment.MAX_POINTS);
             List<AlignPoint> list = new ArrayList<>(points);
             for (int p = 0; p < points; p++) {
-                list.add(new AlignPoint(buf.readDouble(), buf.readDouble(), buf.readFloat()));
+                list.add(AlignPoint.read(buf));
             }
             // An ordinal from a differently-built server must not throw on the render thread.
             DesignClass designClass = ordinal >= 0 && ordinal < classes.length

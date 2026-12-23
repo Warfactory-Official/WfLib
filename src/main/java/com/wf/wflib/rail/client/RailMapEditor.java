@@ -117,7 +117,7 @@ public final class RailMapEditor implements MapTool, PublishedAlignments.Listene
     public MapButton button() {
         return new MapButton("Survey on", "Survey off", ICON, List.of("Rail alignment",
                 "Left click to add a point, or drag one to move it.",
-                "Right click for radius, insert and delete."));
+                "Right click for radius, track height, insert and delete."));
     }
 
     @Override
@@ -197,6 +197,18 @@ public final class RailMapEditor implements MapTool, PublishedAlignments.Listene
             radii.item(String.format(Locale.ROOT, "%.0f blocks", radius),
                     pos -> withPointAt(pos.getX(), pos.getZ(), tolerance,
                             index -> this.editor.setRadius(index, radius)));
+        }
+        var heights = menu.sub("Rail: track height at the point here");
+        heights.item("follow the terrain", pos -> withPointAt(pos.getX(), pos.getZ(), tolerance,
+                index -> setHeight(index, AlignPoint.GROUND)));
+        heights.item("level with me", pos -> withPointAt(pos.getX(), pos.getZ(), tolerance,
+                index -> setHeight(index, playerHeight())));
+        for (int step : new int[]{1, 5, 20, -1, -5, -20}) {
+            heights.item(Math.abs(step) + (step > 0 ? " higher" : " lower"),
+                    pos -> withPointAt(pos.getX(), pos.getZ(), tolerance, index -> {
+                        AlignPoint point = this.editor.point(index);
+                        setHeight(index, (point.hasHeight() ? point.height() : playerHeight()) + step);
+                    }));
         }
         var classes = menu.sub("Rail: design class");
         for (DesignClass designClass : DesignClass.values()) {
@@ -429,6 +441,16 @@ public final class RailMapEditor implements MapTool, PublishedAlignments.Listene
             return;
         }
         load(nearest);
+    }
+
+    private static double playerHeight() {
+        return Minecraft.getInstance().player.getBlockY();
+    }
+
+    private void setHeight(int index, double height) {
+        this.editor.setHeight(index, height);
+        this.editor.say(Double.isNaN(height) ? "the track follows the terrain at that point"
+                : String.format(Locale.ROOT, "track at height %.0f at that point", height), 4000);
     }
 
     private void withPointAt(double x, double z, double tolerance, IntConsumer action) {
