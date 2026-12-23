@@ -57,10 +57,59 @@ public final class WFParticleStyles {
     private static volatile int debris = -1;
     private static volatile int cloud = -1;
     private static volatile int blockChunk = -1;
+    private static volatile int blastSmoke = -1;
+    private static volatile int blastSpeck = -1;
+    private static volatile int blastTrail = -1;
+    private static volatile int blastChip = -1;
     private static volatile int bloodDrop = -1;
     private static volatile int bloodDecal = -1;
 
     private WFParticleStyles() {
+    }
+
+    /** {@code blast_smoke.vert}: tint = flags, not colour. */
+    public static synchronized int blastSmoke() {
+        if (blastSmoke < 0) {
+            blastSmoke = register(blastPuff(0.91F, 0.002F, 0.9F, 1.3F).tint(0x000000).alpha(0.8F, 1F).build(), -1);
+        }
+        return blastSmoke;
+    }
+
+    /** {@code blast_smoke.vert}. */
+    public static synchronized int blastSpeck() {
+        if (blastSpeck < 0) {
+            blastSpeck = register(blastPuff(0.9F, 0.001F, 0.9F, 0.5F).tint(0xFFFFFF).alpha(1F, 0F).build(), -1);
+        }
+        return blastSpeck;
+    }
+
+    /** {@code blast_smoke.vert}. */
+    public static synchronized int blastTrail() {
+        if (blastTrail < 0) {
+            blastTrail = register(blastPuff(0.9F, 0.002F, 0.7F, 1.1F).tint(0x00FF00).alpha(0.85F, 1F).build(), -1);
+        }
+        return blastTrail;
+    }
+
+    public static synchronized int blastChip() {
+        if (blastChip < 0) {
+            blastChip = register(ParticleStyle.builder()
+                    .drag(DRAG_098)
+                    .gravity(ParticleStyle.gravityFromPerTickDelta(-0.04F))
+                    .size(1.0F, 0.0F)
+                    .tint(0xFFFFFF)
+                    .alpha(1.0F, 0.0F)
+                    .stopsOnContact()
+                    .build(), -1);
+        }
+        return blastChip;
+    }
+
+    private static ParticleStyle.Builder blastPuff(float drag, float rise, float size, float growth) {
+        return ParticleStyle.builder()
+                .drag(ParticleStyle.dragFromPerTickFactor(drag))
+                .gravity(ParticleStyle.gravityFromPerTickDelta(rise))
+                .size(size, growth);
     }
 
     /** Exhaust plume: needs {@code exhaust.vert}; stock particle shader can't draw it. */

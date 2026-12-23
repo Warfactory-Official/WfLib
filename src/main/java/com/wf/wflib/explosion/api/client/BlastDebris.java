@@ -3,7 +3,11 @@ package com.wf.wflib.explosion.api.client;
 import com.wf.gemrender.particle.LevelContactProbe;
 import com.wf.gemrender.particle.ParticleCollision;
 import com.wf.wflib.fx.api.FlywheelEffectManager;
+import com.wf.wflib.fx.api.BlastChips;
+import com.wf.wflib.fx.api.DebrisTrails;
 import com.wf.wflib.explosion.client.InstancedDebrisEffect;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.BiomeColors;
@@ -54,6 +58,7 @@ public final class BlastDebris {
     }
 
     public static void tick() {
+        DebrisTrails.tick();
         ClientLevel level = Minecraft.getInstance().level;
         for (Iterator<Pending> it = PENDING.iterator(); it.hasNext(); ) {
             Pending p = it.next();
@@ -73,6 +78,7 @@ public final class BlastDebris {
         if (removed.isEmpty()) {
             return;
         }
+        BlastChips.spawn(p.level, p.x, p.y, p.z, removed);
         Map<Long, List<Removals.Removed>> cells = new HashMap<>();
         for (Removals.Removed r : removed) {
             cells.computeIfAbsent(cellKey(Math.floorDiv(r.x(), CELL), Math.floorDiv(r.y(), CELL),
@@ -107,7 +113,7 @@ public final class BlastDebris {
                 JarModels.Rubble rubble = JarModels.bake(jars.get(m));
                 if (rubble != null) {
                     FlywheelEffectManager.spawn(new InstancedDebrisEffect(p.level, p.x, p.y, p.z, origins.get(m),
-                            rubble, p.velocity, p.vent, rand, probe));
+                            rubble, p.velocity, p.vent, rand, probe, dustColor(p.level, chunks.get(m).getFirst())));
                 }
             }
             return;
@@ -118,6 +124,11 @@ public final class BlastDebris {
                 DebrisManager.add(new Debris(rand, o.x, o.y, o.z, v.x, v.y, v.z, jars.get(m)));
             }
         }
+    }
+
+    private static int dustColor(ClientLevel level, Removals.Removed r) {
+        BlockState state = r.state().is(Blocks.GRASS_BLOCK) ? Blocks.DIRT.defaultBlockState() : r.state();
+        return state.getMapColor(level, new BlockPos(r.x(), r.y(), r.z())).col;
     }
 
     private static WorldInAJar jar(List<Removals.Removed> cell) {
@@ -141,5 +152,6 @@ public final class BlastDebris {
 
     public static void clear() {
         PENDING.clear();
+        DebrisTrails.clear();
     }
 }
