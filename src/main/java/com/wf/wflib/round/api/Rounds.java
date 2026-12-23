@@ -1171,7 +1171,8 @@ public final class Rounds implements SimKind<RoundBatch> {
     public interface ImpactSite {
         /**
          * True: the round waits in place, its blast footprint loaded and ticking, until this is false or
-         * {@link #PRELOAD_WAIT} ticks passed. Server thread, each tick of the wait; {@code at} may be unloaded.
+         * {@link #PRELOAD_WAIT} ticks passed; an owed impact on its loaded chunk waits until this is false.
+         * Server thread, each tick of the wait; {@code at} may be unloaded.
          */
         boolean holds(ServerLevel level, Vec3 at, float blast);
     }

@@ -91,6 +91,9 @@ public class VirtualFlightGameTest {
     private static final ResourceLocation RECORD_SMALL = Warheads.rl("test_virtual_record_small");
     private static final List<Boolean> BIG_MUTED = new CopyOnWriteArrayList<>();
     private static final List<Boolean> SMALL_MUTED = new CopyOnWriteArrayList<>();
+    private static final ResourceLocation RECORD_AWAITED = Warheads.rl("test_virtual_record_awaited");
+    private static final ResourceLocation SHELL_AWAITED = KineticPresets.rl("test_virtual_shell_awaited");
+    private static final List<Vec3> AWAITED = new CopyOnWriteArrayList<>();
     private static final ResourceLocation SHELL_BIG = KineticPresets.rl("test_virtual_shell_big");
     private static final ResourceLocation SHELL_SMALL = KineticPresets.rl("test_virtual_shell_small");
 
@@ -105,8 +108,16 @@ public class VirtualFlightGameTest {
     /** Preload tests' rows, blocks +Z: wall chunks shared with a lane 40 blocks over => one test loads the other's. */
     private static final int PRELOAD_ROW = 3072;
 
+    /** {@link Rounds.ImpactSite} answer for blasts at this block. */
+    @Nullable
+    private static volatile BlockPos awaited;
+
     public static void register() {
+        Rounds.addImpactSite((level, at, blast) -> BlockPos.containing(at).equals(awaited));
         Warheads.register(RECORDING_WARHEAD, (source, pos) -> DETONATIONS.add(pos));
+        Warheads.register(RECORD_AWAITED, (source, pos) -> AWAITED.add(pos));
+        KineticPresets.registerItemless(KineticPreset.builder(SHELL_AWAITED, null, RECORD_AWAITED).speed(12.0)
+                .drag(0.0).gravity(0.0).life(200).caliber(40.0).blast(2.0, false).noChunkLoading().build());
         Warheads.register(RECORD_BIG, (source, pos) -> BIG_MUTED.add(FxMute.active()));
         Warheads.register(RECORD_SMALL, (source, pos) -> SMALL_MUTED.add(FxMute.active()));
         KineticPresets.registerItemless(KineticPreset.builder(SHELL_BIG, null, RECORD_BIG).speed(12.0)
@@ -331,6 +342,31 @@ public class VirtualFlightGameTest {
                     helper.assertTrue(SMALL_MUTED.equals(List.of(true)), "detonations (muted?) " + SMALL_MUTED);
                     ForcedChunks.set(level, chunk.x, chunk.z, false);
                 })
+                .thenSucceed();
+    }
+
+    @GameTest(templateNamespace = WFLib.MODID, template = TEMPLATE, batch = BATCH, timeoutTicks = 2000)
+    public static void anOwedImpactWaitsForItsSite(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        Vec3 at = lane(helper, 180.0).add(-1200.0, 0.0, PRELOAD_ROW + 512);
+        ChunkPos chunk = new ChunkPos(BlockPos.containing(at));
+        helper.startSequence()
+                .thenExecute(() -> {
+                    AWAITED.clear();
+                    awaited = BlockPos.containing(at);
+                    DeferredImpacts.get(level).add(chunk.toLong(), new DeferredImpact(false, SHELL_AWAITED, at, new Vec3(-12.0, 0.0, 0.0),
+                            BlockPos.containing(at), Direction.EAST, null, null, -1, 0.0f, false));
+                    ForcedChunks.set(level, chunk.x, chunk.z, true);
+                })
+                .thenWaitUntil(() -> helper.assertTrue(loaded(level, chunk), "not loaded"))
+                .thenIdle(45)
+                .thenExecute(() -> {
+                    helper.assertTrue(DeferredImpacts.pending(level, chunk).size() == 1 && AWAITED.isEmpty(), "applied before its site was ready");
+                    awaited = null;
+                })
+                .thenWaitUntil(() -> helper.assertTrue(DeferredImpacts.pending(level, chunk).isEmpty()
+                        && AWAITED.size() == 1, "never applied"))
+                .thenExecute(() -> ForcedChunks.set(level, chunk.x, chunk.z, false))
                 .thenSucceed();
     }
 
