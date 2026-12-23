@@ -1,7 +1,9 @@
 package com.wf.wflib.orbital;
 
 import net.minecraft.core.SectionPos;
+import com.wf.wflib.missile.api.DetonationChunkGuard;
 import com.wf.wflib.missile.api.SimMissileManager;
+import com.wf.wflib.round.api.Rounds;
 import com.wf.wflib.sim.api.SimTier;
 import com.wf.wflib.core.api.WorldThread;
 import com.wf.wflib.recon.api.ReconBound;
@@ -22,6 +24,10 @@ import java.util.Map;
 
 public final class OrbitalManager {
 
+    private static final int APPROACH_TICKS = 100;
+    /** Blast + what a moving target covers while it is brought back. */
+    private static final float APPROACH_REACH = 48.0f;
+
     private OrbitalManager() {
     }
 
@@ -29,7 +35,7 @@ public final class OrbitalManager {
         WorldThread.assertOn("orbital tick");
         long now = level.getGameTime();
         OrbitalData registry = OrbitalData.get(level);
-        if (registry.isEmpty() && OrbitalCommandBus.pendingCount(level) == 0) {
+        if (registry.isEmpty() && OrbitalCommandBus.pendingCount(level) == 0 && OrbitalDescentData.get(level).isEmpty()) {
             return;
         }
         if (now % OrbitalConfig.SLOW_TICK == 0) {
@@ -54,6 +60,7 @@ public final class OrbitalManager {
             OrbitalDescentData.Descent descent = entry.getValue();
             double dx = flying.pos.x - descent.aimX();
             double dz = flying.pos.z - descent.aimZ();
+            approach(level, descent, Math.sqrt(dx * dx + dz * dz) / flying.speed);
             if (dx * dx + dz * dz > OrbitalDrop.IMPACT_RANGE * OrbitalDrop.IMPACT_RANGE) {
                 continue;
             }
@@ -62,6 +69,17 @@ public final class OrbitalManager {
             OrbitalImpact.apply(level, descent.aimX(), descent.aimZ(), descent.effect(),
                     descent.faction(), entry.getKey());
         }
+    }
+
+    private static void approach(ServerLevel level, OrbitalDescentData.Descent descent, double ticksLeft) {
+        if (ticksLeft > APPROACH_TICKS) {
+            return;
+        }
+        Vec3 aim = new Vec3(descent.aimX(), OrbitalDrop.groundAt(level, descent.aimX(), descent.aimZ()), descent.aimZ());
+        if (ticksLeft > APPROACH_TICKS - 1) {
+            DetonationChunkGuard.hold(level, aim, OrbitalImpact.PRELOAD_CHUNK_RADIUS, 2 * APPROACH_TICKS);
+        }
+        Rounds.awaited(level, aim, APPROACH_REACH);
     }
 
     private static void housekeeping(ServerLevel level, OrbitalData registry, long now) {

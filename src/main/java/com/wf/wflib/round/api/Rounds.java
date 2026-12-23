@@ -80,6 +80,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.atomic.AtomicLong;
 import java.util.function.Predicate;
 import com.wf.wflib.round.DeferredImpacts;
@@ -117,6 +118,7 @@ public final class Rounds implements SimKind<RoundBatch> {
     /** Pick slack on plain AABB targets, as vanilla's projectile sweep. */
     public static final double PICK_INFLATE = 0.3;
     static final int PRELOAD_WAIT = 100;
+    private static final List<ImpactSite> IMPACT_SITES = new CopyOnWriteArrayList<>();
     /** Round key -> ticks spent waiting on a preload. */
     private static final Long2IntOpenHashMap PRELOAD_WAITED =
             new Long2IntOpenHashMap();
@@ -759,13 +761,17 @@ public final class Rounds implements SimKind<RoundBatch> {
                 continue;
             }
             Vec3 at = pass == null ? block.getLocation() : pass.point();
+            boolean held = awaited(level, at, preset.blastSize());
             if (unloaded) {
-                if (preload(level, b, i, hitPos)) {
+                if (preload(level, b, i, hitPos, held)) {
                     return true;
                 }
                 defer(level, b, i, false, at, velocity, hitPos, block.getDirection(), announce(level, preset, at));
                 end(level, b, i, at, RoundEnd.BLOCK, true);
                 return false;
+            }
+            if (held && preload(level, b, i, hitPos, true)) {
+                return true;
             }
             NeoForge.EVENT_BUS.post(new RoundImpactEvent(level, preset, block, velocity));
             if (preset.hasEffects(ImpactTrigger.BLOCK)) {
@@ -1159,14 +1165,41 @@ public final class Rounds implements SimKind<RoundBatch> {
                         shooter == null ? null : shooter.getUUID(), b.faction[i], b.rest[i], b.burrow[i], announced));
     }
 
+    /** Things kept outside the world that a blast would hit. */
+    @FunctionalInterface
+    public interface ImpactSite {
+        /**
+         * True: the round waits in place, its blast footprint loaded and ticking, until this is false or
+         * {@link #PRELOAD_WAIT} ticks passed. Server thread, each tick of the wait; {@code at} may be unloaded.
+         */
+        boolean holds(ServerLevel level, Vec3 at, float blast);
+    }
+
+    /** Mod construction. */
+    public static void addImpactSite(ImpactSite site) {
+        IMPACT_SITES.add(site);
+    }
+
+    /** An {@link ImpactSite} wants a blast at {@code at} to wait; asking makes it bring its things back. */
+    public static boolean awaited(ServerLevel level, Vec3 at, float blast) {
+        if (blast > 0.0f) {
+            for (ImpactSite site : IMPACT_SITES) {
+                if (site.holds(level, at, blast)) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
     /**
-     * Impact on an unloaded column, blast >= {@code rounds.unloadedPreloadBlast}: blast footprint ticketed (async load), round
-     * waits in place, life refunded, <= {@link #PRELOAD_WAIT} ticks. @return waiting
+     * Impact on an unloaded column, blast >= {@code rounds.unloadedPreloadBlast}, or {@code wanted} by an
+     * {@link ImpactSite}: blast footprint ticketed (async load), round waits in place, life refunded, <= {@link #PRELOAD_WAIT} ticks. @return waiting
      */
-    private static boolean preload(ServerLevel level, RoundBatch b, int i, BlockPos hit) {
+    private static boolean preload(ServerLevel level, RoundBatch b, int i, BlockPos hit, boolean wanted) {
         float blast = b.preset[i].blastSize();
         long key = b.key[i];
-        if (blast < RoundConfig.snapshot().preloadBlast() || PRELOAD_WAITED.addTo(key, 1) >= PRELOAD_WAIT) {
+        if (!wanted && blast < RoundConfig.snapshot().preloadBlast() || PRELOAD_WAITED.addTo(key, 1) >= PRELOAD_WAIT) {
             PRELOAD_WAITED.remove(key);
             return false;
         }

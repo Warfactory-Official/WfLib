@@ -93,6 +93,13 @@ public final class MissileModels {
         });
     }
 
+    /** Laid nose forward: skin's depth below the centre line {@code along} toward the nose, across {@code halfWidth} each way; 0 = none there. */
+    public static double underside(ResourceLocation id, double along, double halfWidth) {
+        float scale = scale(id);
+        Vec3 center = center(id).scale(1 / scale);
+        return Math.max(0, (ObjBounds.greatestZ(model(id), center.y + along / scale, center.x, halfWidth / scale) - center.z) * scale);
+    }
+
     /** @return mesh size per axis x {@link #scale}, cached; reads off the jar (works server-side); 1x1x1 if unreadable. */
     public static Vec3 dimensions(ResourceLocation id) {
         return DIMENSIONS.computeIfAbsent(id, i -> {
