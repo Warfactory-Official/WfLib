@@ -1,5 +1,8 @@
 package com.wf.wflib.explosion;
 
+import net.neoforged.neoforge.event.level.ExplosionKnockbackEvent;
+import net.minecraft.server.level.ServerPlayer;
+import com.wf.wflib.damage.api.BodyImpulses;
 import com.wf.wflib.core.api.WFSystem;
 import com.wf.wflib.explosion.client.ExplosionClient;
 import com.wf.wflib.explosion.debug.ExplosionDebug;
@@ -68,6 +71,11 @@ public final class ExplosionSystem implements WFSystem {
 
     @Override
     public void register(IEventBus modBus, ModContainer container) {
+        NeoForge.EVENT_BUS.addListener(ExplosionKnockbackEvent.class, event -> {
+            if (event.getAffectedEntity() instanceof ServerPlayer victim) {
+                BodyImpulses.blast(victim, event.getKnockbackVelocity());
+            }
+        });
         ExplosionSounds.register(modBus);
         active = true;
         ENTITY_TYPES.register(modBus);

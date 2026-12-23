@@ -1,6 +1,7 @@
 package com.wf.wflib.ragdoll.api;
 
 import com.wf.wflib.core.api.WFSystems;
+import com.wf.wflib.platform.world.Actors;
 import com.wf.wflib.ragdoll.RagdollServer;
 import com.wf.wflib.ragdoll.RagdollStore;
 import net.minecraft.server.level.ServerPlayer;
@@ -19,11 +20,62 @@ public final class Ragdolls {
     private Ragdolls() {
     }
 
-    /** On: starts from the current rig pose (waits while riding). Off: stand-up blend. No-op with the system off. */
+    /** Who keeps a player on the ground; up only once nobody does. */
+    public enum Reason {DOWNED, KNOCKDOWN}
+
+    /** {@link Reason#DOWNED}. */
     public static void set(ServerPlayer player, boolean on) {
+        set(player, Reason.DOWNED, on);
+    }
+
+    /** On: starts from the current rig pose (waits while riding). Off: stand-up blend. No-op with the system off. */
+    public static void set(ServerPlayer player, Reason reason, boolean on) {
         if (WFSystems.enabled("ragdoll")) {
-            RagdollServer.set(player, on);
+            RagdollServer.set(player, reason, on);
         }
+    }
+
+    /** Server: some {@link Reason} still keeps the player down. */
+    public static boolean held(ServerPlayer player) {
+        return WFSystems.enabled("ragdoll") && RagdollServer.held(player);
+    }
+
+    /**
+     * Server: a free lying body gets into prone along the player's view by itself, over the side, sitting up or turning
+     * on the knees as it lies. Held down until released with {@link #set}; hits wait for {@link #fallBack}. False: no
+     * floor or no room, or not a free running body.
+     */
+    public static boolean getUp(ServerPlayer player) {
+        return WFSystems.enabled("ragdoll") && RagdollServer.getUp(player);
+    }
+
+    /** Server: ticks until prone, 0 arrived, -1 not getting up (interrupted: downed, carried, floor gone). */
+    public static int getUpLeft(ServerPlayer player) {
+        return WFSystems.enabled("ragdoll") ? RagdollServer.getUpLeft(player) : -1;
+    }
+
+    /** Server: a body getting up goes down again from where it is. */
+    public static void fallBack(ServerPlayer player) {
+        if (WFSystems.enabled("ragdoll")) {
+            RagdollServer.fallBack(player);
+        }
+    }
+
+    /** Server: centre of mass speed of a running body, m/s; NaN when it is not simulating. */
+    public static double speed(LivingEntity body) {
+        Vec3 v = velocity(body);
+        return v == null ? Double.NaN : v.length();
+    }
+
+    /** Server: centre of mass velocity of a running body, m/s; null when it is not simulating. */
+    public static @Nullable Vec3 velocity(LivingEntity body) {
+        return WFSystems.enabled("ragdoll") ? RagdollServer.velocity(body) : null;
+    }
+
+    /** Server: {@link #velocity} of a running body, else how the entity itself moves; m/s. */
+    public static Vec3 motion(LivingEntity entity) {
+        Vec3 body = velocity(entity);
+        return body != null ? body : Actors.movement(entity).scale(20.0);
     }
 
     /** Body owned by physics (including the stand-up blend). */

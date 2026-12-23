@@ -1,5 +1,7 @@
 package com.wf.wflib.explosion.api;
 
+import com.wf.wflib.damage.api.BodyImpulses;
+import net.minecraft.server.level.ServerPlayer;
 import com.wf.wflib.damage.api.BlastDamageSource;
 import com.wf.wflib.explosion.BlastCorpses;
 import com.wf.wflib.explosion.debug.ExplosionTrace;
@@ -159,6 +161,10 @@ public class EntityProcessorCross implements IEntityProcessor {
                 HitRouter.apply(level, entity, () -> entity.setDeltaMovement(entity.getDeltaMovement().add(push)));
             }
 
+            if (entity instanceof ServerPlayer victim) {
+                Vec3 push = pushes.get(entity).scale(knockbackMult);
+                HitRouter.apply(level, victim, () -> BodyImpulses.blast(victim, push));
+            }
             if (entity instanceof Player player) {
                 affectedPlayers.put(player, new Vec3(
                         deltaX * knockback * knockbackMult,

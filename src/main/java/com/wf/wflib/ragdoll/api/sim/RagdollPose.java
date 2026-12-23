@@ -101,6 +101,24 @@ public final class RagdollPose {
         bend(up, qm, Skeleton.LEFT_SHIN, out[PoseClip.LEFT_LEG]);
     }
 
+    /**
+     * {@code o} before a tilt of the whole model about the feet {@code (ex, ey, ez)}: crown over to body yaw
+     * {@code yawDeg} by {@code angle} rad, then up {@code shiftY}, ahead {@code shiftZ}, blocks.
+     */
+    public void untilt(RagdollPose o, double ex, double ey, double ez, double yawDeg, double angle, double shiftY, double shiftZ) {
+        double yaw = Math.toRadians(yawDeg), fx = -Math.sin(yaw), fz = Math.cos(yaw);
+        double h = -angle * 0.5, s = Math.sin(h);
+        double[] back = {fz * s, 0, -fx * s, Math.cos(h)}, v = new double[3];
+        rotate(back, 0, new double[]{o.x - ex - fx * shiftZ, o.y - ey - shiftY, o.z - ez - fz * shiftZ}, v);
+        x = ex + v[0];
+        y = ey + v[1];
+        z = ez + v[2];
+        footDrop = o.footDrop;
+        for (int i = 0; i < Skeleton.BODIES; i++) {
+            System.arraycopy(mul(back, new double[]{o.q[i * 4], o.q[i * 4 + 1], o.q[i * 4 + 2], o.q[i * 4 + 3]}), 0, q, i * 4, 4);
+        }
+    }
+
     /** World centre of {@code HEAD} or {@code CHEST} by FK. */
     public void bodyCentre(Skeleton sk, int i, double[] out) {
         if (i != Skeleton.HEAD && i != Skeleton.CHEST) {

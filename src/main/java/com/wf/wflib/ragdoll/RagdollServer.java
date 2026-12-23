@@ -9,9 +9,12 @@ import com.wf.ahf.part.HitboxPart;
 import com.wf.ahf.rig.HumanoidRig;
 import com.wf.wflib.physics.api.BoxBuffer;
 import com.wf.wflib.physics.api.ChunkCollisionCache;
+import com.wf.wflib.damage.api.BodyImpulses;
+import com.wf.wflib.ragdoll.api.Ragdolls;
 import com.wf.wflib.ragdoll.api.sim.Ragdoll;
 import com.wf.wflib.ragdoll.api.sim.RagdollPose;
 import com.wf.wflib.ragdoll.api.sim.Skeleton;
+import com.wf.wflib.round.api.RoundDamageSource;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.phys.shapes.VoxelShape;
 import net.minecraft.core.SectionPos;
@@ -23,6 +26,7 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Pose;
+import net.minecraft.world.entity.RelativeMovement;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.phys.AABB;
@@ -35,9 +39,14 @@ import net.neoforged.neoforge.network.PacketDistributor;
 import org.joml.Matrix3d;
 import org.joml.Quaterniond;
 
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.EnumSet;
 import java.util.HashMap;
 import java.util.Iterator;
+import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Random;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.locks.ReentrantLock;
@@ -53,7 +62,16 @@ public final class RagdollServer {
     /** Held impulse lifetime: the hit lands before the medical tick that downs the player. */
     private static final int PENDING_TICKS = 30;
     private static final double MAX_START_SPEED = 30.0;
-    private static final double SAFE_FALL = 3.0;
+    /** Round momentum -> sim impulse; cap N s. */
+    private static final double ROUND_GAIN = 2.0, ROUND_MAX = 150.0;
+    /** Blast knockback, blocks/tick -> throw, m/s. */
+    private static final double PUSH_SPEED = 12.0;
+    /** Getting up: floor searched this far under the pelvis; free height the squat needs, m. */
+    private static final double FOOTING = 1.2, HEADROOM = 1.35;
+    /** Sleeping body: ticks between looks for a vehicle. */
+    private static final int HULL_WATCH = 5;
+    /** Deeper drops all read as high, m. */
+    private static final double GROUND_REACH = 6.0;
     /** Rounds carry little momentum; the shove is feel, capped so a limb never whips. */
     private static final double HIT_IMPULSE_PER_DAMAGE = 1.2, HIT_IMPULSE_MAX = 22.0;
     private static final double BLAST_SPEED_PER_DAMAGE = 0.35, BLAST_SPEED_MAX = 14.0;
@@ -71,19 +89,26 @@ public final class RagdollServer {
         /** Corpse: never stands, no fall damage. */
         final boolean inert;
         final Level level;
-        boolean wanted = true;
+        final EnumSet<Ragdolls.Reason> reasons = EnumSet.noneOf(Ragdolls.Reason.class);
         Ragdoll sim;
         final BoxBuffer buffer = new BoxBuffer();
         double[] flat = new double[64 * 6];
         ChunkCollisionCache cache;
-        double fall;
-        double lastY;
+        final ImpactMeter impact = new ImpactMeter();
+        final Reflexes reflexes = new Reflexes();
+        boolean flexed;
+        long blasted = Long.MIN_VALUE;
         long section = Long.MIN_VALUE;
         boolean sentRest;
         long epoch = -1, support;
         LivingEntity carrier;
+        /** Non-null: {@link GetUp} writes the sim, physics rests, hits are held. */
+        GetUp getUp;
         int lift;
         final double[] liftFrom = new double[7], target = new double[7];
+        final Hulls hulls = new Hulls();
+        /** Centre of mass velocity before this tick's hits, m/s. */
+        final double[] before = new double[3];
 
         Body(LivingEntity entity, boolean inert) {
             this.entity = entity;
@@ -126,16 +151,28 @@ public final class RagdollServer {
         public double[] boxes() {
             return flat;
         }
+
+        @Override
+        public int movers() {
+            return hulls.count;
+        }
+
+        @Override
+        public double[] moverData() {
+            return hulls.data;
+        }
     }
 
-    private record Pending(long tick, Vec3 at, Vec3 impulse, boolean blast) {
+    private enum Kind {HIT, BLAST, RAM}
+
+    private record Pending(long tick, Vec3 at, Vec3 impulse, Kind kind) {
     }
 
     // Class monitor serialises worker-side hand-off/impulse/restore against the main-thread tick (Tessellate).
     /** Not a monitor: {@link #unlocked} releases it around entity moves, which wait for the owning region while region threads queue here. */
     private static final ReentrantLock LOCK = new ReentrantLock();
     private static final Map<Integer, Body> BODIES = new ConcurrentHashMap<>();
-    private static final Map<Integer, Pending> PENDING = new HashMap<>();
+    private static final Map<Integer, List<Pending>> PENDING = new HashMap<>();
     private static final Random RANDOM = new Random();
     private static volatile Skeleton skeleton;
     private static long stepNanos, steps;
@@ -164,20 +201,27 @@ public final class RagdollServer {
         return s;
     }
 
-    public static void set(ServerPlayer player, boolean on) {
+    public static void set(ServerPlayer player, Ragdolls.Reason reason, boolean on) {
         LOCK.lock();
         try {
             int id = player.getId();
             Body body = BODIES.get(id);
+            RagdollStore store = RagdollStore.of(false);
             if (on) {
-                if (body == null) {
-                    BODIES.put(id, new Body(player, false));
-                } else {
-                    body.wanted = true;
+                RagdollStore.Track old = store.track(id);
+                if (old != null && old.released()) {
+                    store.close(id);
+                    body = null;
                 }
-            } else if (body != null) {
-                body.wanted = false;
-                RagdollStore store = RagdollStore.of(false);
+                if (body == null) {
+                    body = new Body(player, false);
+                    BODIES.put(id, body);
+                }
+                body.reasons.add(reason);
+                if (reason == Ragdolls.Reason.DOWNED) {
+                    fallBack(body);
+                }
+            } else if (body != null && body.reasons.remove(reason) && body.reasons.isEmpty()) {
                 RagdollStore.Track track = store.track(id);
                 if (body.sim != null && track != null && !track.released()) {
                     stand(store, body);
@@ -188,18 +232,169 @@ public final class RagdollServer {
         }
     }
 
+    public static boolean held(ServerPlayer player) {
+        Body body = BODIES.get(player.getId());
+        return body != null && !body.reasons.isEmpty();
+    }
+
+    public static Vec3 velocity(LivingEntity entity) {
+        LOCK.lock();
+        try {
+            Body body = BODIES.get(entity.getId());
+            if (body == null || body.sim == null) {
+                return null;
+            }
+            double[] v = new double[3];
+            body.sim.drift(v);
+            return new Vec3(v[0], v[1], v[2]);
+        } finally {
+            LOCK.unlock();
+        }
+    }
+
+    static final BodyImpulses.Listener IMPULSES = new BodyImpulses.Listener() {
+        @Override
+        public void hit(ServerPlayer victim, Vec3 at, Vec3 impulse) {
+            double size = impulse.length() * ROUND_GAIN;
+            RagdollServer.impulse(victim, at, impulse.scale(ROUND_GAIN * Math.min(1.0, ROUND_MAX / Math.max(size, 1.0e-6))));
+        }
+
+        @Override
+        public void blast(ServerPlayer victim, Vec3 push) {
+            double speed = Math.min(push.length() * PUSH_SPEED, BLAST_SPEED_MAX);
+            if (speed > 1.0e-3) {
+                RagdollServer.blast(victim, push.normalize().add(0, 0.35, 0).normalize().scale(speed));
+            }
+        }
+
+        @Override
+        public void ram(ServerPlayer victim, Vec3 at, Vec3 gained) {
+            RagdollServer.ram(victim, at, gained);
+        }
+    };
+
+    private static void ram(LivingEntity entity, Vec3 at, Vec3 gained) {
+        LOCK.lock();
+        try {
+            Body body = BODIES.get(entity.getId());
+            if (loose(body)) {
+                body.sim.ram(at.y, gained.x, gained.y, gained.z);
+                body.reflexes.hit(-1);
+                body.impact.pushed();
+                body.sentRest = false;
+            } else {
+                hold(entity, new Pending(entity.level().getGameTime(), at, gained, Kind.RAM));
+            }
+        } finally {
+            LOCK.unlock();
+        }
+    }
+
     public static void impulse(LivingEntity entity, Vec3 at, Vec3 impulse) {
         LOCK.lock();
         try {
             Body body = BODIES.get(entity.getId());
-            if (body != null && body.sim != null) {
-                shove(body.sim, at, impulse);
+            if (loose(body)) {
+                body.reflexes.hit(shove(body.sim, at, impulse));
+                body.impact.pushed();
                 body.sentRest = false;
             } else {
-                PENDING.put(entity.getId(), new Pending(entity.level().getGameTime(), at, impulse, false));
+                hold(entity, new Pending(entity.level().getGameTime(), at, impulse, Kind.HIT));
             }
         } finally {
             LOCK.unlock();
+        }
+    }
+
+    private static boolean loose(Body body) {
+        return body != null && body.sim != null && body.getUp == null;
+    }
+
+    /** False: not lying free, no floor or no room to rise. */
+    public static boolean getUp(ServerPlayer p) {
+        LOCK.lock();
+        try {
+            Body body = BODIES.get(p.getId());
+            RagdollStore.Track track = RagdollStore.of(false).track(p.getId());
+            if (!loose(body) || body.reasons.contains(Ragdolls.Reason.DOWNED) || body.carrier != null || track == null || track.released()) {
+                return false;
+            }
+            GetUp way = new GetUp(body.sim, p.getYRot());
+            double ground = ground(body);
+            if (Double.isNaN(ground) || way.route != GetUp.Route.ROLL && !headroom(body, ground)) {
+                return false;
+            }
+            body.getUp = way;
+            return true;
+        } finally {
+            LOCK.unlock();
+        }
+    }
+
+    /** Ticks until prone, -1 when not getting up. */
+    public static int getUpLeft(ServerPlayer p) {
+        Body body = BODIES.get(p.getId());
+        GetUp way = body == null ? null : body.getUp;
+        return way == null ? -1 : way.left();
+    }
+
+    public static void fallBack(ServerPlayer p) {
+        LOCK.lock();
+        try {
+            Body body = BODIES.get(p.getId());
+            if (body != null) {
+                fallBack(body);
+            }
+        } finally {
+            LOCK.unlock();
+        }
+    }
+
+    /** Back to physics as posed, hits held on the way included. */
+    private static void fallBack(Body body) {
+        if (body.getUp == null) {
+            return;
+        }
+        body.getUp = null;
+        body.sim.wake();
+        body.sentRest = false;
+        body.impact.clear();
+        takeHeld(body, body.entity.getId(), body.level.getGameTime());
+        body.impact.pushed();
+    }
+
+    /** Highest top under the pelvis, NaN when nothing carries it. */
+    private static double ground(Body body) {
+        int t = Skeleton.TORSO * 3;
+        double x = body.sim.x[t], y = body.sim.x[t + 1], z = body.sim.x[t + 2], top = Double.NaN;
+        int n = body.collect(x - 0.1, y - FOOTING, z - 0.1, x + 0.1, y, z + 0.1);
+        for (int i = 0; i < n; i++) {
+            double h = body.flat[i * 6 + 4];
+            if (h <= y && !(h <= top)) {
+                top = h;
+            }
+        }
+        return top;
+    }
+
+    private static boolean headroom(Body body, double ground) {
+        int t = Skeleton.TORSO * 3;
+        double x = body.sim.x[t], z = body.sim.x[t + 2];
+        int n = body.collect(x - 0.25, ground + 0.6, z - 0.25, x + 0.25, ground + HEADROOM, z + 0.25);
+        for (int i = 0; i < n; i++) {
+            if (body.flat[i * 6 + 1] < ground + HEADROOM && body.flat[i * 6 + 4] > ground + 0.6) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    /** Hits of one tick add up; a later tick replaces them. One blast per tick: push and damage both report it. */
+    private static void hold(LivingEntity entity, Pending hit) {
+        List<Pending> held = PENDING.computeIfAbsent(entity.getId(), k -> new ArrayList<>());
+        held.removeIf(p -> p.tick != hit.tick);
+        if (hit.kind == Kind.HIT || held.stream().noneMatch(p -> p.kind == hit.kind)) {
+            held.add(hit);
         }
     }
 
@@ -220,6 +415,7 @@ public final class RagdollServer {
             if (body == null || body.sim == null || body.carrier != null) {
                 return false;
             }
+            fallBack(body);
             body.sim.tether(anchor.x, anchor.y, anchor.z, length);
             body.sentRest = false;
             return true;
@@ -232,11 +428,18 @@ public final class RagdollServer {
         LOCK.lock();
         try {
             Body body = BODIES.get(entity.getId());
-            if (body != null && body.sim != null) {
+            long now = entity.level().getGameTime();
+            if (loose(body)) {
+                if (body.blasted == now) {
+                    return;
+                }
+                body.blasted = now;
                 throwBody(body.sim, velocity);
+                body.reflexes.hit(-1);
+                body.impact.pushed();
                 body.sentRest = false;
             } else {
-                PENDING.put(entity.getId(), new Pending(entity.level().getGameTime(), Vec3.ZERO, velocity, true));
+                hold(entity, new Pending(now, Vec3.ZERO, velocity, Kind.BLAST));
             }
         } finally {
             LOCK.unlock();
@@ -259,7 +462,6 @@ public final class RagdollServer {
                 body.sim = old.sim;
                 body.sim.wake();
                 body.cache = old.cache;
-                body.lastY = old.lastY;
                 RagdollStore.Track to = store.open(corpse.getId());
                 to.push(now).from(body.sim);
                 send(body, now, to.newest());
@@ -286,7 +488,6 @@ public final class RagdollServer {
             Body body = new Body(corpse, true);
             body.sim = sim;
             body.cache = ChunkCollisionCache.of(corpse.level());
-            body.lastY = sim.x[Skeleton.TORSO * 3 + 1];
             RagdollStore store = RagdollStore.of(false);
             RagdollStore.Track track = store.open(corpse.getId());
             track.push(corpse.level().getGameTime()).from(sim);
@@ -332,6 +533,7 @@ public final class RagdollServer {
                     || carrier == entity || BODIES.containsKey(carrier.getId())) {
                 return false;
             }
+            fallBack(body);
             body.carrier = carrier;
             body.lift = 0;
             System.arraycopy(body.sim.x, Skeleton.TORSO * 3, body.liftFrom, 0, 3);
@@ -392,7 +594,8 @@ public final class RagdollServer {
         }
     }
 
-    private static void shove(Ragdoll sim, Vec3 at, Vec3 impulse) {
+    /** @return the body hit */
+    private static int shove(Ragdoll sim, Vec3 at, Vec3 impulse) {
         int best = Skeleton.TORSO;
         double bestD = Double.MAX_VALUE;
         for (int i = 0; i < Skeleton.BODIES; i++) {
@@ -403,6 +606,7 @@ public final class RagdollServer {
             }
         }
         sim.impulse(best, at.x, at.y, at.z, impulse.x, impulse.y, impulse.z);
+        return best;
     }
 
     /** Feet resist the push on the ground, arms lag it: rotational kick per limb on top of the linear throw. */
@@ -431,7 +635,7 @@ public final class RagdollServer {
         try {
             long now = level.getGameTime();
             if (!PENDING.isEmpty()) {
-                PENDING.values().removeIf(p -> now - p.tick > PENDING_TICKS);
+                PENDING.values().removeIf(held -> now - held.getFirst().tick > PENDING_TICKS);
             }
             if (BODIES.isEmpty()) {
                 return;
@@ -459,7 +663,7 @@ public final class RagdollServer {
                     continue;
                 }
                 if (body.sim == null) {
-                    if (!body.wanted) {
+                    if (body.reasons.isEmpty()) {
                         it.remove();
                     } else if (!p.isPassenger()) {
                         begin(store, body, p, now);
@@ -515,20 +719,27 @@ public final class RagdollServer {
             }
             sim.kick(v.x, v.y, v.z);
         }
-        Pending pending = PENDING.remove(p.getId());
-        if (pending != null && now - pending.tick <= PENDING_TICKS) {
-            if (pending.blast) {
-                throwBody(sim, pending.impulse);
-            } else {
-                shove(sim, pending.at, pending.impulse);
-            }
-        }
+        sim.drift(body.before);
         body.sim = sim;
+        takeHeld(body, p.getId(), now);
         body.cache = ChunkCollisionCache.of(p.level());
-        body.lastY = sim.x[Skeleton.TORSO * 3 + 1];
         RagdollStore.Track track = store.open(body.entity.getId());
         track.push(now).from(sim);
         send(body, now, track.newest());
+    }
+
+    private static void takeHeld(Body body, int id, long now) {
+        Ragdoll sim = body.sim;
+        for (Pending pending : Objects.requireNonNullElse(PENDING.remove(id), List.<Pending>of())) {
+            if (now - pending.tick > PENDING_TICKS) {
+                continue;
+            }
+            switch (pending.kind) {
+                case BLAST -> throwBody(sim, pending.impulse);
+                case RAM -> sim.ram(pending.at.y, pending.impulse.x, pending.impulse.y, pending.impulse.z);
+                case HIT -> body.reflexes.hit(shove(sim, pending.at, pending.impulse));
+            }
+        }
     }
 
     private static Vector3d world(Vec3 axis, double rx, double rz, double fx, double fz) {
@@ -539,10 +750,30 @@ public final class RagdollServer {
         LivingEntity p = body.entity;
         Ragdoll sim = body.sim;
         RagdollStore.Track track = store.track(p.getId());
+        if (body.getUp != null) {
+            double ground = ground(body);
+            if (Double.isNaN(ground)) {
+                fallBack(body);
+            } else {
+                body.getUp.step(sim, p.getYRot(), ground);
+                GetUp.keepOut(sim, body);
+                Arrays.fill(body.before, 0);
+                publish(level, track, body, now);
+                return;
+            }
+        }
         if (body.carrier != null) {
             carryTarget(body);
             sim.grip(Skeleton.TORSO, body.target);
             body.lift++;
+        }
+        if (body.carrier != null) {
+            body.hulls.clear();
+        } else if (!sim.asleep || (now + p.getId()) % HULL_WATCH == 0) {
+            body.hulls.gather(level, p, sim, body.before);
+            if (sim.asleep && body.hulls.stirred()) {
+                sim.wake();
+            }
         }
         if (sim.asleep) {
             long epoch = body.cache.epoch();
@@ -570,6 +801,7 @@ public final class RagdollServer {
             sim.submerged[i] = fluid.isEmpty() || !fluid.is(FluidTags.WATER) && !fluid.is(FluidTags.LAVA) ? 0.0
                     : Mth.clamp((CURSOR.getY() + fluid.getHeight(level, CURSOR) - sim.x[i * 3 + 1]) * 3.0 + 0.5, 0.0, 1.0);
         }
+        flex(body);
         long started = System.nanoTime();
         sim.step(body);
         stepNanos += System.nanoTime() - started;
@@ -578,17 +810,21 @@ public final class RagdollServer {
         if (!Double.isFinite(y) || !Double.isFinite(sim.x[Skeleton.TORSO * 3])) {
             throw new IllegalStateException("ragdoll of " + p.getScoreboardName() + " diverged at " + now);
         }
-        if (y < body.lastY) {
-            body.fall += body.lastY - y;
-        } else if (y > body.lastY + 0.02 || sim.asleep) {
-            if (body.fall > SAFE_FALL && !body.inert) {
-                p.causeFallDamage((float) body.fall, 1.0F, p.damageSources().fall());
-            }
-            body.fall = 0;
+        if (!body.inert) {
+            impact(body);
         }
-        body.lastY = y;
+        sim.drift(body.before);
+        publish(level, track, body, now);
+        if (sim.asleep) {
+            body.epoch = body.cache.epoch();
+            body.support = support(body);
+        }
+    }
+
+    private static void publish(ServerLevel level, RagdollStore.Track track, Body body, long now) {
+        LivingEntity p = body.entity;
         RagdollPose pose = track.push(now);
-        pose.from(sim);
+        pose.from(body.sim);
         place(body, pose);
         long section = SectionPos.asLong(p.blockPosition());
         if (section != body.section) {
@@ -597,11 +833,44 @@ public final class RagdollServer {
                 unlocked(() -> RegionLease.moveOnMain(level, sp));
             }
         }
-        if (sim.asleep) {
-            body.epoch = body.cache.epoch();
-            body.support = support(body);
-        }
         send(body, now, pose);
+    }
+
+    /** Awake and only knocked down => reflexes; unconscious, dead or carried => limp. */
+    private static void flex(Body body) {
+        Ragdoll sim = body.sim;
+        if (body.inert || body.carrier != null || !body.reasons.contains(Ragdolls.Reason.KNOCKDOWN)
+                || body.reasons.contains(Ragdolls.Reason.DOWNED)) {
+            if (body.flexed) {
+                body.flexed = false;
+                sim.relax();
+            }
+            return;
+        }
+        body.flexed = true;
+        int c = Skeleton.CHEST * 3;
+        double x = sim.x[c], y = sim.x[c + 1], z = sim.x[c + 2], ground = y - GROUND_REACH;
+        int n = body.collect(x - 0.05, ground, z - 0.05, x + 0.05, y, z + 0.05);
+        for (int i = 0; i < n; i++) {
+            double top = body.flat[i * 6 + 4];
+            if (top <= y) {
+                ground = Math.max(ground, top);
+            }
+        }
+        body.reflexes.tick(sim, y - ground);
+    }
+
+    private static void impact(Body body) {
+        if (body.carrier != null || body.sim.submerged[Skeleton.TORSO] > 0) {
+            body.impact.clear();
+            return;
+        }
+        double[] v = new double[3];
+        body.sim.drift(v);
+        double height = body.impact.take(v);
+        if (height > 0) {
+            body.entity.causeFallDamage((float) height, 1.0F, body.entity.damageSources().fall());
+        }
     }
 
     /** Entity moves wait for the owning region to idle; a region thread may be queued on {@link #LOCK} meanwhile. */
@@ -645,7 +914,8 @@ public final class RagdollServer {
         ServerPlayer p = (ServerPlayer) body.entity;
         letGo(body);
         RagdollPose pose = store.track(p.getId()).newest();
-        Vec3 spot = standSpot(p, pose);
+        Vec3 spot = body.getUp == null ? standSpot(p, pose) : proneSpot(p, body, pose);
+        body.getUp = null;
         p.setDeltaMovement(Vec3.ZERO);
         p.fallDistance = 0;
         p.yBodyRot = p.getYRot();
@@ -654,11 +924,18 @@ public final class RagdollServer {
             if (p instanceof FakePlayer || p.connection == null) {
                 p.setPos(spot);
             } else {
-                p.connection.teleport(spot.x, spot.y, spot.z, p.getYRot(), p.getXRot());
+                // View relative: the owner has looked on for a round trip since.
+                p.connection.teleport(spot.x, spot.y, spot.z, p.getYRot(), p.getXRot(), RelativeMovement.ROTATION);
             }
         });
         store.track(p.getId()).release(BLEND_TICKS);
         broadcastStop(p, BLEND_TICKS);
+    }
+
+    private static Vec3 proneSpot(ServerPlayer p, Body body, RagdollPose pose) {
+        double[] at = body.getUp.spot(body.sim);
+        Vec3 spot = new Vec3(at[0], pose.y - pose.footDrop + 0.01, at[1]);
+        return p.level().noCollision(p, p.getDimensions(p.getPose()).makeBoundingBox(spot)) ? spot : standSpot(p, pose);
     }
 
     private static Vec3 standSpot(ServerPlayer p, RagdollPose pose) {
@@ -712,7 +989,7 @@ public final class RagdollServer {
 
     /** Observes even when another handler later cancels: medical turns most damage into its own model. */
     static void onIncomingDamage(LivingIncomingDamageEvent event) {
-        if (event.getEntity() instanceof ServerPlayer p) {
+        if (event.getEntity() instanceof ServerPlayer p && !(event.getSource() instanceof RoundDamageSource)) {
             react(p, event.getSource(), event.getAmount());
         }
     }

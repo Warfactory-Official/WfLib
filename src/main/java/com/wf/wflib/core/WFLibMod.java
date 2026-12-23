@@ -62,6 +62,7 @@ import com.wf.wflib.probe.ProbeSystem;
 import com.wf.wflib.radiation.RadiationSystem;
 import com.wf.wflib.radio.RadioSystem;
 import com.wf.wflib.ragdoll.RagdollSystem;
+import com.wf.wflib.knockdown.KnockdownSystem;
 import com.wf.wflib.rail.RailSystem;
 import com.wf.wflib.recon.ReconSystem;
 import com.wf.wflib.round.RoundSystem;
@@ -155,6 +156,7 @@ public class WFLibMod {
             new NameplateSystem(),
             new CarrySystem(),
             new RagdollSystem(),
+            new KnockdownSystem(),
             new CorpseSystem(),
             new WorldStatsSystem(),
             new HazardSystem(),

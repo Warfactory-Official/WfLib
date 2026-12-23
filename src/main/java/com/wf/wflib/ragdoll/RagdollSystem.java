@@ -6,6 +6,7 @@ import com.wf.wflib.core.api.ServerTicks;
 import com.wf.wflib.core.api.TickOrder;
 import com.wf.wflib.core.api.WFLib;
 import com.wf.wflib.core.api.WFSystem;
+import com.wf.wflib.damage.api.BodyImpulses;
 import com.wf.wflib.ragdoll.api.Ragdolls;
 import com.wf.wflib.ragdoll.client.RagdollClient;
 import net.minecraft.commands.Commands;
@@ -17,6 +18,7 @@ import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModContainer;
 import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
+import net.neoforged.neoforge.client.event.ViewportEvent;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.RegisterCommandsEvent;
 import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
@@ -49,6 +51,7 @@ public final class RagdollSystem implements WFSystem {
     public void register(IEventBus modBus, ModContainer container) {
         active = true;
         AhfHooks.addRigPose(RagdollStore.HOOK);
+        BodyImpulses.LISTENERS.register(Ids.of(WFLib.MODID, "ragdoll"), 0, RagdollServer.IMPULSES);
         ServerTicks.LEVEL_POST.register(Ids.of(WFLib.MODID, "ragdoll"), TickOrder.RAGDOLL,
                 RagdollServer::tick);
         ServerTicks.STOPPING.register(Ids.of(WFLib.MODID, "ragdoll"), TickOrder.RAGDOLL_STOP,
@@ -69,6 +72,7 @@ public final class RagdollSystem implements WFSystem {
     @Override
     public void registerClient(IEventBus modBus) {
         NeoForge.EVENT_BUS.addListener(ClientTickEvent.Pre.class, RagdollClient::onTick);
+        NeoForge.EVENT_BUS.addListener(ViewportEvent.ComputeCameraAngles.class, RagdollClient::onCamera);
         NeoForge.EVENT_BUS.addListener(ClientPlayerNetworkEvent.LoggingOut.class, RagdollClient::onLogout);
     }
 

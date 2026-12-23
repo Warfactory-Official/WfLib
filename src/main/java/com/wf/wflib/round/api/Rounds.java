@@ -1,5 +1,6 @@
 package com.wf.wflib.round.api;
 
+import com.wf.wflib.damage.api.BodyImpulses;
 import net.minecraft.core.SectionPos;
 import com.mojang.logging.LogUtils;
 import com.wf.ahf.config.AhfConfig;
@@ -1508,6 +1509,12 @@ public final class Rounds implements SimKind<RoundBatch> {
             if (out != null) {
                 strike.through(out);
             }
+        }
+        if (eh.entity instanceof ServerPlayer victim && (preset.detonateOnEntity() || answer == ProjectileStrikeEvent.Outcome.STOP)) {
+            Vec3 left = strike.outcome() == ProjectileStrikeEvent.Outcome.THROUGH && strike.through() != null
+                    ? velocity.subtract(strike.through()) : velocity;
+            Vec3 impulse = left.scale(preset.mass() * 20.0);
+            HitRouter.apply(level, victim, () -> BodyImpulses.hit(victim, eh.at, impulse));
         }
         ImpactContext hit = ctx;
         List<ImpactEffect> rolled = effects;

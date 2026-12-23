@@ -17,6 +17,8 @@ public final class TickOrder {
     public static final int COUPLING = 1990;
     /** Bodies carried by non-stepped carriers, after their carrier moved. */
     public static final int CARRIED = 1980;
+    /** Before the ragdoll: a fall starts in the tick of the hit. */
+    public static final int KNOCKDOWN = 1975;
     public static final int RAGDOLL = 1970;
     public static final int SIM_EARLY = 1000;
     public static final int DRONE = 900;
@@ -62,4 +64,5 @@ public final class TickOrder {
     public static final int BENCH_STOP = 820;
     public static final int RAIL_STOP = 810;
     public static final int RAGDOLL_STOP = 800;
+    public static final int KNOCKDOWN_STOP = 790;
 }

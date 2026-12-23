@@ -16,6 +16,7 @@ the look-at probe, recon/sonar, and the UI widget system other mods build HUDs f
 | [ntm-doors](ntm-doors.md) | multiblock door roster, rendering |
 | [glyphid-castes](glyphid-castes.md) | glyphid castes, capabilities, orders, squad tactics, doctrines: pack data, load rules, gaps |
 | [ragdoll](ragdoll.md) | player ragdolls: XPBD server sim, AHF rig + jointed body |
+| [knockdown](knockdown.md) | stagger / knockdown of conscious players: topple model, rulings, gaps |
 | [corpses](corpses.md) | player corpses on the death ragdoll, slot-aware loot, Open Persistence claim |
 | [the-probe](the-probe.md) | look-at panel: elements, providers, action list |
 | [model-gallery](model-gallery.md) | model gallery screen |

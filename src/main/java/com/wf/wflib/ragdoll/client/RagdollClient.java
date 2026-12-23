@@ -11,6 +11,7 @@ import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.world.entity.Entity;
 import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
+import net.neoforged.neoforge.client.event.ViewportEvent;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.Iterator;
@@ -23,7 +24,12 @@ public final class RagdollClient {
     }
 
     public static void pose(RagdollPackets.Pose packet) {
-        RagdollStore.Track track = RagdollStore.of(true).open(packet.id());
+        RagdollStore store = RagdollStore.of(true);
+        RagdollStore.Track old = store.track(packet.id());
+        if (old != null && old.released()) {
+            store.close(packet.id());
+        }
+        RagdollStore.Track track = store.open(packet.id());
         packet.apply(track.push(packet.stamp()));
     }
 
@@ -46,6 +52,7 @@ public final class RagdollClient {
             return;
         }
         LocalPlayer self = Minecraft.getInstance().player;
+        tilt(self);
         for (Iterator<Map.Entry<Integer, RagdollStore.Track>> it = store.all().iterator(); it.hasNext(); ) {
             Map.Entry<Integer, RagdollStore.Track> e = it.next();
             RagdollStore.Track track = e.getValue();
@@ -80,13 +87,40 @@ public final class RagdollClient {
         return out;
     }
 
-    /** Head / chest centre for the camera at render time; null => not ragdolled. */
+    /** Fraction of the head's sideways tilt the first person view takes, and its ceiling, deg. */
+    private static final float TILT = 0.4F, TILT_MAX = 25.0F, TILT_EASE = 0.25F;
+    private static float roll, rollO;
+
+    /** Crown sideways in the view; asin, not atan2: no flip through upside down. */
+    private static void tilt(@Nullable Entity self) {
+        double[][] head = self == null ? null : headFrame(self, 1.0F);
+        float target = 0;
+        if (head != null) {
+            double yaw = Math.toRadians(self.getYRot());
+            double right = -Math.cos(yaw) * head[2][0] - Math.sin(yaw) * head[2][2];
+            target = Math.clamp((float) Math.toDegrees(Math.asin(Math.clamp(right, -1.0, 1.0))) * TILT, -TILT_MAX, TILT_MAX);
+        }
+        rollO = roll;
+        roll += (target - roll) * TILT_EASE;
+        if (target == 0 && Math.abs(roll) < 0.05F) {
+            roll = 0;
+        }
+    }
+
+    public static void onCamera(ViewportEvent.ComputeCameraAngles event) {
+        float now = rollO + (roll - rollO) * (float) event.getPartialTick();
+        if (now != 0 && Minecraft.getInstance().options.getCameraType().isFirstPerson()) {
+            event.setRoll(event.getRoll() + now);
+        }
+    }
+
+    /** Head / chest centre for the camera at render time and its weight, < 1 while released; null => not ragdolled. */
     public static @Nullable double[] view(Entity entity, float pt, boolean head) {
         RagdollStore.Track track = RagdollStore.of(true).track(entity.getId());
-        if (track == null || track.empty() || track.released()) {
+        if (track == null || track.empty()) {
             return null;
         }
-        double[] out = new double[3];
+        double[] out = {0, 0, 0, track.weight(pt)};
         track.sample(pt).bodyCentre(RagdollServer.skeleton(), head ? Skeleton.HEAD : Skeleton.CHEST, out);
         return out;
     }

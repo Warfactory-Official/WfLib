@@ -48,6 +48,7 @@ import com.wf.wflib.radiation.RadiationSimGameTest;
 import com.wf.wflib.radiation.gametest.HazardGameTest;
 import com.wf.wflib.radiation.gametest.NeutronActivationGameTest;
 import com.wf.wflib.ragdoll.gametest.RagdollGameTest;
+import com.wf.wflib.knockdown.gametest.KnockdownGameTest;
 import com.wf.wflib.recon.gametest.PdaTelemetryGameTest;
 import com.wf.wflib.resistance.gametest.ResistanceGameTest;
 import com.wf.wflib.round.api.RoundSweepBench;
@@ -159,6 +160,7 @@ public final class SystemGameTests {
             Map.entry("packs", List.of(PacksGameTest.class)),
             Map.entry("carry", List.of(CarryGameTest.class)),
             Map.entry("ragdoll", List.of(RagdollGameTest.class)),
+            Map.entry("knockdown", List.of(KnockdownGameTest.class)),
             Map.entry("corpse", List.of(com.wf.wflib.corpse.CorpseGameTest.class)),
             Map.entry("radiation", List.of(
                     HazardGameTest.class,
