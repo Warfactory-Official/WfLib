@@ -233,7 +233,7 @@ public final class BeltChain {
         }
         pathEnd = samples - 1;
         // stations: links a chord of one pitch apart along the path (arc steps => short chords on curves)
-        if (station.length < path.length) station = new float[path.length];
+        if (station.length < count) station = new float[count];
         int on = 1, i = 1;
         station[0] = 0;
         p0.set(feed);
