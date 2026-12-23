@@ -755,7 +755,7 @@ public final class RagdollServer {
             if (Double.isNaN(ground)) {
                 fallBack(body);
             } else {
-                body.getUp.step(sim, p.getYRot(), ground);
+                body.getUp.step(sim, p.getYRot(), ground, body);
                 GetUp.keepOut(sim, body);
                 Arrays.fill(body.before, 0);
                 publish(level, track, body, now);
@@ -890,7 +890,9 @@ public final class RagdollServer {
 
     private static void place(Body body, RagdollPose pose) {
         LivingEntity p = body.entity;
-        unlocked(() -> p.setPos(pose.x, pose.y - pose.footDrop, pose.z));
+        Vec3 at = p instanceof ServerPlayer sp && body.getUp != null && body.getUp.upright(Ragdolls.STANCE_LEAD + 2)
+                ? risenSpot(sp, body, pose) : new Vec3(pose.x, pose.y - pose.footDrop, pose.z);
+        unlocked(() -> p.setPos(at));
         p.setDeltaMovement(Vec3.ZERO);
         p.fallDistance = 0;
     }
@@ -935,7 +937,7 @@ public final class RagdollServer {
     private static Vec3 risenSpot(ServerPlayer p, Body body, RagdollPose pose) {
         double[] at = body.getUp.spot(body.sim);
         Vec3 spot = new Vec3(at[0], pose.y - pose.footDrop + 0.01, at[1]);
-        return p.level().noCollision(p, p.getDimensions(p.getPose()).makeBoundingBox(spot)) ? spot : standSpot(p, pose);
+        return p.level().noCollision(p, p.getDimensions(body.getUp.upright(Integer.MAX_VALUE) ? Pose.STANDING : p.getPose()).makeBoundingBox(spot)) ? spot : standSpot(p, pose);
     }
 
     private static Vec3 standSpot(ServerPlayer p, RagdollPose pose) {

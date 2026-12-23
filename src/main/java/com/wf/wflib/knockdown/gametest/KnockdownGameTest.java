@@ -220,6 +220,12 @@ public class KnockdownGameTest {
                 })
                 .thenExecuteAfter(2, () -> helper.assertTrue(Ragdolls.getUpLeft(p[0]) < 0 && Ragdolls.speed(p[0]) > 0.5,
                         "a hit half way up left them rising, " + Ragdolls.speed(p[0])))
+                .thenWaitUntil(() -> {
+                    int left = Ragdolls.getUpLeft(p[0]);
+                    helper.assertTrue(left > 0 && left < Ragdolls.STANCE_LEAD - 2, "not rising yet");
+                })
+                .thenExecute(() -> helper.assertTrue(AhfStance.posture(p[0]) == Posture.STAND,
+                        "kneels again after the release: " + AhfStance.posture(p[0])))
                 .thenWaitUntil(() -> helper.assertFalse(KnockdownServer.down(p[0]) || Ragdolls.active(p[0]), "still down"))
                 .thenExecuteAfter(5, () -> {
                     helper.assertTrue(AhfStance.posture(p[0]) == Posture.STAND, "got up " + AhfStance.posture(p[0]));

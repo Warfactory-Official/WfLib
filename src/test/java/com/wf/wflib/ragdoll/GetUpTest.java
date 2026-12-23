@@ -66,7 +66,7 @@ class GetUpTest {
                 int ticks = 0;
                 double[] was = sim.x.clone(), wasQ = sim.q.clone();
                 while (way.left() > 0) {
-                    way.step(sim, view, 0);
+                    way.step(sim, view, 0, FLOOR);
                     ticks++;
                     for (int i = 0; i < Skeleton.BODIES; i++) {
                         int o = i * 3, r = i * 4;
@@ -125,11 +125,49 @@ class GetUpTest {
         GetUp way = new GetUp(sim, 0, false);
         assertEquals(GetUp.Route.SIT, way.route);
         while (way.left() > 0) {
-            way.step(sim, 0, 0);
+            way.step(sim, 0, 0, room);
             GetUp.keepOut(sim, room);
             for (int i : new int[]{Skeleton.HEAD, Skeleton.TORSO, Skeleton.CHEST}) {
                 assertTrue(sim.x[i * 3 + 2] < face - 0.2, "body " + i + " in the wall, z " + sim.x[i * 3 + 2]);
             }
+        }
+    }
+
+    /** Half-block steps up along +z: legs and trunk end on a step, never in one. */
+    @Test
+    void onStepsTheFeetEndOnOne() {
+        double[] boxes = new double[13 * 6];
+        for (int i = 0; i < 13; i++) {
+            System.arraycopy(new double[]{-9, -9, i - 6, 9, (i - 6) * 0.5, i == 12 ? 99 : i - 5}, 0, boxes, i * 6, 6);
+        }
+        Ragdoll.World steps = new Ragdoll.World() {
+            @Override
+            public int collect(double a, double b, double c, double d, double e, double f) {
+                return 13;
+            }
+
+            @Override
+            public double[] boxes() {
+                return boxes;
+            }
+        };
+        for (int view = 0; view < 360; view += 45) {
+            Ragdoll sim = RagdollTest.standing(0);
+            for (int i = 0; i < sim.x.length; i += 3) {
+                sim.x[i + 2] += 0.5;
+            }
+            sim.ram(1.2, 0, 0, 1.5);
+            for (int i = 0; i < 80; i++) {
+                sim.step(steps);
+            }
+            GetUp way = new GetUp(sim, view, true);
+            while (way.left() > 0) {
+                double z = sim.x[Skeleton.TORSO * 3 + 2];
+                way.step(sim, view, Math.floor(z) * 0.5, steps);
+            }
+            double low = sim.lowest(), z = sim.x[Skeleton.TORSO * 3 + 2];
+            assertEquals(Math.rint(low * 2) / 2, low, 0.03, "view " + view + " between steps");
+            assertTrue(low > Math.floor(z) * 0.5 - 0.03, "view " + view + " sunk to " + low + " at z " + z);
         }
     }
 
@@ -143,7 +181,7 @@ class GetUpTest {
         }
         GetUp way = new GetUp(sim, yaw, false);
         while (way.left() > 0) {
-            way.step(sim, yaw, 0);
+            way.step(sim, yaw, 0, FLOOR);
         }
         double[] at = way.spot(sim);
         RagdollPose lying = new RagdollPose(), up = new RagdollPose();

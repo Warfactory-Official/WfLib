@@ -26,8 +26,6 @@ public final class KnockdownServer {
     private static final double MAX_SEVERITY = 3.0;
     private static final double CALM_SPEED = 0.6;
     private static final int STAGGER_TICKS = 14;
-    /** AHF blends DOWNED -> PRONE this long, hidden under the still drawn body. */
-    private static final int STANCE_BLEND = 12;
     private static final double PRONE_BLAST = 0.5;
 
     private static final Map<ServerPlayer, State> STATES = new ConcurrentHashMap<>();
@@ -194,8 +192,12 @@ public final class KnockdownServer {
                 s.rising = false;
                 s.calm = 0;
             } else {
-                if (Knockdowns.endsProne() && left <= STANCE_BLEND) {
-                    prone(p);
+                if (left <= Ragdolls.STANCE_LEAD) {
+                    if (Knockdowns.endsProne()) {
+                        prone(p);
+                    } else if (AhfStance.getOrCreate(p).downed()) {
+                        AhfStance.setDowned(p, false);
+                    }
                 }
                 if (left == 0) {
                     rise(p, s);

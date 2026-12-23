@@ -49,6 +49,12 @@ public final class Ragdolls {
         return WFSystems.enabled("ragdoll") && RagdollServer.getUp(player, stand);
     }
 
+    /**
+     * {@link #getUpLeft} from which the AHF stance changes: its blend out of DOWNED (12 ticks + sync) hides under the still
+     * drawn body.
+     */
+    public static final int STANCE_LEAD = 16;
+
     /** Server: ticks until up, 0 arrived, -1 not getting up (interrupted: downed, carried, floor gone). */
     public static int getUpLeft(ServerPlayer player) {
         return WFSystems.enabled("ragdoll") ? RagdollServer.getUpLeft(player) : -1;

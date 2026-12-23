@@ -70,12 +70,14 @@ final class GetUp {
     private static final Key[] PIVOT_UP = {PIVOT[0], PIVOT[1], HALF_KNEEL, STAND};
 
     private static final int[] TRUNK = {Skeleton.TORSO, Skeleton.CHEST, Skeleton.HEAD};
-    /** Half width kept out of walls; half height of the slice tested, clear of the floor lain on. */
-    private static final double GIRTH = 0.24, BAND = 0.1;
+    /** Half width kept out of walls, > the standing box's; half height of the slice tested, clear of the floor lain on. */
+    private static final double GIRTH = 0.301, BAND = 0.1;
     private static final int SETTLE = 8;
     /** View swung round on the way, deg/tick. */
     private static final double TURN_RATE = 10;
     private static final double FOLLOW = 0.4, FLOOR_FOLLOW = 0.3;
+    /** Highest edge a limb is lifted onto, deepest floor looked for; m. */
+    private static final double STEP = 0.55, DROP = 1.2;
     /** Contact weight falls off with height over the floor, m. */
     private static final double CONTACT = 0.03;
     /** Grip of a limb on its way: arms spreading out, the foot stepping. Planted, it drags the body along. */
@@ -152,12 +154,16 @@ final class GetUp {
         return Math.max(0, total - age);
     }
 
-    /** One tick. {@code ground}: what carries the body, world y. */
-    void step(Ragdoll sim, double viewYaw, double ground) {
+    /** Standing pose reached or close: the entity may stand there. */
+    boolean upright(int within) {
+        return stand && left() <= within;
+    }
+
+    /** One tick. {@code ground}: what carries the torso, world y. */
+    void step(Ragdoll sim, double viewYaw, double ground, Ragdoll.World world) {
         age++;
         // Continuous past 180: never flips the way round.
         turn += Math.clamp(wrap(viewYaw - from - turn), -TURN_RATE, TURN_RATE);
-        floor += (ground - floor) * FLOOR_FOLLOW;
 
         int k = 0;
         double t = age;
@@ -183,11 +189,11 @@ final class GetUp {
             int leg = step == side > 0 ? Skeleton.RIGHT_LEG : Skeleton.LEFT_LEG;
             Arrays.fill(grip, leg, leg + 2, SWEEP);
         }
-        place(sim, grip);
+        place(sim, grip, ground, world);
     }
 
     /** FK from the torso; what touches the floor stays where it is, the rest moves over it. */
-    private void place(Ragdoll sim, double[] grip) {
+    private void place(Ragdoll sim, double[] grip, double ground, Ragdoll.World world) {
         int n = skeleton.bodies;
         double[] x = new double[n * 3];
         Quaterniond[] q = new Quaterniond[n];
@@ -220,6 +226,17 @@ final class GetUp {
             dz += w * (sim.x[i * 3 + 2] + was.z - x[i * 3 + 2] - now.z);
             sum += w;
         }
+        double need = ground;
+        for (int i = 0; i < n; i++) {
+            // Hands would lift the knees off the step below: they may sink into an edge instead.
+            if (i < Skeleton.LEFT_ARM || i > Skeleton.RIGHT_FOREARM) {
+                Vector3d at = q[i].transform(new Vector3d(corner[i]));
+                double cx = x[i * 3] + dx / sum, cz = x[i * 3 + 2] + dz / sum, y = floor + bottom[i] - low;
+                double top = Math.max(top(world, cx, y, cz), top(world, cx + at.x, y, cz + at.z));
+                need = Math.max(need, top - (bottom[i] - low));
+            }
+        }
+        floor += (need - floor) * FLOOR_FOLLOW;
         for (int i = 0; i < n; i++) {
             sim.x[i * 3] = x[i * 3] + dx / sum;
             sim.x[i * 3 + 1] = x[i * 3 + 1] + floor - low;
@@ -231,6 +248,20 @@ final class GetUp {
         }
         Arrays.fill(sim.v, 0);
         Arrays.fill(sim.w, 0);
+    }
+
+    /** Highest floor around {@code y} a limb can rest on; -inf without one. */
+    private static double top(Ragdoll.World world, double x, double y, double z) {
+        int n = world.collect(x - 0.01, y - DROP, z - 0.01, x + 0.01, y + STEP, z + 0.01);
+        double[] b = world.boxes();
+        double top = Double.NEGATIVE_INFINITY;
+        for (int k = 0; k < n * 6; k += 6) {
+            if (b[k + 4] <= y + STEP && b[k + 4] > top && b[k] < x + 0.01 && b[k + 3] > x - 0.01 && b[k + 2] < z + 0.01
+                    && b[k + 5] > z - 0.01) {
+                top = b[k + 4];
+            }
+        }
+        return top;
     }
 
     private static Vector3d lowest(Quaterniond q, double[] h) {

@@ -17,7 +17,7 @@ System `knockdown`, requires `ragdoll`. Input seam: `damage.api.BodyImpulses` (p
 - Shots in tests: wait ~40 ticks after a get-up, a rising body holds the plate elsewhere. FakePlayer: add to the level or rounds miss; never pushes hulls itself.
 - Tune reflexes on averages over a speed sweep (`RagdollTest`); single falls are chaotic.
 
-- Get-up = server poses over the pose stream, DOWNED -> PRONE switched 12 ticks before its end (AHF blend hidden under the drawn body).
+- Get-up = server poses over the pose stream, DOWNED lifted `STANCE_LEAD` before its end, else the released body kneels and rises again. AHF accepts it only where the box fits => entity on `risenSpot` by then.
 - AHF tilts any rig pose of weight < 1 again => blend into PRONE hands the pose over untilted, else legs swing overhead.
 - FakePlayer never ticks its stance: prone arms / head read off it are not the drawn ones.
 
@@ -32,5 +32,5 @@ System `knockdown`, requires `ragdoll`. Input seam: `damage.api.BodyImpulses` (p
 ## Gaps
 - Hull collision: boxes, not convex shapes; a turning hull adds no surface speed; pressing down is ignored (no crushing). Decks still not solid.
 - `ExplosionNukeGeneric` does not post.
-- Get-up: limbs clip walls (head + trunk held out); no headroom / floor => plain 14 tick blend; end pose = unarmed, a held gun's arms blend in after.
+- Get-up: limbs clip walls (head + trunk held out), hands sink into steps; no headroom / floor => plain 14 tick blend; end pose = unarmed, a held gun's arms blend in after.
 - Mid-air flail and hand-to-wound not seen in game.
