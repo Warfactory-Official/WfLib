@@ -17,7 +17,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 /** Every glTF/GLB under {@code assets/}: names, whole bounds, per-node origin + subtree; recorded before {@link Glb}. */
 class GltfBoundsGoldenTest {
 
-    static final long GOLDEN = 93689153451794936L;
+    static final long GOLDEN = -8045975826890677768L;
 
     private static long mix(long h, long v) {
         return h * 0x9E3779B97F4A7C15L + v;

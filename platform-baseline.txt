@@ -211,6 +211,8 @@ src/main/java/com/wf/wflib/barrel/api/Barrels.java:net.neoforged.neoforge.regist
 src/main/java/com/wf/wflib/barrel/api/SpareBarrel.java:net.minecraft.network.codec.ByteBufCodecs
 src/main/java/com/wf/wflib/barrel/api/SpareBarrel.java:net.minecraft.network.codec.StreamCodec
 src/main/java/com/wf/wflib/build/BuildSystem.java:net.neoforged.neoforge.common.NeoForge
+src/main/java/com/wf/wflib/build/gametest/BuildGameTest.java:net.minecraft.gametest.framework.GameTest
+src/main/java/com/wf/wflib/build/gametest/BuildGameTest.java:net.neoforged.neoforge.gametest.PrefixGameTestTemplate
 src/main/java/com/wf/wflib/cam/CamConfig.java:net.neoforged.neoforge.common.ModConfigSpec
 src/main/java/com/wf/wflib/cam/CamSystem.java:net.minecraft.core.component.DataComponentType
 src/main/java/com/wf/wflib/cam/CamSystem.java:net.neoforged.neoforge.common.NeoForge
