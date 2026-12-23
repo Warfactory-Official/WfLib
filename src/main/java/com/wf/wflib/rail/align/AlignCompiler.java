@@ -2,6 +2,7 @@ package com.wf.wflib.rail.align;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import com.wf.wflib.rail.api.AlignElement;
 import com.wf.wflib.rail.api.AlignPoint;
 import com.wf.wflib.rail.api.AlignProblem;
@@ -85,7 +86,34 @@ public final class AlignCompiler {
 
         clampOverruns(points, deflection, tangentLength, radius, problems);
 
-        return new AlignResult(build(points, deflection, turn, tangentLength, radius), problems);
+        double[] chainage = new double[count];
+        Centreline line = build(points, deflection, turn, tangentLength, radius, chainage);
+        checkGrades(points, chainage, designClass, problems);
+        return new AlignResult(line, problems);
+    }
+
+    /** Mean grade between set heights: vertical easing makes the track steeper in between. */
+    private static void checkGrades(List<AlignPoint> points, double[] chainage, DesignClass designClass,
+                                    List<AlignProblem> problems) {
+        int from = -1;
+        for (int i = 0; i < points.size(); i++) {
+            if (!points.get(i).hasHeight()) {
+                continue;
+            }
+            if (from >= 0) {
+                double rise = Math.abs(points.get(i).height() - points.get(from).height());
+                double run = chainage[i] - chainage[from];
+                boolean tooSteep = rise > run * DesignClass.YARD.maxGrade();
+                if (tooSteep || rise > run * designClass.maxGrade()) {
+                    double allowed = tooSteep ? DesignClass.YARD.maxGrade() : designClass.maxGrade();
+                    String message = String.format(Locale.ROOT,
+                            "%.0f blocks up or down in %.0f from point %d; %s takes %.0f or less",
+                            rise, run, from + 1, tooSteep ? "any track" : "this class", Math.floor(run * allowed));
+                    problems.add(tooSteep ? AlignProblem.error(i, message) : AlignProblem.warning(i, message));
+                }
+            }
+            from = i;
+        }
     }
 
     /**
@@ -121,7 +149,7 @@ public final class AlignCompiler {
     }
 
     private static Centreline build(List<AlignPoint> points, double[] deflection, double[] turn,
-                                    double[] tangentLength, double[] radius) {
+                                    double[] tangentLength, double[] radius, double[] chainage) {
         List<AlignElement> elements = new ArrayList<>();
         int count = points.size();
 
@@ -131,6 +159,7 @@ public final class AlignCompiler {
 
         for (int i = 1; i < count - 1; i++) {
             if (tangentLength[i] <= 0.0 || radius[i] <= 0.0) {
+                chainage[i] = total + Math.hypot(points.get(i).x() - cursorX, points.get(i).z() - cursorZ);
                 continue;
             }
             AlignPoint prev = points.get(i - 1);
@@ -170,6 +199,7 @@ public final class AlignCompiler {
             AlignElement.Curve curve = new AlignElement.Curve(centreX, centreZ, radius[i], startAngle,
                     sign * deflection[i]);
             elements.add(curve);
+            chainage[i] = total + curve.length() / 2.0;
             total += curve.length();
 
             AlignElement.Sample end = curve.at(curve.length());
@@ -183,6 +213,7 @@ public final class AlignCompiler {
             elements.add(run);
             total += run.length();
         }
+        chainage[count - 1] = total;
 
         return new Centreline(List.copyOf(elements), total);
     }
