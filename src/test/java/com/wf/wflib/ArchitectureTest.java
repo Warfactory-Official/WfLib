@@ -59,6 +59,7 @@ class ArchitectureTest {
             Map.entry("backpack", Set.of("probe", "armor")),
             Map.entry("carry", Set.of("ragdoll")),
             Map.entry("corpse", Set.of("backpack", "carry")),
+            Map.entry("grenade", Set.of("armor")),
             Map.entry("hazard", Set.of("armor")),
             Map.entry("radiation", Set.of("hazard")),
             Map.entry("anomaly", Set.of("hazard")),

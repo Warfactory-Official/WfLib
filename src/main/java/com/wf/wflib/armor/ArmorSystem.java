@@ -11,6 +11,9 @@ import com.wf.wflib.armor.api.ArmorProfiles;
 import com.wf.wflib.armor.api.ProtectionType;
 import com.wf.wflib.armor.api.client.ArmorPieceClient;
 import com.wf.wflib.armor.api.client.ViewOverlayClient;
+import com.wf.wflib.armor.api.shield.ShieldItem;
+import com.wf.wflib.armor.api.shield.Shields;
+import com.wf.wflib.armor.api.shield.client.ShieldClient;
 import com.wf.wflib.armor.api.exo.client.ExoClient;
 import com.wf.wflib.armor.api.exo.client.ExoPopupClient;
 import com.wf.wflib.armor.api.exo.EnergyCellItem;
@@ -87,8 +90,11 @@ public final class ArmorSystem implements WFSystem {
                 out.accept(cell.get());
                 out.accept(cell.get().full());
             }
+            out.accept(ShieldItem.RIOT.get());
         });
         EnergyCellItem.ITEMS.register(modBus);
+        ShieldItem.ITEMS.register(modBus);
+        NeoForge.EVENT_BUS.register(Shields.class);
         modBus.addListener(RegisterCapabilitiesEvent.class, EnergyCellItem::registerCapabilities);
         modBus.addListener(RegisterCapabilitiesEvent.class, com.wf.wflib.armor.api.exo.ExoCellStorage::registerCapabilities);
         active = true;
@@ -140,6 +146,7 @@ public final class ArmorSystem implements WFSystem {
     @Override
     public void registerClient(IEventBus modBus) {
         NeoForge.EVENT_BUS.register(ArmorPieceClient.class);
+        ShieldClient.register(modBus);
         if (WFSystems.enabled("probe")) {
             DressProbe.registerClient();
         }

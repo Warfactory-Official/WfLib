@@ -1,5 +1,8 @@
 package com.wf.wflib.grenade.api;
 
+import com.wf.wflib.armor.ArmorSystem;
+import com.wf.wflib.armor.api.shield.Shields;
+import com.wf.wflib.round.api.RoundDamageSource;
 import com.wf.wflib.core.api.HitRouter;
 import com.wf.ahf.hit.HitRegistration;
 import com.wf.ahf.part.HitboxPart;
@@ -33,6 +36,13 @@ import java.util.EnumMap;
 public final class FragRays {
 
     private FragRays() {
+    }
+
+    /** The holder's own padded box ends ahead of the plate: looked for that much deeper. */
+    private static boolean shielded(Level level, Vec3 pos, Vec3 entry, Vec3 dir, Entity victim) {
+        Shields.Struck s = Shields.first(level, pos, entry.add(dir.scale(2 * Rounds.PICK_INFLATE)),
+                RoundDamageSource.LIVE, null);
+        return s != null && (s.holder() == victim || s.at().distanceToSqr(pos) < entry.distanceToSqr(pos));
     }
 
     public record Result(int victims, int hits) {
@@ -106,6 +116,9 @@ public final class FragRays {
                 }
                 if (level.clip(new ClipContext(pos, entry, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE,
                         CollisionContext.empty())).getType() != HitResult.Type.MISS) {
+                    continue;
+                }
+                if (ArmorSystem.active() && shielded(level, pos, entry, dir, victim)) {
                     continue;
                 }
                 float share = (float) (perHit * Math.exp(-entry.distanceTo(pos) / decay));

@@ -92,6 +92,12 @@ src/main/java/com/wf/wflib/armor/api/exo/LifeSupport.java:net.minecraft.world.it
 src/main/java/com/wf/wflib/armor/api/exo/client/ExoClient.java:net.neoforged.neoforge.client.event.ClientTickEvent
 src/main/java/com/wf/wflib/armor/api/exo/client/ExoPopupClient.java:net.minecraft.client.gui.GuiGraphics
 src/main/java/com/wf/wflib/armor/api/module/ModuleSlots.java:net.minecraft.world.item.component.ItemContainerContents
+src/main/java/com/wf/wflib/armor/api/shield/ShieldItem.java:net.minecraft.world.InteractionResultHolder
+src/main/java/com/wf/wflib/armor/api/shield/ShieldItem.java:net.minecraft.world.item.UseAnim
+src/main/java/com/wf/wflib/armor/api/shield/ShieldItem.java:net.neoforged.neoforge.registries.DeferredHolder
+src/main/java/com/wf/wflib/armor/api/shield/Shields.java:net.neoforged.neoforge.event.tick.LevelTickEvent
+src/main/java/com/wf/wflib/armor/api/shield/client/ShieldClient.java:net.minecraft.client.resources.PlayerSkin
+src/main/java/com/wf/wflib/armor/api/shield/client/ShieldClient.java:net.neoforged.neoforge.common.NeoForge
 src/main/java/com/wf/wflib/armor/gametest/ArmorGameTest.java:net.minecraft.core.component.DataComponents
 src/main/java/com/wf/wflib/armor/gametest/ArmorGameTest.java:net.minecraft.gametest.framework.GameTest
 src/main/java/com/wf/wflib/armor/gametest/ArmorGameTest.java:net.minecraft.world.entity.npc.Villager
@@ -112,6 +118,9 @@ src/main/java/com/wf/wflib/armor/gametest/ExoGameTest.java:net.minecraft.gametes
 src/main/java/com/wf/wflib/armor/gametest/ExoGameTest.java:net.minecraft.world.item.alchemy.PotionContents
 src/main/java/com/wf/wflib/armor/gametest/ExoGameTest.java:net.neoforged.neoforge.capabilities.Capabilities
 src/main/java/com/wf/wflib/armor/gametest/ExoGameTest.java:net.neoforged.neoforge.gametest.PrefixGameTestTemplate
+src/main/java/com/wf/wflib/armor/gametest/ShieldGameTest.java:net.minecraft.gametest.framework.GameTest
+src/main/java/com/wf/wflib/armor/gametest/ShieldGameTest.java:net.minecraft.world.entity.monster.Husk
+src/main/java/com/wf/wflib/armor/gametest/ShieldGameTest.java:net.neoforged.neoforge.gametest.PrefixGameTestTemplate
 src/main/java/com/wf/wflib/artifact/api/ArtifactContent.java:net.neoforged.neoforge.registries.DeferredHolder
 src/main/java/com/wf/wflib/artifact/api/ArtifactSounds.java:net.neoforged.neoforge.registries.DeferredHolder
 src/main/java/com/wf/wflib/artifact/api/Artifacts.java:net.neoforged.neoforge.common.NeoForge

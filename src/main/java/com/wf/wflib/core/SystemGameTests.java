@@ -8,6 +8,7 @@ import com.wf.wflib.armor.gametest.ArmorGameTest;
 import com.wf.wflib.armor.gametest.ArmorLabGameTest;
 import com.wf.wflib.armor.gametest.DressGameTest;
 import com.wf.wflib.armor.gametest.ExoGameTest;
+import com.wf.wflib.armor.gametest.ShieldGameTest;
 import com.wf.wflib.artifact.gametest.ArtifactGameTest;
 import com.wf.wflib.artifact.gametest.BoltGameTest;
 import com.wf.wflib.carry.gametest.CarryGameTest;
@@ -152,6 +153,7 @@ public final class SystemGameTests {
             Map.entry("compat", List.of(ItemMassGameTest.class)),
             Map.entry("armor", List.of(ArmorGameTest.class,
                     ExoGameTest.class,
+                    ShieldGameTest.class,
                     DressGameTest.class,
                     ArmorLabGameTest.class)),
             Map.entry("soldier", List.of(VoiceGameTest.class, LightGameTest.class,

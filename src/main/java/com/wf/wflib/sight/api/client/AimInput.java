@@ -23,12 +23,16 @@ public final class AimInput {
     private int pressAt;
 
     public void tick(boolean down, int now) {
+        tick(down, now, HOLD_TICKS);
+    }
+
+    public void tick(boolean down, int now, int holdTicks) {
         if (down && !this.down) {
             pressAt = now;
         } else if (!down && this.down && !hold) {
             ads = !ads;
         }
-        hold = down && now - pressAt >= HOLD_TICKS;
+        hold = down && now - pressAt >= holdTicks;
         this.down = down;
     }
 

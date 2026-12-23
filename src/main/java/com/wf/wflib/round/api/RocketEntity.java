@@ -1,5 +1,7 @@
 package com.wf.wflib.round.api;
 
+import com.wf.wflib.armor.ArmorSystem;
+import com.wf.wflib.armor.api.shield.Shields;
 import com.wf.wflib.damage.api.event.ProjectileStrikeEvent;
 import com.wf.wflib.core.api.ChunkTicketOps;
 import com.wf.wflib.damage.api.Threat;
@@ -139,8 +141,15 @@ public class RocketEntity extends Entity implements InterceptTarget, ThreatSourc
         Vec3 to = from.add(v);
         BlockHitResult block = Rounds.clipLoaded(level, from, to);
         Vec3 end = block.getType() == HitResult.Type.MISS ? to : block.getLocation();
+        Shields.Struck shield = ArmorSystem.active()
+                ? Shields.first(level, from, end, RoundDamageSource.LIVE, root) : null;
+        Entity covered = shield == null ? null : shield.holder();
+        if (shield != null) {
+            end = shield.at();
+        }
         boolean inside = false;
-        for (Rounds.EntityHit eh : Rounds.entityHits(level, from, end, canHit, RoundDamageSource.LIVE)) {
+        for (Rounds.EntityHit eh : Rounds.entityHits(level, from, end,
+                covered == null ? canHit : canHit.and(e -> e != covered), RoundDamageSource.LIVE)) {
             if (eh.entity.getId() == this.passing) {
                 inside = true;
                 continue;
@@ -160,6 +169,11 @@ public class RocketEntity extends Entity implements InterceptTarget, ThreatSourc
         }
         if (!inside) {
             this.passing = -1;
+        }
+        if (shield != null) {
+            Rounds.throughShield(level, this.preset, shield, v, false, 0L);
+            this.detonate(level, shield.at());
+            return;
         }
         if (block.getType() == HitResult.Type.BLOCK) {
             NeoForge.EVENT_BUS.post(new RoundImpactEvent(level, this.preset, block, v));

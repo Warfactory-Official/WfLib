@@ -20,6 +20,7 @@ import com.wf.wflib.damage.api.Threat;
 import com.wf.wflib.damage.api.ThreatKind;
 import com.wf.wflib.armor.ArmorSystem;
 import com.wf.wflib.armor.api.ArmorResolution;
+import com.wf.wflib.armor.api.shield.Shields;
 import com.wf.wflib.missile.api.DetonationChunkGuard;
 import com.wf.wflib.damage.api.DamageClass;
 import com.wf.wflib.damage.api.WFDamage;
@@ -588,9 +589,17 @@ public final class Rounds implements SimKind<RoundBatch> {
                     }
                 }
             }
+            Shields.Struck shield = sweep == DARK || !preset.entityContact() || !ArmorSystem.active() ? null
+                    : Shields.first(level, from, end, when, shooterRoot);
+            if (shield != null) {
+                end = shield.at();
+            }
             List<Entity> done = struck;
+            // Padded body boxes reach past a raised plate: its holder waits for what comes through.
+            Entity covered = shield == null ? null : shield.holder();
             List<EntityHit> hits = sweep == DARK ? List.of() : entityHits(level, from, end,
-                    done == null ? canHit : e -> canHit.test(e) && !done.contains(e), when);
+                    done == null && covered == null ? canHit
+                            : e -> e != covered && canHit.test(e) && (done == null || !done.contains(e)), when);
             if (sweep != DARK && !RoundConfig.snapshot().rewindWholeFlight()) {
                 // Spent by a step that swept entities: a retried (decoding) or dark step keeps it.
                 b.rewind[i] = 0;
@@ -656,6 +665,28 @@ public final class Rounds implements SimKind<RoundBatch> {
             }
             if (sweep != DARK && preset.entityContact() && RoundConfig.snapshot().nearMissRadius() > 0.0) {
                 nearMiss(level, preset, shooterRoot, from, end, velocity, struck);
+            }
+            if (shield != null && glanced == null) {
+                Vec3 out = throughShield(level, preset, shield, velocity, b.ricochets[i] > 0,
+                        BlockPen.mix(seed ^ shield.holder().getId()));
+                if (out == null) {
+                    if (kinetic(preset)) {
+                        end(level, b, i, shield.at(), RoundEnd.ENTITY);
+                    } else {
+                        detonate(level, b, i, shield.at(), shooter, RoundEnd.ENTITY);
+                    }
+                    return false;
+                }
+                double left = Math.max(0.0, from.distanceTo(to) - from.distanceTo(shield.at())) / velocity.length();
+                velocity = out;
+                from = BlockPen.resume(shield.at(), velocity);
+                to = from.add(velocity.scale(left));
+                redirected = true;
+                sweep = span(level, from, to);
+                if (sweep != LOADED && terrain == null) {
+                    terrain = AsyncTerrainSource.of(level);
+                }
+                continue;
             }
             Vec3 bounceAt = null;
             Vec3 bounce = null;
@@ -1456,6 +1487,25 @@ public final class Rounds implements SimKind<RoundBatch> {
         RoundNetwork.sync(level, b, i);
     }
 
+    private static boolean kinetic(KineticPreset preset) {
+        return INERT.equals(preset.warheadId()) && preset.payload() == null;
+    }
+
+    /** Plate charged with the hit. @return velocity behind it; null = stopped, or a warhead that goes off on it */
+    @Nullable
+    static Vec3 throughShield(ServerLevel level, KineticPreset preset, Shields.Struck shield, Vec3 velocity,
+                              boolean tumbling, long seed) {
+        double speed = velocity.length();
+        double capacity = kinetic(preset) ? BlockPen.capacity(preset.blockPen() * (tumbling ? Ricochet.TUMBLE_PEN
+                : 1.0f), preset.muzzleSpeed(), speed) : 0.0;
+        double spent = capacity <= 0.0 ? 1.0 : Math.min(1.0, shield.cost() / capacity);
+        Vec3 out = spent >= 1.0 ? null : BlockPen.deflect(velocity.scale(1.0 / speed), spent * BlockPen.MAX_DEFLECTION,
+                seed).scale(speed * Math.sqrt(1.0 - spent));
+        Shields.struck(level, shield, Math.min(shield.cost(), capacity),
+                (out == null ? velocity : velocity.subtract(out)).scale(preset.mass() * 20.0));
+        return out;
+    }
+
     private static void expireParked(ServerLevel level, RoundBatch b) {
         long now = level.getGameTime();
         for (Map.Entry<Long, RoundBatch.Parked> e : new ArrayList<>(b.parked.entrySet())) {
@@ -1502,7 +1552,7 @@ public final class Rounds implements SimKind<RoundBatch> {
         float damage = impactDamage(preset, velocity) * damageScale;
         // passesThroughEntities: already flies on untouched.
         if (answer == ProjectileStrikeEvent.Outcome.PROCEED && preset.detonateOnEntity() && !Double.isNaN(eh.depth)
-                && preset.blockPen() > 0.0f && INERT.equals(preset.warheadId()) && preset.payload() == null) {
+                && preset.blockPen() > 0.0f && kinetic(preset)) {
             LivingEntity living = eh.entity instanceof LivingEntity l ? l : null;
             Vec3 out = BodyPen.through(preset, living, eh.depth, eh.crossed, source,
                     living == null ? damage : damage * headshotFactor(preset, living, eh), velocity, tumbling,
