@@ -13,11 +13,6 @@ import net.minecraft.world.level.block.state.properties.RailShape;
 /**
  * Puts one block of track in the world.
  *
- * <p>Vanilla track, which is the only kind this game has without Immersive Railroading. IR's track is
- * not a block at all but a multi-block structure registered into a graph that stock is positioned along,
- * so laying it means driving IR's own builder rather than writing blocks; see RAIL-PLAN §5.1. Nothing
- * here would produce runnable IR track and it does not pretend to.</p>
- *
  * <p>Every rail is written twice, and the second write is the point of this class. Placing a rail runs
  * vanilla's own connection logic, which reshapes both the new piece and its neighbours to whatever it
  * thinks they should join to: laying into a junction, or across an older line, that guess is wrong and

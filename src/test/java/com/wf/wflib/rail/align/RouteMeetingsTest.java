@@ -109,18 +109,4 @@ class RouteMeetingsTest {
         assertTrue(!meetings.get(0).sameOwner(),
                 "a switch into another faction's main line is theirs to build, not ours");
     }
-
-    @Test
-    @DisplayName("the chainages a meeting reports are where track has to be joined")
-    void breaksAreTheChainages() {
-        Alignment main = route("east main", RED, 0.0, 0.0, 400.0, 0.0);
-        Alignment branch = route("quarry branch", RED, 200.0, 0.0, 300.0, 120.0);
-        List<RouteMeeting> meetings = RouteMeetings.find(List.of(main, branch));
-
-        List<Double> breaks = RouteMeetings.breaksOn(meetings, main.id());
-        assertEquals(1, breaks.size());
-        assertEquals(200.0, breaks.get(0), 4.0);
-        assertTrue(RouteMeetings.breaksOn(meetings, UUID.randomUUID()).isEmpty(),
-                "a route with no meetings has no joins forced on it");
-    }
 }

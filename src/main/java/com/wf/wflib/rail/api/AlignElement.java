@@ -3,10 +3,6 @@ package com.wf.wflib.rail.api;
 /**
  * One piece of compiled centreline: a straight, or a circular arc.
  *
- * <p>These two are all a horizontal alignment is. They map onto IR's {@code STRAIGHT} and
- * {@code TURN_V2} one for one, which is the point: the compiler emits geometry IR can already build
- * rather than geometry we would then have to approximate.</p>
- *
  * <p>Angles are headings in radians, measured from +X toward +Z, which is how {@link Math#atan2} with
  * {@code (dz, dx)} reports them. Keeping one convention everywhere is worth more than picking the
  * prettiest one.</p>

@@ -16,7 +16,6 @@ import com.wf.wflib.rail.align.AlignmentEdits;
 import com.wf.wflib.rail.align.AlignmentProgress;
 import com.wf.wflib.rail.api.DesignClass;
 import com.wf.wflib.rail.align.LineColour;
-import com.wf.wflib.rail.align.RouteMeeting;
 import com.wf.wflib.rail.align.RouteMeetings;
 import com.wf.wflib.rail.excavate.CarveVolume;
 import com.wf.wflib.rail.excavate.TunnelProfile;
@@ -25,13 +24,7 @@ import com.wf.wflib.rail.excavate.ChunkClaims;
 import com.wf.wflib.rail.build.BoreTrain;
 import com.wf.wflib.rail.build.RailWorks;
 import com.wf.wflib.rail.build.TrackJob;
-import com.wf.wflib.rail.build.ir.IrJunction;
-import com.wf.wflib.rail.build.ir.IrRoll;
-import com.wf.wflib.rail.build.ir.IrStock;
-import com.wf.wflib.rail.build.ir.IrTrackClear;
-import com.wf.wflib.rail.build.ir.IrTurnout;
 import com.wf.wflib.rail.demo.FivePoints;
-import com.wf.wflib.rail.demo.FivePointsCheck;
 import com.wf.wflib.rail.plan.Leg;
 import com.wf.wflib.rail.plan.RailGraph;
 import com.wf.wflib.rail.plan.RailStationData;
@@ -39,7 +32,6 @@ import com.wf.wflib.rail.supply.Bill;
 import com.wf.wflib.rail.supply.Depot;
 import com.wf.wflib.rail.supply.Stores;
 import com.wf.wflib.rail.demo.FivePointsFixture;
-import com.wf.wflib.rail.demo.FivePointsStock;
 import com.wf.wflib.rail.excavate.ExcavationService;
 import com.wf.wflib.rail.excavate.LightingPolicy;
 import com.wf.wflib.rail.excavate.SectionProbe;
@@ -64,7 +56,6 @@ import java.util.Collection;
 import java.util.List;
 import java.util.Locale;
 import java.util.UUID;
-import java.util.function.Consumer;
 import net.minecraft.world.Container;
 import net.minecraft.world.item.Item;
 
@@ -76,10 +67,7 @@ public final class RailCommands {
 
     @SubscribeEvent
     public static void onRegisterCommands(RegisterCommandsEvent event) {
-        // The planning layer is not gated on Immersive Railroading, so neither is the part of this
-        // command that reads it: a route is worth surveying and arguing about before there is any track
-        // to lay on it. Everything that drives the excavator is.
-        var root = Commands.literal("wfrail")
+        event.getDispatcher().register(Commands.literal("wfrail")
                 .requires(source -> source.hasPermission(2))
                 .then(Commands.literal("routes")
                         .executes(ctx -> routes(ctx.getSource())))
@@ -142,38 +130,14 @@ public final class RailCommands {
                                                         DoubleArgumentType.getDouble(ctx, "speed")))))))
                 .then(Commands.literal("track")
                         .executes(ctx -> track(ctx.getSource(), RailConfig.TUNNEL_PROFILE.get(), null))
-                        .then(Commands.literal("clear")
-                                .executes(ctx -> trackClear(ctx.getSource(),
-                                        RailConfig.TUNNEL_PROFILE.get(), null))
-                                .then(Commands.argument("floor",
-                                                IntegerArgumentType.integer(-64, 320))
-                                        .executes(ctx -> trackClear(ctx.getSource(),
-                                                RailConfig.TUNNEL_PROFILE.get(), floorOf(ctx)))))
-                        .then(Commands.literal("check")
-                                .executes(ctx -> trackCheck(ctx.getSource(), null))
-                                .then(Commands.argument("floor",
-                                                IntegerArgumentType.integer(-64, 320))
-                                        .executes(ctx -> trackCheck(ctx.getSource(), floorOf(ctx)))))
                         .then(Commands.argument("profile", StringArgumentType.word())
                                 .suggests(PROFILE_SUGGESTIONS)
                                 .executes(ctx -> track(ctx.getSource(), nameOf(ctx), null))
                                 .then(Commands.argument("floor", IntegerArgumentType.integer(-64, 320))
                                         .executes(ctx -> track(ctx.getSource(), nameOf(ctx),
                                                 floorOf(ctx))))))
-                .then(Commands.literal("stock")
-                        .executes(ctx -> stockList(ctx.getSource()))
-                        .then(Commands.argument("stock", StringArgumentType.greedyString())
-                                .suggests(STOCK_SUGGESTIONS)
-                                .executes(ctx -> stock(ctx.getSource(),
-                                        StringArgumentType.getString(ctx, "stock")))))
                 .then(Commands.literal("junctions")
-                        .executes(ctx -> junctions(ctx.getSource()))
-                        .then(Commands.literal("build")
-                                .executes(ctx -> buildJunctions(ctx.getSource(), null))
-                                .then(Commands.argument("floor",
-                                                IntegerArgumentType.integer(-64, 320))
-                                        .executes(ctx -> buildJunctions(ctx.getSource(),
-                                                floorOf(ctx))))))
+                        .executes(ctx -> junctions(ctx.getSource())))
                 .then(Commands.literal("dispatch")
                         .executes(ctx -> dispatch(ctx.getSource(), null))
                         .then(Commands.argument("speed", DoubleArgumentType.doubleArg(0.5D, 64.0D))
@@ -205,12 +169,6 @@ public final class RailCommands {
                                                                 StringArgumentType.getString(ctx, "from"),
                                                                 StringArgumentType.getString(ctx, "to"),
                                                                 DoubleArgumentType.getDouble(ctx, "speed"))))))))
-                .then(Commands.literal("roll")
-                        .executes(ctx -> roll(ctx.getSource(), ROLL_LIMIT))
-                        .then(Commands.argument("blocks",
-                                        DoubleArgumentType.doubleArg(1.0, 20000.0))
-                                .executes(ctx -> roll(ctx.getSource(),
-                                        DoubleArgumentType.getDouble(ctx, "blocks")))))
                 .then(Commands.literal("demo")
                         .then(Commands.literal("survey")
                                 .executes(ctx -> demoSurvey(ctx.getSource(),
@@ -245,10 +203,6 @@ public final class RailCommands {
                                                 .executes(ctx -> demoBuild(ctx.getSource(),
                                                         DoubleArgumentType.getDouble(ctx, "speed"),
                                                         true, 1)))))
-                        .then(Commands.literal("check")
-                                .executes(ctx -> demoCheck(ctx.getSource())))
-                        .then(Commands.literal("stock")
-                                .executes(ctx -> demoStock(ctx.getSource())))
                         .then(Commands.literal("clear")
                                 .executes(ctx -> demoClear(ctx.getSource())))
                         .then(Commands.literal("tp")
@@ -271,12 +225,7 @@ public final class RailCommands {
                 .then(Commands.literal("profiles")
                         .executes(ctx -> profiles(ctx.getSource()))
                         .then(Commands.literal("reload")
-                                .executes(ctx -> reloadProfiles(ctx.getSource()))));
-        if (!RailCompat.isActive()) {
-            event.getDispatcher().register(root);
-            return;
-        }
-        event.getDispatcher().register(root
+                                .executes(ctx -> reloadProfiles(ctx.getSource()))))
                 .then(Commands.literal("status")
                         .executes(ctx -> status(ctx.getSource())))
                 .then(Commands.literal("stats")
@@ -396,12 +345,10 @@ public final class RailCommands {
         ServerLevel level = source.getLevel();
         ExcavationService service = ExcavationService.of(level);
         source.sendSuccess(() -> Component.literal(String.format(
-                "%s in %s: %d queued, %d in flight, %d attended, off-thread %s%s",
-                RailCompat.isForced() ? "rail forced on" : "rail active",
+                "%s: %d queued, %d in flight, %d attended, off-thread %s",
                 level.dimension().location(),
                 service.pending(), service.inFlight(), service.attended(),
-                RailConfig.EXCAVATION_ENABLED.get() ? "on" : "off",
-                RailCompat.trackGraphAvailable() ? ", track graph available" : "")), false);
+                RailConfig.EXCAVATION_ENABLED.get() ? "on" : "off")), false);
         return 1;
     }
 
@@ -553,49 +500,6 @@ public final class RailCommands {
                 submitted.torches() > 0 ? submitted.torches() + " torches" : "unlit",
                 submitted.stretches(), submitted.columns())), true);
         return submitted.columns();
-    }
-
-    private static final SuggestionProvider<CommandSourceStack> STOCK_SUGGESTIONS =
-            (ctx, builder) -> SharedSuggestionProvider.suggest(
-                    RailCompat.trackGraphAvailable()
-                            ? IrStock.names() : List.of(), builder);
-
-    /**
-     * Put a piece of Immersive Railroading stock where you are standing.
-     *
-     * <p>The counterpart of {@code /wfrail drive}: a machine that claims to have built a railway is
-     * only believed once something has run down it, and stock is normally placed by clicking the track
-     * with the item, which no automated check can do.</p>
-     */
-    private static int stock(CommandSourceStack source, String defId) {
-        if (!RailCompat.trackGraphAvailable()) {
-            source.sendFailure(Component.literal("Immersive Railroading is not installed,"
-                    + " so there is no stock to place"));
-            return 0;
-        }
-        Vec3 at = source.getPosition();
-        float yaw = source.getEntity() != null ? source.getEntity().getYRot() : 0.0f;
-        var placed = IrStock.spawn(source.getLevel(), at, yaw, defId);
-        if (placed.name() == null) {
-            source.sendFailure(Component.literal(placed.problem()
-                    + "; /wfrail stock lists what this install has"));
-            return 0;
-        }
-        source.sendSuccess(() -> Component.literal(String.format(Locale.ROOT,
-                "placed %s at %.0f, %.0f, %.0f on %.3fm gauge track", placed.name(), at.x, at.y, at.z,
-                placed.gauge())), true);
-        return 1;
-    }
-
-    private static int stockList(CommandSourceStack source) {
-        if (!RailCompat.trackGraphAvailable()) {
-            source.sendFailure(Component.literal("Immersive Railroading is not installed"));
-            return 0;
-        }
-        List<String> names = IrStock.names();
-        source.sendSuccess(() -> Component.literal(names.size() + " piece(s) of stock: "
-                + String.join(", ", names.subList(0, Math.min(names.size(), 40)))), false);
-        return names.size();
     }
 
     private static final SuggestionProvider<CommandSourceStack> CLASS_SUGGESTIONS =
@@ -1149,85 +1053,6 @@ public final class RailCommands {
     }
 
     /**
-     * Ask the track graph whether the route you are standing on actually carries a railway.
-     *
-     * <p>The only check that distinguishes a railway from a picture of one: stock runs where the graph
-     * says there is track, and a tunnel with sleepers down the middle of it looks finished either way.</p>
-     */
-    private static int trackCheck(CommandSourceStack source, Integer floor) {
-        if (!RailCompat.trackGraphAvailable()) {
-            source.sendFailure(Component.literal("Immersive Railroading is not installed,"
-                    + " so there is no track graph to ask"));
-            return 0;
-        }
-        Alignment route = routeAt(source);
-        if (route == null) {
-            return 0;
-        }
-        int floorY = floor != null ? floor : (int) Math.floor(source.getPosition().y);
-        var coverage = IrStock.check(source.getLevel(),
-                route.compile().centreline(), floorY, TRACK_CHECK_STEP);
-        String name = route.name().isEmpty() ? "unnamed route" : route.name();
-        if (coverage.complete()) {
-            source.sendSuccess(() -> Component.literal(name + ": " + coverage.describe()), false);
-        } else {
-            source.sendFailure(Component.literal(name + ": " + coverage.describe()));
-        }
-        return coverage.onTrack();
-    }
-
-    /** How finely {@code /wfrail track check} samples the route. Finer than one piece of track. */
-    private static final double TRACK_CHECK_STEP = 2.0;
-
-    /**
-     * Take this route's own track back out, so it can be laid again differently.
-     *
-     * <p>The other half of {@code /wfrail track}, and not a convenience: IR will not put a second
-     * anchor where one already is, so a line whose piece joins are in the wrong place stays that way
-     * however many times it is re-laid. Without this, "lay that route again with its joins at the
-     * junction" is advice nobody can act on.</p>
-     *
-     * <p>It takes out only pieces that are on this route <em>and</em> running the way it runs, so a line
-     * crossing this one keeps its own track through the crossing.</p>
-     */
-    private static int trackClear(CommandSourceStack source, String profileName, Integer floor) {
-        if (!RailCompat.trackGraphAvailable()) {
-            source.sendFailure(Component.literal("Immersive Railroading is not installed,"
-                    + " so there is no track graph to clear"));
-            return 0;
-        }
-        TunnelProfile profile = sectionNamed(source, profileName);
-        if (profile == null) {
-            return 0;
-        }
-        Alignment route = routeAt(source);
-        if (route == null) {
-            return 0;
-        }
-        ServerLevel level = source.getLevel();
-        var centreline = route.compile().centreline();
-        int floorY = floor != null ? floor : (int) Math.floor(source.getPosition().y);
-        CarveVolume.Corridor path = TunnelBuilder.corridor(centreline, 0.0, centreline.length(),
-                profile, floorY);
-        var box = path.bounds();
-        List<BlockPos> cells = new ArrayList<>();
-        for (int x = box.minX(); x <= box.maxX(); x++) {
-            for (int z = box.minZ(); z <= box.maxZ(); z++) {
-                // Anchors sit on the floor course, so one pass over it is the whole railway.
-                cells.add(new BlockPos(x, floorY, z));
-            }
-        }
-        int removed = IrTrackClear.remove(level,
-                cam72cam.mod.world.World.get(level), cells, centreline, profile.width() / 2.0 + 1.0);
-        String name = route.name().isEmpty() ? "unnamed route" : route.name();
-        source.sendSuccess(() -> Component.literal(removed == 0
-                ? name + " has no track of its own at y=" + floorY
-                : "took " + removed + " piece(s) of track out of " + name
-                        + "; /wfrail track lays it again"), true);
-        return removed;
-    }
-
-    /**
      * Every place two of this world's routes meet, and what each one has to be built as.
      *
      * <p>Read off the survey graph rather than off the ground, so it answers the question before
@@ -1247,110 +1072,11 @@ public final class RailCommands {
                     : "  (different owners, so nothing will be built here)";
             source.sendSuccess(() -> Component.literal(meeting.describe() + note), false);
         }
-        source.sendSuccess(() -> Component.literal(meetings.size() + " meeting(s);"
-                + " /wfrail junctions build puts the junctions in"), false);
+        source.sendSuccess(() -> Component.literal(meetings.size() + " meeting(s)"), false);
         return meetings.size();
     }
 
-    /**
-     * Build the junctions between this world's routes.
-     *
-     * <p>Two kinds need building and one does not. A <b>crossing</b> needs nothing: the track layer
-     * already lays the second line's sleepers over the first line's and keeps both, and IR offers a
-     * train every path it finds in a block, which is what a diamond is. A <b>turnout</b> is a switch,
-     * because a train has to be <em>sent</em> down a branch. And a <b>joint</b> is a connecting curve:
-     * two routes that end at the same place do not make one railway if they meet at an angle, because
-     * the rails kink there and IR's pathing always prefers to carry straight on. See
-     * {@link com.wf.wflib.rail.build.ir.IrJunction}.</p>
-     *
-     * <p>A junction is never cut into a route another faction owns. That is the same rule as the
-     * tunnel: the excavator and the track layer both write blocks with no place event behind them, so
-     * nothing else in the game is going to stop it, and a switch left set the wrong way puts somebody
-     * else's train on your railway.</p>
-     */
-    private static int buildJunctions(CommandSourceStack source, Integer floor) {
-        if (!RailCompat.trackGraphAvailable()) {
-            source.sendFailure(Component.literal("Immersive Railroading is not installed,"
-                    + " so there are no junctions to build"));
-            return 0;
-        }
-        int floorY = floor != null ? floor : (int) Math.floor(source.getPosition().y);
-        int[] count = junctions(source.getLevel(), floorY,
-                line -> source.sendSuccess(() -> Component.literal(line), true),
-                line -> source.sendFailure(Component.literal(line)));
-        source.sendSuccess(() -> Component.literal(count[0] + " junction(s) built"
-                + (count[1] > 0 ? ", " + count[1] + " not" : "")
-                + "; crossings need nothing built, the track layer shares their blocks"), false);
-        return count[0];
-    }
-
-    /**
-     * Build every junction in a level, and say what happened to each.
-     *
-     * @return how many were built, and how many were not
-     */
-    public static int[] junctions(ServerLevel level, int floorY, Consumer<String> ok,
-                                  Consumer<String> no) {
-        var store = AlignmentData.of(level);
-        int built = 0;
-        int skipped = 0;
-        for (var meeting : RouteMeetings.find(level)) {
-            var kind = meeting.kind();
-            if (kind == RouteMeeting.Kind.CROSSING) {
-                continue;
-            }
-            if (!meeting.sameOwner()) {
-                no.accept(meeting.a().label() + " meets " + meeting.b().label()
-                        + ", which belongs to another faction;"
-                        + " a junction into somebody else's line is theirs to build");
-                skipped++;
-                continue;
-            }
-            Alignment first = store.get(meeting.a().route());
-            Alignment second = store.get(meeting.b().route());
-            if (first == null || second == null) {
-                continue;
-            }
-            String done;
-            String problem;
-            if (kind == RouteMeeting.Kind.JOINT) {
-                var result = IrJunction.build(level, meeting,
-                        first.compile().centreline(), second.compile().centreline(), floorY,
-                        RailConfig.IR_TRACK.get(), RailConfig.IR_GAUGE.get(),
-                        RailConfig.TURNOUT_LEAD.get());
-                done = result.done() ? String.format(Locale.ROOT,
-                        "junction curve in at %.0f, %.0f: %s onto %s, %s%s", meeting.x(), meeting.z(),
-                        meeting.a().label(), meeting.b().label(), result.describe(),
-                        result.cut() > 0 ? ", " + result.cut() + " block(s) cut for it" : "") : null;
-                problem = result.problem();
-            } else {
-                var result = IrTurnout.build(level, meeting,
-                        store.get(meeting.through().route()).compile().centreline(),
-                        store.get(meeting.branch().route()).compile().centreline(), floorY,
-                        RailConfig.IR_TRACK.get(), RailConfig.IR_GAUGE.get(),
-                        RailConfig.TURNOUT_LEAD.get());
-                done = result.done() ? String.format(Locale.ROOT,
-                        "turnout in at %.0f, %.0f: %s off %s, diverging %.0f degrees%s",
-                        meeting.x(), meeting.z(), meeting.branch().label(),
-                        meeting.through().label(), Math.abs(result.divergence()),
-                        result.cut() > 0 ? ", " + result.cut() + " block(s) cut for it" : "") : null;
-                problem = result.problem();
-            }
-            if (done != null) {
-                built++;
-                ok.accept(done);
-            } else {
-                skipped++;
-                no.accept(problem);
-            }
-        }
-        return new int[]{built, skipped};
-    }
-
     // ------------------------------------------------------------------ the Five Points network
-
-    /** How far a roll is let run when nobody says. Longer than the longest line in a test network. */
-    private static final double ROLL_LIMIT = 3000.0;
 
     /** How far from the start of a route a depot may be, and how far up or down. */
     private static final int DEPOT_REACH = 12;
@@ -1369,31 +1095,6 @@ public final class RailCommands {
     private static final SuggestionProvider<CommandSourceStack> STOP_SUGGESTIONS =
             (ctx, builder) -> SharedSuggestionProvider.suggest(
                     FivePoints.stops().stream().map(FivePoints.Stop::name), builder);
-
-    /**
-     * Roll a train from where you stand and say where it gets to.
-     *
-     * <p>Not a check on one route: it follows the railway wherever the railway goes, across a crossing
-     * and out of one route onto another, which is the only question a network raises that a route does
-     * not. It is Immersive Railroading's own pathing, so where it stops is where a train stops.</p>
-     */
-    private static int roll(CommandSourceStack source, double limit) {
-        if (!RailCompat.trackGraphAvailable()) {
-            source.sendFailure(Component.literal("Immersive Railroading is not installed,"
-                    + " so there is no track graph to roll along"));
-            return 0;
-        }
-        if (source.getEntity() == null) {
-            source.sendFailure(Component.literal("a roll starts where you stand and goes where you"
-                    + " are facing, so this has to be run by something in the world"));
-            return 0;
-        }
-        Vec3 at = source.getPosition();
-        var ran = IrRoll.roll(source.getLevel(),
-                new Vec3(at.x, Math.floor(at.y), at.z), source.getEntity().getYRot(), limit);
-        source.sendSuccess(() -> Component.literal(ran.describe()), false);
-        return (int) ran.blocks();
-    }
 
     private static int demoSurvey(CommandSourceStack source, int originX, int originZ) {
         ServerPlayer player = playerOrTell(source, "a route belongs to whoever surveys it");
@@ -1432,31 +1133,6 @@ public final class RailCommands {
         return 1;
     }
 
-    private static int demoCheck(CommandSourceStack source) {
-        List<String> verdict = FivePointsCheck.verdict(source.getLevel(),
-                FivePoints.FLOOR_Y);
-        for (String line : verdict) {
-            source.sendSuccess(() -> Component.literal(line), false);
-        }
-        return verdict.size();
-    }
-
-    private static int demoStock(CommandSourceStack source) {
-        if (!RailCompat.trackGraphAvailable()) {
-            source.sendFailure(Component.literal("Immersive Railroading is not installed,"
-                    + " so there is no stock to place"));
-            return 0;
-        }
-        var placed = FivePointsStock.put(source.getLevel(),
-                FivePoints.FLOOR_Y);
-        for (String note : placed.notes()) {
-            source.sendFailure(Component.literal("  " + note));
-        }
-        source.sendSuccess(() -> Component.literal(placed.stock()
-                + " piece(s) of stock on the network; the hand cars need no fuel, so get on one"), true);
-        return placed.stock();
-    }
-
     private static int demoClear(CommandSourceStack source) {
         ServerPlayer player = playerOrTell(source, "removing a route is somebody's decision");
         if (player == null) {
@@ -1464,8 +1140,7 @@ public final class RailCommands {
         }
         int gone = FivePointsFixture.clear(player, source.getLevel());
         source.sendSuccess(() -> Component.literal(gone + " route(s) taken off the map."
-                + " The tunnels and the track are still there:"
-                + " /wfrail track clear takes a line's track out"), true);
+                + " The tunnels and the track are still there"), true);
         return gone;
     }
 

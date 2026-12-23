@@ -18,7 +18,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * The compiler decides what a line is, so these are the tests that matter most. The continuity check is
- * the one to keep: IR positions stock along its graph, so a heading discontinuity is not a cosmetic seam,
+ * the one to keep: trains are positioned along the line, so a heading discontinuity is not a cosmetic seam,
  * it is a place a consist's geometry gets re-derived into a kink.
  */
 class AlignCompilerTest {

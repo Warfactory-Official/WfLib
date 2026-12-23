@@ -4,8 +4,6 @@ import com.wf.wflib.rail.api.Alignment;
 import com.wf.wflib.rail.api.Centreline;
 import com.wf.wflib.rail.align.RouteMeeting;
 import com.wf.wflib.rail.align.RouteMeetings;
-import com.wf.wflib.rail.build.JunctionCurve;
-import com.wf.wflib.rail.build.TrackPieces;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -100,7 +98,8 @@ class FivePointsTest {
     @DisplayName("two crossings sit ten blocks apart on the Eastern Line")
     void tightestPair() {
         UUID eastern = FivePoints.route("Eastern Line").id();
-        List<Double> breaks = RouteMeetings.breaksOn(RouteMeetings.on(network(), eastern), eastern);
+        List<Double> breaks = RouteMeetings.on(network(), eastern).stream()
+                .map(meeting -> meeting.sideOf(eastern).chainage()).sorted().toList();
         double tightest = Double.MAX_VALUE;
         for (int i = 1; i < breaks.size(); i++) {
             tightest = Math.min(tightest, breaks.get(i) - breaks.get(i - 1));
@@ -111,57 +110,6 @@ class FivePointsTest {
         assertTrue(tightest > RouteMeetings.TOUCH, "closer than this and they fold into one meeting");
         assertEquals(4, breaks.size(),
                 "the Eastern Line carries a stop at each end and two crossings: " + breaks);
-    }
-
-    @Test
-    @DisplayName("track is split at every meeting, and no piece is squeezed out of existence")
-    void piecesSplitAtMeetings() {
-        for (Alignment route : network()) {
-            Centreline line = route.compile().centreline();
-            List<Double> breaks = RouteMeetings.breaksOn(
-                    RouteMeetings.on(network(), route.id()), route.id());
-            TrackPieces pieces = TrackPieces.along(line, 24.0, 0.0, 0.0, breaks);
-            assertFalse(pieces.isEmpty(), route.name() + " has no track on it");
-            for (TrackPieces.Piece piece : pieces.pieces()) {
-                assertTrue(piece.length() >= 1.0,
-                        route.name() + " has a piece " + piece.length() + " blocks long");
-                for (double meeting : breaks) {
-                    // A meeting within MIN_BREAK_SPAN of an end is deliberately not split at: the piece
-                    // it would cut off is shorter than its own anchor's reach, and an anchor inside its
-                    // neighbour's sleepers deletes one of the two. Everything else has to be split.
-                    if (meeting < 8.0 || meeting > line.length() - 8.0) {
-                        continue;
-                    }
-                    boolean across = piece.from() < meeting - 0.5 && piece.to() > meeting + 0.5;
-                    assertFalse(across, route.name() + " lays a piece across the meeting at " + meeting
-                            + ": its anchor would sit in ground another railway shares");
-                }
-            }
-        }
-    }
-
-    @Test
-    @DisplayName("every stop is a through station, not a place a train has to reverse at")
-    void everyJointIsAJunction() {
-        // The property that makes this a railway rather than a drawing, and the one whose absence cost
-        // a whole deployment to find. Two routes ending at the same point meet at some angle, and if
-        // that angle is a reversal no curve can join them: a train runs down one line, arrives, and the
-        // other line goes back the way it came. It reads exactly like a broken junction and is not one.
-        List<Alignment> network = network();
-        int joints = 0;
-        for (RouteMeeting meeting : RouteMeetings.find(network)) {
-            if (meeting.kind() != RouteMeeting.Kind.JOINT) {
-                continue;
-            }
-            joints++;
-            JunctionCurve curve = JunctionCurve.between(centreline(meeting.a().name()),
-                    centreline(meeting.b().name()), meeting, 14.0);
-            assertNotNull(curve, meeting.describe() + " is too short to be joined");
-            assertTrue(Math.abs(curve.deflection()) < 45.0,
-                    String.format("%s is a %.0f degree corner, which is not a junction a train can run"
-                            + " through", meeting.describe(), Math.abs(curve.deflection())));
-        }
-        assertEquals(6, joints, "five stops on the loop and Moor Junction");
     }
 
     @Test

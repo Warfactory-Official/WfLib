@@ -2,11 +2,10 @@ package com.wf.wflib.rail;
 
 import com.wf.wflib.compat.api.WarforgeCompat;
 import com.wf.wflib.rail.align.AlignmentProgress;
+import com.wf.wflib.rail.api.RailTags;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.tags.BlockTags;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -49,31 +48,11 @@ public final class TrackReporter {
 
     private static void report(Player player, BlockState state,
                                BlockPos pos, boolean laid) {
-        // Deliberately not gated on Immersive Railroading: routes are the planning layer and exist
-        // without it, and vanilla rails on a planned route are still track on the ground.
         if (!(player instanceof ServerPlayer server)
-                || !(server.level() instanceof ServerLevel level) || !isTrack(state)) {
+                || !(server.level() instanceof ServerLevel level) || !state.is(RailTags.RAILWAY)) {
             return;
         }
         AlignmentProgress.report(level, WarforgeCompat.factionOfPlayer(server.getUUID()),
                 pos.getX() + 0.5, pos.getZ() + 0.5, MIN_TOLERANCE, laid);
-    }
-
-    /**
-     * Whether this block is track.
-     *
-     * <p>Vanilla rails by tag, and Immersive Railroading's by namespace rather than by class: IR is a
-     * soft dependency and naming one of its blocks here would make this class fail to load without it.
-     * A namespace check costs a string comparison on a block that is already a candidate.</p>
-     */
-    private static boolean isTrack(BlockState state) {
-        if (state == null) {
-            return false;
-        }
-        if (state.is(BlockTags.RAILS)) {
-            return true;
-        }
-        var id = BuiltInRegistries.BLOCK.getKey(state.getBlock());
-        return id != null && RailCompat.MODID.equals(id.getNamespace());
     }
 }

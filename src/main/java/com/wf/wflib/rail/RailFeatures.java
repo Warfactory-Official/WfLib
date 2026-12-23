@@ -18,7 +18,6 @@ public final class RailFeatures {
 
     @SubscribeEvent
     public static void onServerStarted(ServerStartedEvent event) {
-        // Not gated on Immersive Railroading: digging a hole is not one of the things it provides.
         ExcavationService.startup();
     }
 
@@ -40,9 +39,6 @@ public final class RailFeatures {
     }
 
     public static void tick(ServerLevel level) {
-        // Alignments are the planning layer and are deliberately not gated on Immersive Railroading: a
-        // route is worth surveying, sharing and arguing about before there is any track to lay on it,
-        // and the editor that draws them is not gated either.
         AlignmentService.tick(level);
         ExcavationService.tickIfPresent(level);
         // After the excavator, so a machine that queued a carve this tick is not also waiting a tick

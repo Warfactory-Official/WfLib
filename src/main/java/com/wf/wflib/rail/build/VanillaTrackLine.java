@@ -8,14 +8,10 @@ import java.util.List;
 import java.util.Locale;
 
 /**
- * Vanilla rail, for a world with no Immersive Railroading in it.
- *
- * <p>Not a substitute for IR track and not pretending to be: a minecart is what runs on it. It exists
- * because the rail package is deliberately not gated on IR - a route is worth surveying, tunnelling and
- * arguing over on a server that has never installed it - and a tunnel with nothing to run in it is a
- * corridor.</p>
+ * The vanilla rail of one route, laid a piece at a time. Chainage is along the corridor, not the surveyed
+ * centreline: their lengths differ.
  */
-public final class VanillaTrackLine implements TrackLine {
+public final class VanillaTrackLine {
 
     private final RailPath rails;
     private final int floorY;
@@ -34,7 +30,6 @@ public final class VanillaTrackLine implements TrackLine {
         this.boostSpacing = boostSpacing;
     }
 
-    @Override
     public int layTo(ServerLevel level, double chainage) {
         List<RailPath.Cell> cells = this.rails.cells();
         int done = 0;
@@ -54,7 +49,6 @@ public final class VanillaTrackLine implements TrackLine {
         return done;
     }
 
-    @Override
     public int skipTo(double chainage) {
         List<RailPath.Cell> cells = this.rails.cells();
         int was = this.cursor;
@@ -65,22 +59,18 @@ public final class VanillaTrackLine implements TrackLine {
         return this.cursor - was;
     }
 
-    @Override
     public int laid() {
         return this.cursor;
     }
 
-    @Override
     public int total() {
         return this.rails.cells().size();
     }
 
-    @Override
     public String kind() {
         return "vanilla rail";
     }
 
-    @Override
     public BlockPos railhead() {
         List<RailPath.Cell> cells = this.rails.cells();
         if (cells.isEmpty()) {
@@ -90,7 +80,6 @@ public final class VanillaTrackLine implements TrackLine {
         return new BlockPos(cell.x(), this.floorY, cell.z());
     }
 
-    @Override
     public String describe() {
         return String.format(Locale.ROOT, "%d rail + %d booster(s)%s", this.laid.rails(),
                 this.laid.boosters(), this.skipped > 0 ? " (" + this.skipped + " already there)" : "");

@@ -3760,7 +3760,6 @@ com.wf.wflib.rail.RailCommands -> net.minecraft.resources.ResourceKey#location
 com.wf.wflib.rail.RailCommands -> net.minecraft.server.level.ServerPlayer#teleportTo
 com.wf.wflib.rail.RailCommands -> net.minecraft.world.item.Item#getDescription
 com.wf.wflib.rail.RailCommands -> net.minecraft.world.level.ChunkPos#<init>
-com.wf.wflib.rail.RailCommands -> net.minecraft.world.phys.Vec3#<init>
 com.wf.wflib.rail.RailConfig -> net.neoforged.neoforge.common.ModConfigSpec
 com.wf.wflib.rail.RailDeletePacket -> net.minecraft.network.FriendlyByteBuf#readUUID
 com.wf.wflib.rail.RailDeletePacket -> net.minecraft.network.FriendlyByteBuf#writeUUID
@@ -3828,13 +3827,10 @@ com.wf.wflib.rail.build.ChunkHold -> net.minecraft.server.level.TicketType#creat
 com.wf.wflib.rail.build.ChunkHold -> net.minecraft.world.level.ChunkPos#<init>
 com.wf.wflib.rail.build.TrackJob -> net.minecraft.world.level.ChunkPos#<init>
 com.wf.wflib.rail.build.TrackJob -> net.minecraft.world.level.ChunkPos#toLong
-com.wf.wflib.rail.build.ir.IrRoll -> net.minecraft.world.phys.Vec3#<init>
 com.wf.wflib.rail.client.RailClient -> net.neoforged.bus.api.IEventBus#addListener
 com.wf.wflib.rail.client.RailClient -> net.neoforged.neoforge.common.NeoForge
 com.wf.wflib.rail.client.RailMapEditor -> com.mojang.authlib.GameProfile#getName
 com.wf.wflib.rail.client.RailMapEditor -> com.mojang.blaze3d.platform.Window#getWindow
-com.wf.wflib.rail.demo.FivePointsCheck -> net.minecraft.world.phys.Vec3#<init>
-com.wf.wflib.rail.demo.FivePointsStock -> net.minecraft.world.phys.Vec3#<init>
 com.wf.wflib.rail.excavate.ChunkClaims -> net.minecraft.world.level.ChunkPos#toLong
 com.wf.wflib.rail.excavate.ChunkClaims -> net.minecraft.world.level.Level#getGameTime
 com.wf.wflib.rail.excavate.ExcavationService -> net.minecraft.world.level.ChunkPos#<init>
