@@ -213,7 +213,7 @@ final class PmcApp implements PdaApp {
     private static WidgetDef row(String subject, float w, java.util.function.Consumer<Object> select, String label, String extra) {
         return new Button(select::accept, "true", subject + ".selected ? " + PdaShell.PRESS + " : 0", PdaShell.HOVER, PdaShell.PRESS, "0",
                 0, 0, 0, 0, w, 18, Point.TOP_LEFT, new Sized(Float.toString(w), "18", Point.TOP_LEFT, false, stack(
-                        at("5", "5", PdaShell.fit(label, subject + ".selected ? " + PdaShell.ACCENT + " : " + PdaShell.TEXT, w - 56)),
+                        at("5", "5", PdaShell.fit(label, PdaShell.TEXT, w - 56)),
                         at(Float.toString(w - 50), "5", PdaShell.fit(extra, PdaShell.DIM, 46)))));
     }
 

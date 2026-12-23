@@ -1,5 +1,6 @@
 package com.wf.wflib.sim.api;
 
+import com.wf.wflib.core.api.Hardware;
 import com.wf.wflib.core.api.WorldThread;
 import net.minecraft.server.level.ServerLevel;
 import org.jetbrains.annotations.Nullable;
@@ -22,7 +23,7 @@ public final class SimScheduler {
     /** One task per async kind per level: capped small. */
     public static void startup() {
         shutdownPool();
-        poolSize = Math.max(1, Math.min(4, Runtime.getRuntime().availableProcessors() - 2));
+        poolSize = Hardware.HERE.workers("wflib.simWorkers", 1.0, 4);
         pool = Executors.newFixedThreadPool(poolSize, runnable -> {
             Thread thread = new Thread(runnable, "wflib-sim-" + THREAD_NUMBER.incrementAndGet());
             thread.setDaemon(true);

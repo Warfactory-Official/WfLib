@@ -83,23 +83,23 @@ public final class WorkQueue {
 
     // --- reading ---
 
-    public int size() {
+    public synchronized int size() {
         return this.positions.length;
     }
 
-    public int done() {
+    public synchronized int done() {
         return this.done;
     }
 
-    public int blocked() {
+    public synchronized int blocked() {
         return this.blocked;
     }
 
-    public int claimed() {
+    public synchronized int claimed() {
         return this.claims.size();
     }
 
-    public int pending() {
+    public synchronized int pending() {
         return this.size() - this.done - this.blocked - this.claims.size();
     }
 
@@ -107,19 +107,19 @@ public final class WorkQueue {
      * @return true when nothing is left to do, whether or not all of it worked. A job with blocked orders is
      *      finished and unsuccessful, which is a distinction the caller has to make for itself.
      */
-    public boolean finished() {
+    public synchronized boolean finished() {
         return this.done + this.blocked >= this.size();
     }
 
-    public WorkStatus statusOf(int id) {
+    public synchronized WorkStatus statusOf(int id) {
         return WorkStatus.byOrdinal(this.status[id]);
     }
 
-    public int attemptsOf(int id) {
+    public synchronized int attemptsOf(int id) {
         return this.attempts[id];
     }
 
-    public WorkOrder order(int id) {
+    public synchronized WorkOrder order(int id) {
         return new WorkOrder(id, BlockPos.of(this.positions[id]), this.sequences[id], this.data[id]);
     }
 
@@ -127,13 +127,13 @@ public final class WorkQueue {
      * @return the lowest sequence still outstanding, or {@link Integer#MAX_VALUE} if the queue is finished.
      *      What the {@link #LOOKAHEAD} window is measured from.
      */
-    public int frontier() {
+    public synchronized int frontier() {
         this.advanceCursor();
         return this.cursor < this.size() ? this.sequences[this.cursor] : Integer.MAX_VALUE;
     }
 
     @Nullable
-    public Claim claimOf(int id) {
+    public synchronized Claim claimOf(int id) {
         return this.claims.get(id);
     }
 
@@ -141,11 +141,11 @@ public final class WorkQueue {
      * @return the ids of every order somebody is holding right now. Small, one per worker, so callers that
      *      need to do something per live claim should walk this rather than scanning the whole queue
      */
-    public Set<Integer> claimedIds() {
+    public synchronized Set<Integer> claimedIds() {
         return Collections.unmodifiableSet(this.claims.keySet());
     }
 
-    public List<Integer> claimsOf(UUID worker) {
+    public synchronized List<Integer> claimsOf(UUID worker) {
         List<Integer> mine = new ArrayList<>();
         for (Map.Entry<Integer, Claim> entry : this.claims.entrySet()) {
             if (entry.getValue().worker().equals(worker)) {
@@ -168,7 +168,7 @@ public final class WorkQueue {
      *      already claimed. The caller cannot tell the two apart from here and should ask {@link #finished}
      */
     @Nullable
-    public WorkOrder claim(UUID worker, Vec3 from, double blocksPerTick, long now) {
+    public synchronized WorkOrder claim(UUID worker, Vec3 from, double blocksPerTick, long now) {
         this.advanceCursor();
         if (this.cursor >= this.size()) {
             return null;
@@ -228,7 +228,7 @@ public final class WorkQueue {
      * @return false if this worker did not hold that order: a stale worker finishing something that was
      *      reassigned underneath it, which must not be allowed to count
      */
-    public boolean complete(UUID worker, int id) {
+    public synchronized boolean complete(UUID worker, int id) {
         if (!this.holds(worker, id)) {
             return false;
         }
@@ -247,7 +247,7 @@ public final class WorkQueue {
      *      means three unlucky shoot-downs permanently block a perfectly placeable block
      * @return false if this worker did not hold that order
      */
-    public boolean release(UUID worker, int id, boolean penalise) {
+    public synchronized boolean release(UUID worker, int id, boolean penalise) {
         if (!this.holds(worker, id)) {
             return false;
         }
@@ -261,7 +261,7 @@ public final class WorkQueue {
      *
      * @return how many were given back
      */
-    public int abandon(UUID worker) {
+    public synchronized int abandon(UUID worker) {
         List<Integer> mine = this.claimsOf(worker);
         for (int id : mine) {
             this.claims.remove(id);
@@ -275,7 +275,7 @@ public final class WorkQueue {
      *
      * @return how many lapsed
      */
-    public int lapse(long now) {
+    public synchronized int lapse(long now) {
         List<Integer> expired = null;
         for (Map.Entry<Integer, Claim> entry : this.claims.entrySet()) {
             if (entry.getValue().deadline() <= now) {
@@ -340,7 +340,7 @@ public final class WorkQueue {
      * tens of thousands of orders, and a compound each would be megabytes of tag objects to allocate on every
      * autosave.
      */
-    public CompoundTag save() {
+    public synchronized CompoundTag save() {
         CompoundTag tag = new CompoundTag();
         tag.putLongArray("Positions", this.positions);
         tag.putIntArray("Sequences", this.sequences);

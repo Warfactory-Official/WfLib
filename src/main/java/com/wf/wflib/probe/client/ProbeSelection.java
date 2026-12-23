@@ -121,6 +121,12 @@ public final class ProbeSelection {
         offset = Mth.clamp(offset - by, -MAX_LAG, MAX_LAG);
     }
 
+    /** {@link #activate} would act. */
+    static boolean actionable() {
+        ProbeAction action = current();
+        return ProbeConfig.ENABLED.get() && (ProbeJobOverlay.running() || action != null && action.enabled());
+    }
+
     /** Sends the selected action to the server, if there is one and it is available. */
     public static boolean activate() {
         ProbeAction action = current();

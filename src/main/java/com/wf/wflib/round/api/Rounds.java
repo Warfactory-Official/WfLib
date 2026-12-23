@@ -1,5 +1,6 @@
 package com.wf.wflib.round.api;
 
+import com.wf.wflib.damage.api.BodyImpulses;
 import net.minecraft.core.SectionPos;
 import com.mojang.logging.LogUtils;
 import com.wf.ahf.config.AhfConfig;
@@ -19,6 +20,7 @@ import com.wf.wflib.damage.api.Threat;
 import com.wf.wflib.damage.api.ThreatKind;
 import com.wf.wflib.armor.ArmorSystem;
 import com.wf.wflib.armor.api.ArmorResolution;
+import com.wf.wflib.armor.api.shield.Shields;
 import com.wf.wflib.missile.api.DetonationChunkGuard;
 import com.wf.wflib.damage.api.DamageClass;
 import com.wf.wflib.damage.api.WFDamage;
@@ -80,6 +82,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.atomic.AtomicLong;
 import java.util.function.Predicate;
 import com.wf.wflib.round.DeferredImpacts;
@@ -117,6 +120,7 @@ public final class Rounds implements SimKind<RoundBatch> {
     /** Pick slack on plain AABB targets, as vanilla's projectile sweep. */
     public static final double PICK_INFLATE = 0.3;
     static final int PRELOAD_WAIT = 100;
+    private static final List<ImpactSite> IMPACT_SITES = new CopyOnWriteArrayList<>();
     /** Round key -> ticks spent waiting on a preload. */
     private static final Long2IntOpenHashMap PRELOAD_WAITED =
             new Long2IntOpenHashMap();
@@ -585,9 +589,17 @@ public final class Rounds implements SimKind<RoundBatch> {
                     }
                 }
             }
+            Shields.Struck shield = sweep == DARK || !preset.entityContact() || !ArmorSystem.active() ? null
+                    : Shields.first(level, from, end, when, shooterRoot);
+            if (shield != null) {
+                end = shield.at();
+            }
             List<Entity> done = struck;
+            // Padded body boxes reach past a raised plate: its holder waits for what comes through.
+            Entity covered = shield == null ? null : shield.holder();
             List<EntityHit> hits = sweep == DARK ? List.of() : entityHits(level, from, end,
-                    done == null ? canHit : e -> canHit.test(e) && !done.contains(e), when);
+                    done == null && covered == null ? canHit
+                            : e -> e != covered && canHit.test(e) && (done == null || !done.contains(e)), when);
             if (sweep != DARK && !RoundConfig.snapshot().rewindWholeFlight()) {
                 // Spent by a step that swept entities: a retried (decoding) or dark step keeps it.
                 b.rewind[i] = 0;
@@ -653,6 +665,28 @@ public final class Rounds implements SimKind<RoundBatch> {
             }
             if (sweep != DARK && preset.entityContact() && RoundConfig.snapshot().nearMissRadius() > 0.0) {
                 nearMiss(level, preset, shooterRoot, from, end, velocity, struck);
+            }
+            if (shield != null && glanced == null) {
+                Vec3 out = throughShield(level, preset, shield, velocity, b.ricochets[i] > 0,
+                        BlockPen.mix(seed ^ shield.holder().getId()));
+                if (out == null) {
+                    if (kinetic(preset)) {
+                        end(level, b, i, shield.at(), RoundEnd.ENTITY);
+                    } else {
+                        detonate(level, b, i, shield.at(), shooter, RoundEnd.ENTITY);
+                    }
+                    return false;
+                }
+                double left = Math.max(0.0, from.distanceTo(to) - from.distanceTo(shield.at())) / velocity.length();
+                velocity = out;
+                from = BlockPen.resume(shield.at(), velocity);
+                to = from.add(velocity.scale(left));
+                redirected = true;
+                sweep = span(level, from, to);
+                if (sweep != LOADED && terrain == null) {
+                    terrain = AsyncTerrainSource.of(level);
+                }
+                continue;
             }
             Vec3 bounceAt = null;
             Vec3 bounce = null;
@@ -759,13 +793,17 @@ public final class Rounds implements SimKind<RoundBatch> {
                 continue;
             }
             Vec3 at = pass == null ? block.getLocation() : pass.point();
+            boolean held = awaited(level, at, preset.blastSize());
             if (unloaded) {
-                if (preload(level, b, i, hitPos)) {
+                if (preload(level, b, i, hitPos, held)) {
                     return true;
                 }
                 defer(level, b, i, false, at, velocity, hitPos, block.getDirection(), announce(level, preset, at));
                 end(level, b, i, at, RoundEnd.BLOCK, true);
                 return false;
+            }
+            if (held && preload(level, b, i, hitPos, true)) {
+                return true;
             }
             NeoForge.EVENT_BUS.post(new RoundImpactEvent(level, preset, block, velocity));
             if (preset.hasEffects(ImpactTrigger.BLOCK)) {
@@ -1159,14 +1197,42 @@ public final class Rounds implements SimKind<RoundBatch> {
                         shooter == null ? null : shooter.getUUID(), b.faction[i], b.rest[i], b.burrow[i], announced));
     }
 
+    /** Things kept outside the world that a blast would hit. */
+    @FunctionalInterface
+    public interface ImpactSite {
+        /**
+         * True: the round waits in place, its blast footprint loaded and ticking, until this is false or
+         * {@link #PRELOAD_WAIT} ticks passed; an owed impact on its loaded chunk waits until this is false.
+         * Server thread, each tick of the wait; {@code at} may be unloaded.
+         */
+        boolean holds(ServerLevel level, Vec3 at, float blast);
+    }
+
+    /** Mod construction. */
+    public static void addImpactSite(ImpactSite site) {
+        IMPACT_SITES.add(site);
+    }
+
+    /** An {@link ImpactSite} wants a blast at {@code at} to wait; asking makes it bring its things back. */
+    public static boolean awaited(ServerLevel level, Vec3 at, float blast) {
+        if (blast > 0.0f) {
+            for (ImpactSite site : IMPACT_SITES) {
+                if (site.holds(level, at, blast)) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
     /**
-     * Impact on an unloaded column, blast >= {@code rounds.unloadedPreloadBlast}: blast footprint ticketed (async load), round
-     * waits in place, life refunded, <= {@link #PRELOAD_WAIT} ticks. @return waiting
+     * Impact on an unloaded column, blast >= {@code rounds.unloadedPreloadBlast}, or {@code wanted} by an
+     * {@link ImpactSite}: blast footprint ticketed (async load), round waits in place, life refunded, <= {@link #PRELOAD_WAIT} ticks. @return waiting
      */
-    private static boolean preload(ServerLevel level, RoundBatch b, int i, BlockPos hit) {
+    private static boolean preload(ServerLevel level, RoundBatch b, int i, BlockPos hit, boolean wanted) {
         float blast = b.preset[i].blastSize();
         long key = b.key[i];
-        if (blast < RoundConfig.snapshot().preloadBlast() || PRELOAD_WAITED.addTo(key, 1) >= PRELOAD_WAIT) {
+        if (!wanted && blast < RoundConfig.snapshot().preloadBlast() || PRELOAD_WAITED.addTo(key, 1) >= PRELOAD_WAIT) {
             PRELOAD_WAITED.remove(key);
             return false;
         }
@@ -1421,6 +1487,25 @@ public final class Rounds implements SimKind<RoundBatch> {
         RoundNetwork.sync(level, b, i);
     }
 
+    private static boolean kinetic(KineticPreset preset) {
+        return INERT.equals(preset.warheadId()) && preset.payload() == null;
+    }
+
+    /** Plate charged with the hit. @return velocity behind it; null = stopped, or a warhead that goes off on it */
+    @Nullable
+    static Vec3 throughShield(ServerLevel level, KineticPreset preset, Shields.Struck shield, Vec3 velocity,
+                              boolean tumbling, long seed) {
+        double speed = velocity.length();
+        double capacity = kinetic(preset) ? BlockPen.capacity(preset.blockPen() * (tumbling ? Ricochet.TUMBLE_PEN
+                : 1.0f), preset.muzzleSpeed(), speed) : 0.0;
+        double spent = capacity <= 0.0 ? 1.0 : Math.min(1.0, shield.cost() / capacity);
+        Vec3 out = spent >= 1.0 ? null : BlockPen.deflect(velocity.scale(1.0 / speed), spent * BlockPen.MAX_DEFLECTION,
+                seed).scale(speed * Math.sqrt(1.0 - spent));
+        Shields.struck(level, shield, Math.min(shield.cost(), capacity),
+                (out == null ? velocity : velocity.subtract(out)).scale(preset.mass() * 20.0));
+        return out;
+    }
+
     private static void expireParked(ServerLevel level, RoundBatch b) {
         long now = level.getGameTime();
         for (Map.Entry<Long, RoundBatch.Parked> e : new ArrayList<>(b.parked.entrySet())) {
@@ -1467,7 +1552,7 @@ public final class Rounds implements SimKind<RoundBatch> {
         float damage = impactDamage(preset, velocity) * damageScale;
         // passesThroughEntities: already flies on untouched.
         if (answer == ProjectileStrikeEvent.Outcome.PROCEED && preset.detonateOnEntity() && !Double.isNaN(eh.depth)
-                && preset.blockPen() > 0.0f && INERT.equals(preset.warheadId()) && preset.payload() == null) {
+                && preset.blockPen() > 0.0f && kinetic(preset)) {
             LivingEntity living = eh.entity instanceof LivingEntity l ? l : null;
             Vec3 out = BodyPen.through(preset, living, eh.depth, eh.crossed, source,
                     living == null ? damage : damage * headshotFactor(preset, living, eh), velocity, tumbling,
@@ -1475,6 +1560,12 @@ public final class Rounds implements SimKind<RoundBatch> {
             if (out != null) {
                 strike.through(out);
             }
+        }
+        if (eh.entity instanceof ServerPlayer victim && (preset.detonateOnEntity() || answer == ProjectileStrikeEvent.Outcome.STOP)) {
+            Vec3 left = strike.outcome() == ProjectileStrikeEvent.Outcome.THROUGH && strike.through() != null
+                    ? velocity.subtract(strike.through()) : velocity;
+            Vec3 impulse = left.scale(preset.mass() * 20.0);
+            HitRouter.apply(level, victim, () -> BodyImpulses.hit(victim, eh.at, impulse));
         }
         ImpactContext hit = ctx;
         List<ImpactEffect> rolled = effects;

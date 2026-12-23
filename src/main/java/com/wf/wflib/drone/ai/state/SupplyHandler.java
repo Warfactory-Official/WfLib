@@ -36,9 +36,13 @@ public final class SupplyHandler implements DroneStateHandler {
             return false;
         }
         boolean over = self.horizontalDistanceTo(work.station()) <= Tuning.RELEASE_RADIUS
-                && self.altitudeAboveGround() <= Tuning.DROP_HEIGHT + 1.0;
+                && self.pos().y <= hoverY(self, work.station(), work.lane()) + 1.0;
         return over && (self.velocity().horizontalDistance() <= Tuning.RELEASE_DRIFT
                 || self.stateTicks() >= Tuning.SETTLE_TIMEOUT);
+    }
+
+    private static double hoverY(DroneSnapshot self, Vec3 station, int lane) {
+        return Tuning.inLane(Math.max(self.groundY(), station.y) + Tuning.DROP_HEIGHT, lane);
     }
 
     @Override
@@ -70,8 +74,8 @@ public final class SupplyHandler implements DroneStateHandler {
     @Override
     public Vec3 guide(DroneSnapshot self, SquadView squad) {
         WorkAssignment work = self.assignment();
-        Vec3 over = work != null && work.hasStation() ? work.station() : self.pos();
-        return Steering.hold(self.pos(), over, self.groundY() + Tuning.DROP_HEIGHT,
+        Vec3 over = work != null && work.hasStation() ? work.station() : new Vec3(self.pos().x, self.groundY(), self.pos().z);
+        return Steering.hold(self.pos(), over, hoverY(self, over, work == null ? 0 : work.lane()),
                 self.cruiseSpeed() * 0.4, self.climbRate(), self.airframe());
     }
 

@@ -46,10 +46,7 @@ public record RailSavePacket(UUID id, String name, int coreColour, DesignClass d
         buf.writeVarInt(Math.max(0, pkt.baseRevision));
         buf.writeVarInt(Math.min(pkt.points.size(), Alignment.MAX_POINTS));
         for (int i = 0; i < pkt.points.size() && i < Alignment.MAX_POINTS; i++) {
-            AlignPoint point = pkt.points.get(i);
-            buf.writeDouble(point.x());
-            buf.writeDouble(point.z());
-            buf.writeFloat((float) point.radius());
+            pkt.points.get(i).write(buf);
         }
     }
 
@@ -62,7 +59,7 @@ public record RailSavePacket(UUID id, String name, int coreColour, DesignClass d
         int count = Math.min(buf.readVarInt(), Alignment.MAX_POINTS);
         List<AlignPoint> points = new ArrayList<>(count);
         for (int i = 0; i < count; i++) {
-            points.add(new AlignPoint(buf.readDouble(), buf.readDouble(), buf.readFloat()));
+            points.add(AlignPoint.read(buf));
         }
         DesignClass[] classes = DesignClass.values();
         DesignClass designClass = ordinal >= 0 && ordinal < classes.length

@@ -17,10 +17,11 @@ import net.minecraft.util.RandomSource;
  * {@code (e^-3n - e^-3) / (1 - e^-3)}, {@code n = (d - ref) / (range - ref)}; {@code from > 0} => 0 below
  * {@code from / 2}, linear to 1 at {@code from} (far layer of a near/far pair). Volume in [0, 1]: the engine clamps
  * there. Pitch = {@code pitch + U[0,1) pitchRandom}. {@code delay}: s after emission, before travel time.
- * JSON: event id string, or object.
+ * {@code tail}: echo of the surroundings, {@code event} + {@code .open | .forest | .urban} picked at the listener; silent
+ * indoors, no room reverb of its own. JSON: event id string, or object.
  */
 public record SoundSpec(ResourceLocation event, float volume, float pitch, float pitchRandom, float range, float delay,
-                        float from) {
+                        float from, boolean tail) {
     public static final float DEFAULT_RANGE = 16;
     private static final double E3 = Math.exp(-3);
 
@@ -31,7 +32,8 @@ public record SoundSpec(ResourceLocation event, float volume, float pitch, float
             Codec.floatRange(0, 2).optionalFieldOf("pitch_random", 0F).forGetter(SoundSpec::pitchRandom),
             Codec.floatRange(1, 100_000).optionalFieldOf("range", DEFAULT_RANGE).forGetter(SoundSpec::range),
             Codec.floatRange(0, 60).optionalFieldOf("delay", 0F).forGetter(SoundSpec::delay),
-            Codec.floatRange(0, 100_000).optionalFieldOf("from", 0F).forGetter(SoundSpec::from)
+            Codec.floatRange(0, 100_000).optionalFieldOf("from", 0F).forGetter(SoundSpec::from),
+            Codec.BOOL.optionalFieldOf("tail", false).forGetter(SoundSpec::tail)
     ).apply(i, SoundSpec::new));
 
     public static final Codec<SoundSpec> CODEC = Codec.either(ResourceLocation.CODEC, OBJECT).xmap(
@@ -45,8 +47,9 @@ public record SoundSpec(ResourceLocation event, float volume, float pitch, float
         b.writeFloat(s.range);
         b.writeFloat(s.delay);
         b.writeFloat(s.from);
+        b.writeBoolean(s.tail);
     }, b -> new SoundSpec(ResourceLocation.STREAM_CODEC.decode(b), b.readFloat(), b.readFloat(), b.readFloat(),
-            b.readFloat(), b.readFloat(), b.readFloat()));
+            b.readFloat(), b.readFloat(), b.readFloat(), b.readBoolean()));
 
     public static final StreamCodec<ByteBuf, List<SoundSpec>> LIST_STREAM_CODEC =
             STREAM_CODEC.apply(ByteBufCodecs.list(16));
@@ -61,12 +64,22 @@ public record SoundSpec(ResourceLocation event, float volume, float pitch, float
         this(event, volume, pitch, pitchRandom, range, delay, 0);
     }
 
+    public SoundSpec(ResourceLocation event, float volume, float pitch, float pitchRandom, float range, float delay,
+                     float from) {
+        this(event, volume, pitch, pitchRandom, range, delay, from, false);
+    }
+
+    /** Echo layer ({@code tail}). */
+    public static SoundSpec tail(ResourceLocation event, float volume, float pitch, float pitchRandom, float range) {
+        return new SoundSpec(event, volume, pitch, pitchRandom, range, 0, 0, true);
+    }
+
     public static SoundSpec of(ResourceLocation event) {
-        return new SoundSpec(event, 1, 1, 0, DEFAULT_RANGE, 0, 0);
+        return new SoundSpec(event, 1, 1, 0, DEFAULT_RANGE, 0);
     }
 
     public static SoundSpec of(ResourceLocation event, float volume, float range) {
-        return new SoundSpec(event, volume, 1, 0, range, 0, 0);
+        return new SoundSpec(event, volume, 1, 0, range, 0);
     }
 
     /** Gson trees (pack POJOs). */
@@ -75,15 +88,19 @@ public record SoundSpec(ResourceLocation event, float volume, float pitch, float
     }
 
     public SoundSpec withRange(float from, float range) {
-        return new SoundSpec(event, volume, pitch, pitchRandom, range, delay, from);
+        return new SoundSpec(event, volume, pitch, pitchRandom, range, delay, from, tail);
     }
 
     public SoundSpec withVolume(float volume) {
-        return new SoundSpec(event, volume, pitch, pitchRandom, range, delay, from);
+        return new SoundSpec(event, volume, pitch, pitchRandom, range, delay, from, tail);
     }
 
     public SoundSpec withPitch(float pitch) {
-        return new SoundSpec(event, volume, pitch, pitchRandom, range, delay, from);
+        return new SoundSpec(event, volume, pitch, pitchRandom, range, delay, from, tail);
+    }
+
+    public SoundSpec withEvent(ResourceLocation event) {
+        return new SoundSpec(event, volume, pitch, pitchRandom, range, delay, from, tail);
     }
 
     public float rollPitch(RandomSource random) {

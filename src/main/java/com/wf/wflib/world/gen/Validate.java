@@ -87,6 +87,15 @@ public final class Validate {
                         GoFmt.g(c.minSeparation)));
             }
         }
+        for (int i = 0; i < c.spawns().size(); i++) {
+            WfConfig.SpawnArea a = c.spawns().get(i);
+            if (a.radius < 1) {
+                p.add(String.format("spawn area %d: radius %d must be >= 1", i, a.radius));
+            }
+            if (c.zoneNorm(a.x, a.z) > c.zoneRadius()) {
+                p.add(String.format("spawn area %d: centre %d, %d is outside the zone", i, a.x, a.z));
+            }
+        }
         if (c.anomalies != null) {
             p.addAll(AnomalyRules.validate(c.anomalies));
         }

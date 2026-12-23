@@ -16,6 +16,8 @@ import org.slf4j.Logger;
 
 import java.util.ArrayList;
 import java.util.List;
+import com.wf.wflib.round.api.KineticPreset;
+import com.wf.wflib.round.api.KineticPresets;
 import com.wf.wflib.round.api.Rounds;
 import com.wf.wflib.round.api.DeferredImpact;
 import com.wf.wflib.platform.nbt.Nbt;
@@ -97,7 +99,13 @@ public final class DeferredImpacts extends SavedData {
             count -= bucket.size();
             setDirty();
             for (DeferredImpact impact : bucket) {
-                Rounds.applyDeferred(level, impact);
+                KineticPreset preset = KineticPresets.get(impact.preset());
+                if (preset != null && Rounds.awaited(level, impact.at(), preset.blastSize())) {
+                    add(chunk, impact);
+                    loaded.add(chunk);
+                } else {
+                    Rounds.applyDeferred(level, impact);
+                }
             }
         }
     }

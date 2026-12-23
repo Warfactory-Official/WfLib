@@ -16,7 +16,7 @@ import java.util.List;
  * Rest shape: free => bent toward gravity at {@code FLEX_BEND} per joint; anchored (box mouth) => Hermite -> mouth, tangents
  * {@code out} / {@code into}, handle fitted so its length = whole pitches (~{@link #HANDLE} chord). First joint
  * {@code <= TRAY} (feed tray) when unguided. Verlet in the caller's inertial frame ({@code frame}: links carried by
- * frame^-1 * last frame => world-space lag while the gun moves), pulled toward the rest shape ({@link #RESTORE}) =>
+ * frame^-1 * last frame, {@link #INERTIA} of it => lag while the gun moves), pulled toward the rest shape ({@link #RESTORE}) =>
  * no coils a free verlet tail keeps under the bend limit; then follow-the-leader (anchored: backward pass from the
  * mouth first, last link along {@code into}).
  * Link {@code k} frame: origin on its cartridge axis, X = belt direction away from the feed, Z = cartridge axis, Y = Z x
@@ -41,10 +41,17 @@ public final class BeltChain {
     /** Link play: joint shear along the cartridge axis (belt drifts sideways to a box off the feed plane). */
     public static final float YAW = (float) Math.toRadians(8);
     /** Velocity kept per 1/60 s. */
-    static final float DAMPING = 0.97F;
+    static final float DAMPING = 0.95F;
+    /**
+     * Share of the frame's motion links stay behind; free / box. 1 (true inertia) FORBIDDEN: 90 deg flick leaves the tail
+     * 15-18 pitches behind.
+     */
+    static final float INERTIA = 0.35F, INERTIA_BOX = 0.15F;
+    /** Free hang, x gravity; > 32 / 9.81 (Minecraft fall): else the belt points up while the holder falls. */
+    static final float WEIGHT = 4;
     static final float MAX_DT = 1 / 20F;
     /** 1/s: verlet positions pulled toward the rest shape; free hang / box (tensioned, little sway). */
-    static final float RESTORE = 3, RESTORE_BOX = 14;
+    static final float RESTORE = 4, RESTORE_BOX = 25;
     /** DFTL velocity correction share (1 = all: jitters; less => tail whip). */
     static final float FTL_DAMPING = 0.6F;
     /** m: frame moved further in one update => restart (teleport / respawn), no carry. */
@@ -146,9 +153,13 @@ public final class BeltChain {
         if (started) {
             frame.invertAffine(carry).mul(last);
             if (carry.getTranslation(t).length() > TELEPORT) reset();
-            else for (int k = 0; k < links; k++) {
-                carry.transformPosition(x[k]);
-                carry.transformPosition(prev[k]);
+            else {
+                float share = end == null ? INERTIA : INERTIA_BOX;
+                for (int k = 0; k < links; k++) {
+                    carry.transformPosition(x[k], t).sub(x[k]).mul(share);
+                    x[k].add(t);
+                    prev[k].add(t);
+                }
             }
         }
         last.set(frame);
@@ -400,7 +411,7 @@ public final class BeltChain {
         float keep = (float) Math.pow(DAMPING, dt * 60);
         float pull = 1 - (float) Math.exp(-(end == null ? RESTORE : RESTORE_BOX) * dt);
         // hinges cannot fold along the cartridge axis: that component would only drive twist
-        g.set(gravity).fma(-gravity.dot(axis1), axis1);
+        g.set(gravity).fma(-gravity.dot(axis1), axis1).mul(end == null ? WEIGHT : 1);
         for (int k = base + 1; k < links; k++) {
             t.set(x[k]).sub(prev[k]).mul(keep);
             prev[k].set(x[k]);

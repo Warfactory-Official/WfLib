@@ -118,11 +118,6 @@ public final class PdaThemeState {
         write(PdaClientConfig.SOUNDS, true);
     }
 
-    /** Short click for menu and PDA buttons; rate-limited, off when sounds are off. */
-    public static void click() {
-        if (PdaClient.focused()) PdaSounds.request(PdaSounds.Event.CLICK);
-    }
-
     public static void register() {
         Signals.bool(THEME, "effects", s -> effects());
         Signals.bool(THEME, "scanlines", s -> flag(PdaClientConfig.SCANLINES, true));

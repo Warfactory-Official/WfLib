@@ -1,6 +1,5 @@
 package com.wf.wflib.rail;
 
-import com.mojang.logging.LogUtils;
 import com.wf.wflib.core.api.ServerTicks;
 import com.wf.wflib.core.api.TickOrder;
 import com.wf.wflib.core.api.WFSystem;
@@ -10,17 +9,12 @@ import net.neoforged.fml.ModContainer;
 import net.neoforged.fml.config.ModConfig;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
-import org.slf4j.Logger;
 
 import java.util.Set;
 import com.wf.wflib.platform.ids.Ids;
 
-/**
- * Track alignments, right of way, tunnelling and track laying. Surveying and excavation are independent of
- * Immersive Railroading; laying track needs it.
- */
+/** Track alignments, right of way, tunnelling and vanilla track laying. */
 public final class RailSystem implements WFSystem {
-    private static final Logger LOGGER = LogUtils.getLogger();
 
     @Override
     public String id() {
@@ -34,21 +28,7 @@ public final class RailSystem implements WFSystem {
 
     @Override
     public void register(IEventBus modBus, ModContainer container) {
-        // Registered whatever else is installed: a config that is only present sometimes throws on read.
         container.registerConfig(ModConfig.Type.COMMON, RailConfig.SPEC, "wflib/rail.toml");
-        if (!RailCompat.isActive()) {
-            LOGGER.info("[wflib] Immersive Railroading is absent; surveying and tunnelling still work,"
-                    + " laying track does not");
-        } else if (RailCompat.isForced()) {
-            LOGGER.info("[wflib] rail features forced on without Immersive Railroading;"
-                    + " only the IR-independent parts (excavation) will do anything");
-        } else {
-            LOGGER.info("[wflib] Immersive Railroading found; rail features enabled");
-            if (!RailCompat.trackGraphAvailable()) {
-                LOGGER.warn("[wflib] TrackAPI is missing, so nothing can read IR's track graph;"
-                        + " excavation still works but track laying will not");
-            }
-        }
         modBus.addListener(RegisterPayloadHandlersEvent.class, RailNetwork::register);
         NeoForge.EVENT_BUS.register(RailNetwork.class);
         NeoForge.EVENT_BUS.register(RailCommands.class);

@@ -15,7 +15,7 @@ import com.wf.wflib.rail.api.Centreline;
 /**
  * Finds where a world's surveyed routes meet each other.
  *
- * <p>Pure geometry over compiled centrelines, with no world and no Immersive Railroading in it, so the
+ * <p>Pure geometry over compiled centrelines, with no world in it, so the
  * part that decides whether two railways cross can be tested without either. The result is the input to
  * everything that builds a meeting: a track layer needs the chainages to put its piece joins on, and a
  * turnout needs the headings on both sides of it.</p>
@@ -97,19 +97,6 @@ public final class RouteMeetings {
                 out.add(meeting);
             }
         }
-        return out;
-    }
-
-    /** The chainages along one route at which its meetings fall, sorted, for splitting track at them. */
-    public static List<Double> breaksOn(Collection<RouteMeeting> meetings, UUID route) {
-        List<Double> out = new ArrayList<>();
-        for (RouteMeeting meeting : meetings) {
-            RouteMeeting.Side side = meeting.sideOf(route);
-            if (side != null) {
-                out.add(side.chainage());
-            }
-        }
-        out.sort(Double::compare);
         return out;
     }
 

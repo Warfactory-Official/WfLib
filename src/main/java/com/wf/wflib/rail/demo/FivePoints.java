@@ -29,7 +29,7 @@ import java.util.UUID;
  * across the circle to give the crossings: the Trunk from side to side, the two halves of the Moor line,
  * and a Quarry Branch that ends on the Trunk, which is the one turnout.</p>
  *
- * <p>Data only: no world, no Immersive Railroading and no Minecraft in it, so the shape can be asserted
+ * <p>Data only: no world and no Minecraft in it, so the shape can be asserted
  * in a unit test and deployed by a command from the same table.</p>
  */
 public final class FivePoints {

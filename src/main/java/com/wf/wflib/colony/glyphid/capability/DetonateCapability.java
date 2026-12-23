@@ -1,6 +1,9 @@
 package com.wf.wflib.colony.glyphid.capability;
 
 import com.google.gson.JsonObject;
+import com.wf.wflib.audio.api.AudioCategory;
+import com.wf.wflib.audio.api.Blasts;
+import com.wf.wflib.audio.api.WfAudio;
 import com.wf.wflib.colony.api.EntityGlyphid;
 import com.wf.wflib.colony.api.capability.GlyphidCapability;
 import com.wf.wflib.colony.api.capability.GlyphidOrder;
@@ -14,6 +17,7 @@ import com.wf.wflib.explosion.api.PlayerProcessorStandard;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.GsonHelper;
@@ -114,8 +118,7 @@ public final class DetonateCapability implements GlyphidCapability<DetonateCapab
                 blast.setEntityProcessor(new EntityProcessorCross());
                 blast.setPlayerProcessor(new PlayerProcessorStandard());
                 blast.explode();
-                bug.level().playSound(null, bug.getX(), bug.getY(), bug.getZ(), SoundEvents.GENERIC_EXPLODE.value(),
-                        SoundSource.HOSTILE, 15.0F, 1.0F);
+                WfAudio.at((ServerLevel) bug.level(), bug.position(), AudioCategory.EXPLOSIONS, Blasts.small());
             }
             bug.discard();
             return;

@@ -298,6 +298,16 @@ public final class AlignEditor {
         touch();
     }
 
+    /** {@link AlignPoint#GROUND} hands the height back to the terrain. */
+    public void setHeight(int index, double height) {
+        AlignPoint existing = point(index);
+        if (existing == null) {
+            return;
+        }
+        this.points.set(index, existing.withHeight(height));
+        touch();
+    }
+
     public void removePoint(int index) {
         if (index < 0 || index >= this.points.size()) {
             return;

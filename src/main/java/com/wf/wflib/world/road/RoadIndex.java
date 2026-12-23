@@ -1,5 +1,6 @@
 package com.wf.wflib.world.road;
 
+import com.wf.wflib.core.api.Hardware;
 import net.minecraft.core.Registry;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.level.ChunkPos;
@@ -45,7 +46,8 @@ public final class RoadIndex {
 
     private static final Logger LOGGER = LogUtils.getLogger();
 
-    private static final ForkJoinPool PROBE_POOL = new ForkJoinPool(Runtime.getRuntime().availableProcessors(),
+    private static final ForkJoinPool PROBE_POOL = new ForkJoinPool(
+            Hardware.HERE.workers("wflib.roadWorkers", 1.0, Integer.MAX_VALUE),
             pool -> {
                 ForkJoinWorkerThread thread = ForkJoinPool.defaultForkJoinWorkerThreadFactory.newThread(pool);
                 thread.setName("wflib-road-probe-" + thread.getPoolIndex());

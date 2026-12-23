@@ -1,9 +1,6 @@
 # Construction and Salvage
 
-*Foundations only.* Everything below exists, is tested and is drivable from commands. **Nothing flies it
-yet**: no drone state consumes a work queue. `/wflib build` produces a real, persistent job that
-sits there until something is written to work it. That split is deliberate: the queue's rules are the part
-worth getting wrong cheaply.
+Driven by commands, pads and moving bases (`WorkBase`).
 
 ## 17. Blueprints (`build/`)
 
@@ -225,7 +222,7 @@ willing to receive it from you) so a supplier that only hands materials out cann
 /wflib blueprint                     list what is in the folder
 /wflib blueprint <name>              size, block count, bill, and any caveats
 /wflib blueprint reload              drop the cache after editing a file
-/wflib build <name> [at <pos>]       queue a construction job (default: where you stand)
+/wflib build <name> [<pos>]          queue a construction job (default: where you stand)
 /wflib salvage <from> <to>           queue a demolition over a volume
 /wflib job                           list jobs, with progress and how many are blocked
 /wflib job <id-prefix>               detail, including the queue's frontier
@@ -300,6 +297,13 @@ An offloaded drone carries its assignment into the sim and back. It never has to
 and `SUPPLY` are not offloadable states, so a drone only ever offloads on the leg between one block and the
 next.
 
+### Traps
+
+- Drone's first tick = IDLE; empty assignment between orders => planner sends it home. `BuildPilot` covers both.
+- Hulls 3 x 1.2 m: neighbours at one height wedge each other => absolute height lanes; laned drones skip contact.
+- Sinking while crossing => lands on whatever is in between (train, wall) => cross, then sink.
+- Moving base: never offloaded to the sim; `clear` re-read per tick (deck laid over a pier).
+
 ### Materials
 
 A station's store is the pad's own 27 slots: the same ones the cargo screen shows, not a hidden inventory.
@@ -363,7 +367,7 @@ poisons the class for the rest of the process.
 ## 25. Running a build
 
 ```
-/wflib build <name> [at <pos>]     queue the job (refused outright on bad ground)
+/wflib build <name> [<pos>]        queue the job (refused outright on bad ground)
 /wflib job work <id-prefix> [n]    put n drones from the nearest pad onto it
 /wflib job <id-prefix>             progress, blocked count, suspension reason
 ```

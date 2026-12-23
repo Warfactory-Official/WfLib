@@ -645,6 +645,7 @@ public final class StepBody {
             }
         }
         double floorY = sprung && reachable ? lowestPoint(origin[1]) : Double.NEGATIVE_INFINITY;
+        boolean rolls = sprung && hullRotation.transform(new Vector3f(0, 1, 0)).y > BELLY_SPIN_UP;
         // Reduced per shape: across shapes the kept deepest point flips between pieces (see RigidStep#hullContacts).
         // Native: shape = frame index (culled frames meet nothing); Java posed all when deck / provider boxes.
         for (int s = 0, next = 0, shapes = native_ != null ? worldFrameCount : worldShapeCount; s < shapes; s++) {
@@ -730,7 +731,7 @@ public final class StepBody {
                         buffer.y(k) + buffer.normalY(k) * buffer.separation(k) * 0.5 + origin[1])) {
                     return false;
                 }
-                if (buffer.normalY(k) > SurfaceBake.SUPPORT_NORMAL) {
+                if (buffer.normalY(k) > SurfaceBake.SUPPORT_NORMAL || rolls && stepFace(buffer, k, boxes, origin)) {
                     buffer.flag(k, LIFT);
                     return topFace(buffer, k, boxes, origin);
                 }
@@ -1107,6 +1108,24 @@ public final class StepBody {
         float gap = (float) (hy + origin[1] - boxes.maxY(i));
         buffer.set(k, hx, hy - gap * 0.5f, hz, 0, 1, 0, gap, LIFT);
         return true;
+    }
+
+    /**
+     * Side-on contact k against a step the wheels climb: nothing on the box, ground at its foot <= 1 block under its top.
+     * Low nose at 1 b/t meets the face before the wheels lift it: humvee 1.01 -> 0.02 b/t.
+     */
+    private boolean stepFace(ContactBuffer buffer, int k, BoxBuffer boxes, double[] origin) {
+        float nx = buffer.normalX(k), nz = buffer.normalZ(k);
+        float side = (float) Math.sqrt(nx * nx + nz * nz);
+        if (buffer.normalY(k) < -SurfaceBake.SUPPORT_NORMAL || side < FACE_COMPONENT) {
+            return false;
+        }
+        int i = buffer.tagA(k);
+        double x = Mth.clamp(buffer.x(k) + origin[0], boxes.minX(i) + FACE_STEP, boxes.maxX(i) - FACE_STEP);
+        double z = Mth.clamp(buffer.z(k) + origin[2], boxes.minZ(i) + FACE_STEP, boxes.maxZ(i) - FACE_STEP);
+        double top = boxes.maxY(i);
+        return !solid(x, top + FACE_STEP, z)
+                && solid(x + nx / side * 3 * FACE_STEP, top - 1 - FACE_STEP, z + nz / side * 3 * FACE_STEP);
     }
 
     /** {@link #candidateBoxes}, {@link #candidateVertices}, envelope. Degenerate triangle => NaN prism (meets nothing): unbounded. */

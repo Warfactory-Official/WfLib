@@ -1,5 +1,6 @@
 package com.wf.wflib.probe.client;
 
+import com.wf.wflib.core.api.client.KeyContext;
 import com.mojang.blaze3d.platform.InputConstants;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
@@ -31,6 +32,9 @@ public final class ProbeInput {
         InputConstants.Key key = modifier.getKey();
         if (key.getType() != InputConstants.Type.KEYSYM) {
             return modifier.isDown();
+        }
+        if (!KeyContext.HANDS.isActive()) {
+            return false;
         }
         long window = mc.getWindow().getWindow();
         if (InputConstants.isKeyDown(window, key.getValue())) {

@@ -33,7 +33,10 @@ public final class AudioSystem implements WFSystem {
     }
 
     private static void registerPayloads(RegisterPayloadHandlersEvent event) {
-        event.registrar("audio-1").playToClient(SoundAtPacket.TYPE, SoundAtPacket.STREAM_CODEC,
-                (pkt, ctx) -> ctx.enqueueWork(() -> SoundAtClient.handle(pkt)));
+        event.registrar("audio-2")
+                .playToClient(SoundAtPacket.TYPE, SoundAtPacket.STREAM_CODEC,
+                        (pkt, ctx) -> ctx.enqueueWork(() -> SoundAtClient.handle(pkt)))
+                .playToClient(ShotPacket.TYPE, ShotPacket.STREAM_CODEC,
+                        (pkt, ctx) -> ctx.enqueueWork(() -> SoundAtClient.handle(pkt)));
     }
 }

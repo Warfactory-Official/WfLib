@@ -20,7 +20,7 @@ public final class WorkerPool {
     public static void startup() {
         shutdown();
         WorldThread.mark();
-        int workers = Math.max(1, Math.min(6, Runtime.getRuntime().availableProcessors() - 2));
+        int workers = Hardware.HERE.workers("wflib.workers", 1.0, 6);
         poolSize = workers;
         pool = Executors.newWorkStealingPool(workers);
         LOGGER.debug("[wflib] worker pool started with {} workers", workers);

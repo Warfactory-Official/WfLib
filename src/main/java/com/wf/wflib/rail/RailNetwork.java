@@ -25,7 +25,7 @@ public final class RailNetwork {
     }
 
     public static void register(RegisterPayloadHandlersEvent event) {
-        PayloadRegistrar registrar = event.registrar("rail-2").optional();
+        PayloadRegistrar registrar = event.registrar("rail-3").optional();
 
         registrar.playToServer(RailSavePacket.TYPE, RailSavePacket.STREAM_CODEC,
                 (pkt, ctx) -> ctx.enqueueWork(() -> {

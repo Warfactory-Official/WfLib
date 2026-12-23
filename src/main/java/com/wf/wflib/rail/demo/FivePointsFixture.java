@@ -1,18 +1,13 @@
 package com.wf.wflib.rail.demo;
 
-import com.wf.wflib.rail.RailCommands;
-import com.wf.wflib.rail.RailCompat;
 import com.wf.wflib.rail.RailConfig;
 import com.wf.wflib.rail.api.Alignment;
 import com.wf.wflib.rail.align.AlignmentEdits;
 import com.wf.wflib.rail.align.AlignmentService;
 import com.wf.wflib.rail.align.AlignmentData;
-import com.wf.wflib.rail.align.RouteMeetings;
-import com.wf.wflib.rail.align.RouteMeeting;
 import com.wf.wflib.rail.build.BoreTrain;
 import com.wf.wflib.rail.build.RailWorks;
 import com.wf.wflib.rail.build.TrackJob;
-import com.wf.wflib.rail.build.ir.IrStock;
 import com.wf.wflib.rail.excavate.TunnelProfile;
 import com.wf.wflib.rail.excavate.TunnelProfiles;
 import net.minecraft.network.chat.Component;
@@ -24,7 +19,6 @@ import net.minecraft.world.level.Level;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -41,19 +35,11 @@ import java.util.UUID;
  * crossing within a second of each other, each having been told by the survey that the other's ground is
  * solid rock.</p>
  *
- * <p>Either way, every route already laid is checked again each time one finishes, because both of the
- * destructive bugs found so far showed up only as a fall in the coverage of a route nobody was building.
- * With a gang the drop is reported against whatever was in the ground at the time rather than against
- * one route, since that is honestly all that is known.</p>
- *
  * <p>The order the routes are built in decides which line arrives second at each of the six crossings,
  * which is the half that has to make room. Reversing it swaps all six, which is a second run over the
  * same ground rather than a second network.</p>
  */
 public final class FivePointsFixture {
-
-    /** How finely a finished route is asked whether it carries a railway. */
-    private static final double CHECK_STEP = 2.0;
 
     /** Ticks a stage may sit still before the run is called off rather than left hanging. */
     private static final int MAX_STALL = 2400;
@@ -84,10 +70,6 @@ public final class FivePointsFixture {
     private final UUID faction;
     /** How many routes may be under a machine at once. One is the old sequential run. */
     private final int gang;
-
-    /** The best coverage each route has ever reported, so a later drop is a regression and not news. */
-    private final Map<String, Integer> best = new LinkedHashMap<>();
-    private final List<String> regressions = new ArrayList<>();
 
     private boolean finished;
 
@@ -329,62 +311,9 @@ public final class FivePointsFixture {
         finish(item);
     }
 
-    /**
-     * This route is built: check it, and check every route already built.
-     *
-     * <p>The second half is the one that matters. A tunnel driven through a finished railway can take
-     * that railway out without anything at all going wrong on the route being built, so the only place
-     * it shows up is in a number nobody would otherwise have looked at again.</p>
-     */
     private void finish(Work item) {
         item.phase = Phase.DONE;
         item.stalled = 0;
-        if (!RailCompat.trackGraphAvailable()) {
-            return;
-        }
-        AlignmentData store = AlignmentData.of(this.level);
-        for (Work built : this.work) {
-            if (built.phase != Phase.DONE) {
-                continue;
-            }
-            Alignment alignment = store.get(built.route.id());
-            if (alignment == null) {
-                continue;
-            }
-            // Over the stretch the line lays itself. Where a route meets another one it leaves its
-            // last stretch to the junction and lays no track there, and counting that against it reads
-            // as a hole in a railway built exactly as it was meant to be.
-            var centre = alignment.compile().centreline();
-            double lead = RailConfig.TURNOUT_LEAD.get();
-            IrStock.Coverage coverage = IrStock.check(this.level, centre, this.floorY, CHECK_STEP,
-                    junction(alignment, RouteMeeting.End.START) ? lead : 0.0,
-                    centre.length() - (junction(alignment, RouteMeeting.End.FINISH) ? lead : 0.0));
-            Integer was = this.best.get(built.route.name());
-            if (was == null) {
-                this.best.put(built.route.name(), coverage.onTrack());
-                say("    " + built.route.name() + " " + coverage.describe());
-            } else if (coverage.onTrack() < was) {
-                String line = String.format(Locale.ROOT,
-                        "%s fell from %d to %d point(s) on track while %s %s being built",
-                        built.route.name(), was, coverage.onTrack(), working(item),
-                        this.gang > 1 ? "were" : "was");
-                this.regressions.add(line);
-                this.best.put(built.route.name(), coverage.onTrack());
-                say("    LOST: " + line);
-            }
-        }
-    }
-
-    /** What was in the ground when a drop appeared, which with a gang is all that can honestly be said. */
-    private String working(Work just) {
-        List<String> names = new ArrayList<>();
-        names.add(just.route.name());
-        for (Work item : this.work) {
-            if (item.phase != Phase.DONE && item.driving != null) {
-                names.add(item.route.name());
-            }
-        }
-        return String.join(" and ", names);
     }
 
     private int finished() {
@@ -395,21 +324,6 @@ public final class FivePointsFixture {
             }
         }
         return done;
-    }
-
-    /** Whether one end of a route is a junction's rather than the line's. */
-    private boolean junction(Alignment route, RouteMeeting.End end) {
-        for (RouteMeeting meeting : RouteMeetings.on(AlignmentData.of(this.level).all(), route.id())) {
-            RouteMeeting.Side mine = meeting.sideOf(route.id());
-            if (mine == null || mine.end() != end) {
-                continue;
-            }
-            if (meeting.kind() == RouteMeeting.Kind.JOINT
-                    || (meeting.kind() == RouteMeeting.Kind.TURNOUT && meeting.branch() == mine)) {
-                return true;
-            }
-        }
-        return false;
     }
 
     /**
@@ -430,27 +344,7 @@ public final class FivePointsFixture {
             return;
         }
         this.finished = true;
-        // The junctions last, and on purpose. A joint is a connecting curve and a branch is a switch,
-        // and both of them sit in the last stretch of a route that the route deliberately did not lay:
-        // until every route that meets here is on the ground there is nothing to connect.
-        if (RailCompat.trackGraphAvailable()) {
-            int[] junctions = RailCommands.junctions(this.level, this.floorY,
-                    line -> say("  " + line), line -> say("  " + line));
-            say(String.format(Locale.ROOT, "junctions: %d built%s", junctions[0],
-                    junctions[1] > 0 ? ", " + junctions[1] + " not" : ""));
-        }
-        if (this.regressions.isEmpty()) {
-            say(this.gang > 1
-                    ? "network built by " + this.gang + " machines at once, and no route lost track"
-                            + " to one being built beside it"
-                    : "network built, and no route lost track to a later one");
-        } else {
-            say(this.regressions.size() + " route(s) lost track while another was being built:");
-            for (String line : this.regressions) {
-                say("  " + line);
-            }
-        }
-        say("/wfrail demo check for the verdict");
+        say("network built");
     }
 
     private void say(String message) {

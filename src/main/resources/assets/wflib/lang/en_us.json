@@ -277,6 +277,7 @@
   "key.wflib.nvg_flip": "NVG: flip",
   "key.wflib.backpack": "Gear: wear held (hold: take off)",
   "key.wflib.exo_popup": "Exo: attachments",
+  "item.wflib.riot_shield": "Riot Shield",
   "item.wflib.exo_cell": "Exo Energy Cell",
   "item.wflib.exo_cell_large": "Large Exo Energy Cell",
   "wflib.exo.cell.charge.fe": "Charge: %1$s / %2$s FE",

@@ -79,7 +79,7 @@ public final class AmmoCatalogue {
     private static final ResourceLocation STANDARD = rl("standard");
     private static final ResourceLocation SHAPED = rl("shaped_charge");
 
-    /** {@code tools/rpg_rockets.py} model; overall length incl. booster. */
+    /** {@code tools/rpg_lathe.py} model; overall length incl. booster. */
     private static ProjectileLook.Override rpg7(String key, float lengthMm, float diameterMm) {
         return ProjectileLook.Override.NONE.withModel(rl("models/ammo/rpg7/" + key + ".gltf"), lengthMm, diameterMm);
     }

@@ -338,7 +338,7 @@ public final class OBB {
         float[] extents = new float[]{obb.extents().x, obb.extents().y, obb.extents().z};
         Vector3f[] axes = obb.getAxes();
         for (int i = 0; i < 3; i++) {
-            float distance = Math.clamp(dist.dot(axes[i]), -extents[i], extents[i]);
+            float distance = Math.clamp(-extents[i], extents[i], dist.dot(axes[i]));
             nearP.x += distance * axes[i].x;
             nearP.y += distance * axes[i].y;
             nearP.z += distance * axes[i].z;

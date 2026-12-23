@@ -86,6 +86,37 @@ class BeltChainTest {
         assertChain(b);
     }
 
+    /** Minecraft fall, 32 m/s^2 > g. */
+    @Test
+    void hangsDownWhileTheHolderFalls() {
+        for (int hz : new int[]{30, 60, 144}) {
+            BeltChain b = new BeltChain(PITCH);
+            for (int i = 0; i < hz; i++) {
+                float t = (float) i / hz;
+                b.update(FEED, LEFT, BACK, List.of(), null, null, 16, G, new Matrix4f().translation(0, -16 * t * t, 0), 1F / hz);
+                Vector3f tail = new Vector3f(b.position(15)).sub(b.position(12)).normalize();
+                assertTrue(tail.y < -0.85F, hz + " fps, " + t + " s: tail " + tail);
+            }
+        }
+    }
+
+    @Test
+    void cameraFlickSwingsTheTailAFewLinks() {
+        for (int hz : new int[]{30, 60, 144}) {
+            BeltChain b = new BeltChain(PITCH);
+            Vector3f feed = new Vector3f(0.1F, -0.2F, -0.45F);
+            float worst = 0;
+            for (int i = 0; i < hz; i++) {
+                float t = (float) i / hz, yaw = (float) Math.PI / 2 * Math.min(t / 0.15F, 1);
+                b.update(feed, LEFT, BACK, List.of(), null, null, 16, G, new Matrix4f().rotateY(yaw), 1F / hz);
+                float off = b.position(15).distance(b.restPosition(15)) / PITCH;
+                worst = Math.max(worst, off);
+                if (t > 0.6F) assertTrue(off < 1.5F, hz + " fps: still " + off + " pitches off at " + t + " s");
+            }
+            assertTrue(worst > 1 && worst < 8, hz + " fps: " + worst);
+        }
+    }
+
     @Test
     void growingAndShrinkingKeepsThePitch() {
         BeltChain b = new BeltChain(PITCH);

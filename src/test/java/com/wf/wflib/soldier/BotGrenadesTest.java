@@ -28,6 +28,8 @@ class BotGrenadesTest {
         assertFalse(BotGrenades.audible(EYE, behind, true, 0.2f));
         assertTrue(BotGrenades.audible(EYE, new Vec3(0, 0, -2), false, 1));
         assertFalse(BotGrenades.audible(EYE, EYE, true, 0));
+        assertTrue(BotGrenades.audible(EYE, EYE.add(0, 0, BotGrenades.HEARING_RANGE), true, 5));
+        assertFalse(BotGrenades.audible(EYE, EYE.add(0, 0, BotGrenades.HEARING_RANGE + 0.1), true, 5));
     }
 
     @Test

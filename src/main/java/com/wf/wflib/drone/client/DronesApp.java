@@ -55,6 +55,7 @@ import com.wf.wflib.pda.api.client.PdaApp;
 import com.wf.wflib.pda.api.client.PdaApps;
 import com.wf.wflib.pda.api.client.PdaClient;
 import com.wf.wflib.pda.api.client.PdaShell;
+import com.wf.wflib.pda.api.client.PdaThemeState.Token;
 import com.wf.wflib.pda.api.client.PdaText;
 import com.wf.wflib.pda.api.client.PdaLog;
 import com.wf.wflib.pda.api.client.PdaTheme;
@@ -236,7 +237,7 @@ public final class DronesApp implements PdaApp {
     }
 
     public static void reply(String line) {
-        REPLIES.add(new PdaLog.Line(line, line.startsWith("err") ? 0xFFD0584A : 0xFFA9D46C));
+        REPLIES.add(new PdaLog.Line(line, line.startsWith("err") ? Token.ALERT.argb() : Token.TEXT.argb()));
         if (REPLIES.size() > REPLY_LINES) {
             REPLIES.removeFirst();
         }

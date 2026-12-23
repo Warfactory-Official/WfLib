@@ -2,10 +2,10 @@ package com.wf.wflib.rail.excavate;
 
 import com.wf.wflib.rail.TunnelBuilder;
 import com.wf.wflib.rail.api.Centreline;
+import com.wf.wflib.rail.api.RailTags;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.tags.BlockTags;
 import net.minecraft.world.level.block.state.BlockState;
 
 import java.util.ArrayList;
@@ -103,7 +103,7 @@ public final class SectionProbe {
                 || state.getBlock() == Blocks.WALL_TORCH) {
             return TunnelProfile.CH_TORCH;
         }
-        if (state.is(BlockTags.RAILS) || id.startsWith("immersiverailroading:")) {
+        if (state.is(RailTags.RAILWAY)) {
             return 'R';
         }
         if (!state.getFluidState().isEmpty()) {

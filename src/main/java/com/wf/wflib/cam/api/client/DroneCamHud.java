@@ -10,6 +10,7 @@ import com.wf.wflib.ui.api.UiInstance;
 import com.wf.wflib.ui.api.UiLayout;
 import com.wf.wflib.ui.api.UiLayouts;
 import com.wf.wflib.ui.api.WidgetDef;
+import com.wf.wflib.ui.api.widget.HudText;
 import com.wf.wflib.ui.api.widget.Point;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
@@ -39,6 +40,7 @@ public final class DroneCamHud {
     /** Client ticks a pilot report stays live. */
     private static final int PILOT_TTL = 2;
 
+    private static final String WHITE = "#f4f4f2";
     private static final String GREEN = "#dd00ff00";
     private static final String DIM = "#9966ff99";
     private static final String AMBER = "#ddffaa00";
@@ -149,16 +151,23 @@ public final class DroneCamHud {
         });
     }
 
-    private static UiLayout hudLayout() {
-        String bars = "round(drone_cam.link * 5)";
-        String linkColor = bars + " <= 1 ? " + RED + " : " + bars + " <= 2 ? " + AMBER + " : " + GREEN;
+    private static WidgetDef meter(WidgetDef label, String bars, String lit, String unlit) {
         WidgetDef[] meter = new WidgetDef[6];
-        meter[0] = at("0", "0", shadowed("LNK", GREEN));
+        meter[0] = at("0", "0", label);
         for (int i = 0; i < 5; i++) {
             int h = 2 + i * 2;
             meter[i + 1] = at(Integer.toString(22 + i * 4), Integer.toString(10 - h),
-                    rect(3, h, bars + " > " + i + " ? (" + linkColor + ") : #66003311"));
+                    rect(3, h, bars + " > " + i + " ? (" + lit + ") : " + unlit));
         }
+        return stack(meter);
+    }
+
+    private static UiLayout hudLayout() {
+        String bars = "round(drone_cam.link * 5)";
+        String linkColor = bars + " <= 1 ? " + RED + " : " + bars + " <= 2 ? " + AMBER + " : " + GREEN;
+        WidgetDef watchedMeter = meter(shadowed("LNK", GREEN), bars, linkColor, "#66003311");
+        WidgetDef pilotMeter = meter(new HudText("LNK", WHITE, true, "0.85", "0"), bars,
+                bars + " <= 1 ? " + RED + " : " + WHITE, "#66d8d8d4");
         String battery = "drone_cam.battery < 0.1 ? " + RED + " : drone_cam.battery < 0.25 ? " + AMBER + " : " + GREEN;
         WidgetDef watchedInfo = when("drone_cam.watched", stack(
                 at("8", "8", when("drone_cam.named", shadowed("{drone_cam.title}  {drone_cam.mode}", GREEN),
@@ -180,7 +189,7 @@ public final class DroneCamHud {
                         when("!drone_cam.watched", place("ui.width / 2", "ui.height / 2 + 14", Point.TOP,
                                 shadowed("[{drone_cam.release}] disconnect", DIM)))),
                 stack(
-                        at("ui.width - 50", "8", stack(meter)),
+                        at("ui.width - 50", "8", when("drone_cam.watched", watchedMeter, pilotMeter)),
                         when(bars + " <= 1", place("ui.width / 2", "ui.height / 2 - 40", Point.TOP,
                                 shadowed("LOW SIGNAL", RED))),
                         when("drone_cam.free", place("ui.width / 2", "ui.height / 2 + 40", Point.TOP,

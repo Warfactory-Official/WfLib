@@ -32,7 +32,7 @@ class AlignmentStoreTest {
         return new Alignment(id, "north main", UUID.randomUUID(), owner, DesignClass.MAIN,
                 0x66E0FF, List.of(
                         new AlignPoint(-1024.5, 512.25, 200.0),
-                        new AlignPoint(0.0, 512.25, 400.0),
+                        new AlignPoint(0.0, 512.25, 400.0, 71.0),
                         new AlignPoint(2048.0, -768.75, 0.0)));
     }
 
@@ -56,7 +56,7 @@ class AlignmentStoreTest {
         assertEquals(owner, back.ownerFaction());
         assertEquals(DesignClass.MAIN, back.designClass());
         assertEquals(0x66E0FF, back.coreColour());
-        assertEquals(original.points(), back.points(), "every PI, including its radius");
+        assertEquals(original.points(), back.points(), "every PI, including its radius and height");
     }
 
     @Test

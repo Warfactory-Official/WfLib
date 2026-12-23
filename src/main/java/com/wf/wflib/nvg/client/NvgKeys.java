@@ -11,9 +11,9 @@ public final class NvgKeys {
     private static final String CATEGORY = "key.categories.wflib";
 
     public static final KeyMapping FLIP = key("nvg_flip", GLFW.GLFW_KEY_L);
-    public static final KeyMapping IR = key("nvg_ir", GLFW.GLFW_KEY_GRAVE_ACCENT);
-    public static final KeyMapping GAIN_UP = key("nvg_gain_up", GLFW.GLFW_KEY_EQUAL);
-    public static final KeyMapping GAIN_DOWN = key("nvg_gain_down", GLFW.GLFW_KEY_MINUS);
+    public static final KeyMapping IR = key("nvg_ir", GLFW.GLFW_KEY_UNKNOWN);
+    public static final KeyMapping GAIN_UP = key("nvg_gain_up", GLFW.GLFW_KEY_UNKNOWN);
+    public static final KeyMapping GAIN_DOWN = key("nvg_gain_down", GLFW.GLFW_KEY_UNKNOWN);
 
     private NvgKeys() {
     }

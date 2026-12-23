@@ -100,7 +100,7 @@ public final class PreviewEngine {
         this.cellHeight = src.noise().getCellHeight();
         this.cellWidth = src.noise().getCellWidth();
         long started = System.nanoTime();
-        NoiseRouter router = src.randomState().router();
+        NoiseRouter router = src.router();
         finalRoot = lowering.lower(router.finalDensity(), true);
         climateRoots = new int[] { lowering.lower(router.temperature(), true),
                 lowering.lower(router.vegetation(), true), lowering.lower(router.continents(), true),
@@ -145,7 +145,7 @@ public final class PreviewEngine {
             if (accessor == null) {
                 throw new IllegalArgumentException("unknown router target " + id);
             }
-            return lowering.lower(accessor.apply(src.randomState().router()), false);
+            return lowering.lower(accessor.apply(src.router()), false);
         }
         var wired = captured.get(id);
         if (wired != null) {

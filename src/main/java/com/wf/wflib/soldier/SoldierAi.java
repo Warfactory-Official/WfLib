@@ -669,8 +669,8 @@ public final class SoldierAi {
             if (!runsOn(b, source.server, filmingServer) || !hostile(b, shooter)) continue;
             ServerPlayer p = source.server.getPlayerList().getPlayerByName(b.name);
             if (p == null || p == source || p.level() != source.level()) continue;
-            // range first: the ray loads every chunk between, and a far shot would load the whole gap
-            if (!BotSenses.hears(p.getEyePosition(), origin, true)) continue;
+            // before the ray: it loads every chunk on its way
+            if (p.getEyePosition().distanceToSqr(origin) > BotSenses.HEARING_RANGE * BotSenses.HEARING_RANGE) continue;
             boolean clear = BotTactics.clearRay(p.serverLevel(), p.getEyePosition(), origin, p);
             if (!BotSenses.hears(p.getEyePosition(), origin, clear)) continue;
             Threat heard = b.threats.computeIfAbsent(source.getGameProfile().getName().toLowerCase(Locale.ROOT), k -> Threat.told());
@@ -1480,6 +1480,8 @@ public final class SoldierAi {
             if (!runsOn(b, level.getServer(), filmingServer)) continue;
             ServerPlayer p = level.getServer().getPlayerList().getPlayerByName(b.name);
             if (p == null || p.level() != level || !p.isAlive()) continue;
+            // before the ray: it loads every chunk on its way
+            if (p.getEyePosition().distanceToSqr(at) > BotGrenades.HEARING_RANGE * BotGrenades.HEARING_RANGE) continue;
             if (friendlySmoke(charge, b)) continue; // the thrower called out smoke to their own squad
             if (!BotGrenades.audible(p.getEyePosition(), at, true, event.getNewVolume())) continue; // before the ray
             boolean clear = BotTactics.clearRay(level, p.getEyePosition(), at.add(0, 0.1, 0), p);

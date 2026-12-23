@@ -1,6 +1,7 @@
 package com.wf.wflib.ragdoll;
 
 import com.wf.ahf.hook.AhfHooks;
+import com.wf.ahf.stance.StancePose;
 import com.wf.wflib.ragdoll.api.sim.RagdollPose;
 import net.minecraft.world.entity.LivingEntity;
 import org.jetbrains.annotations.Nullable;
@@ -30,8 +31,17 @@ public final class RagdollStore {
             if (t == null) {
                 return 0.0;
             }
-            t.sample(pt).channels(RagdollServer.skeleton(), x, y, z, bodyYaw, out);
-            return t.weight(pt);
+            RagdollPose pose = t.sample(pt);
+            double weight = t.weight(pt), lie = weight < 1.0 ? StancePose.lieOf(e, pt) : Double.NaN;
+            if (lie > 0.0) {
+                // AHF drops its lie tilt at full weight only; below, it tilts the blend.
+                RagdollPose upright = new RagdollPose();
+                upright.untilt(pose, x, y, z, bodyYaw, StancePose.tiltAngle(lie), StancePose.tiltShiftY(lie),
+                        StancePose.tiltShiftZ(lie));
+                pose = upright;
+            }
+            pose.channels(RagdollServer.skeleton(), x, y, z, bodyYaw, out);
+            return weight;
         }
     };
 
@@ -124,7 +134,7 @@ public final class RagdollStore {
             blendAge++;
         }
 
-        double weight(float pt) {
+        public double weight(float pt) {
             if (blend <= 0) {
                 return 1.0;
             }

@@ -18,9 +18,19 @@ import com.wf.wflib.platform.nbt.Nbt;
  * @param data the order's payload: a palette index for a construction
  * @param siteOpen false when the job has been suspended out from under this drone, so it stops rather than
  *      pressing on. Sampled because a worker cannot ask WarForge anything
+ * @param clear lowest y to work the order from
+ * @param lane which of the heights over a site is this drone's, 1 to {@link #LANES}; 0 is any. At one height,
+ *      neighbours on adjacent blocks hold each other off
  */
 public record WorkAssignment(UUID jobId, ResourceLocation kind, int orderId, @Nullable BlockPos order,
-                             int data, @Nullable Vec3 station, boolean siteOpen) {
+                             int data, @Nullable Vec3 station, boolean siteOpen, double clear, int lane) {
+
+    public static final int LANES = 4;
+
+    public WorkAssignment(UUID jobId, ResourceLocation kind, int orderId, @Nullable BlockPos order, int data,
+                          @Nullable Vec3 station, boolean siteOpen) {
+        this(jobId, kind, orderId, order, data, station, siteOpen, Double.NEGATIVE_INFINITY, 0);
+    }
 
     public boolean hasOrder() {
         return this.order != null;
@@ -49,17 +59,28 @@ public record WorkAssignment(UUID jobId, ResourceLocation kind, int orderId, @Nu
     }
 
     public WorkAssignment withOrder(@Nullable BlockPos order, int orderId, int data) {
-        return new WorkAssignment(this.jobId, this.kind, orderId, order, data, this.station, this.siteOpen);
+        return new WorkAssignment(this.jobId, this.kind, orderId, order, data, this.station, this.siteOpen,
+                Double.NEGATIVE_INFINITY, this.lane);
+    }
+
+    public WorkAssignment withClear(double clear) {
+        return new WorkAssignment(this.jobId, this.kind, this.orderId, this.order, this.data, this.station,
+                this.siteOpen, clear, this.lane);
+    }
+
+    public WorkAssignment withLane(int lane) {
+        return new WorkAssignment(this.jobId, this.kind, this.orderId, this.order, this.data, this.station,
+                this.siteOpen, this.clear, lane);
     }
 
     public WorkAssignment withStation(@Nullable Vec3 station) {
         return new WorkAssignment(this.jobId, this.kind, this.orderId, this.order, this.data, station,
-                this.siteOpen);
+                this.siteOpen, this.clear, this.lane);
     }
 
     public WorkAssignment withSiteOpen(boolean siteOpen) {
         return new WorkAssignment(this.jobId, this.kind, this.orderId, this.order, this.data, this.station,
-                siteOpen);
+                siteOpen, this.clear, this.lane);
     }
 
     public CompoundTag save() {
@@ -71,6 +92,10 @@ public record WorkAssignment(UUID jobId, ResourceLocation kind, int orderId, @Nu
             tag.putLong("Order", this.order.asLong());
         }
         tag.putInt("Data", this.data);
+        if (this.clear != Double.NEGATIVE_INFINITY) {
+            tag.putDouble("Clear", this.clear);
+        }
+        tag.putInt("Lane", this.lane);
         if (this.station != null) {
             tag.putDouble("StationX", this.station.x);
             tag.putDouble("StationY", this.station.y);
@@ -95,6 +120,6 @@ public record WorkAssignment(UUID jobId, ResourceLocation kind, int orderId, @Nu
                 Nbt.getInt(tag, "Data"),
                 Nbt.contains(tag, "StationX") ? new Vec3(Nbt.getDouble(tag, "StationX"), Nbt.getDouble(tag, "StationY"),
                         Nbt.getDouble(tag, "StationZ")) : null,
-                true);
+                true, Nbt.getDouble(tag, "Clear", Double.NEGATIVE_INFINITY), Nbt.getInt(tag, "Lane"));
     }
 }

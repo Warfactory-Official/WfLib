@@ -7,7 +7,7 @@ import com.wf.wflib.recon.api.ReconNetwork;
 import com.wf.wflib.core.api.ChunkTicketOps;
 import com.wf.wflib.recon.api.SensorHandle;
 import com.wf.wflib.recon.api.SensorSpec;
-import com.wf.wflib.recon.api.FireControl;
+import com.wf.wflib.recon.api.TrackResolver;
 import com.wf.wflib.recon.api.IffState;
 import com.wf.wflib.recon.api.Track;
 import com.wf.wflib.recon.api.TrackPicture;
@@ -335,7 +335,7 @@ public final class InterceptBattery {
         if (best != null) {
             return best.id;
         }
-        Entity resolved = FireControl.resolve(sl, Entity.class, track, error, e -> {
+        Entity resolved = TrackResolver.resolve(sl, Entity.class, track, error, e -> {
             InterceptTarget t = InterceptTargets.of(e);
             return t != null && this.engageable(t);
         });
@@ -374,7 +374,7 @@ public final class InterceptBattery {
                 .sorted(Comparator.comparingDouble(t -> t.distanceSqTo(m.x, m.y, m.z)))
                 .toList();
         for (Track track : candidates) {
-            Entity resolved = FireControl.resolve(sl, Entity.class, track, MAX_TRACK_ERROR,
+            Entity resolved = TrackResolver.resolve(sl, Entity.class, track, MAX_TRACK_ERROR,
                     e -> {
                         InterceptTarget t = InterceptTargets.of(e);
                         return t != null && this.engageable(t);

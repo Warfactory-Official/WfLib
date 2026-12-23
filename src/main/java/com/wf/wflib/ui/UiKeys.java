@@ -1,6 +1,7 @@
 package com.wf.wflib.ui;
 
 import com.mojang.blaze3d.platform.InputConstants;
+import com.wf.wflib.core.api.client.KeyContext;
 import com.wf.wflib.ui.api.UiClientConfig;
 import net.minecraft.client.KeyMapping;
 import net.neoforged.bus.api.IEventBus;
@@ -18,6 +19,7 @@ final class UiKeys {
 
     static void register(IEventBus modBus) {
         modBus.addListener(RegisterKeyMappingsEvent.class, event -> event.register(KEY_HINTS));
+        NeoForge.EVENT_BUS.addListener(ClientTickEvent.Pre.class, event -> KeyContext.releaseInactive());
         NeoForge.EVENT_BUS.addListener(ClientTickEvent.Post.class, event -> {
             while (KEY_HINTS.consumeClick()) {
                 UiClientConfig.toggleKeyHints();

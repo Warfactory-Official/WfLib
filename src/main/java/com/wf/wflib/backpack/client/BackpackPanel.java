@@ -10,6 +10,8 @@ import com.wf.wflib.core.api.MenuSlots;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.components.AbstractWidget;
+import net.minecraft.client.gui.components.events.GuiEventListener;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.gui.screens.inventory.CreativeModeInventoryScreen;
@@ -36,6 +38,7 @@ final class BackpackPanel {
     static final int FOOT = 12;
     static final int WIDTH = PAD * 2 + BackpackGrid.WIDTH;
     static final int GAP = 2;
+    private static final int ATTACHED = 8;
     static final int LOCK = 9;
 
     static final int SURFACE = 0xCC48494A;
@@ -81,8 +84,16 @@ final class BackpackPanel {
         return screen == Minecraft.getInstance().screen && shown() ? (AbstractContainerScreen<?>) screen : null;
     }
 
-    private static int x0() {
-        return -WIDTH - GAP;
+    /** Panel left, gui-relative: outside any button column attached to the gui's left edge. */
+    private static int x0(AbstractContainerScreen<?> screen) {
+        int left = screen.getGuiLeft();
+        int edge = left;
+        for (GuiEventListener child : screen.children()) {
+            if (child instanceof AbstractWidget w && w.visible && w.getX() < left && w.getX() + w.getWidth() >= left - ATTACHED) {
+                edge = Math.min(edge, w.getX());
+            }
+        }
+        return edge - left - WIDTH - GAP;
     }
 
     private static boolean stacked() {
@@ -125,7 +136,7 @@ final class BackpackPanel {
         ItemStack worn = gear.source(player);
         BackpackSpec spec = gear.spec(worn);
         int size = spec.slots();
-        int x0 = x0();
+        int x0 = x0(screen);
         int y0 = y0();
         grid.layout(screen.getMenu().slots, MenuSlots.range(player, gear.slots).first(), size, x0 + PAD, y0 + HEAD, spec,
                 maxRows());
@@ -166,7 +177,7 @@ final class BackpackPanel {
     }
 
     private int lockX(AbstractContainerScreen<?> screen) {
-        return screen.getGuiLeft() + x0() + WIDTH - PAD - LOCK;
+        return screen.getGuiLeft() + x0(screen) + WIDTH - PAD - LOCK;
     }
 
     private boolean onLock(AbstractContainerScreen<?> screen, double mx, double my) {

@@ -2,11 +2,11 @@ package com.wf.wflib.rail.build;
 
 import com.mojang.logging.LogUtils;
 import com.wf.wflib.compat.api.TerritoryVerdict;
-import com.wf.wflib.rail.RailCompat;
 import com.wf.wflib.rail.RailConfig;
 import com.wf.wflib.rail.TunnelBuilder;
 import com.wf.wflib.rail.TunnelCrossings;
 import com.wf.wflib.rail.TunnelTerritory;
+import com.wf.wflib.rail.api.RailTags;
 import com.wf.wflib.rail.api.Alignment;
 import com.wf.wflib.rail.align.AlignmentEdits;
 import com.wf.wflib.rail.api.BuildProgress;
@@ -49,9 +49,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import java.util.function.Consumer;
-import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
-import net.minecraft.tags.BlockTags;
 
 /**
  * A machine that drives a tunnel and lays the track in it, a few blocks at a time, while you watch.
@@ -178,7 +176,7 @@ public final class BoreTrain {
      * what it has to know changes while it is driving.</p>
      */
     private List<RouteMeeting> meetings;
-    private TrackLine line;
+    private VanillaTrackLine line;
     private List<TorchPlan.Torch> torches;
     /** How many spoil cars this machine may grow to before it starts leaving rock behind. */
     private final int maxCars;
@@ -309,8 +307,8 @@ public final class BoreTrain {
         this.atFinish = TunnelBuilder.portalAt(this.meetings, this.routeId, RouteMeeting.End.FINISH);
         CarveVolume bore = TunnelBuilder.sweep(this.path, this.profile, TunnelProfile.Kind.BORE,
                 this.floorY, this.meetings, this.routeId);
-        this.line = TrackLines.on(level, this.routeId, this.centreline, this.path, this.floorY,
-                this.lining, this.boostSpacing, bore, this.meetings);
+        this.line = new VanillaTrackLine(RailPath.along(this.path), this.floorY, this.lining,
+                this.boostSpacing);
         this.torches = this.lit ? TorchPlan.along(this.path, this.profile, this.floorY, bore) : List.of();
         this.torchCursor = 0;
         this.shared = null;
@@ -650,7 +648,7 @@ public final class BoreTrain {
     private boolean advance(ServerLevel level) {
         // Everything left, with no lag: the last piece of track sits at the very end of the leg and
         // would otherwise be the one block of railway the machine never laid.
-        this.line.layAll(level);
+        this.line.layTo(level, Double.MAX_VALUE);
         lightUp(level, Double.MAX_VALUE);
         reportBuilt(level, true);
         if (this.legIndex + 1 >= this.legs.size()) {
@@ -756,7 +754,7 @@ public final class BoreTrain {
                     }
                     at.set(x, y, z);
                     BlockState was = level.getBlockState(at);
-                    if (was != this.lining && !isRailway(was)) {
+                    if (was != this.lining && !was.is(RailTags.RAILWAY)) {
                         wall.add(at.immutable());
                     }
                 }
@@ -858,7 +856,7 @@ public final class BoreTrain {
     /** Take one block out of the face, into the spoil cars. */
     private void open(ServerLevel level, BlockPos at) {
         BlockState state = level.getBlockState(at);
-        if (state.isAir() || isRailway(state)) {
+        if (state.isAir() || state.is(RailTags.RAILWAY)) {
             // Somebody's track, standing in ground this machine has been told to empty. The geometry
             // already spares the course a crossed line runs on; this is the belt to that brace, and it
             // is what stops a re-drive of a route quietly deleting the railway already in it.
@@ -942,26 +940,6 @@ public final class BoreTrain {
                 hold.setChanged();
             }
         }
-    }
-
-    /**
-     * Whether a block is somebody's railway.
-     *
-     * <p>By namespace rather than by class, because Immersive Railroading is a soft dependency and
-     * naming one of its blocks here would stop this class loading without it.</p>
-     *
-     * <p>Asked of the lining pass as well as the bore, and that is not belt and braces. A sleeper
-     * replaced by a brick is not a hole in someone's railway, it is the <em>whole piece</em> gone: IR
-     * anchors each piece on one block and removes every sleeper of a piece it can no longer keep, so
-     * a portal plugged across a main line takes out the two pieces either side of the junction and
-     * reports nothing. That cost a live run to find.</p>
-     */
-    private static boolean isRailway(BlockState state) {
-        if (state.is(BlockTags.RAILS)) {
-            return true;
-        }
-        var id = BuiltInRegistries.BLOCK.getKey(state.getBlock());
-        return id != null && RailCompat.MODID.equals(id.getNamespace());
     }
 
     private void lightUp(ServerLevel level, double reach) {
@@ -1093,7 +1071,7 @@ public final class BoreTrain {
                         continue;
                     }
                     BlockState was = level.getBlockState(cell);
-                    if (was != this.lining && !isRailway(was)) {
+                    if (was != this.lining && !was.is(RailTags.RAILWAY)) {
                         level.setBlock(cell, this.lining, LINING_FLAGS);
                         this.linedCells++;
                     }

@@ -20,7 +20,7 @@ public final class TessellateMainThread {
 
     private static final Logger LOGGER = LogUtils.getLogger();
     static final String PROPERTY = "wflib.tessellate.mainThreadNamespaces";
-    // Patched AE2/IR/UMC run on workers; stock needs -D...=ae2,immersiverailroading.
+    // Patched AE2 runs on workers; stock needs -D...=ae2.
     static final String DEFAULT_NAMESPACES = "";
 
     private TessellateMainThread() {

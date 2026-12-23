@@ -65,6 +65,19 @@ public final class Skeleton {
             this.soft = soft;
         }
 
+        /** Relaxed posture, rad, and its pull, N m / rad. */
+        public double restX() {
+            return nx;
+        }
+
+        public double restZ() {
+            return nz;
+        }
+
+        public double tone() {
+            return neutral;
+        }
+
         /** Same joint between bodies {@code a}, {@code b}. */
         private Joint(Joint o, int a, int b) {
             this.a = a;

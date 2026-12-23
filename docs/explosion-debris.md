@@ -14,6 +14,9 @@ The chunks of ground an explosion throws out: real block geometry, cut **only fr
   ground unchanged (symmetric rays). Buoyancy stays +y. Not rotated: `mining_blast`, foam.
 - Chunk cap `debrisCount x 3`; up to 6 cells baked as models (one draw each), chunks share them round robin.
 - Fallback (Flywheel off): same cells through hand-ticked `Debris` / `DebrisManager`.
+- Chips (`BlastChips`): quarter particle-sprite fragments of <= 140 removed blocks; 35% litter 8-12 s.
+- Trails (`DebrisTrails`): 40% of chunks, 2.2 s, spawned per client tick along `ParticleCollision.positionAt`.
+- Cloud (`BlastSmoke`): `glowingCrisp` vanilla `big_smoke` = see-through + hard pixels.
 
 Contact **predicted at spawn** (GemRender `docs/INTEGRATION.md` §7): chunk = axis-aligned box of half extent
 `JarModels.Rubble.radius` (farthest filled face); extent sweep stops its side at walls. `debris.vert` eases yaw +

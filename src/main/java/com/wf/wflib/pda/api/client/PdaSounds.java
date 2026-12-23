@@ -19,7 +19,7 @@ import com.wf.wflib.core.api.WFLib;
 /** The PDA's two bundled UI sounds, through Minecraft's sound engine and master volume. */
 @EventBusSubscriber(modid = WFLib.MODID, value = Dist.CLIENT)
 public final class PdaSounds {
-    public enum Event { HOVER, CLICK }
+    public enum Event { HOVER, CLICK, POWER }
     // One-line mapping switch: false = hit.wav click / beep.wav hover; true swaps them.
     private static final boolean SWAP_CLICK_AND_HOVER = false;
     private static Event pending;
@@ -30,7 +30,7 @@ public final class PdaSounds {
     private PdaSounds() { }
 
     public static void request(Event event) {
-        if (!PdaThemeState.sounds() || Minecraft.getInstance().player == null) return;
+        if (!PdaThemeState.sounds()) return;
         if (pending == null || event.ordinal() >= pending.ordinal()) pending = event;
     }
     /** Navigation has the same click feedback as every other control. */
@@ -38,7 +38,7 @@ public final class PdaSounds {
     @SubscribeEvent
     public static void tick(ClientTickEvent.Post event) {
         var manager = Minecraft.getInstance().getSoundManager();
-        if (!PdaThemeState.sounds() || Minecraft.getInstance().player == null) {
+        if (!PdaThemeState.sounds()) {
             pending = null;
             owned.forEach(manager::stop); owned.clear(); return;
         }
@@ -54,7 +54,9 @@ public final class PdaSounds {
     }
     private static void play(Event event) {
         boolean hover = (event == Event.HOVER) != SWAP_CLICK_AND_HOVER;
-        var instance = SimpleSoundInstance.forUI((hover ? PdaSystem.PDA_HOVER : PdaSystem.PDA_CLICK).get(), 1, .35f);
+        var instance = event == Event.POWER
+                ? SimpleSoundInstance.forUI(PdaSystem.PDA_CLICK.get(), .6f, .6f)
+                : SimpleSoundInstance.forUI((hover ? PdaSystem.PDA_HOVER : PdaSystem.PDA_CLICK).get(), 1, .35f);
         owned.add(instance);
         Minecraft.getInstance().getSoundManager().play(instance);
         if (AUDIT) {

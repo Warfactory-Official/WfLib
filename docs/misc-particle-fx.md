@@ -10,7 +10,6 @@ doubled.
 
 | was | is now | where |
 |---|---|---|
-| `RocketFlameParticle` (the blast fireball) | `WFBursts.cloud` | `explosion_large` |
 | `AshParticle` | `WFBursts.ash` | `ashes` |
 | `BlockShrapnelParticle` | `WFBursts.shrapnel` | `explosion_small` |
 | `SmokePlumeParticle` | `WFBursts.plume` | `mining_blast` |

@@ -158,6 +158,11 @@ public final class ClientRounds {
             return new Vec3(this.px, this.py, this.pz);
         }
 
+        /** First known position. */
+        public Vec3 origin() {
+            return new Vec3(this.ox, this.oy, this.oz);
+        }
+
         public Vec3 velocity() {
             return new Vec3(this.vx, this.vy, this.vz);
         }

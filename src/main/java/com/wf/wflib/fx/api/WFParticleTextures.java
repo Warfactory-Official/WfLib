@@ -71,7 +71,7 @@ public final class WFParticleTextures {
     public static final ResourceLocation MESH_CULL =
             Ids.of("gemrender", "instance/cull/particle_mesh.glsl");
 
-    static final ResourceLocation BILLBOARD_CULL =
+    public static final ResourceLocation BILLBOARD_CULL =
             Ids.of("gemrender", "instance/cull/particle.glsl");
 
     private WFParticleTextures() {

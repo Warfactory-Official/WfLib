@@ -22,7 +22,7 @@ public record ThemeScope(WidgetDef child, Supplier<String> themeId) implements W
 
     private static final UiInput.Feedback AUDIO = new UiInput.Feedback() {
         public void hover() { PdaSounds.request(PdaSounds.Event.HOVER); }
-        public void click() { PdaThemeState.click(); }
+        public void click() { PdaSounds.request(PdaSounds.Event.CLICK); }
     };
 
     private PdaTheme forced() {

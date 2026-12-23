@@ -9,6 +9,7 @@ issueTrackerURL = "https://github.com/Warfactory-Official/WF-Ballistics/issues"
 modId = "wflib"
 version = "${mod_version}"
 displayName = "${mod_name}"
+logoFile = "wflib_logo.png"
 authors = "${mod_authors}"
 description = '''${mod_description}'''
 
@@ -71,15 +72,6 @@ side = "BOTH"
 modId = "gtceu"
 type = "optional"
 versionRange = "[8.0.0,)"
-ordering = "AFTER"
-side = "BOTH"
-
-# Optional integration: Immersive Railroading. Everything under com.wf.wflib.rail is inert without it -
-# no config file, no ticking, no registration. Ordered AFTER so IR's own registries exist first.
-[[dependencies.wflib]]
-modId = "immersiverailroading"
-type = "optional"
-versionRange = "*"
 ordering = "AFTER"
 side = "BOTH"
 

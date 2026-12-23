@@ -26,6 +26,7 @@ import java.util.Map;
 import com.wf.wflib.core.api.WFLib;
 import com.wf.wflib.pda.api.client.PdaPopup;
 import com.wf.wflib.pda.api.client.PdaText;
+import com.wf.wflib.pda.api.client.PdaThemeState.Token;
 import com.wf.wflib.platform.ids.Ids;
 
 /**
@@ -38,14 +39,6 @@ public final class WikiApp implements PdaApp {
     private static final WikiApp instance = new WikiApp();
     private static final TextLine QUERY = new TextLine(48, WikiApp::submit);
 
-    private static final int PANEL = 0xFF454A45;
-    private static final int BACK = 0xFF3A3E3A;
-    private static final int EDGE = 0xFF787F76;
-    private static final int HOVER = 0xFF545B53;
-    private static final int PRESS = 0xFF626B5F;
-    private static final int TEXT = 0xFFD2D6CC;
-    private static final int DIM = 0xFF8D9488;
-    private static final int ACCENT = 0xFFA9D46C;
     private static final int LINK_HOVER = 0x507FC4E8;
 
     private static final float MARGIN = 12;
@@ -156,8 +149,8 @@ public final class WikiApp implements PdaApp {
         @Override
         public Widget create(Binder binder) {
             float inner = PdaShell.APP_WIDTH - 2 * MARGIN;
-            return new Node(binder.child(new TextField(QUERY, "SEARCH> ", inner, FIELD, 0xFF101210, EDGE, ACCENT, TEXT,
-                    DIM)));
+            return new Node(binder.child(new TextField(QUERY, "SEARCH> ", inner, FIELD, Token.FIELD.argb(), Token.EDGE.argb(),
+                    Token.TEXT.argb(), Token.TEXT.argb(), Token.DIM.argb())));
         }
     }
 
@@ -237,8 +230,8 @@ public final class WikiApp implements PdaApp {
                 reloaded();
             }
             Canvas canvas = ev.canvas;
-            canvas.fill(x + 8, y + 8, x + width - 8, y + height - 8, PANEL);
-            canvas.frame(x + 8, y + 8, x + width - 8, y + height - 8, 1, EDGE);
+            canvas.fill(x + 8, y + 8, x + width - 8, y + height - 8, Token.PANEL.argb());
+            canvas.frame(x + 8, y + 8, x + width - 8, y + height - 8, 1, Token.HI.argb());
             float left = x + MARGIN;
             float top = y + MARGIN;
             float inner = width - 2 * MARGIN;
@@ -267,7 +260,7 @@ public final class WikiApp implements PdaApp {
             float content = count * stride - ROW_GAP;
             listScroll = Math.max(0, Math.min(listScroll, content - lh));
             if (count == 0) {
-                canvas.text(Wiki.size() == 0 ? "NO ARTICLES LOADED" : "NO MATCHES", left + 2, ly + 3, DIM, false);
+                canvas.text(Wiki.size() == 0 ? "NO ARTICLES LOADED" : "NO MATCHES", left + 2, ly + 3, Token.DIM.argb(), false);
                 return;
             }
             if (input != null) {
@@ -289,15 +282,15 @@ public final class WikiApp implements PdaApp {
                 }
                 Article a = results.get(i);
                 boolean hover = input != null && input.hovered(RESULT, a);
-                canvas.fill(left, ry, left + rowW, ry + ROW, hover ? input.captured(RESULT, a) ? PRESS : HOVER : BACK);
+                canvas.fill(left, ry, left + rowW, ry + ROW, hover ? input.captured(RESULT, a) ? Token.PRESS.argb() : Token.HOVER.argb() : Token.BAR.argb());
                 WikiIcons.draw(canvas, a.icon(), left + 3, ry + 3, ICON);
                 Row row = ROWS.get(a);
                 if (row == null) {
                     row = row(canvas, a, rowW - 28);
                     ROWS.put(a, row);
                 }
-                canvas.text(row.title, left + 24, ry + 3, ACCENT, false);
-                canvas.text(row.summary, left + 24, ry + 12, DIM, false);
+                canvas.text(row.title, left + 24, ry + 3, Token.TEXT.argb(), false);
+                canvas.text(row.summary, left + 24, ry + 12, Token.DIM.argb(), false);
                 if ((!row.title.equals(a.title()) || !row.summary.equals(a.summary())) && input != null
                         && input.over(left + 24, ry, left + rowW, ry + ROW))
                     PdaPopup.show("ARTICLE", "", a.title() + "\n" + a.summary());
@@ -308,7 +301,7 @@ public final class WikiApp implements PdaApp {
             if (bar) {
                 float size = Math.max(4, lh * lh / content);
                 float at = ly + (lh - size) * listScroll / (content - lh);
-                canvas.fill(left + inner - BAR, at, left + inner, at + size, EDGE);
+                canvas.fill(left + inner - BAR, at, left + inner, at + size, Token.HI.argb());
             }
             canvas.popClip();
             if (input != null) {
@@ -339,14 +332,14 @@ public final class WikiApp implements PdaApp {
             bx += button(ev, bx, top, 16, "<", BACK_BUTTON, canBack) + 3;
             bx += button(ev, bx, top, 44, "INDEX", INDEX_BUTTON, true) + 6;
             canvas.pushClip(bx, top, left + inner, top + FIELD);
-            PdaText.line(ev, current.title(), bx, top + 3, left + inner - bx, ACCENT);
+            PdaText.line(ev, current.title(), bx, top + 3, left + inner - bx, Token.TEXT.argb());
             canvas.popClip();
 
             float by = top + FIELD + 4;
             float bh = bottom - by;
             float colW = inner - BAR - 3;
             if (current != laidOut || colW != laidOutWidth || canvas.fontVersion() != laidOutFont) {
-                page = ArticleLayout.layout(current, colW, new CanvasMetrics(canvas), ArticleLayout.Theme.DEFAULT);
+                page = ArticleLayout.layout(current, colW, new CanvasMetrics(canvas), theme());
                 laidOut = current;
                 laidOutWidth = colW;
                 laidOutFont = canvas.fontVersion();
@@ -421,7 +414,7 @@ public final class WikiApp implements PdaApp {
             if (max > 0) {
                 float size = Math.max(4, bh * bh / page.height);
                 float at = by + (bh - size) * articleScroll / max;
-                canvas.fill(left + inner - BAR, at, left + inner, at + size, EDGE);
+                canvas.fill(left + inner - BAR, at, left + inner, at + size, Token.HI.argb());
             }
             canvas.popClip();
             if (input != null) {
@@ -433,18 +426,24 @@ public final class WikiApp implements PdaApp {
                                     boolean enabled) {
             Canvas canvas = ev.canvas;
             UiInput input = ev.input;
-            int back = BACK;
+            int back = Token.BAR.argb();
             if (enabled && input != null) {
                 input.hit(x, y, x + w, y + FIELD, owner, null);
                 if (input.hovered(owner, null)) {
-                    back = input.captured(owner, null) ? PRESS : HOVER;
+                    back = input.captured(owner, null) ? Token.PRESS.argb() : Token.HOVER.argb();
                 }
             }
             canvas.fill(x, y, x + w, y + FIELD, back);
-            canvas.frame(x, y, x + w, y + FIELD, 1, EDGE);
-            canvas.textCentred(label, x + w / 2, y + 3, enabled ? TEXT : DIM, false);
+            canvas.frame(x, y, x + w, y + FIELD, 1, Token.HI.argb());
+            canvas.textCentred(label, x + w / 2, y + 3, enabled ? Token.TEXT.argb() : Token.DIM.argb(), false);
             return w;
         }
+    }
+
+    private static ArticleLayout.Theme theme() {
+        ArticleLayout.Theme base = ArticleLayout.Theme.DEFAULT;
+        return new ArticleLayout.Theme(Token.TEXT.argb(), Token.DIM.argb(), Token.ACCENT.argb(), base.link(),
+                Token.ALERT.argb(), Token.HI.argb(), base.codeText(), Token.FIELD.argb(), Token.BAR.argb());
     }
 
     private record CanvasMetrics(Canvas canvas) implements ArticleLayout.Metrics {

@@ -14,6 +14,7 @@ import org.joml.Quaternionf;
 import org.joml.Vector3f;
 
 import java.util.List;
+import com.wf.wflib.fx.api.DebrisTrails;
 import com.wf.wflib.fx.api.WFFlywheelEffect;
 import com.wf.wflib.fx.api.WFParticleStyles;
 
@@ -37,7 +38,7 @@ public class InstancedDebrisEffect implements WFFlywheelEffect {
     /** @param probe shared across every effect of one explosion: one ground cache for all of them. */
     public InstancedDebrisEffect(Level level, double x, double y, double z, List<Vec3> origins,
                                  JarModels.Rubble rubble, float velocity, Quaternionf vent, RandomSource random,
-                                 ParticleCollision.Probe probe) {
+                                 ParticleCollision.Probe probe, int trailColor) {
         this.level = level;
         this.model = rubble.model();
         this.lifeSeconds = LIFE_TICKS / 20.0f;
@@ -45,8 +46,9 @@ public class InstancedDebrisEffect implements WFFlywheelEffect {
 
         for (Vec3 o : origins) {
             Vec3 v = launch(x, y, z, o, velocity, vent, random).scale(MOTION_PER_SECOND);
-            emitter.spawn(probe, o.x, o.y, o.z, v.x, v.y, v.z, lifeSeconds, 1.0f,
+            var contact = emitter.spawn(probe, o.x, o.y, o.z, v.x, v.y, v.z, lifeSeconds, 1.0f,
                     random.nextFloat() * TAU, random.nextFloat() * TAU, rubble.radius());
+            DebrisTrails.add(level, o, v, contact, trailColor);
         }
     }
 

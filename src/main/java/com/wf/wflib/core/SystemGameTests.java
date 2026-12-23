@@ -8,12 +8,14 @@ import com.wf.wflib.armor.gametest.ArmorGameTest;
 import com.wf.wflib.armor.gametest.ArmorLabGameTest;
 import com.wf.wflib.armor.gametest.DressGameTest;
 import com.wf.wflib.armor.gametest.ExoGameTest;
+import com.wf.wflib.armor.gametest.ShieldGameTest;
 import com.wf.wflib.artifact.gametest.ArtifactGameTest;
 import com.wf.wflib.artifact.gametest.BoltGameTest;
 import com.wf.wflib.carry.gametest.CarryGameTest;
 import com.wf.wflib.compat.gametest.ItemMassGameTest;
 import com.wf.wflib.compat.gametest.WeightLabGameTest;
 import com.wf.wflib.core.api.WFSystems;
+import com.wf.wflib.build.gametest.BuildGameTest;
 import com.wf.wflib.drone.gametest.DroneGameTest;
 import com.wf.wflib.drone.gametest.PdaDronesGameTest;
 import com.wf.wflib.drone.gametest.StrappedExplosiveGameTest;
@@ -47,6 +49,7 @@ import com.wf.wflib.radiation.RadiationSimGameTest;
 import com.wf.wflib.radiation.gametest.HazardGameTest;
 import com.wf.wflib.radiation.gametest.NeutronActivationGameTest;
 import com.wf.wflib.ragdoll.gametest.RagdollGameTest;
+import com.wf.wflib.knockdown.gametest.KnockdownGameTest;
 import com.wf.wflib.recon.gametest.PdaTelemetryGameTest;
 import com.wf.wflib.resistance.gametest.ResistanceGameTest;
 import com.wf.wflib.round.api.RoundSweepBench;
@@ -131,6 +134,7 @@ public final class SystemGameTests {
                     PdaCarriedGameTest.class,
                     PdaTerminalGameTest.class,
                     PdaUplinkGameTest.class)),
+            Map.entry("build", List.of(BuildGameTest.class)),
             Map.entry("drone", List.of(
                     DroneGameTest.class,
                     PdaDronesGameTest.class,
@@ -149,6 +153,7 @@ public final class SystemGameTests {
             Map.entry("compat", List.of(ItemMassGameTest.class)),
             Map.entry("armor", List.of(ArmorGameTest.class,
                     ExoGameTest.class,
+                    ShieldGameTest.class,
                     DressGameTest.class,
                     ArmorLabGameTest.class)),
             Map.entry("soldier", List.of(VoiceGameTest.class, LightGameTest.class,
@@ -157,6 +162,7 @@ public final class SystemGameTests {
             Map.entry("packs", List.of(PacksGameTest.class)),
             Map.entry("carry", List.of(CarryGameTest.class)),
             Map.entry("ragdoll", List.of(RagdollGameTest.class)),
+            Map.entry("knockdown", List.of(KnockdownGameTest.class)),
             Map.entry("corpse", List.of(com.wf.wflib.corpse.CorpseGameTest.class)),
             Map.entry("radiation", List.of(
                     HazardGameTest.class,
@@ -166,7 +172,15 @@ public final class SystemGameTests {
 
     private SystemGameTests() {}
 
+    /** {@code -PtestSystems=a,b}: only these. */
     public static void register(RegisterGameTestsEvent event) {
+        String only = System.getProperty("wflib.test.systems", "");
+        if (!only.isEmpty()) {
+            for (String system : only.split(",")) {
+                BY_SYSTEM.get(system).forEach(event::register);
+            }
+            return;
+        }
         event.register(ForcedChunksGameTest.class);
         if (ModList.get().isLoaded("wfweight") && WFSystems.enabled("labs") && WFSystems.enabled("armor")) {
             event.register(WeightLabGameTest.class);

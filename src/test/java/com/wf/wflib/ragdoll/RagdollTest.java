@@ -72,7 +72,7 @@ class RagdollTest {
     };
 
     /** Rest pose at the yaw-0 render transform, feet at y = {@code feet}. */
-    private static Ragdoll standing(double feet) {
+    static Ragdoll standing(double feet) {
         Ragdoll sim = new Ragdoll(SK);
         double[][] model = {{0, -4, 0}, {0, 9, 0}, {0, 3, 0}, {6, 3, 0}, {6, 9, 0}, {-6, 3, 0}, {-6, 9, 0},
                 {1.9, 15, 0}, {1.9, 21, 0}, {-1.9, 15, 0}, {-1.9, 21, 0}};
@@ -471,5 +471,183 @@ class RagdollTest {
         }
         System.out.println("[thrown] worst late speed " + worstLate + " overall " + worstOverall + " :: " + worstCase);
         assertTrue(worstLate < 1.0, "still flying at " + worstLate + " m/s: " + worstCase);
+    }
+
+    private static double[] charged(Ragdoll sim, Ragdoll.World world, int ticks) {
+        ImpactMeter meter = new ImpactMeter();
+        double sum = 0, worst = 0;
+        for (int t = 0; t < ticks; t++) {
+            sim.step(world);
+            double[] v = new double[3];
+            sim.drift(v);
+            double h = meter.take(v);
+            sum += h;
+            worst = Math.max(worst, h);
+        }
+        return new double[]{sum, worst};
+    }
+
+    @Test
+    void aLandingIsChargedOnceNearItsHeight() {
+        for (double height : new double[]{5, 10, 20}) {
+            Ragdoll sim = standing(height);
+            sim.kick(1, 0, 0);
+            double[] c = charged(sim, FLOOR, 160);
+            assertTrue(c[1] > height * 0.7 && c[1] < height * 1.05, height + " charged " + c[1]);
+            assertEquals(c[1], c[0], 1.0e-9, "charged more than once");
+        }
+    }
+
+    /** Highest rise of the chest over its lowest point. Ground: on the feet at falling speed, as a knockdown by landing starts. */
+    @Test
+    void aLandingDoesNotBounce() {
+        StringBuilder rows = new StringBuilder();
+        double worst = 0;
+        for (boolean awake : new boolean[]{false, true}) {
+            for (double height : new double[]{5, 11, 20, 40}) {
+                double speed = Math.min(Math.sqrt(2 * 9.81 * height), 30);
+                for (boolean air : new boolean[]{false, true}) {
+                    Ragdoll sim = standing(air ? height : 0);
+                    sim.kick(0.3, air ? 0 : -speed, 0);
+                    Reflexes reflexes = new Reflexes();
+                    int c = Skeleton.CHEST * 3;
+                    double low = Double.MAX_VALUE, up = 0, sank = 0;
+                    for (int t = 0; t < 160; t++) {
+                        if (awake) {
+                            reflexes.tick(sim, sim.x[c + 1]);
+                        }
+                        sim.step(FLOOR);
+                        low = Math.min(low, sim.x[c + 1]);
+                        up = Math.max(up, sim.x[c + 1] - low);
+                        sank = Math.min(sank, sim.lowest());
+                    }
+                    rows.append(String.format("%nawake %b, %.0f blocks, %s: up %.2f sank %.2f", awake, height, air ? "air" : "ground", up, sank));
+                    worst = Math.max(worst, up);
+                }
+            }
+        }
+        System.out.println("[bounce]" + rows);
+        assertTrue(worst < 1.0, rows.toString());
+    }
+
+    @Test
+    void rollingDownStairsIsNotOneLongFall() {
+        Ragdoll sim = standing(0);
+        sim.kick(3, 0, 0);
+        double from = sim.x[Skeleton.TORSO * 3 + 1];
+        double[] c = charged(sim, STAIRS, 200);
+        double down = from - sim.x[Skeleton.TORSO * 3 + 1];
+        assertTrue(down > 3, "went down " + down);
+        assertTrue(c[0] < down, "charged " + c[0] + " over " + down);
+    }
+
+    /** Hardest head stop (m/s lost in a tick near the floor), ticks until calm enough to get up. */
+    private static double[] fall(double feet, double vx, double vz, boolean awake) {
+        Ragdoll sim = standing(feet);
+        Reflexes reflexes = new Reflexes();
+        sim.kick(vx, 0, vz);
+        reflexes.hit(Skeleton.CHEST);
+        double worst = 0;
+        int h = Skeleton.HEAD * 3, calm = 0;
+        double[] d = new double[3];
+        for (int t = 0; t < 300; t++) {
+            if (awake) {
+                reflexes.tick(sim, sim.x[Skeleton.CHEST * 3 + 1]);
+            }
+            double before = Math.sqrt(sim.v[h] * sim.v[h] + sim.v[h + 1] * sim.v[h + 1] + sim.v[h + 2] * sim.v[h + 2]);
+            sim.step(FLOOR);
+            double after = Math.sqrt(sim.v[h] * sim.v[h] + sim.v[h + 1] * sim.v[h + 1] + sim.v[h + 2] * sim.v[h + 2]);
+            if (sim.x[h + 1] < 0.6) {
+                worst = Math.max(worst, before - after);
+            }
+            sim.drift(d);
+            calm = d[0] * d[0] + d[1] * d[1] + d[2] * d[2] < 0.36 ? calm + 1 : 0;
+            if (t >= 20 && calm >= 8) {
+                return new double[]{worst, t};
+            }
+        }
+        return new double[]{worst, 300};
+    }
+
+    /** Single falls are chaotic: averages over speed. */
+    @Test
+    void reflexesSpareTheHeadAndLetThePlayerUp() {
+        double limpSum = 0, awakeSum = 0;
+        for (double feet : new double[]{0, 3}) {
+            for (double[] d : new double[][]{{0, 1}, {0, -1}, {1, 0}, {0.7, 0.7}, {0.7, -0.7}}) {
+                double limp = 0, awake = 0;
+                for (double v = 1; v <= 5; v += 0.25) {
+                    limp += fall(feet, d[0] * v, d[1] * v, false)[0] / 17;
+                    double[] r = fall(feet, d[0] * v, d[1] * v, true);
+                    awake += r[0] / 17;
+                    assertTrue(r[1] < 100, "never settles");
+                }
+                System.out.printf("[reflex] from %.0f along %s: limp %.1f awake %.1f%n", feet, java.util.Arrays.toString(d), limp, awake);
+                limpSum += limp;
+                awakeSum += awake;
+                if (feet == 0) {
+                    assertTrue(awake < limp, "standing fall hits the head harder");
+                }
+            }
+        }
+        assertTrue(awakeSum < limpSum * 0.85, "head " + awakeSum + " vs limp " + limpSum);
+    }
+
+    /** Floor plus one upright box driving along +x, its face {@code gap} short of the body at the start. */
+    private static final class Truck implements Ragdoll.World {
+        final double speed, half = 2, height;
+        double x;
+
+        Truck(double speed, double height, double gap) {
+            this.speed = speed;
+            this.height = height;
+            x = -half - 0.3 - gap;
+        }
+
+        @Override
+        public int collect(double a, double b, double c, double d, double e, double f) {
+            return FLOOR.collect(a, b, c, d, e, f);
+        }
+
+        @Override
+        public double[] boxes() {
+            return FLOOR.boxes();
+        }
+
+        @Override
+        public int movers() {
+            return 1;
+        }
+
+        @Override
+        public double[] moverData() {
+            return new double[]{x, 0.4 + height / 2, 0, 0, 0, 0, 1, half, height / 2, 1.2, speed, 0, 0};
+        }
+    }
+
+    @Test
+    void aHullThrowsTheBodyAheadAndNeverSwallowsIt() {
+        for (double speed : new double[]{2, 5, 10, 20}) {
+            for (double height : new double[]{0.7, 1.8}) {
+                Ragdoll sim = standing(0);
+                Truck truck = new Truck(speed, height, 0.1);
+                double worst = 0, fastest = 0;
+                double[] v = new double[3];
+                for (int t = 0; t < 30; t++) {
+                    sim.step(truck);
+                    truck.x += speed * Ragdoll.DT;
+                    int c = Skeleton.TORSO * 3;
+                    if (sim.x[c + 1] < 0.4 + height && sim.x[c + 1] > 0.4) {
+                        worst = Math.max(worst, truck.x + truck.half - sim.x[c]);
+                    }
+                    sim.drift(v);
+                    fastest = Math.max(fastest, Math.sqrt(v[0] * v[0] + v[1] * v[1] + v[2] * v[2]));
+                }
+                String read = speed + " m/s, " + height + " m: torso " + worst + " inside, top speed " + fastest;
+                System.out.println(read);
+                assertTrue(worst < 0.25, read);
+                assertTrue(fastest > speed * 0.7 && fastest < speed * 1.6 + 1.5, read);
+            }
+        }
     }
 }

@@ -9,6 +9,7 @@ import com.wf.wflib.explosion.api.PlayerProcessorStandard;
 import com.wf.wflib.geom.api.PreciseHitbox;
 import com.wf.wflib.damage.api.event.ThermalAttackEvent;
 import com.wf.wflib.audio.api.AudioCategory;
+import com.wf.wflib.audio.api.Blasts;
 import com.wf.wflib.audio.api.SoundSpec;
 import com.wf.wflib.audio.api.WfAudio;
 import com.wf.wflib.damage.api.DamageClass;
@@ -225,7 +226,8 @@ public final class GrenadeWarheads {
         }
         WfAudio.at(level, pos, AudioCategory.EXPLOSIONS, List.of(
                 new SoundSpec(Grenades.FLASHBANG.getId(), 1, 1, 0.05f, 160, 0),
-                new SoundSpec(Grenades.FLASHBANG_FAR.getId(), 1, 1, 0.05f, 480, 0, 60)));
+                new SoundSpec(Grenades.FLASHBANG_FAR.getId(), 1, 1, 0.05f, 480, 0, 60),
+                Blasts.smallTail(0.5f, 480)));
     }
 
     /** @param facing cos of the angle between view and the flash */

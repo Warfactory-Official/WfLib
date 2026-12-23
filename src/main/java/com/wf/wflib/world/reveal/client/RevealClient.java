@@ -96,7 +96,7 @@ public final class RevealClient {
         MapSnapshot snapshot;
         try {
             snapshot = MapSnapshot.read(new ByteArrayInputStream(bytes));
-            if (store) {
+            if (store && !snapshot.rough()) {
                 Path file = cache(hash);
                 Files.createDirectories(file.getParent());
                 Path tmp = file.resolveSibling(file.getFileName() + ".tmp");
@@ -115,7 +115,7 @@ public final class RevealClient {
             painter = new RevealPainter(hash, snapshot, colors.surface, colors.water, colors.biome);
             WorldSystem.LOGGER.info("map reveal: snapshot {} installed", Long.toHexString(hash));
             if (ModList.get().isLoaded("journeymap")) {
-                JourneyMapReveal.refresh();
+                JourneyMapReveal.refresh(hash);
             }
         });
     }

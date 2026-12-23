@@ -375,7 +375,7 @@ Calibre + variant registry; startup only (code, mod construction), no datapack.
   `12ga` buck (9 pellets) / slug; `40x46`, `40x53` he; `vog25`, `30x29` (VOG-17M) he; `76mm_discharger` frag (vehicle discharger, gravity 28);
   `20x102` he/ap/tracer, `23x115`, `23x152b`, `25x137`, `27x145b`, `30x165`, `30x150b`, `30x173` he/ap; `105mm`,
   `120mm`, `125mm` apfsds/heat/he; `88x571r` he/ap; Flan vehicle guns he/ap (`TANK`): `40x304r`, `57x441r`, `75x350r`, `75x495r`, `85x629r`, `88x822r`, `76x385r`, `76x636r`, `76x585r`, `37x223r`, `122mm_d25`, `57mm_type97`, `75mm_type3`, `47mm_sa35`, `75mm_abs`, `76mm_m1927`; `150mm_type38` he (indirect, no case); `120mm_l30` apfsds/he (HESH, no case); autocannon he/ap: `20x138b`, `20x99r`, `20x72rb`, `37x263b`, `40x311r`, `30x113b`; `60mm`, `81mm` he, `127mm_naval` he, `155mm` he (M795, no case), `406mm_naval` he/ap (kind `tank`, linear drag only:
-  CombinedAssault solver exact); `rpg7` heat (PG-7V) / heat_large (PG-7VL) / tandem (PG-7VR, `TANDEM_HEAT`) / frag (OG-7V) / thermobaric (TBG-7V; models `tools/rpg_rockets.py`, also the item), `73mm_spg9` heat/frag (`RocketEntity`).
+  CombinedAssault solver exact); `rpg7` heat (PG-7V) / heat_large (PG-7VL) / tandem (PG-7VR, `TANDEM_HEAT`) / frag (OG-7V) / thermobaric (TBG-7V; models `tools/rpg_lathe.py`, also the item), `73mm_spg9` heat/frag (`RocketEntity`).
 - Tank `damagePerKJ`: apfsds 0.3, heat 0.06, he 0.03 (CombinedAssault hull balance: 125 APFSDS ~2100). Flight = MineAssault converter calibre table
   (`modular-archive-gltf/convert_mineassault.py`; its `wflib_ammo.py` mirrors this file, `tools/test_wflib_ammo.py`
   checks); `damagePerKJ` = median over converted packs; `blockPen` §29b anchors else `31.58 (E/mm)^0.8517`, AP x1.5,
@@ -442,29 +442,9 @@ Ported from CombinedAssault weapon JSON; registered from the kinetic / missile p
 - Grenades: g 0.07, bounce 0.75 (x/z /1.5, y /2.5), <= 3 hits/tick, never the shooter or carrier.
 - Spread: triangle `0.0172275 x inaccuracy` (flares none).
 
-## 31a4. Audio (`audio/`, >= 1.8.28)
+## 31a4. Audio
 
-Shared by WFLib, CombinedAssault, MineAssault. Reference: mcww3 `ww3/client/sounds` (curve, absorption, cabin filter shapes).
-
-| piece | side | |
-|---|---|---|
-| `SoundSpec` | both | one layer; JSON id string or object; `gain(d)`; `Curve`, `EngineSound` (engine def) |
-| `Blasts` | both | built-in layer sets: `small`, `large(range)` (far x3, from 0.4), `pop`, `sonicBoom`, `miningCharge` |
-| `WfAudio.at` | server | `SoundAtPacket` to players within the widest layer; `trackers(entity)` = skip set for sounds the entity's own copy plays |
-| `Emitter` / `Cue` | client | world sound (MASTER, attenuation NONE, gain set per tick) / head-locked |
-| `Sounds.at`, `SoundScheduler` | client | one-shots + travel time (`C` = 343 m/s), frame-precise; queue cap 512 |
-| `EnginePlayer`, `AlertChannel` | client | engine loops from an `EngineSound`; highest-priority alert loop |
-| `AudioMixer.addCabin` | client | enclosure muffle provider (max over providers) |
-| `Voices` | client | per-owner one-shot cap; displaced oldest `Emitter.fadeOut(2)` |
-
-- Gain: 1 to `ref = max(0.15 range, from)`, `(e^-3n - e^-3)/(1 - e^-3)` to `range`. Vanilla reach = `max(volume, 1) x attenuation` => never used for wflib sounds.
-- Air absorption (Emitter): `t = clamp((d/range - 0.2)/0.8)`, LF `1 - 0.25t`, HF `1 - 0.99t`.
-- Cabin: `m` slewed 0.25/tick x config `cabinMuffle`; LF `1 - 0.65 m s`, HF `1 - 0.85 m s`; share `s`: category (`EXPLOSIONS` 0.4, `ALERTS` 0, others 1), vanilla world sounds 1, relative 0.
-- Doppler: OpenAL, `alSpeedOfSound(17.15)` (blocks/tick), source velocity = Emitter displacement/tick - camera displacement/tick, listener 0. Step > 20 blocks => 0 that tick.
-- Filter: one EFX low-pass object; params copied at `AL_DIRECT_FILTER` attach => reuse safe. Applied at channel start (`PlaySoundSourceEvent`, sound thread) and after `SoundEngine.tickNonPaused`; unity => `AL_FILTER_NULL`.
-- Variant (`SoundDeck`, every `Emitter`): shuffled deck per event (entries x weight), reshuffle never leads with the last dealt; total weight > 64 => vanilla draw.
-- Volume: per-category config + Sound options sliders (`MixinSoundOptionsScreen`); vanilla category sliders do not reach wflib sounds.
-- Gap: no occlusion, no reverb, no `_in` interior assets (cabin = filtered exterior).
+[audio](audio.md).
 
 ### Radio (`radio/`)
 

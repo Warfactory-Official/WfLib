@@ -58,8 +58,10 @@ Missing subject => NUM NaN, BOOL false, TEXT empty, list empty.
 |---|---|
 | `Stack` | children share the box |
 | `Flow` (`row`, `column`) | gap, cross-axis align; zero-size children take no gap |
-| `Ui.keyHint` (JSON `key_hint`: `if`, `label`, `key`, `key2`, `right`) | key cap(s) + label; `ui.key_hints && if`, else size 0. Toggle: `wflib/ui-client.toml`, PDA Settings, `key.wflib.key_hints` (unbound) |
-| `AmmoGlyph` (JSON `ammo_glyph`: `size`, `alpha`) | `repeat` child over `Signals.items(.., AmmoGlyph.VARIANT)`: `AmmoKind` glyph on tip-colour chip |
+| `Ui.keyHint` (JSON `key_hint`: `if`, `label`, `key`, `key2`, `right`, `icon`) | key cap(s) + label; `ui.key_hints && if` and a key bound, else size 0. Toggle: `wflib/ui-client.toml`, PDA Settings, `key.wflib.key_hints` (unbound) |
+| `Icon` (JSON `icon`: `svg`, `w`, `h`, `color`, `shadow`), `HudText` (JSON `hud_text`: as `text`, `shadow` default true) | SVG icon / HUD-typeface text; `shadow` = soft dark copy. `Ui.keyHint(.., icon, ..)`: icon between cap and label |
+| `HudFont` (JSON `hud_font`: `child`) | unstyled text inside (tape, ladder, dial, Java widgets) in the HUD typeface; styled lines keep their font |
+| `AmmoGlyph` (JSON `ammo_glyph`: `size`, `alpha`, `plain` = white, no chip) | `repeat` child over `Signals.items(.., AmmoGlyph.VARIANT)`: `AmmoKind` glyph on tip-colour chip |
 | `Anchor` | 9-point pin + inward margin + offset exprs |
 | `Place` (`place`, `at`) | child pivot at (x, y) exprs; size 0 |
 | `Scatter` (`scatter`) | `Place` per element of a list signal; x / y read the item subject; size 0 (`Repeat` skips size-0 children) |

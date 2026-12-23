@@ -51,6 +51,12 @@ public final class DroneOrders {
     @Nullable
     private WorkAssignment assignment;
 
+    /** The {@code WorkBase} this drone belongs to; null = none. */
+    @Nullable
+    private UUID base;
+    /** {@link WorkAssignment#lane}. */
+    private int lane;
+
     public DroneOrders(ControllableDrone drone) {
         this.drone = drone;
     }
@@ -129,7 +135,25 @@ public final class DroneOrders {
     }
 
     public void setAssignment(@Nullable WorkAssignment assignment) {
-        this.assignment = assignment;
+        this.assignment = assignment == null ? null : assignment.withLane(this.lane);
+    }
+
+    public int lane() {
+        return this.lane;
+    }
+
+    public void setLane(int lane) {
+        this.lane = lane;
+        this.setAssignment(this.assignment);
+    }
+
+    @Nullable
+    public UUID base() {
+        return this.base;
+    }
+
+    public void setBase(@Nullable UUID base) {
+        this.base = base;
     }
 
     /**
@@ -192,6 +216,10 @@ public final class DroneOrders {
         if (this.stationCode != null) {
             tag.putString("Station", this.stationCode);
         }
+        tag.putInt("Lane", this.lane);
+        if (this.base != null) {
+            Nbt.putUUID(tag, "Base", this.base);
+        }
         if (this.assignment != null) {
             tag.put("Work", this.assignment.save());
         }
@@ -206,6 +234,8 @@ public final class DroneOrders {
         this.collecting = Nbt.getBoolean(tag, "Collecting");
         this.exchangeId = Nbt.hasUUID(tag, "Exchange") ? Nbt.getUUID(tag, "Exchange") : null;
         this.stationCode = Nbt.contains(tag, "Station") ? Nbt.getString(tag, "Station") : null;
+        this.lane = Nbt.getInt(tag, "Lane");
+        this.base = Nbt.hasUUID(tag, "Base") ? Nbt.getUUID(tag, "Base") : null;
         this.assignment = Nbt.contains(tag, "Work") ? WorkAssignment.load(Nbt.getCompound(tag, "Work")) : null;
         this.program = Nbt.contains(tag, "Program") ? DroneProgram.load(Nbt.getCompound(tag, "Program")) : DroneProgram.EMPTY;
     }

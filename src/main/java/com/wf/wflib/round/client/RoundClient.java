@@ -1,5 +1,6 @@
 package com.wf.wflib.round.client;
 
+import com.wf.wflib.round.api.client.RoundCracks;
 import com.wf.wflib.missile.api.client.MissileItemRenderer;
 import com.wf.wflib.round.api.KineticShellItem;
 import com.wf.wflib.round.api.RoundContent;
@@ -23,6 +24,7 @@ public final class RoundClient {
         modBus.addListener(FMLClientSetupEvent.class, event -> event.enqueueWork(() -> {
             RoundLights.register();
             RoundDebug.register();
+            RoundCracks.register();
         }));
     }
 

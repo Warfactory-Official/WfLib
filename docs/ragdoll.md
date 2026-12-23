@@ -1,6 +1,6 @@
 # Ragdoll
 
-System `ragdoll`, requires `physics`. API `ragdoll.api.Ragdolls`. Trigger: WFMedical `MedicalStance.downed`. Commands: `/wflib ragdoll <player> on|off|blast <m/s>|hard`.
+System `ragdoll`, requires `physics`. API `ragdoll.api.Ragdolls`. Triggers: WFMedical `MedicalStance.downed`, [knockdown](knockdown.md). Commands: `/wflib ragdoll <player> on|off|blast <m/s>|hard`.
 
 ## Design
 - Own XPBD solver (`sim.Ragdoll`), no MC types, no natives. 8 substeps/tick, 1 iteration. `RigidSolver` REJECTED: ball joints only, inertia fixed per tick.
@@ -58,7 +58,7 @@ System `ragdoll`, requires `physics`. API `ragdoll.api.Ragdolls`. Trigger: WFMed
 - Wire: ~130 B/tick per viewer awake (computed), 0 asleep.
 
 ## Gaps
-- No collision with vehicles, decks, Create / Sable providers, other entities.
-- Round shove + `causeFallDamage` path not verified in game; explosion throw needs `DamageSource.getSourcePosition` != null (TNT seen, wflib blasts unverified).
-- Stand-up = 14 tick pose blend, no clip. First person camera: no block clip.
+- No collision with decks, Create / Sable providers, other entities.
+- Fall damage not seen with a real client (gametest only); wflib blast throw unverified in game (TNT seen).
+- Stand-up after DOWNED = 14 tick pose blend, no clip. First person camera: no block clip.
 - Carried body drawn from the server pose: lags the carrier's predicted position by ping + 1 tick.

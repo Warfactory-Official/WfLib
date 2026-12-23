@@ -8,7 +8,6 @@ import com.wf.wflib.rail.align.AlignmentEdits;
 import com.wf.wflib.rail.align.AlignmentService;
 import com.wf.wflib.rail.align.AlignmentData;
 import com.wf.wflib.rail.api.Centreline;
-import com.wf.wflib.rail.align.RouteMeetings;
 import com.wf.wflib.rail.excavate.CarvePlan;
 import com.wf.wflib.rail.excavate.CarveVolume;
 import com.wf.wflib.rail.excavate.TunnelProfile;
@@ -49,7 +48,7 @@ public final class TrackJob {
     private final String routeName;
     private final UUID faction;
     private final CarveVolume.Corridor path;
-    private final TrackLine line;
+    private final VanillaTrackLine line;
     private final int floorY;
     private final double routeLength;
     private final Set<Long> cleared = new HashSet<>();
@@ -58,7 +57,7 @@ public final class TrackJob {
     private String halted;
 
     private TrackJob(Alignment route, Centreline centreline, CarveVolume.Corridor path,
-                     TrackLine line, int floorY, UUID faction) {
+                     VanillaTrackLine line, int floorY, UUID faction) {
         this.routeId = route.id();
         this.routeName = route.name().isEmpty() ? "unnamed route" : route.name();
         this.faction = faction;
@@ -77,16 +76,8 @@ public final class TrackJob {
         }
         CarveVolume.Corridor path = TunnelBuilder.corridor(centreline, 0.0, centreline.length(),
                 profile, floorY);
-        // Where other routes cross or branch off this one, so the joins between pieces land on the
-        // meetings rather than across them. See TrackPieces: a join at a meeting is what leaves nothing
-        // but gags where two railways share their ground.
-        var meetings = RouteMeetings.on(AlignmentData.of(level).all(), route.id());
-        // The bore the track runs in, so the layer may shift what has fallen into it and nothing else.
-        // Open at a junction, because the block two routes share is inside both of their tunnels.
-        CarveVolume tunnel = TunnelBuilder.sweep(path, profile, TunnelProfile.Kind.BORE, floorY,
-                meetings, route.id());
-        TrackLine line = TrackLines.on(level, route.id(), centreline, path, floorY,
-                CarvePlan.stateOf(bed), boostSpacing, tunnel, meetings);
+        VanillaTrackLine line = new VanillaTrackLine(RailPath.along(path), floorY,
+                CarvePlan.stateOf(bed), boostSpacing);
         return line.total() == 0 ? null
                 : new TrackJob(route, centreline, path, line, floorY, faction);
     }
@@ -160,10 +151,6 @@ public final class TrackJob {
 
     /**
      * How far along the corridor to let the line lay, to put down about this many pieces.
-     *
-     * <p>A budget in pieces rather than in blocks, because a piece of IR track is twenty-odd blocks and
-     * a piece of vanilla rail is one. Converting through the fraction of the line already down keeps
-     * one number meaningful for both.</p>
      */
     private double reachFor(int pieces) {
         int total = Math.max(1, this.line.total());

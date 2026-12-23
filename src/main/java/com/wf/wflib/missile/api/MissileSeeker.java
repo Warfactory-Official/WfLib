@@ -144,7 +144,7 @@ public final class MissileSeeker {
         return this.decoyed(level, lock);
     }
 
-    /** Launcher's fire-control track (semi-active, active midcourse); null when it has none. */
+    /** Launcher's tracking track (semi-active, active midcourse); null when it has none. */
     @Nullable
     private Entity illuminated(ServerLevel level) {
         Entity launcher = this.launcher(level);

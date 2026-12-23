@@ -148,7 +148,8 @@ public final class PdaShell {
                     ThemeMenu.panel(),
                     ThemeMenu.gear(),
                     layer(),
-                    new Cursor())), 0);
+                    new Cursor(),
+                    PdaPower.overlay(PdaClient.power()))), 0);
         }
        return layout;
     }

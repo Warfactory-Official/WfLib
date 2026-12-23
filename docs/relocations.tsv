@@ -956,7 +956,6 @@ A7	class	com.wf.wflib.recon.event.SeismicEvents	com.wf.wflib.recon.api.SeismicEv
 A7	class	com.wf.wflib.recon.event.SeismicFix	com.wf.wflib.recon.api.SeismicFix
 A7	class	com.wf.wflib.recon.example.decoy.Decoy	com.wf.wflib.recon.api.Decoy
 A7	class	com.wf.wflib.recon.example.decoy.DecoyRegistry	com.wf.wflib.recon.api.Decoys
-A7	class	com.wf.wflib.recon.fc.FireControl	com.wf.wflib.recon.api.FireControl
 A7	class	com.wf.wflib.recon.grid.GridNode	com.wf.wflib.recon.api.GridNode
 A7	class	com.wf.wflib.recon.grid.HubIndex	com.wf.wflib.recon.api.HubIndex
 A7	class	com.wf.wflib.recon.grid.NamedNode	com.wf.wflib.recon.api.NamedNode

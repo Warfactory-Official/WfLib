@@ -6,6 +6,7 @@ import com.wf.wflib.drone.api.DroneEntity;
 import com.wf.wflib.drone.api.StationRecord;
 import com.wf.wflib.drone.api.StationData;
 import com.wf.wflib.drone.api.StationRole;
+import com.wf.wflib.drone.api.TerrainSampler;
 import com.wf.wflib.work.api.WorkAssignment;
 import com.wf.wflib.work.api.WorkJob;
 import com.wf.wflib.work.api.WorkOrder;
@@ -29,6 +30,10 @@ public final class BuildPilot {
 
     /** Resupply look-ahead into the pending queue, deciding what to load. */
     private static final int SHOPPING_HORIZON = 512;
+    /** Of each item, a base's drone takes a trip. */
+    private static final int BASE_LOAD = 32;
+    /** A base's drone works from above whatever stands over the order. */
+    private static final double CLEARANCE = 2;
 
     private BuildPilot() {
     }
@@ -58,7 +63,17 @@ public final class BuildPilot {
             standDown(level, drone, "standing down: " + job.suspended());
             return;
         }
-        if (work.hasOrder() || work.hasStation()) {
+        if (work.hasOrder()) {
+            WorkQueue.Claim claim = job.queue().claimOf(work.orderId());
+            if (claim != null && claim.worker().equals(drone.getUUID())) {
+                if (drone.orders().base() != null) {
+                    // The deck of a bridge may be laid over its piers meanwhile.
+                    drone.orders().setAssignment(work.withClear(above(level, work.order())));
+                }
+                return;
+            }
+            clearOrder(drone);
+        } else if (work.hasStation()) {
             return;
         }
         assign(level, drone, job);
@@ -75,6 +90,11 @@ public final class BuildPilot {
                 level.getGameTime());
         if (order == null) {
             if (job.queue().finished()) {
+                WorkJob next = drone.orders().base() == null ? null : WorkBases.next(level, drone.orders().base());
+                if (next != null) {
+                    drone.orders().setAssignment(BuildJobs.joining(next.id(), level));
+                    return;
+                }
                 detach(drone, "nothing left to do");
                 return;
             }
@@ -95,8 +115,12 @@ public final class BuildPilot {
             }
         }
         drone.orders().setAssignment(drone.orders().assignment().withOrder(order.at(), order.id(), order.data())
-                .withStation(null));
+                .withStation(null).withClear(drone.orders().base() == null ? Double.NEGATIVE_INFINITY : above(level, order.at())));
         drone.route().setDestination(Vec3.atCenterOf(order.at()));
+    }
+
+    private static double above(ServerLevel level, BlockPos at) {
+        return TerrainSampler.groundY(level, at.getX(), at.getZ(), at.getY()) + CLEARANCE;
     }
 
     private static void sendToStation(ServerLevel level, DroneEntity drone, WorkJob job, String why) {
@@ -113,6 +137,10 @@ public final class BuildPilot {
     /** Named station first, else the nearest of the right role. */
     @Nullable
     private static Vec3 stationFor(ServerLevel level, DroneEntity drone, WorkJob job) {
+        WorkBase base = WorkBases.get(drone.orders().base());
+        if (base != null) {
+            return base.pad();
+        }
         StationData stations = StationData.get(level);
         String named = BuildJobs.stationOf(job);
         if (named != null) {
@@ -165,6 +193,8 @@ public final class BuildPilot {
             job.queue().release(drone.getUUID(), work.orderId(), true);
         }
         clearOrder(drone);
+        // The planner samples before the drone's next tick; an empty assignment => EXFIL.
+        advance(level, drone);
     }
 
     public static void exchange(ServerLevel level, DroneEntity drone) {
@@ -178,21 +208,26 @@ public final class BuildPilot {
             return;
         }
         int moved;
+        Set<Item> wanted = shoppingList(level, job);
         if (job.kind().equals(BuildJobs.CONSTRUCT)) {
-            moved = drone.hold().loadFromStation(level, work.station(), shoppingList(level, job));
+            WorkBase base = WorkBases.get(drone.orders().base());
+            moved = base != null ? drone.hold().loadFrom(base.stores(), wanted, BASE_LOAD)
+                    : drone.hold().loadFromStation(level, work.station(), wanted);
             drone.recordEvent(WFEventType.CARGO_PICKUP, "loaded " + moved + " item(s)");
         } else {
             moved = drone.hold().unloadToStation(level, work.station());
             drone.recordEvent(WFEventType.CARGO_DROP, "handed over " + moved + " item(s)");
         }
         drone.orders().setAssignment(work.withStation(null));
-        if (moved == 0 && job.kind().equals(BuildJobs.CONSTRUCT)) {
+        if (moved == 0 && job.kind().equals(BuildJobs.CONSTRUCT) && wanted.stream().noneMatch(drone.hold()::hasItem)) {
             detach(drone, "the supplier has nothing this job needs");
+            return;
         }
+        advance(level, drone);
     }
 
     /** Order = queue order, not frequency: that's what's coming up next. */
-    private static Set<Item> shoppingList(ServerLevel level, WorkJob job) {
+    static Set<Item> shoppingList(ServerLevel level, WorkJob job) {
         Set<Item> wanted = new LinkedHashSet<>();
         if (!job.kind().equals(BuildJobs.CONSTRUCT)) {
             return wanted;
@@ -216,6 +251,10 @@ public final class BuildPilot {
     /** Null: blueprint no longer readable. */
     @Nullable
     private static BlockState stateFor(ServerLevel level, WorkJob job, int paletteIndex) {
+        BlockState placed = BuildJobs.placed(level, job, paletteIndex);
+        if (placed != null) {
+            return placed;
+        }
         String name = BuildJobs.blueprintOf(job);
         if (name == null) {
             return null;
@@ -236,10 +275,10 @@ public final class BuildPilot {
         }
     }
 
-    /** False: headed home, grounded, or falling. */
+    /** False: headed home, landed, or falling. IDLE: not yet off the pad. */
     private static boolean worksJobs(DroneState state) {
         return switch (state) {
-            case TAKEOFF, MUSTER, TRANSIT, WORK, SUPPLY -> true;
+            case IDLE, TAKEOFF, MUSTER, TRANSIT, WORK, SUPPLY -> true;
             default -> false;
         };
     }
@@ -252,6 +291,8 @@ public final class BuildPilot {
             job.queue().abandon(drone.getUUID());
         }
         drone.orders().setAssignment(null);
+        // Kept, it would deliver its building material there.
+        drone.route().setDestination(null);
         drone.recordEvent(WFEventType.MISSION_COMPLETE, why);
     }
 

@@ -32,8 +32,8 @@ public final class RightOfWaySurvey {
      * The block the check is made against.
      *
      * <p>A stand-in for "an ordinary building block", because the protection rule is per-block through
-     * a whitelist and a blacklist and there is no rail block to name without Immersive Railroading
-     * loaded. Stone is on neither list in any stock configuration, so it reports the general rule
+     * a whitelist and a blacklist and the track a route will carry is not known here.
+     * Stone is on neither list in any stock configuration, so it reports the general rule
      * rather than an exception to it.</p>
      */
     private static final Block PROXY_BLOCK = Blocks.STONE;

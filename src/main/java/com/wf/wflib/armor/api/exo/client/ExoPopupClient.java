@@ -43,7 +43,7 @@ import net.minecraft.client.gui.screens.Screen;
  * resolve to the topmost via {@code MixinContainerScreenFindSlot}).
  */
 public final class ExoPopupClient {
-    public static final KeyMapping KEY = new KeyMapping("key.wflib.exo_popup", KeyConflictContext.UNIVERSAL,
+    public static final KeyMapping KEY = new KeyMapping("key.wflib.exo_popup", KeyConflictContext.GUI,
             InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_X, "key.categories.wflib");
 
     private static final int WIDTH = 124;

@@ -26,10 +26,12 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 
+import java.util.List;
 import java.util.Set;
 import net.minecraft.world.level.gameevent.GameEvent;
 import com.wf.wflib.platform.ids.Ids;
@@ -276,6 +278,9 @@ public final class DroneHold {
             this.giveItem(new ItemStack(item));
             return false;
         }
+        if (state.hasProperty(BlockStateProperties.DOUBLE_BLOCK_HALF) || state.hasProperty(BlockStateProperties.BED_PART)) {
+            state.getBlock().setPlacedBy(level, at, state, null, new ItemStack(item));
+        }
         level.gameEvent(GameEvent.BLOCK_PLACE, at,
                 GameEvent.Context.of(this.drone, state));
         return true;
@@ -335,6 +340,59 @@ public final class DroneHold {
             this.setCrate(true);
         }
         return taken;
+    }
+
+    /**
+     * Fill up to {@code each} of every wanted item from a base's stores.
+     *
+     * @return how many items were taken
+     */
+    public int loadFrom(List<? extends Container> stores, Set<Item> wanted, int each) {
+        int taken = 0;
+        for (Item item : wanted) {
+            int left = each - this.cargo.stream().filter(stack -> stack.is(item)).mapToInt(ItemStack::getCount).sum();
+            for (Container store : stores) {
+                for (int i = 0; i < store.getContainerSize() && left > 0; i++) {
+                    ItemStack stack = store.getItem(i);
+                    if (!stack.is(item)) {
+                        continue;
+                    }
+                    int asked = Math.min(stack.getCount(), left);
+                    int moved = asked - this.insert(stack.copyWithCount(asked));
+                    store.removeItem(i, moved);
+                    left -= moved;
+                    taken += moved;
+                }
+            }
+        }
+        if (taken > 0) {
+            this.setCrate(true);
+        }
+        return taken;
+    }
+
+    /** Hand everything over to a base's stores; what finds no room is dropped. */
+    public void unloadTo(List<? extends Container> stores) {
+        for (int slot = 0; slot < this.cargo.size(); slot++) {
+            ItemStack stack = this.cargo.get(slot);
+            for (Container store : stores) {
+                for (int i = 0; i < store.getContainerSize() && !stack.isEmpty(); i++) {
+                    ItemStack there = store.getItem(i);
+                    if (!store.canPlaceItem(i, stack) || !there.isEmpty() && !ItemStack.isSameItemSameComponents(there, stack)) {
+                        continue;
+                    }
+                    int fits = Math.min(stack.getCount(), stack.getMaxStackSize() - there.getCount());
+                    if (fits > 0) {
+                        store.setItem(i, stack.copyWithCount(there.getCount() + fits));
+                        stack.shrink(fits);
+                    }
+                }
+            }
+            if (!stack.isEmpty()) {
+                Containers.dropItemStack(this.drone.level(), this.drone.getX(), this.drone.getY(), this.drone.getZ(), stack);
+            }
+        }
+        this.setCrate(false);
     }
 
     /**

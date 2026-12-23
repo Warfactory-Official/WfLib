@@ -19,6 +19,8 @@ public final class Ragdoll {
     private static final int MAX_CONTACTS = 96;
     /** Position error closed per substep: spawn overlap and start-pose gaps ease in, never launch. */
     private static final double MAX_PUSH = 0.03;
+    /** Most the muscles add, W. */
+    private static final double POWER = 600.0;
     private static final double MAX_SPEED = 50.0, MAX_SPIN = 40.0;
     private static final double MU_STATIC = 0.8, MU_DYNAMIC = 0.6, RESTITUTION = 0.05;
     private static final double HARD_COMPLIANCE = 1.0e-5;
@@ -37,7 +39,22 @@ public final class Ragdoll {
         int collect(double minX, double minY, double minZ, double maxX, double maxY, double maxZ);
 
         double[] boxes();
+
+        /** Moving boxes, {@link #MOVER} values each: centre, rotation xyzw, half extents, velocity m/s; pose at the step's start. */
+        default int movers() {
+            return 0;
+        }
+
+        default double[] moverData() {
+            return NONE;
+        }
+
+        int MOVER = 13;
+        double[] NONE = {};
     }
+
+    /** Mover contact pressing down harder than this normal y: skipped, a body under a hull slides out instead of being crushed. */
+    private static final double PRESS = -0.7;
 
     public final Skeleton skeleton;
     private final int n;
@@ -48,6 +65,9 @@ public final class Ragdoll {
     private final double[] jointBand;
     /** Severed joints: not solved, not damped. */
     public final boolean[] cut;
+
+    /** Posture each joint is pulled to, rad, and how hard, N m / rad. */
+    private final double[] poseX, poseZ, pull;
 
     public boolean softLimits = true;
     public double gravity = GRAVITY;
@@ -60,6 +80,8 @@ public final class Ragdoll {
     private final int[] ca = new int[MAX_CONTACTS], cb = new int[MAX_CONTACTS];
     private final double[] cLocalA = new double[MAX_CONTACTS * 3], cLocalB = new double[MAX_CONTACTS * 3];
     private final double[] cSurface = new double[MAX_CONTACTS * 3], cNormal = new double[MAX_CONTACTS * 3];
+    /** Velocity of a static side, m/s. */
+    private final double[] cDrive = new double[MAX_CONTACTS * 3];
     private final double[] cLambda = new double[MAX_CONTACTS], cApproach = new double[MAX_CONTACTS];
     private int contacts;
 
@@ -82,6 +104,10 @@ public final class Ragdoll {
         xPrev = new double[x.length];
         qPrev = new double[q.length];
         windowStart = new double[x.length];
+        poseX = new double[skeleton.joints.length];
+        poseZ = new double[poseX.length];
+        pull = new double[poseX.length];
+        relax();
         submerged = new double[n];
         jointBand = new double[skeleton.joints.length];
         cut = new boolean[skeleton.joints.length];
@@ -108,9 +134,20 @@ public final class Ragdoll {
         }
         int boxCount = world.collect(minX, minY, minZ, maxX, maxY, maxZ);
         double[] boxes = world.boxes();
+        int movers = world.movers();
+        double[] moving = world.moverData();
+        for (int k = 0; k < movers; k++) {
+            int o = k * World.MOVER + 10;
+            fastest = Math.max(fastest, Math.sqrt(sq(moving[o]) + sq(moving[o + 1]) + sq(moving[o + 2])));
+        }
+        boolean alone = movers == 0 && !tethered && grip < 0;
+        for (int i = 0; i < n; i++) {
+            alone &= submerged[i] == 0;
+        }
         for (int sub = 0; sub < SUBSTEPS; sub++) {
+            double energy = alone ? motion() + height() : 0;
             if (sub % CONTACT_PERIOD == 0) {
-                gatherContacts(boxes, boxCount, CONTACT_PERIOD * H * Math.min(fastest, MAX_SPEED) + 0.02);
+                gatherContacts(boxes, boxCount, moving, movers, sub * H, CONTACT_PERIOD * H * Math.min(fastest, MAX_SPEED) + 0.02);
             }
             pullTether();
             integrate();
@@ -121,9 +158,44 @@ public final class Ragdoll {
             velocities();
             contactVelocities();
             jointDamping();
+            if (alone) {
+                spend(energy + POWER * H);
+            }
         }
         tethered = false;
         settle();
+    }
+
+    /** Overlap and joint gaps of a hard landing come back as speed: a body straight on its feet at 20 m/s rises 4 m. */
+    private void spend(double most) {
+        double motion = motion(), excess = motion + height() - most;
+        if (excess <= 0 || motion <= 0) {
+            return;
+        }
+        double s = Math.sqrt(Math.max(0, 1 - excess / motion));
+        for (int i = 0; i < n * 3; i++) {
+            v[i] *= s;
+            w[i] *= s;
+        }
+    }
+
+    private double motion() {
+        double e = 0;
+        for (int i = 0; i < n; i++) {
+            toLocal(i, w[i * 3], w[i * 3 + 1], w[i * 3 + 2]);
+            double[] ii = skeleton.inverseInertia[i];
+            e += (sq(v[i * 3]) + sq(v[i * 3 + 1]) + sq(v[i * 3 + 2])) / skeleton.inverseMass[i]
+                    + tx * tx / ii[0] + ty * ty / ii[1] + tz * tz / ii[2];
+        }
+        return 0.5 * e;
+    }
+
+    private double height() {
+        double e = 0;
+        for (int i = 0; i < n; i++) {
+            e += gravity * x[i * 3 + 1] / skeleton.inverseMass[i];
+        }
+        return e;
     }
 
     /**
@@ -283,6 +355,21 @@ public final class Ragdoll {
         w[i * 3 + 2] += tz;
     }
 
+    /** Joint {@code k} held toward swing {@code (x, z)}, rad, with {@code strength} N m / rad until changed. */
+    public void muscle(int k, double x, double z, double strength) {
+        poseX[k] = x;
+        poseZ[k] = z;
+        pull[k] = strength;
+    }
+
+    /** Every joint back to the skeleton's relaxed posture. */
+    public void relax() {
+        for (int k = 0; k < pull.length; k++) {
+            Skeleton.Joint j = skeleton.joints[k];
+            muscle(k, j.nx, j.nz, j.neutral);
+        }
+    }
+
     /** Whole body velocity change. */
     public void kick(double dvx, double dvy, double dvz) {
         wake();
@@ -291,6 +378,33 @@ public final class Ragdoll {
             v[i * 3 + 1] += dvy;
             v[i * 3 + 2] += dvz;
         }
+    }
+
+    /** Struck up to height {@code top}: what is above it lags, so the body folds over whatever hit it. */
+    public void ram(double top, double dvx, double dvy, double dvz) {
+        wake();
+        for (int i = 0; i < n; i++) {
+            double k = x[i * 3 + 1] <= top ? 1.0 : RAM_LAG;
+            v[i * 3] += dvx * k;
+            v[i * 3 + 1] += dvy * k;
+            v[i * 3 + 2] += dvz * k;
+        }
+    }
+
+    private static final double RAM_LAG = 0.5;
+
+    /** Centre of mass velocity, m/s. */
+    public void drift(double[] out) {
+        double x = 0, y = 0, z = 0;
+        for (int i = 0; i < n; i++) {
+            double m = 1.0 / (skeleton.inverseMass[i] * skeleton.mass);
+            x += v[i * 3] * m;
+            y += v[i * 3 + 1] * m;
+            z += v[i * 3 + 2] * m;
+        }
+        out[0] = x;
+        out[1] = y;
+        out[2] = z;
     }
 
     public void spin(int i, double wx, double wy, double wz) {
@@ -316,7 +430,7 @@ public final class Ragdoll {
         return Math.abs(xy) * h[0] + Math.abs(yy) * h[1] + Math.abs(zy) * h[2];
     }
 
-    private void gatherContacts(double[] boxes, int boxCount, double margin) {
+    private void gatherContacts(double[] boxes, int boxCount, double[] moving, int movers, double at, double margin) {
         contacts = 0;
         for (int i = 0; i < n; i++) {
             double[] h = skeleton.half[i];
@@ -333,6 +447,28 @@ public final class Ragdoll {
                 for (int c = 0; c < n; c++) {
                     addContact(i, -1, narrow.x(c), narrow.y(c), narrow.z(c), narrow.normalX(c), narrow.normalY(c),
                             narrow.normalZ(c), narrow.separation(c));
+                }
+            }
+            for (int k = 0; k < movers; k++) {
+                int o = k * World.MOVER;
+                double vx = moving[o + 10], vy = moving[o + 11], vz = moving[o + 12];
+                double cx = moving[o] + vx * at, cy = moving[o + 1] + vy * at, cz = moving[o + 2] + vz * at;
+                double reach = r + Math.sqrt(sq(moving[o + 7]) + sq(moving[o + 8]) + sq(moving[o + 9]));
+                if (sq(x[i * 3] - cx) + sq(x[i * 3 + 1] - cy) + sq(x[i * 3 + 2] - cz) > reach * reach) {
+                    continue;
+                }
+                int n = narrow.pair(cx, cy, cz, moving[o + 3], moving[o + 4], moving[o + 5], moving[o + 6],
+                        moving[o + 7], moving[o + 8], moving[o + 9], margin);
+                for (int c = 0; c < n && contacts < MAX_CONTACTS; c++) {
+                    if (narrow.normalY(c) < PRESS) {
+                        continue;
+                    }
+                    int slot = contacts * 3;
+                    addContact(i, -1, narrow.x(c), narrow.y(c), narrow.z(c), narrow.normalX(c), narrow.normalY(c),
+                            narrow.normalZ(c), narrow.separation(c));
+                    cDrive[slot] = vx;
+                    cDrive[slot + 1] = vy;
+                    cDrive[slot + 2] = vz;
                 }
             }
         }
@@ -380,6 +516,9 @@ public final class Ragdoll {
         cSurface[c * 3] = px - nx * sep;
         cSurface[c * 3 + 1] = py - ny * sep;
         cSurface[c * 3 + 2] = pz - nz * sep;
+        cDrive[c * 3] = 0;
+        cDrive[c * 3 + 1] = 0;
+        cDrive[c * 3 + 2] = 0;
     }
 
     private void integrate() {
@@ -529,9 +668,9 @@ public final class Ragdoll {
         if (band > 0 && (softX != 0 || softZ != 0)) {
             swing(j, softX, softZ, 1.0 / (j.soft * (0.05 + band * band)));
         }
-        swing(j, swingX - j.nx, j.kind == Skeleton.Kind.HINGE ? 0 : swingZ - j.nz, 1.0 / j.neutral);
+        swing(j, swingX - poseX[k], j.kind == Skeleton.Kind.HINGE ? 0 : swingZ - poseZ[k], 1.0 / pull[k]);
         if (j.kind == Skeleton.Kind.BALL) {
-            twist(j, twist, 1.0 / j.neutral);
+            twist(j, twist, 1.0 / pull[k]);
         }
     }
 
@@ -612,15 +751,16 @@ public final class Ragdoll {
                 sy = x[b * 3 + 1] + rby;
                 sz = x[b * 3 + 2] + rbz;
             } else {
-                sx = cSurface[c * 3];
-                sy = cSurface[c * 3 + 1];
-                sz = cSurface[c * 3 + 2];
+                sx = cSurface[c * 3] += cDrive[c * 3] * H;
+                sy = cSurface[c * 3 + 1] += cDrive[c * 3 + 1] * H;
+                sz = cSurface[c * 3 + 2] += cDrive[c * 3 + 2] * H;
             }
             double sep = (pax - sx) * nx + (pay - sy) * ny + (paz - sz) * nz;
             if (sep >= 0) {
                 continue;
             }
-            cApproach[c] = pointVelocityAlong(a, b, rax, ray, raz, rbx, rby, rbz, nx, ny, nz);
+            cApproach[c] = pointVelocityAlong(a, b, rax, ray, raz, rbx, rby, rbz, nx, ny, nz)
+                    - cDrive[c * 3] * nx - cDrive[c * 3 + 1] * ny - cDrive[c * 3 + 2] * nz;
             double push = Math.min(-sep, MAX_PUSH);
             double lambda = positional(b, a, rbx, rby, rbz, rax, ray, raz, nx, ny, nz, push);
             cLambda[c] = lambda;
@@ -644,6 +784,9 @@ public final class Ragdoll {
                 dy -= x[b * 3 + 1] + rby - xPrev[b * 3 + 1] - ty;
                 dz -= x[b * 3 + 2] + rbz - xPrev[b * 3 + 2] - tz;
             }
+            dx -= cDrive[c * 3] * H;
+            dy -= cDrive[c * 3 + 1] * H;
+            dz -= cDrive[c * 3 + 2] * H;
             double dn = dx * nx + dy * ny + dz * nz;
             dx -= dn * nx;
             dy -= dn * ny;
@@ -719,6 +862,9 @@ public final class Ragdoll {
                 vy -= v[b * 3 + 1] + w[b * 3 + 2] * rbx - w[b * 3] * rbz;
                 vz -= v[b * 3 + 2] + w[b * 3] * rby - w[b * 3 + 1] * rbx;
             }
+            vx -= cDrive[c * 3];
+            vy -= cDrive[c * 3 + 1];
+            vz -= cDrive[c * 3 + 2];
             double vn = vx * nx + vy * ny + vz * nz;
             double ux = vx - vn * nx, uy = vy - vn * ny, uz = vz - vn * nz;
             double vt = Math.sqrt(ux * ux + uy * uy + uz * uz);

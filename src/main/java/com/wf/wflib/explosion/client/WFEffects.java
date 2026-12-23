@@ -4,6 +4,7 @@ import com.wf.gemrender.particle.LevelContactProbe;
 import com.wf.gemrender.particle.ParticleCollision;
 import com.wf.wflib.explosion.api.client.BlastDebris;
 import com.wf.wflib.fx.InstancedBurst;
+import com.wf.wflib.fx.api.BlastSmoke;
 import com.wf.wflib.fx.api.Blood;
 import com.wf.wflib.fx.api.FlywheelEffectManager;
 import com.wf.wflib.fx.api.InstancedParticleEffect;
@@ -78,9 +79,6 @@ public final class WFEffects {
 
     /** Multiplier on the fallback's puff count. */
     private static final int INSTANCED_SMOKE_DENSITY = 9;
-
-    /** Multiplier on the fallback's cloud-puff count (large blast). */
-    private static final int INSTANCED_CLOUD_DENSITY = 5;
 
     private static final int FOAM_MAX_DEPTH = 24;
 
@@ -168,7 +166,7 @@ public final class WFEffects {
     private static void explosionLarge(ClientLevel level, double x, double y, double z, CompoundTag data) {
         int cloudCount = Nbt.getInt(data, "cloudCount");
         float cloudScale = Nbt.contains(data, "cloudScale") ? Nbt.getFloat(data, "cloudScale") : 5F;
-        cloudScale *= farGrowth(x, y, z, WFBursts.cloudPuffRadiusMin(cloudScale));
+        cloudScale *= farGrowth(x, y, z, BlastSmoke.puffRadiusMin(cloudScale));
         float cloudSpeed = Nbt.contains(data, "cloudSpeed") ? Nbt.getFloat(data, "cloudSpeed") : 1F;
         float waveScale = Nbt.contains(data, "waveScale") ? Nbt.getFloat(data, "waveScale") : 45F;
         int debrisCount = Nbt.getInt(data, "debrisCount");
@@ -192,9 +190,7 @@ public final class WFEffects {
         if (submerged) {
             // Submerged: no fireball draw; the foam is what's visible of it.
         } else if (FlywheelEffectManager.isAvailable(level)) {
-            FlywheelEffectManager.spawn(
-                    WFBursts.cloud(level, x, y, z,
-                            cloudCount * INSTANCED_CLOUD_DENSITY, cloudScale, cloudSpeed, vent, rand));
+            BlastSmoke.spawn(level, x, y, z, cloudCount, cloudScale, cloudSpeed, vent, rand);
         } else if (ParticleSprites.ROCKET_FLAME.get() != null) {
             for (int i = 0; i < cloudCount; i++) {
                 RocketFlameParticle p = new RocketFlameParticle(level, x, y, z, cloudScale);

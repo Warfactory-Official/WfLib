@@ -28,6 +28,7 @@ wfworld generator + editor, `wflib:warfactory` preset, rock layers (deeprock), r
 
 ## Live session (`world/live/`, `world/client/editor/`)
 `WfConfig` -> `WfPack` (memory) -> `MemoryPack` over base packs (generated packs `wf_worldgen`, `file/wfworld` excluded) -> `RegistryDataLoader` reload of density_function, noise, noise_settings, wflib rock_layers (noise_settings refs it), lithostitched worldgen_modifier -> lithostitched wraps (private registries: no restore) -> `RandomState` -> `PreviewEngine` + `AllocationIndex` (every pack's resource_allocation + this config's).
+- C2ME dfc: compiled router functions throw on `codec()` => lower `PreviewSource.router()`, never `randomState().router()`.
 - Terrain reused while only resources/anomalies change (Go terrainKey); roads by Go roadKey.
 - Overview grid (Go Report): EvalIDs at `(floor x, 64, floor z)`, plain compute via `PreviewEngine.points`; classes, height stats, land/river %.
 - Roads routed on the export grid (288 over 1.22 R) => preview == exported network; Go preview routes on its overview grid.
@@ -57,6 +58,7 @@ wfworld generator + editor, `wflib:warfactory` preset, rock layers (deeprock), r
 ## Map reveal (`world/reveal/`; user 2026-12-13)
 - Ruling: new world => every player's map fully revealed (JourneyMap default, Xaero too); snapshot of generated terrain, no live updates. 1 sample / 8 blocks. `wflib/world.toml` `revealMap` (SERVER, per world) default on. No pregen: preview VM columns, no chunks.
 - Extent = `<ns>:zone_distance` -> `wflib:distance` (half-width = 1/scale); absent => no reveal.
+- New world: 64-block snapshot first (not saved, not cached), then the 8-block one. JM saves fill into its PNGs => `dropRough` clears pixels equal to the rough picture, recomputed from the fine samples.
 - Server: preview tiles (`PreviewNet.POOL`) -> `<world>/wflib/map_snapshot.bin` (built once, read after; palette sorted => stable hash) -> `Offer(hash)` per login -> chunks 256 KiB, window 4 acked; logout => stream dropped. Build cancel token per server session. Client cache `<gamedir>/wflib/map_snapshots/<hash>.bin`.
 - JM: draws only listed regions => `listImageFileNamesForMapType` + `LodChainRegistry.getKnownFilenames` RETURN add snapshot regions (overworld `day|night|biome`); `readRegionImage` RETURN fills alpha-0 pixels (LOD reads same path). No files written; JM persists composite on its own saves. Install => `flushToDisk(true)` (false skips edits < 10 s => lost on clear) + `InvalidateLodsTask` + `RegionImageCache.clear`.
 - Xaero: no region images; layer drawn before region textures. World map: `GuiMap.render` at `LeveledRegion.setComparison`, frame `block - flooredCamera`, Y mirrored => cull off. Minimap: `renderChunksToFBO` at `getBetterPVPRenderTypeBuffers`, frame `block - floored`. Overview 32 blocks/px + 2048-block tiles 4 blocks/px (< 8 blocks/screen px), LRU 48.
@@ -91,6 +93,13 @@ wfworld generator + editor, `wflib:warfactory` preset, rock layers (deeprock), r
 | editor (Create World Preview/Customize, `/wfpreview edit` SP what-if) | done, harness `wf_editor_create.mjs`: build, reroll, layer+zone, 6 views, panels, anomalies, generator attempts, export, apply -> create -> in-game reads `file/wfworld` |
 | allocation fields + inspector picks | done; Create World via `AllocationIndex.build(seed, ...)` |
 | dedicated server `PreviewNet` (op 2) | written, unverified; viewer only |
+
+## Spawn areas (user, 2026-12-22)
+- Config `spawns` [{x, z, radius}] -> `data/<ns>/wflib/spawn_areas/main.json`; Go app rejects the key (unknown field).
+- Fixed home area per player (UUID + world seed); random dry spot in it on first join and every bedless respawn. World spawn = area 0.
+- Existing world: edit that file in its `datapacks/wfworld`, restart; players already joined move on next bedless respawn.
+- Colony safe radius/tier = distance to nearest area edge; Black Site origin = random area.
+- Spots found ahead (2/area): column search + chunk generation otherwise stall the tick.
 
 ## Gaps
 - Dedicated server: no Create screen => preset default pack not generated; ship `wf_worldgen` (`-Dwflib.worldgenPack`).

@@ -57,8 +57,12 @@
     "physics.MixinLivingEntityDeck",
     "physics.MixinPlayerDeck",
     "physics.MixinServerGamePacketListenerImplDeck",
+    "world.MixinMinecraftServerSpawnAreas",
+    "world.MixinPlayerListSpawnAreas",
+    "world.MixinServerPlayerSpawnAreas",
     "world.PlacedFeatureAllocationMixin",
     "world.ConfiguredFeatureRoadSetbackMixin",
+    "world.dynamictrees.DynamicTreeFeatureRoadSetbackMixin",
     "world.ChunkStatusTasksRoadSweepMixin"
   ],
   "client": [
@@ -87,6 +91,7 @@
     "audio.AccessorWeighedSoundEvents",
     "audio.MixinSoundEngine",
     "audio.MixinSoundOptionsScreen",
+    "audio.MixinSoundPhysics",
     "cam.MixinMinecraftFeedTarget",
     "ui.MixinEmbeddedScreen",
     "ui.MixinScreenBlur",

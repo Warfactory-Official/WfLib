@@ -248,7 +248,7 @@ public final class ColonyManager {
         }
         int range = ColonyConfig.expansionRange();
         BlockPos lure = PollutionSources.hotspot(level, colony.x, colony.z, range * 2);
-        BlockPos spawn = level.getSharedSpawnPos();
+        BlockPos spawn = Colony.nearestSpawn(level, colony.x, colony.z);
         // Toward pollution when there is some in reach, else outward from spawn.
         double dx = lure != null ? lure.getX() - colony.x : colony.x - spawn.getX();
         double dz = lure != null ? lure.getZ() - colony.z : colony.z - spawn.getZ();
@@ -292,8 +292,7 @@ public final class ColonyManager {
      * @return the new colony, or null inside the safe radius
      */
     public static @Nullable Colony found(ServerLevel level, ColonyData registry, int x, int z) {
-        BlockPos spawn = level.getSharedSpawnPos();
-        double distance = Colony.distanceFromSpawn(spawn, x, z);
+        double distance = Colony.distanceFromSpawn(level, x, z);
         int tier = Colony.tierAtDistance(distance);
         if (tier < 0 || distance > ColonyConfig.frontierDistance()) {
             return null;

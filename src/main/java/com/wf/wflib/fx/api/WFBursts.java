@@ -5,7 +5,6 @@ import com.wf.gemrender.particle.LevelContactProbe;
 import com.wf.gemrender.particle.ParticleCollision;
 import com.wf.gemrender.particle.ParticleInstance;
 import com.wf.gemrender.particle.ParticleLook;
-import com.wf.gemrender.particle.ParticleMotion;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.level.ClipContext;
@@ -152,38 +151,6 @@ public final class WFBursts {
                                 random.nextFloat() * TAU, look);
                     }
                     return life;
-                });
-    }
-
-    private static final float CLOUD_PUFF_MIN = 0.75f;
-    private static final float CLOUD_PUFF_SPAN = 0.5f;
-
-    /** Smallest {@link #cloud} puff's mid-life radius, blocks. */
-    public static float cloudPuffRadiusMin(float scale) {
-        return ParticleMotion.size(ParticleBuffer.getInstance().style(WFParticleStyles.cloud()),
-                2.0f * scale * CLOUD_PUFF_MIN, 0.5f);
-    }
-
-    /** The fireball an explosion throws up: {@code RocketFlameParticle} as spawned by {@code explosionLarge}; {@code vent}: +y -> open side. */
-    public static InstancedBurst cloud(Level level, double x, double y, double z, int count, float scale,
-                                       float speed, Quaternionf vent, RandomSource random) {
-        return new InstancedBurst(level, SMOKE,
-                ParticleModels.glowing(WFParticleTextures.SMOKE),
-                WFParticleStyles.cloud(), count, x, y, z,
-                emitter -> {
-                    float longest = 0.0f;
-                    Vector3f v = new Vector3f();
-                    for (int i = 0; i < count; i++) {
-                        float life = (220.0f + random.nextInt(80)) / 20.0f;
-                        longest = Math.max(longest, life);
-
-                        vent.transform(v.set(random.nextGaussian() * 0.5, random.nextDouble() * 3.0,
-                                random.nextGaussian() * 0.5).mul((float) (speed * PER_SECOND)));
-                        emitter.spawn(x, y, z, v.x, v.y, v.z,
-                                life, 2.0f * scale * (CLOUD_PUFF_MIN + random.nextFloat() * CLOUD_PUFF_SPAN),
-                                random.nextFloat() * TAU, 0.85f + random.nextFloat() * 0.3f);
-                    }
-                    return longest;
                 });
     }
 

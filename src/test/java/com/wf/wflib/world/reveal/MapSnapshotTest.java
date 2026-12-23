@@ -53,8 +53,12 @@ class MapSnapshotTest {
         assertEquals(s.depth, t.depth);
         assertEquals(s.seaLevel, t.seaLevel);
         assertEquals(s.palette, t.palette);
-        assertArrayEquals(s.height, t.height);
-        assertArrayEquals(s.biome, t.biome);
+        for (int j = 0; j < s.depth; j++) {
+            for (int i = 0; i < s.width; i++) {
+                assertEquals(s.height.get(i, j), t.height.get(i, j));
+                assertEquals(s.biome.get(i, j), t.biome.get(i, j));
+            }
+        }
         assertEquals(1, t.roads.size());
         assertArrayEquals(s.roads.getFirst().x(), t.roads.getFirst().x());
         assertArrayEquals(s.roads.getFirst().z(), t.roads.getFirst().z());
@@ -129,5 +133,38 @@ class MapSnapshotTest {
         painter(s).fill(0, 0, 32, 1, RevealPainter.Kind.DAY, px);
         assertEquals(0xFF000001, px[4 * 32 + 10]);
         assertNotEquals(px[20 * 32 + 20], px[4 * 32 + 20], "road differs from terrain");
+    }
+
+    @Test
+    void roughKeepsEveryEighthSample() {
+        MapSnapshot s = sample(256, 128, 3);
+        MapSnapshot r = s.toRough().orElseThrow();
+        assertEquals(32, r.width);
+        assertEquals(16, r.depth);
+        assertEquals(s.originX, r.originX);
+        assertTrue(r.rough());
+        assertTrue(r.toRough().isEmpty());
+        for (int j = 0; j < r.depth; j++) {
+            for (int i = 0; i < r.width; i++) {
+                assertEquals(s.height.get(i * 8, j * 8), r.height.get(i, j));
+                assertEquals(s.biome.get(i * 8, j * 8), r.biome.get(i, j));
+            }
+        }
+    }
+
+    /** Saved image = explored pixels + rough fill; the fine picture replaces the fill only. */
+    @Test
+    void fineReplacesSavedRoughFill() {
+        MapSnapshot fine = sample(256, 128, 4);
+        int[] saved = new int[256 * 256];
+        saved[77] = 0xFF123456;
+        painter(fine.toRough().orElseThrow()).fill(-1024, 2048, 256, 1, RevealPainter.Kind.DAY, saved);
+        RevealPainter p = painter(fine);
+        p.dropRough(-1024, 2048, 256, 1, RevealPainter.Kind.DAY, saved);
+        p.fill(-1024, 2048, 256, 1, RevealPainter.Kind.DAY, saved);
+        int[] want = new int[256 * 256];
+        want[77] = 0xFF123456;
+        p.fill(-1024, 2048, 256, 1, RevealPainter.Kind.DAY, want);
+        assertArrayEquals(want, saved);
     }
 }
