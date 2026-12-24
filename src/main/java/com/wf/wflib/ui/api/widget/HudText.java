@@ -57,8 +57,8 @@ public record HudText(String text, String color, boolean shadow, String scale, S
             @Override
             public void measure(UiEval ev) {
                 template.write(ev, raw);
-                s = size.getFloat(ev);
                 Canvas canvas = ev.canvas;
+                s = PixelFont.snap(canvas, size.getFloat(ev));
                 float max = limit.getFloat(ev) / s;
                 if (canvas.fontVersion() != font || max != shownMax || !raw.contentEquals(shown)) {
                     font = canvas.fontVersion();
@@ -78,6 +78,10 @@ public record HudText(String text, String color, boolean shadow, String scale, S
 
             @Override
             public void draw(UiEval ev, float x, float y, float w, float h) {
+                if (PixelFont.active(ev.canvas)) {
+                    x = PixelFont.align(x, ev.pixel);
+                    y = PixelFont.align(y, ev.pixel);
+                }
                 HudText.draw(ev.canvas, line, x, y, s, colour.get(ev), shadow);
             }
         };

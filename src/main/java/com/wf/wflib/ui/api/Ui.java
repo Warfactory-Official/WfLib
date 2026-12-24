@@ -14,6 +14,7 @@ import com.wf.wflib.ui.api.widget.DragArea;
 import com.wf.wflib.ui.api.widget.Flow;
 import com.wf.wflib.ui.api.widget.HudText;
 import com.wf.wflib.ui.api.widget.Icon;
+import com.wf.wflib.ui.api.widget.KeyCap;
 import com.wf.wflib.ui.api.widget.Line;
 import com.wf.wflib.ui.api.widget.ListView;
 import com.wf.wflib.ui.api.widget.Place;
@@ -102,8 +103,7 @@ public final class Ui {
     }
 
     public static WidgetDef keyCap(String text) {
-        return new Box("#E8F4F4F2", "0", 0, 1.5F, 2, 1, 10, 10, Point.CENTER,
-                new HudText(text, "#FF181A18", false, "0.8"));
+        return new KeyCap(text);
     }
 
     /** + {@code icon} (SVG, null = none) between cap and label. */
