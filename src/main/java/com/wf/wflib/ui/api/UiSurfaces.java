@@ -49,6 +49,8 @@ public final class UiSurfaces {
         int clear;
         boolean masked;
         long requestedFrame;
+        int wantedW;
+        int wantedH;
         long drawnNanos = Long.MIN_VALUE / 2;
 
         Surface(UiLayout layout, int pixelW, int pixelH) {
@@ -60,7 +62,7 @@ public final class UiSurfaces {
 
     /**
      * @param key        identity of the screen (block position, entity + slot, ...)
-     * @param pixelWidth texture resolution; pick from on-screen size, it is re-applied each request
+     * @param pixelWidth texture resolution; pick from on-screen size, applied at the next redraw
      * @param clearArgb  background, ARGB
      * @return texture to sample this frame (last drawn picture until the next redraw)
      */
@@ -84,7 +86,10 @@ public final class UiSurfaces {
             Minecraft.getInstance().getTextureManager().register(surface.id, surface.texture);
             SURFACES.put(key, surface);
         }
-        surface.target.resize(pixelWidth, pixelHeight);
+        // One frame may ask twice (a shaderpack's shadow pass, from the sun): the larger counts. Resizing blanks the picture => onFrame.
+        boolean again = surface.requestedFrame == UiHud.frame();
+        surface.wantedW = again ? Math.max(surface.wantedW, pixelWidth) : pixelWidth;
+        surface.wantedH = again ? Math.max(surface.wantedH, pixelHeight) : pixelHeight;
         surface.context = context;
         surface.unitsW = unitsWidth;
         surface.unitsH = unitsHeight;
@@ -134,6 +139,7 @@ public final class UiSurfaces {
                 continue;
             }
             surface.drawnNanos = now;
+            surface.target.resize(surface.wantedW, surface.wantedH);
             surface.instance.context(surface.context);
             UiStats.begin();
             Canvas canvas = Canvas.shared().begin(surface.target, surface.unitsW, surface.unitsH, surface.clear);
