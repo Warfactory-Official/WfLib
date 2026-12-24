@@ -56,6 +56,14 @@ class BeltChainTest {
     }
 
     @Test
+    void oneFarGuideCarriesMoreLinksThanItsPathSamples() {
+        BeltChain b = new BeltChain(PITCH);
+        b.update(FEED, LEFT, BACK, List.of(new Vector3f(-30 * PITCH, 0, 0)), null, null, 40, G, I, 1 / 60F);
+        assertEquals(40, b.links());
+        assertEquals(-20 * PITCH, b.position(20).x(), E);
+    }
+
+    @Test
     void boxOffTheFeedPlaneReachedByLinkPlay() {
         BeltChain b = new BeltChain(PITCH);
         Vector3f box = new Vector3f(-0.06F, -0.07F, 0.015F), down = new Vector3f(0, -1, 0);

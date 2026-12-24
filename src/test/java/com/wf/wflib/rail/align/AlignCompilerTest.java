@@ -180,4 +180,28 @@ class AlignCompilerTest {
         assertTrue(AlignCompiler.compile(List.of(pi(5, 5, 0)), DesignClass.BRANCH).centreline().isEmpty());
         assertTrue(AlignCompiler.compile(null, DesignClass.BRANCH).centreline().isEmpty());
     }
+
+    @Test
+    @DisplayName("set heights too far apart are reported: off-class as a warning, beyond any class as an error")
+    void setHeightsAreGraded() {
+        List<AlignPoint> rises = List.of(pi(0, 0, 0).withHeight(64), pi(500, 0, 100), pi(1000, 0, 0).withHeight(96));
+        assertTrue(AlignCompiler.compile(rises, DesignClass.YARD).problems().isEmpty());
+        AlignResult offClass = AlignCompiler.compile(rises, DesignClass.BRANCH);
+        assertTrue(offClass.buildable());
+        assertFalse(offClass.worstAt(2).isError());
+
+        List<AlignPoint> drops = List.of(pi(0, 0, 0).withHeight(105), pi(500, 0, 100), pi(1000, 0, 0).withHeight(64));
+        assertFalse(AlignCompiler.compile(drops, DesignClass.YARD).buildable());
+        assertTrue(AlignCompiler.compile(drops, DesignClass.YARD).worstAt(2).isError());
+    }
+
+    @Test
+    @DisplayName("the climb is measured along the curve, up to the middle of the corner it is set at")
+    void gradesFollowTheCurve() {
+        // Legs of 400 cut by a curve of 400: 314 to its middle.
+        List<AlignPoint> under = List.of(pi(0, 0, 0).withHeight(64), pi(400, 0, 400).withHeight(64 + 12.5), pi(400, 400, 0));
+        assertTrue(AlignCompiler.compile(under, DesignClass.YARD).problems().isEmpty());
+        List<AlignPoint> over = List.of(pi(0, 0, 0).withHeight(64), pi(400, 0, 400).withHeight(64 + 12.7), pi(400, 400, 0));
+        assertTrue(AlignCompiler.compile(over, DesignClass.YARD).worstAt(1).isError());
+    }
 }

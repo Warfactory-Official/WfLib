@@ -10,7 +10,7 @@ package com.wf.wflib.rail.api;
 public enum DesignClass {
 
     /** Tight, slow, and allowed to be steep. Throats, spurs, anything inside a yard. */
-    YARD(30.0, 0.05, 5, 6),
+    YARD(30.0, 0.04, 5, 6),
     /** The default. */
     BRANCH(80.0, 0.03, 6, 7),
     /** Fast and expensive: wide curves, shallow grades, a big hole. */
@@ -34,7 +34,7 @@ public enum DesignClass {
     }
 
     /** Steepest grade this class allows, as a rise over run fraction. */
-    double maxGrade() {
+    public double maxGrade() {
         return this.maxGrade;
     }
 
