@@ -16,7 +16,7 @@ public final class BackpackContainer implements Container {
     private ItemStack bound = ItemStack.EMPTY;
     private NonNullList<ItemStack> items = NonNullList.withSize(Backpacks.MAX_SLOTS, ItemStack.EMPTY);
 
-    BackpackContainer(LivingEntity owner, WornGear gear) {
+    public BackpackContainer(LivingEntity owner, WornGear gear) {
         this.owner = owner;
         this.gear = gear;
     }

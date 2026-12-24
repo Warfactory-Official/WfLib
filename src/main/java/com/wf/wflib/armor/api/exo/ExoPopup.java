@@ -22,7 +22,6 @@ import org.jetbrains.annotations.Nullable;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
-import java.util.WeakHashMap;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
@@ -41,16 +40,14 @@ public final class ExoPopup {
 
     private static final Map<UUID, Integer> SERVER = new ConcurrentHashMap<>();
     private static final Map<UUID, Integer> CLIENT = new ConcurrentHashMap<>();
-    private static final Map<Player, Box> BOXES = new WeakHashMap<>();
-    private static final Map<Player, ModuleBox> MODULES = new WeakHashMap<>();
 
     private ExoPopup() {
     }
 
     public static void register() {
-        MenuSlots.register(GROUP, 10, KINDS, () -> true, (owner, i) -> new ExoSlot(box(owner), i),
+        MenuSlots.register(GROUP, 10, KINDS, () -> true, (owner, i) -> new ExoSlot(new Box(owner), i),
                 (player, source, stack) -> accepts(player, stack) ? KINDS : 0);
-        MenuSlots.register(MODULE_GROUP, 11, MAX_MODULES, () -> true, (owner, i) -> new ModuleCell(modules(owner), i),
+        MenuSlots.register(MODULE_GROUP, 11, MAX_MODULES, () -> true, (owner, i) -> new ModuleCell(new ModuleBox(owner), i),
                 (player, source, stack) -> acceptsModule(player, stack) ? MAX_MODULES : 0);
     }
 
@@ -68,10 +65,6 @@ public final class ExoPopup {
             }
         }
         return false;
-    }
-
-    private static synchronized ModuleBox modules(Player owner) {
-        return MODULES.computeIfAbsent(owner, ModuleBox::new);
     }
 
     private static Map<UUID, Integer> targets(Player p) {
@@ -144,10 +137,6 @@ public final class ExoPopup {
             }
         }
         return false;
-    }
-
-    private static synchronized Box box(Player owner) {
-        return BOXES.computeIfAbsent(owner, Box::new);
     }
 
     static ItemStack read(ItemStack garment, int kind) {

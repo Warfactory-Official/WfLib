@@ -21,8 +21,6 @@ import net.neoforged.neoforge.registries.NeoForgeRegistries;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Map;
-import java.util.WeakHashMap;
 import com.wf.wflib.platform.ids.Ids;
 
 /**
@@ -49,12 +47,14 @@ public enum WornGear {
     public final ResourceLocation slots;
     public final ResourceLocation open;
     public final EntityCapability<IItemHandler, Void> handler;
-    private final Map<LivingEntity, BackpackContainer> containers = new WeakHashMap<>();
+    /** Not serialized. A map keyed by wearer would pin it: the container holds its owner. */
+    public final DeferredHolder<AttachmentType<?>, AttachmentType<BackpackContainer>> store;
 
     WornGear(String key, int maxSlots) {
         this.key = key;
         this.maxSlots = maxSlots;
         this.worn = DeferredHolder.create(NeoForgeRegistries.Keys.ATTACHMENT_TYPES, rl("worn_" + key));
+        this.store = DeferredHolder.create(NeoForgeRegistries.Keys.ATTACHMENT_TYPES, rl(key + "_store"));
         this.contents = DeferredHolder.create(Registries.DATA_COMPONENT_TYPE, rl(key + "_contents"));
         this.slots = rl(key);
         this.open = rl(key + "_open");
@@ -175,9 +175,7 @@ public enum WornGear {
     }
 
     public BackpackContainer container(LivingEntity wearer) {
-        synchronized (containers) {
-            return containers.computeIfAbsent(wearer, w -> new BackpackContainer(w, this));
-        }
+        return wearer.getData(store);
     }
 
     /** {@code stack} is gear of this kind. */

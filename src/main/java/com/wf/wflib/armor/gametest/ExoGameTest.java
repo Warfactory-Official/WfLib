@@ -1,5 +1,9 @@
 package com.wf.wflib.armor.gametest;
 
+import com.wf.wflib.backpack.api.WornGear;
+import net.minecraft.world.entity.decoration.ArmorStand;
+import net.minecraft.world.entity.LivingEntity;
+import java.lang.ref.WeakReference;
 import com.mojang.authlib.GameProfile;
 import com.wf.wflib.armor.api.ArmorContent;
 import com.wf.wflib.armor.api.ArmorPreset;
@@ -105,6 +109,25 @@ public class ExoGameTest {
     private static DamageSource source(GameTestHelper helper) {
         return new DamageSource(helper.getLevel().registryAccess().registryOrThrow(Registries.DAMAGE_TYPE)
                 .getHolderOrThrow(WFDamageTypes.PHYSICAL));
+    }
+
+    /** A wearer nothing else uses is collectable although its gear containers hold it. */
+    @GameTest(template = TEMPLATE)
+    public static void wornGearDoesNotPinItsWearer(GameTestHelper helper) {
+        WeakReference<LivingEntity> wearer = storedWearer(helper);
+        for (int i = 0; i < 10 && wearer.get() != null; i++) {
+            System.gc();
+        }
+        helper.assertTrue(wearer.get() == null, "the wearer is still referenced");
+        helper.succeed();
+    }
+
+    private static WeakReference<LivingEntity> storedWearer(GameTestHelper helper) {
+        LivingEntity wearer = new ArmorStand(helper.getLevel(), 0, 0, 0);
+        for (WornGear gear : WornGear.values()) {
+            helper.assertTrue(gear.container(wearer) == gear.container(wearer), gear.key + ": two containers for one wearer");
+        }
+        return new WeakReference<>(wearer);
     }
 
     @GameTest(templateNamespace = WFLib.MODID, template = TEMPLATE)

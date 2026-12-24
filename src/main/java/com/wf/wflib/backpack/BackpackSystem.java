@@ -16,6 +16,8 @@ import net.minecraft.world.item.component.ItemContainerContents;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModContainer;
 import net.neoforged.fml.ModList;
+import com.wf.wflib.backpack.api.BackpackContainer;
+import net.minecraft.world.entity.LivingEntity;
 import net.neoforged.neoforge.attachment.AttachmentType;
 import net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent;
 import net.neoforged.neoforge.common.NeoForge;
@@ -57,6 +59,8 @@ public final class BackpackSystem implements WFSystem {
         for (WornGear gear : WornGear.values()) {
             attachments.register(gear.worn.getId().getPath(), () -> AttachmentType.builder(() -> ItemStack.EMPTY)
                     .serialize(ItemStack.OPTIONAL_CODEC).copyOnDeath().build());
+            attachments.register(gear.store.getId().getPath(), () -> AttachmentType.builder(
+                    holder -> new BackpackContainer((LivingEntity) holder, gear)).build());
         }
         for (WornGear gear : WornGear.values()) {
             components.<ItemContainerContents>registerComponentType(gear.contents.getId().getPath(),
