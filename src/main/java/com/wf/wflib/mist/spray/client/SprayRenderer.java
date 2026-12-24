@@ -66,7 +66,7 @@ public final class SprayRenderer {
                     continue;
                 }
                 if (shaded == null) {
-                    shaded = buffers.getBuffer(SprayShader.MATERIAL.type());
+                    shaded = SprayShader.PASS.begin(buffers);
                 }
                 float size = Mth.lerp(p, look.size0(), look.size1());
                 double x = b.x[i] + b.vx[i] * pt, y = b.y[i] + b.vy[i] * pt, z = b.z[i] + b.vz[i] * pt;
@@ -79,7 +79,7 @@ public final class SprayRenderer {
                         Mth.cos(angle), Mth.sin(angle), size, lerpRgb(look.rgb0(), look.rgb1(), p), alpha, light, cell * 2F);
             }
             if (shaded != null) {
-                buffers.endBatch(SprayShader.MATERIAL.type());
+                SprayShader.PASS.end(buffers);
             }
         }
         java.util.Set<ResourceLocation> textures = new java.util.LinkedHashSet<>();

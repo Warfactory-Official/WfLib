@@ -7,6 +7,7 @@ import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.TicketType;
 import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelHeightAccessor;
 import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.level.chunk.status.ChunkStatus;
@@ -26,6 +27,10 @@ public final class Levels {
 
     public static <T> Optional<Registry<T>> registry(ServerLevel level, ResourceKey<? extends Registry<T>> key) {
         return level.registryAccess().registry(key);
+    }
+
+    public static long time(Level level) {
+        return level.getGameTime();
     }
 
     public static BlockPos spawn(ServerLevel level) {
