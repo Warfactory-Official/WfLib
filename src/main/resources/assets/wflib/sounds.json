@@ -32,29 +32,17 @@
     ]
   },
   "weapon.explosion_small_near": {
-    "sounds": [
-      "wflib:weapon/explosion_small_near1",
-      "wflib:weapon/explosion_small_near2",
-      "wflib:weapon/explosion_small_near3"
-    ]
+    "sounds": ["wflib:weapon/explosion_small_near1", "wflib:weapon/explosion_small_near2", "wflib:weapon/explosion_small_near3", "wflib:weapon/explosion_small_near4", "wflib:weapon/explosion_small_near5", "wflib:weapon/explosion_small_near6", "wflib:weapon/explosion_small_near7"]
   },
   "weapon.explosion_small_far": {
-    "sounds": [
-      "wflib:weapon/explosion_small_far1",
-      "wflib:weapon/explosion_small_far2"
-    ]
+    "sounds": ["wflib:weapon/explosion_small_far1", "wflib:weapon/explosion_small_far2", "wflib:weapon/explosion_small_far3", "wflib:weapon/explosion_small_far4"]
   },
+  "weapon.explosion_medium_near": {"sounds": ["wflib:blast/medium_near1", "wflib:blast/medium_near2", "wflib:blast/medium_near3", "wflib:blast/medium_near4", "wflib:blast/medium_near5"]},
   "weapon.explosion_large_near": {
-    "sounds": [
-      "wflib:blast/large_near1",
-      "wflib:blast/large_near2"
-    ]
+    "sounds": ["wflib:blast/large_near1", "wflib:blast/large_near2", "wflib:blast/large_near3", "wflib:blast/large_near4", "wflib:blast/large_near5"]
   },
   "weapon.explosion_large_far": {
-    "sounds": [
-      "wflib:blast/large_far1",
-      "wflib:blast/large_far2"
-    ]
+    "sounds": ["wflib:blast/large_far1", "wflib:blast/large_far2", "wflib:blast/large_far3", "wflib:blast/large_far4"]
   },
   "weapon.sonic_boom": {
     "sounds": [

@@ -16,6 +16,9 @@ public final class Blasts {
     private static final ResourceLocation SMALL_TAIL = Ids.of(WFLib.MODID, "blast.small.tail");
     private static final ResourceLocation LARGE_TAIL = Ids.of(WFLib.MODID, "blast.large.tail");
 
+    /** {@link #large} range below which the near layer is a shell, not a bomb. */
+    private static final float BOMB_RANGE = 200;
+
     private Blasts() {
     }
 
@@ -28,10 +31,11 @@ public final class Blasts {
                 tail(SMALL_TAIL, 0.5F, 400));
     }
 
-    /** Bomb / missile blast; {@code range}: near layer reach, far layer carries 3x. */
+    /** Shell / bomb / missile blast; {@code range}: near layer reach, far layer carries 3x. */
     public static List<SoundSpec> large(float range) {
+        var near = range < BOMB_RANGE ? ExplosionSounds.EXPLOSION_MEDIUM_NEAR : ExplosionSounds.EXPLOSION_LARGE_NEAR;
         return List.of(
-                new SoundSpec(ExplosionSounds.EXPLOSION_LARGE_NEAR.getId(), 1, 0.9F, 0.2F, range, 0),
+                new SoundSpec(near.getId(), 1, 0.9F, 0.2F, range, 0),
                 new SoundSpec(ExplosionSounds.EXPLOSION_LARGE_FAR.getId(), 1, 0.9F, 0.2F, 3 * range, 0, 0.4F * range),
                 thump(0.6F, 0.9F, range),
                 tail(LARGE_TAIL, 0.7F, 3 * range));
