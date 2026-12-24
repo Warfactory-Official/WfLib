@@ -2,8 +2,8 @@ package com.wf.wflib.fire.api;
 
 /** Fall + wind of an airborne {@link FireLingeringEntity}; pure in (game time, position) => server and client step identically with no sync. */
 public final class FireDrift {
-    /** b/tick. */
-    public static final double TERMINAL = 0.06, ACCEL = 0.004;
+    /** b/tick: burning fuel drops like liquid (half vanilla gravity), out of the sky in about a second, not floating. */
+    public static final double TERMINAL = 0.8, ACCEL = 0.04;
     /** Share of the gap to the wind velocity closed per tick. */
     private static final double RELAX = 0.1;
 

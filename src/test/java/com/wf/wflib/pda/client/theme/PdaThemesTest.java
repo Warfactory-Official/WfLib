@@ -27,7 +27,7 @@ class PdaThemesTest {
         assertSame(wf2, PdaThemes.get("missing-resource-pack"));
         assertEquals(0xFFA4281D, wf2.accent());
         assertEquals(0xFFE0E0E0, wf2.text());
-        assertEquals("wflib:wf2", wf2.font().toString());
+        assertNull(wf2.font());
         assertEquals(ThemeSkin.Shape.ANGLED, wf2.skin().button().shape());
         assertEquals(ThemeSkin.Border.OUTLINE, wf2.skin().button().border());
         assertEquals(ThemeSkin.Border.INSET, wf2.skin().panel().border());

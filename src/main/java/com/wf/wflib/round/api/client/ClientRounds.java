@@ -88,6 +88,7 @@ public final class ClientRounds {
         /** Position correction per tick for {@link #corrTicks} more ticks (prediction re-aimed onto its server round). */
         double cx, cy, cz;
         int corrTicks;
+        private Vec3 visualOffset = Vec3.ZERO;
 
         Round(long key, KineticPreset preset, int shooter, int seq, Vec3 pos, Vec3 vel, int life) {
             this.key = key;
@@ -239,6 +240,18 @@ public final class ClientRounds {
         public double iz(float pt) {
             return this.pz + (this.z - this.pz) * pt;
         }
+
+        /** Render-only correction from the drawn muzzle; never changes flight or collision. */
+        public Vec3 renderPosition(float pt) {
+            float blend = Math.max(0, Math.min(1, 1 - (this.age - 1 + pt)));
+            return new Vec3(ix(pt), iy(pt), iz(pt)).add(this.visualOffset.scale(blend));
+        }
+
+        void visualFrom(@Nullable Vec3 drawnFrom) {
+            if (drawnFrom != null && drawnFrom.distanceToSqr(position()) <= 1) {
+                this.visualOffset = drawnFrom.subtract(position());
+            }
+        }
     }
 
     /**
@@ -248,11 +261,17 @@ public final class ClientRounds {
      */
     public static void predict(ResourceLocation preset, int shooterId, int seq, Vec3 pos, Vec3 velocity,
                                int adoptTicks) {
+        predict(preset, shooterId, seq, pos, velocity, adoptTicks, null);
+    }
+
+    public static void predict(ResourceLocation preset, int shooterId, int seq, Vec3 pos, Vec3 velocity,
+                               int adoptTicks, @Nullable Vec3 drawnFrom) {
         KineticPreset p = KineticPresets.get(preset);
         if (p == null) {
             throw new IllegalArgumentException("unknown preset " + preset);
         }
         Round r = new Round(nextLocalKey--, p, shooterId, seq, pos, velocity, p.lifeTicks());
+        r.visualFrom(drawnFrom);
         r.local = true;
         r.adoptTicks = adoptTicks;
         LIVE.put(r.key, r);

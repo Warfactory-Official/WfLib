@@ -11,6 +11,7 @@ public final class MistClient {
 
     /** Clouds draw nothing themselves: pure particle effects (see {@link MistClientFX}). */
     public static void register(IEventBus modBus) {
+        com.wf.wflib.mist.spray.client.SprayShader.MATERIAL.register(modBus);
         modBus.addListener(EntityRenderersEvent.RegisterRenderers.class,
                 event -> {
                     event.registerEntityRenderer(MistSystem.MIST.get(), NoopRenderer::new);

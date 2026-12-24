@@ -53,16 +53,55 @@ public final class SprayRenderer {
         MultiBufferSource.BufferSource buffers = mc.renderBuffers().bufferSource();
         PoseStack.Pose pose = event.getPoseStack().last();
         BlockPos.MutableBlockPos at = new BlockPos.MutableBlockPos();
-        for (int pass = 0; pass < 2; pass++) {
+        if (SprayShader.MATERIAL.ready()) {
+            VertexConsumer shaded = null;
+            for (int i = 0; i < b.size; i++) {
+                SprayLook look = b.look[i];
+                if (look == null || look.material() == SprayLook.Material.NONE) {
+                    continue;
+                }
+                float p = Mth.clamp((b.age[i] + pt) / b.jet[i].maxAge(), 0F, 1F);
+                float alpha = Mth.lerp(p, look.alpha0(), look.alpha1());
+                if (alpha <= 0.004F) {
+                    continue;
+                }
+                if (shaded == null) {
+                    shaded = SprayShader.PASS.begin(buffers);
+                }
+                float size = Mth.lerp(p, look.size0(), look.size1());
+                double x = b.x[i] + b.vx[i] * pt, y = b.y[i] + b.vy[i] * pt, z = b.z[i] + b.vz[i] * pt;
+                int light = look.glow() ? LightTexture.FULL_BRIGHT : LevelRenderer.getLightColor(mc.level, at.set(x, y, z));
+                float seed = b.spin[i];
+                float angle = seed * Mth.TWO_PI + seed * SPIN_RATE * (b.age[i] + pt);
+                // material + seed ride in uv.x (see spray_material.fsh); 16 seeds are plenty of variation
+                float cell = look.material().ordinal() + 4F * (int) (seed * 15.99F);
+                materialQuad(shaded, pose, (float) (x - cam.x), (float) (y - cam.y), (float) (z - cam.z), up, left,
+                        Mth.cos(angle), Mth.sin(angle), size, lerpRgb(look.rgb0(), look.rgb1(), p), alpha, light, cell * 2F);
+            }
+            if (shaded != null) {
+                SprayShader.PASS.end(buffers);
+            }
+        }
+        java.util.Set<ResourceLocation> textures = new java.util.LinkedHashSet<>();
+        textures.add(TEXTURE);
+        for (int i = 0; i < b.size; i++) {
+            if (b.look[i] != null && b.look[i].texture() != null) {
+                textures.add(b.look[i].texture());
+            }
+        }
+        for (ResourceLocation texture : textures) for (int pass = 0; pass < 2; pass++) {
             boolean glow = pass == 1;
+            RenderType type = texture == TEXTURE ? (glow ? GLOW : LIT)
+                    : glow ? RenderType.entityTranslucentEmissive(texture) : RenderType.entityTranslucent(texture);
             VertexConsumer out = null;
             for (int i = 0; i < b.size; i++) {
                 SprayLook look = b.look[i];
-                if (look == null || look.glow() != glow) {
+                if (look == null || look.glow() != glow || !(look.texture() == null ? TEXTURE : look.texture()).equals(texture)
+                        || SprayShader.MATERIAL.ready() && look.material() != SprayLook.Material.NONE) {
                     continue;
                 }
                 if (out == null) {
-                    out = buffers.getBuffer(glow ? GLOW : LIT);
+                    out = buffers.getBuffer(type);
                 }
                 float p = Mth.clamp((b.age[i] + pt) / b.jet[i].maxAge(), 0F, 1F);
                 float alpha = Mth.lerp(p, look.alpha0(), look.alpha1());
@@ -80,7 +119,7 @@ public final class SprayRenderer {
                         Mth.cos(angle), Mth.sin(angle), size, rgb, alpha, light);
             }
             if (out != null) {
-                buffers.endBatch(glow ? GLOW : LIT);
+                buffers.endBatch(type);
             }
         }
     }
@@ -104,6 +143,21 @@ public final class SprayRenderer {
         vertex(out, pose, x + lx - ux, y + ly - uy, z + lz - uz, r, g, bl, a, 0, 1, light);
         vertex(out, pose, x - lx - ux, y - ly - uy, z - lz - uz, r, g, bl, a, 1, 1, light);
         vertex(out, pose, x - lx + ux, y - ly + uy, z - lz + uz, r, g, bl, a, 1, 0, light);
+    }
+
+    /** The same billboard in the particle format: uv.x carries {@code uBase} (material, seed) plus the local u. */
+    private static void materialQuad(VertexConsumer out, PoseStack.Pose pose, float x, float y, float z, Vector3f up,
+                                     Vector3f left, float cos, float sin, float s, int rgb, float alpha, int light,
+                                     float uBase) {
+        int r = rgb >> 16 & 255, g = rgb >> 8 & 255, bl = rgb & 255, a = (int) (alpha * 255);
+        float ux = (up.x() * cos + left.x() * sin) * s, uy = (up.y() * cos + left.y() * sin) * s,
+                uz = (up.z() * cos + left.z() * sin) * s;
+        float lx = (left.x() * cos - up.x() * sin) * s, ly = (left.y() * cos - up.y() * sin) * s,
+                lz = (left.z() * cos - up.z() * sin) * s;
+        out.addVertex(pose, x + lx + ux, y + ly + uy, z + lz + uz).setUv(uBase, 0).setColor(r, g, bl, a).setLight(light);
+        out.addVertex(pose, x + lx - ux, y + ly - uy, z + lz - uz).setUv(uBase, 1).setColor(r, g, bl, a).setLight(light);
+        out.addVertex(pose, x - lx - ux, y - ly - uy, z - lz - uz).setUv(uBase + 1, 1).setColor(r, g, bl, a).setLight(light);
+        out.addVertex(pose, x - lx + ux, y - ly + uy, z - lz + uz).setUv(uBase + 1, 0).setColor(r, g, bl, a).setLight(light);
     }
 
     private static void vertex(VertexConsumer out, PoseStack.Pose pose, float x, float y, float z, int r, int g,
