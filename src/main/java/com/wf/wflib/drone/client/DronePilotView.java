@@ -2,6 +2,7 @@ package com.wf.wflib.drone.client;
 
 import com.wf.wflib.drone.api.DroneEntity;
 import com.wf.wflib.cam.api.CameraMode;
+import com.wf.wflib.platform.event.MoveInput;
 import com.wf.wflib.pda.api.client.PdaClient;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
@@ -32,8 +33,8 @@ public final class DronePilotView {
     @SubscribeEvent
     static void onInput(MovementInputUpdateEvent event) {
         if (DetachedView.host() != null && event.getEntity() instanceof LocalPlayer player) {
-            player.xxa = event.getInput().leftImpulse;
-            player.zza = event.getInput().forwardImpulse;
+            player.xxa = MoveInput.left(event);
+            player.zza = MoveInput.forward(event);
         }
     }
 

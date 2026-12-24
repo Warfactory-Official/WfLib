@@ -53,7 +53,7 @@ public final class SprayRenderer {
         MultiBufferSource.BufferSource buffers = mc.renderBuffers().bufferSource();
         PoseStack.Pose pose = event.getPoseStack().last();
         BlockPos.MutableBlockPos at = new BlockPos.MutableBlockPos();
-        if (SprayShader.ready()) {
+        if (SprayShader.MATERIAL.ready()) {
             VertexConsumer shaded = null;
             for (int i = 0; i < b.size; i++) {
                 SprayLook look = b.look[i];
@@ -66,7 +66,7 @@ public final class SprayRenderer {
                     continue;
                 }
                 if (shaded == null) {
-                    shaded = buffers.getBuffer(SprayShader.type());
+                    shaded = buffers.getBuffer(SprayShader.MATERIAL.type());
                 }
                 float size = Mth.lerp(p, look.size0(), look.size1());
                 double x = b.x[i] + b.vx[i] * pt, y = b.y[i] + b.vy[i] * pt, z = b.z[i] + b.vz[i] * pt;
@@ -79,7 +79,7 @@ public final class SprayRenderer {
                         Mth.cos(angle), Mth.sin(angle), size, lerpRgb(look.rgb0(), look.rgb1(), p), alpha, light, cell * 2F);
             }
             if (shaded != null) {
-                buffers.endBatch(SprayShader.type());
+                buffers.endBatch(SprayShader.MATERIAL.type());
             }
         }
         java.util.Set<ResourceLocation> textures = new java.util.LinkedHashSet<>();
@@ -97,7 +97,7 @@ public final class SprayRenderer {
             for (int i = 0; i < b.size; i++) {
                 SprayLook look = b.look[i];
                 if (look == null || look.glow() != glow || !(look.texture() == null ? TEXTURE : look.texture()).equals(texture)
-                        || SprayShader.ready() && look.material() != SprayLook.Material.NONE) {
+                        || SprayShader.MATERIAL.ready() && look.material() != SprayLook.Material.NONE) {
                     continue;
                 }
                 if (out == null) {

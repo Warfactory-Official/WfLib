@@ -10,6 +10,7 @@ import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import org.jetbrains.annotations.Nullable;
 import com.wf.wflib.core.api.WFLib;
 import com.wf.wflib.platform.ids.Ids;
+import com.wf.wflib.platform.net.Bufs;
 
 /** Radar app picture: {@code frame} null <=> no uplink (or no net). */
 public record PdaRadarPacket(boolean hasNet, Uplink.Link link, @Nullable ScopeFrame frame,
@@ -31,11 +32,9 @@ public record PdaRadarPacket(boolean hasNet, Uplink.Link link, @Nullable ScopeFr
         if (pkt.frame != null) {
             ScopeFrame.STREAM_CODEC.encode(buf, pkt.frame);
         }
-        buf.writeCollection(pkt.extras, (b, c) -> {
+        Bufs.writeList(buf, pkt.extras, (b, c) -> {
             b.writeUtf(c.name());
-            b.writeFloat(c.x());
-            b.writeFloat(c.y());
-            b.writeFloat(c.z());
+            Bufs.writeFloats(b, c.x(), c.y(), c.z());
         });
     }
 
@@ -43,7 +42,7 @@ public record PdaRadarPacket(boolean hasNet, Uplink.Link link, @Nullable ScopeFr
         boolean hasNet = buf.readBoolean();
         Uplink.Link link = buf.readEnum(Uplink.Link.class);
         ScopeFrame frame = buf.readBoolean() ? ScopeFrame.STREAM_CODEC.decode(buf) : null;
-        return new PdaRadarPacket(hasNet, link, frame, buf.readList(
+        return new PdaRadarPacket(hasNet, link, frame, Bufs.readList(buf,
                 b -> new PdaRadarSource.Contact(b.readUtf(), b.readFloat(), b.readFloat(), b.readFloat())));
     }
 }

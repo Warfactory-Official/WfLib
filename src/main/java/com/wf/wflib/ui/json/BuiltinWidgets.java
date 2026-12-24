@@ -78,7 +78,7 @@ public final class BuiltinWidgets {
                 p.expr("scale", "1"), p.expr("max_width", "0")));
         add("icon", p -> new Icon(p.id("svg"), p.number("w", 10), p.number("h", 10), p.expr("color", WHITE),
                 p.flag("shadow", true)));
-        // TODO remove with the last CombinedAssault layout naming it
+        // TODO remove with the last dependent layout naming it
         add("hud_font", p -> p.widget("child"));
         add("lit", p -> new Lit(p.widget("child")));
         add("when", p -> new When(p.expr("if"), p.widget("then"), p.widgetOrNull("else")));
