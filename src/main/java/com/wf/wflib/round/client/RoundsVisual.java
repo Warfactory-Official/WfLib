@@ -81,7 +81,8 @@ final class RoundsVisual extends AbstractVisual implements EffectVisual<RoundsEf
             if (RoundRenderers.get(r.preset().id()) != null) {
                 continue;
             }
-            double x = r.ix(pt), y = r.iy(pt), z = r.iz(pt);
+            var drawn = r.renderPosition(pt);
+            double x = drawn.x, y = drawn.y, z = drawn.z;
             this.heading.set((float) r.vx(), (float) r.vy(), (float) r.vz());
             ProjectileLook look = Ammo.lookOrNull(r.preset().id());
             if (look != null) {

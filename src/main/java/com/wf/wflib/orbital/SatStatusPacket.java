@@ -11,7 +11,8 @@ import com.wf.wflib.core.api.WFLib;
 import com.wf.wflib.platform.ids.Ids;
 
 /** Satellites app: own net's birds as seen from the player; empty unless uplinked. */
-public record SatStatusPacket(long netId, Uplink.Link link, List<Sat> sats) implements CustomPacketPayload {
+public record SatStatusPacket(long netId, Uplink.Link link, List<Sat> sats,
+                              List<Verb> console) implements CustomPacketPayload {
     public static final Type<SatStatusPacket> TYPE =
             new Type<>(Ids.of(WFLib.MODID, "pda_sat_status"));
 
@@ -23,7 +24,9 @@ public record SatStatusPacket(long netId, Uplink.Link link, List<Sat> sats) impl
     }
 
     /**
-     * @param nextPass ticks until the footprint covers the player; 0 = overhead, -1 = beyond the horizon
+     * @param fuel     negative = the bird has no fuel / power model: x, z are then its target
+     * @param nextPass ticks until the footprint covers the player; 0 = overhead, -1 = beyond the horizon,
+     *                 {@link #ALWAYS} = no orbit, always in reach
      * @param threat   ticks to an inbound hunter; -1 = none
      */
     public record Sat(long id, String callsign, String payload, boolean contact, float fuel, float power, int x, int z,
@@ -51,6 +54,8 @@ public record SatStatusPacket(long netId, Uplink.Link link, List<Sat> sats) impl
                     buf.readUtf(256), Verb.CODEC.apply(ByteBufCodecs.list()).decode(buf));
         }
 
+        public static final int ALWAYS = -2;
+
         public boolean overhead() {
             return nextPass == 0;
         }
@@ -61,9 +66,11 @@ public record SatStatusPacket(long netId, Uplink.Link link, List<Sat> sats) impl
                 buf.writeLong(p.netId);
                 buf.writeEnum(p.link);
                 Sat.CODEC.apply(ByteBufCodecs.list()).encode(buf, p.sats);
+                Verb.CODEC.apply(ByteBufCodecs.list()).encode(buf, p.console);
             },
             buf -> new SatStatusPacket(buf.readLong(), buf.readEnum(Uplink.Link.class),
-                    Sat.CODEC.apply(ByteBufCodecs.list()).decode(buf)));
+                    Sat.CODEC.apply(ByteBufCodecs.list()).decode(buf),
+                    Verb.CODEC.apply(ByteBufCodecs.list()).decode(buf)));
 
     @Override
     public Type<SatStatusPacket> type() {

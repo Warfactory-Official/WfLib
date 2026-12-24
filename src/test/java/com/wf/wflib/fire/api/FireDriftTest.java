@@ -18,6 +18,17 @@ class FireDriftTest {
     }
 
     @Test
+    void tenBlocksUpLandsWithinASecondAndAHalf() {
+        double[] v = new double[3], w = new double[2];
+        double fallen = 0;
+        for (int t = 0; t < 30; t++) {
+            FireDrift.step(t, 0, 0, v, w);
+            fallen -= v[1];
+        }
+        assertTrue(fallen >= 10, "fell " + fallen);
+    }
+
+    @Test
     void windStaysInTheGustRange() {
         double[] w = new double[2];
         for (long t = 0; t < 20000; t += 7) {

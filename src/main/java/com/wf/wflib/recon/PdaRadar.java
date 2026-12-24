@@ -1,6 +1,7 @@
 package com.wf.wflib.recon;
 
 import com.wf.wflib.pda.api.Uplink;
+import com.wf.wflib.recon.api.PdaRadarSource;
 import com.wf.wflib.recon.api.ReconNet;
 import com.wf.wflib.recon.api.ReconOwners;
 import com.wf.wflib.recon.api.ScopeFrame;
@@ -13,6 +14,7 @@ import net.neoforged.neoforge.network.PacketDistributor;
 
 import java.util.HashMap;
 import java.util.Iterator;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import com.wf.wflib.pda.api.Pda;
@@ -60,7 +62,10 @@ public final class PdaRadar {
         long netId = ReconOwners.netOf(player);
         ScopeFrame frame = link == Uplink.Link.NONE ? null : ScopeFrame.of(netId, player.getX(), player.getY(),
                 player.getZ(), range, ReconNet.picture(player.serverLevel(), netId));
-        PacketDistributor.sendToPlayer(player, new PdaRadarPacket(netId != ReconNet.UNAFFILIATED, link, frame));
+        List<PdaRadarSource.Contact> extras = link == Uplink.Link.NONE ? List.of() : PdaRadarSource.SOURCES.values()
+                .stream().flatMap(source -> source.contacts(player).stream()).limit(ScopeFrame.MAX_BLIPS).toList();
+        PacketDistributor.sendToPlayer(player, new PdaRadarPacket(netId != ReconNet.UNAFFILIATED, link, frame,
+                extras));
     }
 
     @SubscribeEvent

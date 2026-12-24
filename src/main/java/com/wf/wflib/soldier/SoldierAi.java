@@ -1060,7 +1060,7 @@ public final class SoldierAi {
                 ? clear && line && onAim && (settled || b.onTarget > 6 || p.distanceTo(target) < 15)
                 : clear && !b.moving && b.peek.settled() && settled && line && onAim;
         t0 = SoldierProfiler.begin();
-        trigger(server, p, b, aim, canShoot, inCover(p, b) || low);
+        trigger(server, p, b, aim, canShoot, !hasThreat || inCover(p, b) || low); // calm = safe to reload
         SoldierProfiler.end("trigger", t0);
         b.state = (b.moving ? (sprinting ? "rush" : crawl ? "crawl" : "move") : low ? "cover" : peek ? "peek" : "stand")
                 + (pinned ? "/pinned" : "") + (SoldierServices.weapon().blocked(p) ? "/wounded" : "");
@@ -1483,6 +1483,7 @@ public final class SoldierAi {
             // before the ray: it loads every chunk on its way
             if (p.getEyePosition().distanceToSqr(at) > BotGrenades.HEARING_RANGE * BotGrenades.HEARING_RANGE) continue;
             if (friendlySmoke(charge, b)) continue; // the thrower called out smoke to their own squad
+            if (!BotGrenades.audible(p.getEyePosition(), at, true, event.getNewVolume())) continue; // before the ray
             boolean clear = BotTactics.clearRay(level, p.getEyePosition(), at.add(0, 0.1, 0), p);
             if (BotGrenades.audible(p.getEyePosition(), at, clear, event.getNewVolume())) {
                 b.danger.notice(charge.getUUID(), at, level.getGameTime(), "heard");

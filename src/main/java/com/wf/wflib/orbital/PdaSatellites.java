@@ -1,6 +1,7 @@
 package com.wf.wflib.orbital;
 
 import com.wf.wflib.orbital.api.OrbitalNet;
+import com.wf.wflib.orbital.api.PdaSatSource;
 import com.wf.wflib.orbital.api.SatId;
 import com.wf.wflib.orbital.api.SatPayloads;
 import com.wf.wflib.orbital.api.SatVerb;
@@ -48,7 +49,7 @@ public final class PdaSatellites {
         long net = ReconOwners.netOf(player);
         Uplink.Link link = Uplink.of(player);
         if (link == Uplink.Link.NONE || !Uplink.allows(player, net)) {
-            return new SatStatusPacket(net, link, List.of());
+            return new SatStatusPacket(net, link, List.of(), List.of());
         }
         ServerLevel level = player.serverLevel();
         List<SatView> views = OrbitalNet.onNet(level, net);
@@ -64,7 +65,12 @@ public final class PdaSatellites {
                     OrbitalNet.nextPass(level, v.id(), player.getX(), player.getZ(), HORIZON, STEP), v.threatTicks(),
                     OrbitalNet.reply(level, v.id()), verbs));
         }
-        return new SatStatusPacket(net, link, sats);
+        List<SatStatusPacket.Verb> console = new ArrayList<>();
+        for (PdaSatSource source : PdaSatSource.SOURCES.values()) {
+            sats.addAll(source.list(player));
+            console.addAll(source.console());
+        }
+        return new SatStatusPacket(net, link, sats, console);
     }
 
     /**
@@ -77,7 +83,8 @@ public final class PdaSatellites {
         SatId id = new SatId(satId);
         long net = ReconOwners.netOf(player);
         SatView view = OrbitalNet.view(level, id).orElse(null);
-        String refused = view == null || view.netId() != net || !Pda.carries(player) || !Uplink.allows(player, net)
+        String refused = satId < 0 ? "err: no imaging payload"
+                : view == null || view.netId() != net || !Pda.carries(player) || !Uplink.allows(player, net)
                 ? "err: no uplink to that satellite"
                 : !view.payload().equals(SatPayloads.IMAGERY) ? "err: no imaging payload"
                 : !view.inContact() ? "err: out of contact"
@@ -100,6 +107,10 @@ public final class PdaSatellites {
         ServerLevel level = player.serverLevel();
         SatId id = new SatId(satId);
         long net = ReconOwners.netOf(player);
+        if (satId <= 0) {
+            foreign(player, net, satId, verb, args);
+            return;
+        }
         SatView view = OrbitalNet.view(level, id).orElse(null);
         if (view == null || view.netId() != net || !Pda.carries(player) || !Uplink.allows(player, net)) {
             PacketDistributor.sendToPlayer(player, new SatReplyPacket(satId,
@@ -109,6 +120,22 @@ public final class PdaSatellites {
         String reply = OrbitalNet.commandBy(level, id, player.getGameProfile().getName(), verb,
                 args.toArray(String[]::new));
         PacketDistributor.sendToPlayer(player, new SatReplyPacket(satId, reply));
+        PacketDistributor.sendToPlayer(player, status(player));
+    }
+
+    /** {@code satId} 0 = a source's console word, negative = a source's satellite. */
+    private static void foreign(ServerPlayer player, long net, long satId, String verb, List<String> args) {
+        String reply = null;
+        if (Pda.carries(player) && Uplink.allows(player, net)) {
+            for (PdaSatSource source : PdaSatSource.SOURCES.values()) {
+                reply = satId == 0 ? source.console(player, verb, args) : source.command(player, satId, verb, args);
+                if (reply != null) {
+                    break;
+                }
+            }
+        }
+        PacketDistributor.sendToPlayer(player, new SatReplyPacket(satId,
+                reply == null ? "err: no uplink to that satellite" : reply));
         PacketDistributor.sendToPlayer(player, status(player));
     }
 }
