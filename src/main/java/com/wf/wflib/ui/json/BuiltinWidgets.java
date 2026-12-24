@@ -18,7 +18,6 @@ import com.wf.wflib.ui.api.widget.Feed;
 import com.wf.wflib.ui.api.widget.FilmFx;
 import com.wf.wflib.ui.api.widget.ImageFit;
 import com.wf.wflib.ui.api.widget.Flow;
-import com.wf.wflib.ui.api.widget.HudFont;
 import com.wf.wflib.ui.api.widget.HudText;
 import com.wf.wflib.ui.api.widget.Icon;
 import com.wf.wflib.ui.api.widget.Image;
@@ -79,7 +78,8 @@ public final class BuiltinWidgets {
                 p.expr("scale", "1"), p.expr("max_width", "0")));
         add("icon", p -> new Icon(p.id("svg"), p.number("w", 10), p.number("h", 10), p.expr("color", WHITE),
                 p.flag("shadow", true)));
-        add("hud_font", p -> new HudFont(p.widget("child")));
+        // TODO remove with the last CombinedAssault layout naming it
+        add("hud_font", p -> p.widget("child"));
         add("lit", p -> new Lit(p.widget("child")));
         add("when", p -> new When(p.expr("if"), p.widget("then"), p.widgetOrNull("else")));
         add("ammo_glyph", p -> new AmmoGlyph(p.number("size", 8), p.expr("alpha", "1"), p.flag("plain", false)));

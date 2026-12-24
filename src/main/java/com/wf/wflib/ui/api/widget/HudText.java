@@ -2,7 +2,6 @@ package com.wf.wflib.ui.api.widget;
 
 import com.wf.gemrender.ui.Canvas;
 import com.wf.gemrender.ui.TextBuffer;
-import com.wf.wflib.platform.gui.Styles;
 import com.wf.wflib.ui.api.Binder;
 import com.wf.wflib.ui.api.ColorProp;
 import com.wf.wflib.ui.api.NumProp;
@@ -14,18 +13,16 @@ import net.minecraft.network.chat.Style;
 import net.minecraft.util.FormattedCharSequence;
 
 /**
- * One line of templated text ({@link TextProp}) in the HUD typeface; {@code shadow} as {@link Icon}'s, {@code maxWidth} as
+ * One line of templated text ({@link TextProp}) in the default font; {@code shadow} as {@link Icon}'s, {@code maxWidth} as
  * {@link Text}'s.
  */
 public record HudText(String text, String color, boolean shadow, String scale, String maxWidth) implements WidgetDef {
-    private static final Style STYLE = Styles.font(HudFont.FONT);
-
     public HudText(String text, String color, boolean shadow, String scale) {
         this(text, color, shadow, scale, "0");
     }
 
     public static FormattedCharSequence line(String text) {
-        return FormattedCharSequence.forward(text, STYLE);
+        return FormattedCharSequence.forward(text, Style.EMPTY);
     }
 
     public static void draw(Canvas canvas, FormattedCharSequence line, float x, float y, float scale, int argb,

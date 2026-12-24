@@ -25,7 +25,6 @@
   "gleam": 0.05,
   "backTop": "#1C1F25",
   "backBottom": "#0F1114",
-  "font": "wflib:wf2",
   "ore": {
     "tones": {
       "green": {"base": "#3F6B3A", "hover": "#33572F", "shadow": "#24401F", "hi": "#38FFFFFF"},
