@@ -3,6 +3,7 @@ package com.wf.wflib.grenade;
 import com.wf.wflib.core.api.WFSystem;
 import com.wf.wflib.grenade.api.GrenadeWarheads;
 import com.wf.wflib.grenade.api.ThrownCharge;
+import com.wf.wflib.grenade.client.ChargeClient;
 import com.wf.wflib.grenade.client.Flashbang;
 import com.wf.wflib.grenade.client.GrenadeClient;
 import com.wf.wflib.grenade.debug.GrenadeCommands;
@@ -15,6 +16,7 @@ import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModContainer;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.RegisterCommandsEvent;
+import net.neoforged.neoforge.event.level.LevelEvent;
 import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 import net.neoforged.neoforge.registries.DeferredRegister;
 import com.wf.wflib.core.api.WFLib;
@@ -64,6 +66,7 @@ public final class GrenadeSystem implements WFSystem {
     @Override
     public void registerClient(IEventBus modBus) {
         GrenadeClient.register(modBus);
+        NeoForge.EVENT_BUS.addListener(LevelEvent.Unload.class, ChargeClient::onLevelUnload);
     }
 
     private static void registerPayloads(RegisterPayloadHandlersEvent event) {

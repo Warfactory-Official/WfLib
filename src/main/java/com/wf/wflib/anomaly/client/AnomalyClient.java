@@ -20,6 +20,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
+import net.neoforged.neoforge.event.level.LevelEvent;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -170,6 +171,15 @@ public final class AnomalyClient {
         stopIdleFx(be);
         stopFx(BLOWOUT_FX, be);
         STRANDS.remove(be);
+    }
+
+    @SubscribeEvent
+    public static void onLevelUnload(LevelEvent.Unload event) {
+        for (AnomalyBlockEntity be : List.copyOf(LIVE)) {
+            if (be.getLevel() == event.getLevel()) {
+                forget(be);
+            }
+        }
     }
 
     private static void stopIdleFx(AnomalyBlockEntity be) {

@@ -13,6 +13,8 @@ import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.CollisionContext;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.neoforge.event.level.LevelEvent;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
@@ -37,7 +39,7 @@ public final class GlyphidSquads {
     /** Ticks between tactic passes. */
     static final int TACTIC_INTERVAL = 20;
     /** Squads from the last reform, per level. Server thread. */
-    private static final Map<ServerLevel, List<GlyphidSquad>> SQUADS = new java.util.WeakHashMap<>();
+    private static final Map<ServerLevel, List<GlyphidSquad>> SQUADS = new HashMap<>();
 
     /** Ticks between reassignments. Also how stale a squad's fix on a moving player can get. */
     public static final int REFORM_INTERVAL = 100;
@@ -55,6 +57,11 @@ public final class GlyphidSquads {
     private static final int HOME_CELL_BITS = 6;
 
     private GlyphidSquads() {
+    }
+
+    @SubscribeEvent
+    public static void onLevelUnload(LevelEvent.Unload event) {
+        SQUADS.remove(event.getLevel());
     }
 
     public static void tick(ServerLevel level) {

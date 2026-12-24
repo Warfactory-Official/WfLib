@@ -18,6 +18,7 @@ import org.joml.Vector3f;
 import java.util.Map;
 import java.util.WeakHashMap;
 import net.minecraft.core.particles.DustParticleOptions;
+import net.neoforged.neoforge.event.level.LevelEvent;
 import org.joml.Quaternionf;
 
 /** Client side of a {@link ThrownCharge}: tumble/roll, reaction sparks, light, loops. */
@@ -58,6 +59,13 @@ public final class ChargeClient {
             thermite(charge, st);
         } else if (GrenadeWarheads.smokeTint(warhead) != -1) {
             smoke(charge, st, GrenadeWarheads.smokeTint(warhead));
+        }
+    }
+
+    public static void onLevelUnload(LevelEvent.Unload event) {
+        if (event.getLevel().isClientSide()) {
+            STATES.values().forEach(ChargeClient::stop);
+            STATES.clear();
         }
     }
 

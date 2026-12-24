@@ -180,6 +180,7 @@ public final class ColonySystem implements WFSystem {
 
         NeoForge.EVENT_BUS.register(ColonyEvents.class);
         NeoForge.EVENT_BUS.register(GlyphidTracker.class);
+        NeoForge.EVENT_BUS.register(GlyphidSquads.class);
         NeoForge.EVENT_BUS.register(PreyTracker.class);
         NeoForge.EVENT_BUS.register(GlyphidDeaths.class);
         NeoForge.EVENT_BUS.addListener(RegisterCommandsEvent.class, ColonyCommands::onRegisterCommands);
