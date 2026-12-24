@@ -15,10 +15,11 @@ import java.util.List;
  *
  * <pre>{@code
  * {"parts": {"center": {"share": .36, "chitin": {"dt": 1, "dr": 1}, "plate": {"dt": 1.5, "dr": .15}},
- *            "back": {"share": .24, "bleed": .0333, ...}, "mandibles": {..}, "arm": {..}, "leg": {..}},
+ *            "back": {"share": .24, "bleed": .0333, ...}, "mandibles": {..}, "arm": {..}, "wing": {..}, "leg": {..}},
  *  "damage": {"laser": {"dt": .5, "dr": .5}, "electric": {..}, "fire": {..}, "explosion": {..}}}
  * }</pre>
- * Group {@code share} splits over its members ({@code arm} 2, {@code leg} 6); shares sum to 1. DT = caste plate unit x
+ * Group {@code share} splits over its members ({@code arm} 2, {@code wing} 2, {@code leg} 6); shares sum to 1 without
+ * {@code wing}, a pool of its own (no chitin). DT = caste plate unit x
  * (chitin + plate x plates on); DR = caste resistance x chitin + plate x plates on.
  */
 public record GlyphidBodyPlan(ResourceLocation id, double[] share, double[] bleed, double[] chitinDT, double[] chitinDR,
@@ -54,7 +55,10 @@ public record GlyphidBodyPlan(ResourceLocation id, double[] share, double[] blee
             }
             pdt[i] = GsonHelper.getAsDouble(plate, "dt", 0);
             pdr[i] = GsonHelper.getAsDouble(plate, "dr", 0);
-            total += share[i];
+            if (p.isWing() && chitin.size() > 0) {
+                throw new IllegalArgumentException("wing carries no chitin");
+            }
+            total += p.isWing() ? 0 : share[i];
         }
         if (Math.abs(total - 1) > 1e-6) {
             throw new IllegalArgumentException("part shares sum to " + total + ", not 1");
@@ -96,9 +100,12 @@ public record GlyphidBodyPlan(ResourceLocation id, double[] share, double[] blee
         return new double[]{plateUnit * (chitinDT[i] + plateDT[i] * on), resistance * chitinDR[i] + plateDR[i] * on};
     }
 
-    /** By allocation. */
+    /** By allocation; wings none. */
     public double[] spread() {
-        return share.clone();
+        double[] w = share.clone();
+        w[Part.WING_L.ordinal()] = 0;
+        w[Part.WING_R.ordinal()] = 0;
+        return w;
     }
 
     /** By allocation x {@code 1 / (1 + (d / falloff)^2)}, {@code d} = part's nearest box centre to {@code origin}. */

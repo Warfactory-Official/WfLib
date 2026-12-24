@@ -324,8 +324,7 @@ public final class ModelGallery {
         }
         List<GalleryEntry.Clip> clips = new ArrayList<>();
         clips.add(new GalleryEntry.Clip("still", null));
-        clips.add(new GalleryEntry.Clip("walk", skin.walk()));
-        clips.add(new GalleryEntry.Clip("bite", skin.bite()));
+        skin.rig().previews(skin.model().layout().nodeTable()).forEach((name, drive) -> clips.add(new GalleryEntry.Clip(name, drive)));
         return clips;
     }
 

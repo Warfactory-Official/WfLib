@@ -5,7 +5,6 @@ import com.mojang.authlib.properties.Property;
 import com.wf.wflib.core.api.WFSystems;
 import com.wf.wflib.corpse.CorpseConfig;
 import com.wf.wflib.backpack.api.Backpacks;
-import com.wf.wflib.carry.api.Carry;
 import com.wf.wflib.ragdoll.api.Ragdolls;
 import net.minecraft.core.NonNullList;
 import net.minecraft.nbt.CompoundTag;
@@ -16,6 +15,7 @@ import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.Containers;
 import net.minecraft.world.InteractionHand;
@@ -47,6 +47,7 @@ import java.util.UUID;
 import net.minecraft.nbt.DoubleTag;
 import com.wf.wflib.platform.ids.Ids;
 import com.wf.wflib.platform.nbt.Nbt;
+import com.wf.wflib.platform.world.Levels;
 
 /**
  * Dead player's body: entries = stack + the slot it was worn in ({@link CorpseSlot}); null kind => loose drop. Body =
@@ -75,6 +76,18 @@ public class CorpseEntity extends LivingEntity implements Leashable {
     /** Lit with flint and steel: burns for {@link CorpseConfig#BURN_TICKS}, then is destroyed. */
     private static final EntityDataAccessor<Boolean> BURNING =
             SynchedEntityData.defineId(CorpseEntity.class, EntityDataSerializers.BOOLEAN);
+
+    /** Eaten to the bone. */
+    private static final EntityDataAccessor<Boolean> SKELETON =
+            SynchedEntityData.defineId(CorpseEntity.class, EntityDataSerializers.BOOLEAN);
+    /** On somebody's shoulder or back. */
+    private static final EntityDataAccessor<Boolean> LIFTED =
+            SynchedEntityData.defineId(CorpseEntity.class, EntityDataSerializers.BOOLEAN);
+
+    /** Bites to the bone: one glyphid about two minutes, a full ring about a quarter of one. */
+    private static final int FLESH = 160;
+    /** Longest a body is hauled, ticks, over all its carriers. */
+    private static final int HAUL_TICKS = 20 * 60;
 
     /** Menu / view range, feet to feet. */
     public static final double REACH = 8;
@@ -107,6 +120,8 @@ public class CorpseEntity extends LivingEntity implements Leashable {
     private @Nullable GameProfile profile;
     private @Nullable LeashData leashData;
     private int burnAge;
+    private int bites, haulAge;
+    private final CorpseFeast feast = new CorpseFeast(this);
 
     public CorpseEntity(EntityType<? extends CorpseEntity> type, Level level) {
         super(type, level);
@@ -144,6 +159,8 @@ public class CorpseEntity extends LivingEntity implements Leashable {
         builder.define(CARRIER, ItemStack.EMPTY);
         builder.define(MASK, ItemStack.EMPTY);
         builder.define(BURNING, false);
+        builder.define(SKELETON, false);
+        builder.define(LIFTED, false);
     }
 
     public Optional<UUID> owner() {
@@ -255,6 +272,49 @@ public class CorpseEntity extends LivingEntity implements Leashable {
     public boolean mayOpen(Player player) {
         return !CorpseConfig.ONLY_OWNER.get() || owner().map(player.getUUID()::equals).orElse(true)
                 || player.hasPermissions(2);
+    }
+
+    public boolean skeleton() {
+        return entityData.get(SKELETON);
+    }
+
+    public CorpseFeast feast() {
+        return feast;
+    }
+
+    /** Server. */
+    public boolean edible() {
+        return !skeleton() && !burning() && !isRemoved() && Ragdolls.active(this);
+    }
+
+    /** Server: one bite taken; the last one leaves the skeleton. */
+    public void bitten() {
+        ServerLevel server = (ServerLevel) level();
+        emptyAge = -1;
+        Levels.crumbs(server, Items.BEEF, position().add(0, 0.25, 0), 4, 0.25, 0.06);
+        level().playSound(null, getX(), getY(), getZ(), SoundEvents.GENERIC_EAT, SoundSource.HOSTILE, 0.7F,
+                0.5F + random.nextFloat() * 0.25F);
+        if (++bites >= FLESH) {
+            entityData.set(SKELETON, true);
+            level().playSound(null, getX(), getY(), getZ(), SoundEvents.SKELETON_HURT, SoundSource.HOSTILE, 0.8F, 0.7F);
+        }
+    }
+
+    /** Server: may still be dragged off. */
+    public boolean haulable() {
+        return haulAge < HAUL_TICKS && !isLeashed();
+    }
+
+    /** Server, every tick on a scavenger's back; false => far enough. */
+    public boolean hauled() {
+        emptyAge = -1;
+        haulAge++;
+        return haulable();
+    }
+
+    /** Server: eaten where it lies from now on. */
+    public void settle() {
+        haulAge = HAUL_TICKS;
     }
 
     public boolean burning() {
@@ -372,6 +432,7 @@ public class CorpseEntity extends LivingEntity implements Leashable {
                 Ragdolls.handOff(this, this);
             }
         }
+        entityData.set(LIFTED, Ragdolls.carrier(this) != null);
         if (isLeashed()) {
             pullOnLead();
         }
@@ -403,7 +464,7 @@ public class CorpseEntity extends LivingEntity implements Leashable {
             level().playSound(null, getX(), getY(), getZ(), SoundEvents.FIRE_EXTINGUISH, SoundSource.BLOCKS, 0.7F, 1.0F);
             return;
         }
-        if (level() instanceof net.minecraft.server.level.ServerLevel server) {
+        if (level() instanceof ServerLevel server) {
             if (burnAge % 4 == 0) {
                 server.sendParticles(ParticleTypes.FLAME, getX(), getY() + 0.3, getZ(), 3, 0.5, 0.15, 0.5, 0.01);
             }
@@ -460,10 +521,16 @@ public class CorpseEntity extends LivingEntity implements Leashable {
     protected void pushEntities() {
     }
 
-    /** Carried: the crosshair passes through to what the carrier looks at. */
+    /** Carried: the crosshair passes through to what the carrier looks at, rounds to the carrier. */
     @Override
     public boolean isPickable() {
-        return super.isPickable() && !(WFSystems.enabled("carry") && Carry.carrierOf(this) != null);
+        return super.isPickable() && !entityData.get(LIFTED);
+    }
+
+    /** Not a target for mobs. */
+    @Override
+    public boolean attackable() {
+        return false;
     }
 
     @Override
@@ -539,6 +606,9 @@ public class CorpseEntity extends LivingEntity implements Leashable {
         tag.putInt("EmptyAge", emptyAge);
         tag.putBoolean("Burning", burning());
         tag.putInt("BurnAge", burnAge);
+        tag.putBoolean("Skeleton", skeleton());
+        tag.putInt("Bites", bites);
+        tag.putInt("HaulAge", haulAge);
         writeLeashData(tag, leashData);
         ListTag list = new ListTag();
         for (Entry e : entries) {
@@ -577,6 +647,9 @@ public class CorpseEntity extends LivingEntity implements Leashable {
         emptyAge = Nbt.getInt(tag, "EmptyAge");
         entityData.set(BURNING, Nbt.getBoolean(tag, "Burning"));
         burnAge = Nbt.getInt(tag, "BurnAge");
+        entityData.set(SKELETON, Nbt.getBoolean(tag, "Skeleton"));
+        bites = Nbt.getInt(tag, "Bites");
+        haulAge = Nbt.getInt(tag, "HaulAge");
         leashData = readLeashData(tag);
         entries.clear();
         ListTag list = Nbt.getList(tag, "Entries", Tag.TAG_COMPOUND);

@@ -6,6 +6,7 @@ import com.wf.wflib.ragdoll.RagdollServer;
 import com.wf.wflib.ragdoll.RagdollStore;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.damagesource.DamageSource;
+import com.wf.wflib.ragdoll.api.sim.Skeleton;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.phys.Vec3;
@@ -138,6 +139,30 @@ public final class Ragdolls {
      */
     public static boolean carry(LivingEntity body, @Nullable LivingEntity carrier) {
         return WFSystems.enabled("ragdoll") && RagdollServer.carry(body, carrier);
+    }
+
+    /**
+     * {@link #carry}, but only {@code limb} is held: its far end {@code reach} ahead of {@code carrier}'s body, {@code height}
+     * up, the rest trailing on the ground.
+     */
+    public static boolean drag(LivingEntity body, LivingEntity carrier, Limb limb, double reach, double height) {
+        return WFSystems.enabled("ragdoll") && RagdollServer.drag(body, carrier, limb.part, reach, height);
+    }
+
+    public enum Limb {
+        LEFT_ARM(Skeleton.LEFT_FOREARM), RIGHT_ARM(Skeleton.RIGHT_FOREARM), LEFT_LEG(Skeleton.LEFT_SHIN),
+        RIGHT_LEG(Skeleton.RIGHT_SHIN);
+
+        final int part;
+
+        Limb(int part) {
+            this.part = part;
+        }
+    }
+
+    /** Server: where {@code limb}'s lower half is; null when the body is not simulating. */
+    public static @Nullable Vec3 position(LivingEntity body, Limb limb) {
+        return WFSystems.enabled("ragdoll") ? RagdollServer.part(body, limb.part) : null;
     }
 
     /** Server. */

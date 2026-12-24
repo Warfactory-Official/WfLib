@@ -38,6 +38,9 @@
         "dr": 0.1
       }
     },
+    "wing": {
+      "share": 0.2
+    },
     "leg": {
       "share": 0.22,
       "chitin": {

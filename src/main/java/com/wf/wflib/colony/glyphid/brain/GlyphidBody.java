@@ -212,6 +212,12 @@ public final class GlyphidBody {
         }
     }
 
+    /** One path towards {@code to}, no brain involved. */
+    public static boolean walkTo(EntityGlyphid glyphid, BlockPos to, double speed) {
+        Path path = glyphid.getNavigation().createPath(to, 1, GlyphidBrain.PATH_RANGE);
+        return path != null && glyphid.getNavigation().moveTo(path, speed);
+    }
+
     /** Look for the block in the way and commit to eating it, if this caste's jaws are up to the material. */
     private static boolean pickBlockToChew(EntityGlyphid glyphid, Vec3 destination) {
         if (!glyphid.canDig()) {

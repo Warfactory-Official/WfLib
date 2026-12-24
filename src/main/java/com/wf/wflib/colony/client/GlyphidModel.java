@@ -3,12 +3,10 @@ package com.wf.wflib.colony.client;
 import com.mojang.logging.LogUtils;
 import com.wf.gemrender.asset.GemRenderModels;
 import com.wf.gemrender.asset.ModelCache;
-import com.wf.gemrender.gltf.AnimationDrive;
 import com.wf.gemrender.gltf.GemRenderGltfModel;
 import com.wf.gemrender.gltf.GltfAnimation;
 import com.wf.gemrender.gltf.GltfImporter;
 import com.wf.gemrender.texture.VariantUv;
-import com.wf.wflib.colony.api.EntityGlyphid;
 import com.wf.wflib.colony.api.GlyphidCaste;
 import com.wf.wflib.colony.api.GlyphidCastes;
 import com.wf.wflib.core.api.WFLib;
@@ -81,18 +79,10 @@ public final class GlyphidModel {
 
     /**
      * @param drawn  instancer model
-     * @param armor  indexed by armour-bit combo; null at {@link EntityGlyphid#FULL_ARMOR}
      * @param pieces ragdoll show-only clips by {@link GlyphidPieces.Kind} ordinal
      */
-    public record Skin(GemRenderGltfModel model, Model drawn, AnimationDrive walk, AnimationDrive bite,
-                       GltfAnimation[] armor, GltfAnimation[] pieces, Map<Integer, GltfAnimation> lost,
-                       List<ResourceLocation> skins) {
-
-        /** @return null: all plates attached, no layer. */
-        @Nullable
-        public GltfAnimation armor(byte bits) {
-            return armor[bits & EntityGlyphid.FULL_ARMOR];
-        }
+    public record Skin(GemRenderGltfModel model, Model drawn, GlyphidRig rig, GltfAnimation[] pieces,
+                       Map<Integer, GltfAnimation> lost, List<ResourceLocation> skins) {
 
         /** Hides severed parts; null when none. Built on first use per mask. */
         @Nullable
@@ -179,13 +169,8 @@ public final class GlyphidModel {
             if (current != null && current.model() == model) {
                 return current;
             }
-            GlyphidRig.Clips clips = GlyphidRig.clips(model.layout().nodeTable());
-            current = new Skin(model, drawn.apply(model),
-                    AnimationDrive.cyclic(clips.walk(), (float) (Math.PI * 2.0)),
-                    // BITE clip already spans 0..1.
-                    AnimationDrive.ranged(clips.bite(), 0.0f, 1.0f),
-                    clips.armor(), GlyphidPieces.clips(model.layout().nodeTable()),
-                    new java.util.concurrent.ConcurrentHashMap<>(), stitched);
+            current = new Skin(model, drawn.apply(model), new GlyphidRig(model.layout().nodeTable()),
+                    GlyphidPieces.clips(model.layout().nodeTable()), new java.util.concurrent.ConcurrentHashMap<>(), stitched);
             skin = current;
             return current;
         }

@@ -7,8 +7,9 @@ System `corpse`, requires `ragdoll`. API `corpse.api.Corpses`. Replaces Corpse (
 - Stacks remember their slot: `CorpseSlot` kinds `inventory` (index), `backpack`, `carry`, `curios` (`id/index`). Transfer: slot free => back in it, else inventory, else stays. No swap: viewer's own items never enter the corpse.
 - One menu: worn row, 36 main, scrolling "Other" (curios + loose drops); no additional-items page.
 - Explosion throws, AHF rounds shove (`Ragdolls.hit`); never damaged. `/kill` drops the contents.
+- `attackable()` false: mobs without a player filter took the body as living prey and never let go.
 - Carriable ([ragdoll.md](ragdoll.md#carry)); carried => not pickable, menu closed.
-- No skeleton stage, death history, `lie_on_face`, `lava_damage`, Jade tooltip.
+- Skeleton only when eaten by glyphids (`CorpseEntity.bitten`), never by age; no death history, `lie_on_face`, `lava_damage`, Jade tooltip.
 
 ## Capture
 - `LivingDeathEvent` LOWEST uncancelled => snapshot. `LivingDropsEvent` LOWEST => every drop -> entry, `ItemStack.matches` first unclaimed snapshot stack; drops cancelled. Mods drop copies => identity match FORBIDDEN.

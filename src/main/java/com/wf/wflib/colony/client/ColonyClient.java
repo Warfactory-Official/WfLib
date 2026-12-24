@@ -30,9 +30,13 @@ public final class ColonyClient {
             // Benchmark targets are server-side furniture; nothing to draw.
             event.registerEntityRenderer(ColonyContent.DEBUG_DUMMY.get(), NoopRenderer::new);
         });
-        NeoForge.EVENT_BUS.addListener(ClientTickEvent.Post.class, event -> GlyphidBlood.tick());
+        NeoForge.EVENT_BUS.addListener(ClientTickEvent.Post.class, event -> {
+            GlyphidBlood.tick();
+            GlyphidWingSounds.tick();
+        });
         modBus.addListener(FMLClientSetupEvent.class, event -> event.enqueueWork(() -> {
             GlyphidModel.init();
+            GlyphidBlood.init();
             bindGlyphid(ColonyContent.GLYPHID.get());
         }));
     }

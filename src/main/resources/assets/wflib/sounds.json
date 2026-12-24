@@ -947,5 +947,86 @@
     "sounds": [
       "wflib:blast/large_tail_urban"
     ]
+  },
+  "glyphid.hurt": {
+    "subtitle": "subtitles.wflib.glyphid.hurt",
+    "sounds": [
+      {
+        "name": "minecraft:entity.spider.hurt",
+        "type": "event",
+        "volume": 0.9,
+        "pitch": 0.8
+      },
+      {
+        "name": "minecraft:entity.silverfish.hurt",
+        "type": "event",
+        "volume": 1,
+        "pitch": 0.6
+      }
+    ]
+  },
+  "glyphid.splat": {
+    "sounds": [
+      {
+        "name": "minecraft:entity.slime.squish_small",
+        "type": "event",
+        "volume": 1,
+        "pitch": 0.8
+      },
+      {
+        "name": "minecraft:entity.slime.hurt_small",
+        "type": "event",
+        "volume": 1,
+        "pitch": 0.7
+      }
+    ]
+  },
+  "glyphid.plate": {
+    "subtitle": "subtitles.wflib.glyphid.plate",
+    "sounds": [
+      {
+        "name": "minecraft:entity.armadillo.hurt_reduced",
+        "type": "event",
+        "volume": 1,
+        "pitch": 0.9
+      }
+    ]
+  },
+  "glyphid.sever": {
+    "subtitle": "subtitles.wflib.glyphid.sever",
+    "sounds": [
+      {
+        "name": "minecraft:entity.turtle.egg_break",
+        "type": "event",
+        "volume": 1,
+        "pitch": 0.6
+      }
+    ]
+  },
+  "glyphid.death": {
+    "subtitle": "subtitles.wflib.glyphid.death",
+    "sounds": [
+      {
+        "name": "minecraft:entity.spider.death",
+        "type": "event",
+        "volume": 1,
+        "pitch": 0.7
+      },
+      {
+        "name": "minecraft:entity.silverfish.death",
+        "type": "event",
+        "volume": 1,
+        "pitch": 0.55
+      }
+    ]
+  },
+  "glyphid.wings": {
+    "subtitle": "subtitles.wflib.glyphid.wings",
+    "sounds": [
+      {
+        "name": "wflib:glyphid/wings",
+        "attenuation_distance": 32
+      }
+    ]
   }
 }

@@ -1,5 +1,6 @@
 package com.wf.wflib.colony.glyphid;
 
+import com.wf.wflib.corpse.api.CorpseEntity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.level.Level;
@@ -21,7 +22,13 @@ public final class PreyTracker {
 
     private static final Map<Level, Set<LivingEntity>> BY_LEVEL = new ConcurrentHashMap<>();
 
+    private static final Map<Level, Set<CorpseEntity>> CORPSES = new ConcurrentHashMap<>();
+
     private PreyTracker() {
+    }
+
+    public static Set<CorpseEntity> corpses(Level level) {
+        return CORPSES.getOrDefault(level, Set.of());
     }
 
     public static Set<LivingEntity> prey(Level level) {
@@ -36,11 +43,24 @@ public final class PreyTracker {
     }
 
     private static boolean indexed(Object entity) {
-        return entity instanceof LivingEntity && !(entity instanceof Monster);
+        return entity instanceof LivingEntity && !(entity instanceof Monster) && !(entity instanceof CorpseEntity);
+    }
+
+    private static <T> void drop(Map<Level, Set<T>> index, Level level, Object entity) {
+        Set<T> set = index.get(level);
+        if (set != null) {
+            set.remove(entity);
+            if (set.isEmpty()) {
+                index.remove(level);
+            }
+        }
     }
 
     @SubscribeEvent
     public static void onJoin(EntityJoinLevelEvent event) {
+        if (event.getEntity() instanceof CorpseEntity corpse && !event.getLevel().isClientSide) {
+            CORPSES.computeIfAbsent(event.getLevel(), k -> ConcurrentHashMap.newKeySet()).add(corpse);
+        }
         if (indexed(event.getEntity()) && !event.getLevel().isClientSide) {
             BY_LEVEL.computeIfAbsent(event.getLevel(), k -> ConcurrentHashMap.newKeySet())
                     .add((LivingEntity) event.getEntity());
@@ -49,15 +69,13 @@ public final class PreyTracker {
 
     @SubscribeEvent
     public static void onLeave(EntityLeaveLevelEvent event) {
-        if (!indexed(event.getEntity()) || event.getLevel().isClientSide) {
+        if (event.getLevel().isClientSide) {
             return;
         }
-        Set<LivingEntity> set = BY_LEVEL.get(event.getLevel());
-        if (set != null) {
-            set.remove(event.getEntity());
-            if (set.isEmpty()) {
-                BY_LEVEL.remove(event.getLevel());
-            }
+        if (event.getEntity() instanceof CorpseEntity) {
+            drop(CORPSES, event.getLevel(), event.getEntity());
+        } else if (indexed(event.getEntity())) {
+            drop(BY_LEVEL, event.getLevel(), event.getEntity());
         }
     }
 }

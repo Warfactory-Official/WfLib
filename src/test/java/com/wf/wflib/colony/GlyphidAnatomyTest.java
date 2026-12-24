@@ -29,7 +29,7 @@ class GlyphidAnatomyTest {
     void sharesSumToOne() {
         double sum = 0;
         for (Part p : Part.VALUES) {
-            sum += PLAN.share(p);
+            sum += p.isWing() ? 0 : PLAN.share(p);
         }
         assertEquals(1.0, sum, 1e-9);
         assertEquals(MAX, anatomy().health(MAX), 1e-3);
@@ -43,6 +43,23 @@ class GlyphidAnatomyTest {
         assertFalse(a.has(Part.LEG_L1));
         assertEquals(MAX * (1 - PLAN.share(Part.LEG_L1)), a.health(MAX), 1e-3);
         assertFalse(a.dead());
+    }
+
+    @Test
+    void wingsArePoolsOfTheirOwn() {
+        GlyphidAnatomy a = anatomy();
+        assertEquals(Part.WING_L.bit(), a.damage(GlyphidAnatomy.at(Part.WING_L), MAX * PLAN.share(Part.WING_L), MAX));
+        assertEquals(MAX, a.health(MAX), 1e-3);
+        assertEquals(0, a.bleed());
+
+        // A blast hurts the body the same with or without wings.
+        GlyphidAnatomy bare = anatomy(), winged = anatomy();
+        double[] w = PLAN.spread();
+        bare.damage(w, 20, MAX);
+        w[Part.WING_R.ordinal()] = PLAN.share(Part.WING_R);
+        assertEquals(Part.WING_R.bit(), winged.damage(w, 20, MAX) | Part.WING_R.bit());
+        assertEquals(bare.health(MAX), winged.health(MAX), 1e-3);
+        assertTrue(winged.left(Part.WING_R) < 1);
     }
 
     @Test

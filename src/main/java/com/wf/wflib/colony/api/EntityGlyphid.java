@@ -7,14 +7,15 @@ import com.wf.wflib.colony.glyphid.GlyphidBodyPlan;
 import com.wf.wflib.colony.api.capability.CapabilitySlot;
 import com.wf.wflib.colony.api.capability.GlyphidCapability;
 import com.wf.wflib.colony.api.capability.GlyphidOrder;
+import com.wf.wflib.colony.glyphid.ai.GlyphidFeedGoal;
 import com.wf.wflib.colony.glyphid.capability.BombardCapability;
 import com.wf.wflib.colony.glyphid.capability.Capabilities;
 import com.wf.wflib.colony.glyphid.capability.DigCapability;
 import net.minecraft.world.entity.EntityDimensions;
 import net.minecraft.world.entity.Pose;
+import com.wf.wflib.colony.glyphid.GlyphidAnimator;
 import com.wf.wflib.colony.glyphid.GlyphidMotion;
 import com.wf.wflib.colony.glyphid.GlyphidSkeleton;
-import org.joml.Matrix4d;
 import org.joml.Quaterniond;
 import com.wf.wflib.geom.api.OBB;
 import com.wf.wflib.geom.api.OBBEntity;
@@ -127,6 +128,11 @@ public class EntityGlyphid extends Monster implements DynamicResistance, Glyphid
     private static final EntityDataAccessor<Float> DW_GAIT_PHASE =
             SynchedEntityData.defineId(EntityGlyphid.class, EntityDataSerializers.FLOAT);
 
+    /** This tick's hits: part mask, {@link #FLINCH_LEVELS} strength, tick (equal hits still sync). */
+    private static final EntityDataAccessor<Integer> DW_FLINCH =
+            SynchedEntityData.defineId(EntityGlyphid.class, EntityDataSerializers.INT);
+    private static final int FLINCH_LEVELS = 15, FLINCH_STRENGTH = 16, FLINCH_TICK = 20;
+
     /** Wings, packed: bit 0 is "has them", bit 1 is "using them right now". */
     private static final EntityDataAccessor<Byte> DW_FLIGHT =
             SynchedEntityData.defineId(EntityGlyphid.class, EntityDataSerializers.BYTE);
@@ -138,6 +144,10 @@ public class EntityGlyphid extends Monster implements DynamicResistance, Glyphid
 
     static final byte FLIGHT_CAPABLE = 0b01;
     static final byte FLIGHT_AIRBORNE = 0b10;
+    /** On {@link #DW_FLIGHT}: walking backwards, jaws on what it drags. */
+    static final byte DRAGGING = 0b100;
+    /** Client: ticks the flipped {@code yRot} takes to arrive. */
+    private static final int DRAG_FLIP = 5;
 
     /** Radians per unit of the quantised lean, matching {@code DroneEntity.TILT_QUANTUM}. */
     static final float TILT_QUANTUM = 90.0F;
@@ -318,12 +328,33 @@ public class EntityGlyphid extends Monster implements DynamicResistance, Glyphid
     // --- orders ---
 
     private @Nullable GlyphidOrder order;
+    /** Gathered on a body: keeps this glyphid real and loaded. */
+    private boolean feeding;
+    private int dragTicks;
     private int orderSlot = -1;
     private int orderPrevTask;
     private @Nullable GlyphidWaypoint orderPrevWaypoint;
     private int orderPrevX, orderPrevY, orderPrevZ;
 
     /** The squad command this bug is carrying out, or null. */
+    /** Server: turns the walk round, not the body. */
+    public void setDragging(boolean dragging) {
+        byte flags = entityData.get(DW_FLIGHT);
+        if ((flags & DRAGGING) != 0 == dragging) {
+            return;
+        }
+        entityData.set(DW_FLIGHT, (byte) (flags ^ DRAGGING));
+        setYRot(dragging ? getYRot() + 180 : yBodyRot);
+    }
+
+    public boolean feeding() {
+        return feeding;
+    }
+
+    public void setFeeding(boolean feeding) {
+        this.feeding = feeding;
+    }
+
     public @Nullable GlyphidOrder order() {
         return order;
     }
@@ -416,6 +447,7 @@ public class EntityGlyphid extends Monster implements DynamicResistance, Glyphid
         builder.define(DW_CASTE, "");
         builder.define(DW_GAIT, false);
         builder.define(DW_GAIT_PHASE, 0.0F);
+        builder.define(DW_FLINCH, 0);
         builder.define(DW_FLIGHT, (byte) 0);
         builder.define(DW_ROLL, (byte) 0);
         builder.define(DW_PITCH, (byte) 0);
@@ -442,8 +474,12 @@ public class EntityGlyphid extends Monster implements DynamicResistance, Glyphid
         goalSelector.addGoal(3, new GlyphidBrainGoal(this));
         // Takes no movement flag, so it runs alongside flight rather than instead of it.
         goalSelector.addGoal(2, new GlyphidBombGoal(this));
+        // Before flight: a grounded flyer eats what it killed, then takes off.
+        if (WFSystems.enabled("corpse")) {
+            goalSelector.addGoal(2, new GlyphidFeedGoal(this));
+        }
         // Flight outranks walking to the same place, and falls back to it for anything without wings.
-        goalSelector.addGoal(4, new GlyphidFlightGoal(this));
+        goalSelector.addGoal(2, new GlyphidFlightGoal(this));
         goalSelector.addGoal(4, new GlyphidWanderGoal(this, 1.0D));
         targetSelector.addGoal(1, new HurtByTargetGoal(this));
         targetSelector.addGoal(2, new GlyphidTargetGoal(this));
@@ -473,7 +509,14 @@ public class EntityGlyphid extends Monster implements DynamicResistance, Glyphid
             yBodyRot = heldYaw;
             yHeadRot = heldYaw;
         }
-        stepGait();
+        if ((entityData.get(DW_FLIGHT) & DRAGGING) == 0) {
+            dragTicks = 0;
+        } else {
+            float to = getYRot() + 180;
+            yBodyRot = !level().isClientSide || ++dragTicks > DRAG_FLIP ? Mth.approachDegrees(yBodyRotO, to, 12) : yBodyRotO;
+            yHeadRot = yBodyRot;
+        }
+        stepAnimation();
         if (!level().isClientSide) {
             bleed();
         }
@@ -510,9 +553,15 @@ public class EntityGlyphid extends Monster implements DynamicResistance, Glyphid
     public void travel(Vec3 travelVector) {
         long t = SwarmProfiler.begin();
         if (isAirborne()) {
-            fly();
+            // Client has no flight target: it would brake, and overwrite the synced lean.
+            if (!level().isClientSide) {
+                fly();
+            }
         } else {
             super.travel(travelVector);
+            if (!level().isClientSide) {
+                spiral();
+            }
         }
         SwarmProfiler.end(SwarmProfiler.Phase.MOVE, t);
     }
@@ -585,9 +634,19 @@ public class EntityGlyphid extends Monster implements DynamicResistance, Glyphid
         return (entityData.get(DW_FLIGHT) & FLIGHT_AIRBORNE) != 0;
     }
 
+    /** Both wings on. */
+    public boolean flightworthy() {
+        return (lost() & GlyphidAnatomy.WINGS) == 0;
+    }
+
+    /** Shot out of the air, not down yet. */
+    public boolean crashing() {
+        return canFly() && !flightworthy() && !isAirborne() && !onGround() && !isInWater() && isAlive();
+    }
+
     /** Take off or land. */
     public void setAirborne(boolean value) {
-        if (value && !canFly()) {
+        if (value && !flightworthy()) {
             return;
         }
         byte flags = entityData.get(DW_FLIGHT);
@@ -622,6 +681,31 @@ public class EntityGlyphid extends Monster implements DynamicResistance, Glyphid
     public void setFlightTarget(@Nullable Vec3 target, boolean landing) {
         this.flightTarget = target;
         this.landing = landing;
+    }
+
+    /** Yaw degrees per tick and lean, radians, of a bug falling on one wing pair or none. */
+    private static final float SPIRAL = 24.0F;
+    private static final double SPIRAL_LEAN = 0.7;
+    private boolean spiralling;
+
+    /** Autorotation about the wing still on; ends at the ground. */
+    private void spiral() {
+        if (!crashing() || !spiralling && fallDistance < 1.0F) {
+            if (spiralling) {
+                spiralling = false;
+                attitude = FlightAttitude.LEVEL;
+                publishAttitude();
+            }
+            return;
+        }
+        spiralling = true;
+        float side = anatomy.has(GlyphidAnatomy.Part.WING_L) ? 1 : -1;
+        setYRot(getYRot() + SPIRAL * side);
+        yBodyRot = getYRot();
+        yHeadRot = getYRot();
+        double off = Math.toRadians(getYRot()) + (side > 0 ? Math.PI : 0);
+        attitude = new FlightAttitude(SPIRAL_LEAN * Math.cos(off), SPIRAL_LEAN * Math.sin(off), 0);
+        publishAttitude();
     }
 
     /** One tick of flight, replacing the walking physics entirely. */
@@ -743,7 +827,7 @@ public class EntityGlyphid extends Monster implements DynamicResistance, Glyphid
         double[] w = hit != null && hit.source == damage ? hit.weights : plan.spread();
         double sum = 0, dt = 0, dr = 0;
         for (GlyphidAnatomy.Part p : GlyphidAnatomy.Part.VALUES) {
-            if (anatomy.has(p) && w[p.ordinal()] > 0) {
+            if (anatomy.has(p) && !p.isWing() && w[p.ordinal()] > 0) {
                 double[] r = plan.dtdr(p, stats.thresholdMultForArmor(), stats.resistanceMult(), armor());
                 sum += w[p.ordinal()];
                 dt += r[0] * w[p.ordinal()];
@@ -791,7 +875,7 @@ public class EntityGlyphid extends Monster implements DynamicResistance, Glyphid
     private double boxX = Double.NaN, boxY, boxZ;
     private float boxYaw;
     private int boxLost = -1, boxTick;
-    private final Matrix4d[] pose = new Matrix4d[GlyphidSkeleton.BODIES];
+    private final GlyphidMotion.Pose pose = new GlyphidMotion.Pose();
 
     /** The hit being resolved: its part weights, read by {@link #currentDTDR} and {@link #setHealth}. */
     private record Hit(DamageSource source, double[] weights, boolean blast) {
@@ -805,9 +889,9 @@ public class EntityGlyphid extends Monster implements DynamicResistance, Glyphid
     /** Client: severed ahead of {@link #DW_LOST}. */
     private int severedEarly;
 
-    /** {@link GlyphidAnatomy.Part} bits gone. */
+    /** {@link GlyphidAnatomy.Part} bits gone; wings of a caste without any included. */
     public int lost() {
-        return entityData.get(DW_LOST) | severedEarly;
+        return entityData.get(DW_LOST) | severedEarly | (canFly() ? 0 : GlyphidAnatomy.WINGS);
     }
 
     /** Client: sever packet arrived. */
@@ -815,21 +899,21 @@ public class EntityGlyphid extends Monster implements DynamicResistance, Glyphid
         severedEarly |= part.bit();
     }
 
-    /** Drawn pose: walk at {@link #gait}, bite at the attack swing, flight lean. */
+    /** Drawn pose, flight lean included. */
     @Override
     public List<OBB> getOBBs() {
         int lost = lost();
         if (tickCount != boxTick || getX() != boxX || getY() != boxY || getZ() != boxZ || yBodyRot != boxYaw
                 || lost != boxLost) {
             Quaterniond orient = new Quaterniond().rotationY(Math.toRadians(-yBodyRot));
-            if (isAirborne()) {
+            double roll = getRoll(), pitch = getPitch();
+            if (roll != 0 || pitch != 0) {
                 double heading = Math.toRadians(getYRot() + 90.0);
-                double roll = getRoll(), pitch = getPitch();
                 FlightAttitude.leanRotationPrecise(roll * Math.cos(heading) + pitch * Math.sin(heading),
                         pitch * Math.cos(heading) - roll * Math.sin(heading), new Quaterniond()).mul(orient, orient);
             }
-            GlyphidMotion.pose(GlyphidMotion.walkTime(gait), GlyphidMotion.biteTime(getAttackAnim(1.0F)), pose);
-            GlyphidAnatomy.boxes(boxes, lost, getX(), getY(), getZ(), orient, getGlyphidScale(), pose);
+            GlyphidAnatomy.boxes(boxes, lost, getX(), getY(), getZ(), orient, getGlyphidScale(), pose());
+            GlyphidAnatomy.stroke(boxes, lost, animator.fly(1), getGlyphidScale());
             boxTick = tickCount;
             boxX = getX();
             boxY = getY();
@@ -840,6 +924,24 @@ public class EntityGlyphid extends Monster implements DynamicResistance, Glyphid
         return boxes;
     }
 
+    private org.joml.Matrix4d[] pose() {
+        GlyphidAnimator a = animator;
+        pose.clear();
+        GlyphidMotion.locomotion(pose, GlyphidMotion.phase(a.gait(1)), a.stride(1), a.turn(1), a.fly(1),
+                a.flinch(GlyphidAnatomy.Part.CENTER, 1));
+        GlyphidMotion.idle(pose, idleTime(1), idleWeight(1));
+        GlyphidMotion.bite(pose, getAttackAnim(1.0F));
+        if (canFly()) {
+            GlyphidMotion.wings(pose, a.fly(1));
+        }
+        if (a.flinching()) {
+            for (GlyphidAnatomy.Part p : GlyphidAnatomy.Part.VALUES) {
+                GlyphidMotion.flinch(pose, p, a.flinch(p, 1));
+            }
+        }
+        return pose.resolve();
+    }
+
     /** Part weights: blast by distance; struck part on segment / projectile path / melee look / source -> centre; else spread. */
     private double[] weights(DamageSource source) {
         List<OBB> boxes = getOBBs();
@@ -847,7 +949,14 @@ public class EntityGlyphid extends Monster implements DynamicResistance, Glyphid
         if (isExplosionDamage(source)) {
             Vec3 origin = source instanceof AhfHitSource h ? h.hitFrom() : source.getSourcePosition();
             GlyphidBodyPlan plan = caste().plan();
-            return origin == null ? plan.spread() : plan.blast(boxes, origin, BLAST_FALLOFF * getGlyphidScale());
+            if (origin == null) {
+                return plan.spread();
+            }
+            double[] w = plan.blast(boxes, origin, BLAST_FALLOFF * getGlyphidScale());
+            for (GlyphidAnatomy.Part p : GlyphidAnatomy.Part.VALUES) {
+                w[p.ordinal()] *= (lost & p.bit()) != 0 ? 0 : 1;
+            }
+            return w;
         }
         Entity direct = source.getDirectEntity();
         Vec3 from, to;
@@ -901,12 +1010,17 @@ public class EntityGlyphid extends Monster implements DynamicResistance, Glyphid
     }
 
     private void severed(GlyphidAnatomy.Part part, Hit h, double k) {
-        playSound(SoundEvents.ZOMBIE_BREAK_WOODEN_DOOR, 1.0F, 0.8F);
+        playSound(ColonyContent.GLYPHID_SEVER.get(), 1.0F, getVoicePitch());
+        playSound(ColonyContent.GLYPHID_SPLAT.get(), 1.0F, 0.75F * getVoicePitch());
         if (anatomy.dead()) {
             return;
         }
         entityData.set(DW_LOST, entityData.get(DW_LOST) | part.bit());
         limbs();
+        if (part.isWing() && isAirborne()) {
+            setFlightTarget(null, false);
+            setAirborne(false);
+        }
         if (WFSystems.enabled("ragdoll")) {
             GlyphidRagdolls.sever(this, part, h.source, k, h.blast);
         }
@@ -972,6 +1086,8 @@ public class EntityGlyphid extends Monster implements DynamicResistance, Glyphid
         Hit outer = hit;
         Hit h = new Hit(source, weights(source), isExplosionDamage(source));
         hit = h;
+        float before = getHealth();
+        healthBefore = before;
         boolean landed;
         try {
             landed = super.hurt(source, amount);
@@ -981,8 +1097,103 @@ public class EntityGlyphid extends Monster implements DynamicResistance, Glyphid
         // On the raw amount, not what got through.
         if (landed) {
             chipPlates(h.weights, amount);
+            flinch(h, before - getHealth());
         }
         return landed;
+    }
+
+    /** Share of max health taken by one hit => full flinch; plates that stop everything still jolt. */
+    private static final float FLINCH_FULL = 0.25F, FLINCH_LEAST = 0.2F;
+    private int flinchParts, flinchTick;
+    private float flinchStrength;
+    /** Client: parts that drew blood since {@link #takeWound}. */
+    private int wound;
+    private float woundStrength, takenStrength;
+
+    /** Client: {@link GlyphidAnatomy.Part#bit} mask of new wounds, 0 none. */
+    public int takeWound() {
+        int parts = wound;
+        takenStrength = woundStrength;
+        wound = 0;
+        woundStrength = 0;
+        return parts;
+    }
+
+    /** Strength 0..1 of the last {@link #takeWound}. */
+    public float woundStrength() {
+        return takenStrength;
+    }
+
+    public boolean walking() {
+        return entityData.get(DW_GAIT);
+    }
+
+    private static final int VOICE_GAP = 3;
+    private float healthBefore;
+    private int voicedTick;
+
+    /** Automatic fire: at most one per {@link #VOICE_GAP} ticks. Unlocated damage (fire, poison): vanilla's. */
+    @Override
+    protected void playHurtSound(DamageSource source) {
+        int struck = 0;
+        for (double w : hit.weights) {
+            struck += w > 0 ? 1 : 0;
+        }
+        if (struck != 1 && !hit.blast) {
+            super.playHurtSound(source);
+        } else if (tickCount - voicedTick >= VOICE_GAP) {
+            voicedTick = tickCount;
+            if (getHealth() < healthBefore) {
+                playSound(ColonyContent.GLYPHID_SPLAT.get(), 0.8F, getVoicePitch());
+                playSound(ColonyContent.GLYPHID_HURT.get(), getSoundVolume(), getVoicePitch());
+            } else {
+                playSound(ColonyContent.GLYPHID_PLATE.get(), getSoundVolume(), getVoicePitch());
+            }
+        }
+    }
+
+    @Override
+    protected net.minecraft.sounds.SoundEvent getDeathSound() {
+        return ColonyContent.GLYPHID_DEATH.get();
+    }
+
+    /** Big ones low. */
+    public float pitchOfSize() {
+        return (float) Math.clamp(Math.pow(getGlyphidScale(), -0.45), 0.65, 1.2);
+    }
+
+    @Override
+    public float getVoicePitch() {
+        return pitchOfSize() * (0.93F + 0.14F * random.nextFloat());
+    }
+
+    /** Struck parts recoil; unlocated damage (fire, poison) does not. */
+    private void flinch(Hit h, float dealt) {
+        double top = 0;
+        int struck = 0;
+        for (double w : h.weights) {
+            top = Math.max(top, w);
+            struck += w > 0 ? 1 : 0;
+        }
+        if (struck == 0 || struck > 1 && !h.blast) {
+            return;
+        }
+        int parts = 0;
+        for (int i = 0; i < h.weights.length; i++) {
+            parts |= h.weights[i] >= top * 0.5 ? 1 << i : 0;
+        }
+        // Any wound >= 1 level, 0 = stopped by the plates.
+        float strength = dealt <= 0 ? 0 : Math.clamp(dealt / (getMaxHealth() * FLINCH_FULL), 1.0F / FLINCH_LEVELS, 1.0F);
+        if (flinchTick != tickCount) {
+            flinchTick = tickCount;
+            flinchParts = 0;
+            flinchStrength = 0;
+        }
+        flinchParts |= parts;
+        flinchStrength = Math.max(flinchStrength, strength);
+        animator.hit(parts, Math.max(strength, FLINCH_LEAST));
+        entityData.set(DW_FLINCH, flinchParts | Math.round(flinchStrength * FLINCH_LEVELS) << FLINCH_STRENGTH
+                | tickCount << FLINCH_TICK);
     }
 
     /** Each struck plated part may lose a plate, on its share of the raw amount. */
@@ -1006,7 +1217,7 @@ public class EntityGlyphid extends Monster implements DynamicResistance, Glyphid
         }
         if (plates != armor()) {
             entityData.set(DW_ARMOR, plates);
-            playSound(SoundEvents.ZOMBIE_BREAK_WOODEN_DOOR, 1.0F, 1.25F);
+            playSound(ColonyContent.GLYPHID_PLATE.get(), 1.0F, 0.75F * getVoicePitch());
         }
     }
 
@@ -1185,18 +1396,20 @@ public class EntityGlyphid extends Monster implements DynamicResistance, Glyphid
         if (hasEffect(MobEffects.BLINDNESS)) return null;
 
         GlyphidCaste.Senses senses = caste().senses();
-        double radius = senses.extended() && ColonyConfig.extendedTargeting() ? EXTENDED_RANGE : senses.range();
+        // Feeding: only a player walking in on it, else the respawned victim 100 blocks off ends every meal.
+        double radius = !feeding && senses.extended() && ColonyConfig.extendedTargeting() ? EXTENDED_RANGE : senses.range();
 
         LivingEntity assigned = senses.orders() ? assignedTarget(radius) : null;
         if (assigned != null) {
             return assigned;
         }
 
-        Player player = level().getNearestPlayer(getX(), getY(), getZ(), radius, senses.ignoreCreative());
+        Player player = level().getNearestPlayer(getX(), getY(), getZ(), radius, e -> e.isAlive()
+                && (feeding || senses.ignoreCreative() ? EntitySelector.NO_CREATIVE_OR_SPECTATOR : EntitySelector.NO_SPECTATORS).test(e));
         if (player != null) {
             return player;
         }
-        return senses.prey() ? nearestPrey(Math.min(radius, PREY_RANGE)) : null;
+        return senses.prey() && !feeding ? nearestPrey(Math.min(radius, PREY_RANGE)) : null;
     }
 
     /**
@@ -1240,6 +1453,7 @@ public class EntityGlyphid extends Monster implements DynamicResistance, Glyphid
     static boolean isPrey(LivingEntity entity) {
         return entity.isAlive()
                 && entity.attackable()
+                && EntitySelector.NO_CREATIVE_OR_SPECTATOR.test(entity)
                 && !(entity instanceof EntityGlyphid)
                 && !(entity instanceof Monster);
     }
@@ -1298,7 +1512,7 @@ public class EntityGlyphid extends Monster implements DynamicResistance, Glyphid
 
     @Override
     public boolean removeWhenFarAway(double distanceToClosestPlayer) {
-        return getTarget() == null && getCurrentTask() == GlyphidTasks.TASK_IDLE && tickCount > 100;
+        return getTarget() == null && !feeding && getCurrentTask() == GlyphidTasks.TASK_IDLE && tickCount > 100;
     }
 
     @Override
@@ -1662,11 +1876,29 @@ public class EntityGlyphid extends Monster implements DynamicResistance, Glyphid
         return entityData.get(DW_WALL);
     }
 
-    /** Walk clip phase, limb-swing radians; advances while the server walks, not only while the body moves. */
-    private float gait, gaitO, gaitSpeed;
+    private final GlyphidAnimator animator = new GlyphidAnimator();
     private boolean gaitFlag;
-    /** Walk-clip radians per tick: at intent with no measured motion; per block moved; cap. */
-    private static final float GAIT_MIN = 0.35F, GAIT_PER_BLOCK = 4.0F, GAIT_MAX = 1.0F;
+
+    public GlyphidAnimator animator() {
+        return animator;
+    }
+
+    /** Turns 0..1 every {@code ticks}. Level clock => same on both sides; {@link #PHASES} offsets, so a crowd shares poses. */
+    public float cycle(int ticks, float partialTick) {
+        float turns = (level().getGameTime() % ticks + partialTick) / ticks + (getId() % PHASES) / (float) PHASES;
+        return turns - (int) turns;
+    }
+
+    public float idleTime(float partialTick) {
+        return cycle(Math.round(GlyphidMotion.IDLE_SECONDS * 20), partialTick) * GlyphidMotion.IDLE_SECONDS;
+    }
+
+    /** Fades out with the stride. */
+    public float idleWeight(float partialTick) {
+        return 1 - Math.max(Math.abs(animator.stride(partialTick)), Math.abs(animator.turn(partialTick)));
+    }
+
+    private static final int PHASES = 8;
 
     private void setGait(boolean walking) {
         if (walking != gaitFlag) {
@@ -1676,28 +1908,17 @@ public class EntityGlyphid extends Monster implements DynamicResistance, Glyphid
     }
 
     private static final int GAIT_SYNC = 10;
-    /** Client: share of the server phase error closed per tick. */
-    private static final float GAIT_PULL = 0.25F;
-    /** Client: server phase error left to close, radians. */
-    private float gaitError;
 
     /** Both sides; climbing counts (vertical motion), turning on the spot counts. */
-    private void stepGait() {
-        double moved = Math.sqrt(Mth.lengthSquared(getX() - xo, getY() - yo, getZ() - zo));
-        boolean turning = Math.abs(Mth.wrapDegrees(yBodyRot - yBodyRotO)) > 2.0F;
-        float target = Math.min(GAIT_MAX, (float) moved * GAIT_PER_BLOCK / Math.max(0.5F, (float) getGlyphidScale()));
-        if (entityData.get(DW_GAIT) || turning) {
-            target = Math.max(target, GAIT_MIN);
-        }
-        gaitSpeed += (target - gaitSpeed) * 0.4F;
-        gaitO = gait;
-        gait += gaitSpeed;
-        if (level().isClientSide) {
-            float pull = gaitError * GAIT_PULL;
-            gait += pull;
-            gaitError -= pull;
-        } else if (tickCount % GAIT_SYNC == 0) {
-            entityData.set(DW_GAIT_PHASE, (float) (gait % (Math.PI * 2.0)));
+    private void stepAnimation() {
+        double dx = getX() - xo, dy = getY() - yo, dz = getZ() - zo;
+        double moved = Math.sqrt(dx * dx + dy * dy + dz * dz);
+        double yaw = Math.toRadians(yBodyRot);
+        boolean back = dz * Math.cos(yaw) - dx * Math.sin(yaw) < -0.5 * moved;
+        animator.step((back ? -moved : moved) / getGlyphidScale(), Mth.wrapDegrees(yBodyRot - yBodyRotO),
+                entityData.get(DW_GAIT), isAirborne() || crashing());
+        if (!level().isClientSide && tickCount % GAIT_SYNC == 0) {
+            entityData.set(DW_GAIT_PHASE, (float) (animator.gait(1) % (Math.PI * 2.0)));
         }
     }
 
@@ -1708,13 +1929,20 @@ public class EntityGlyphid extends Monster implements DynamicResistance, Glyphid
             caste = null;
             refreshCaste();
         }
-        if (key.equals(DW_GAIT_PHASE) && level().isClientSide) {
-            gaitError = Mth.wrapDegrees((float) Math.toDegrees(entityData.get(DW_GAIT_PHASE) - gait)) * Mth.DEG_TO_RAD;
+        if (key.equals(DW_GAIT_PHASE) && level().isClientSide && animator != null) {
+            animator.phase(entityData.get(DW_GAIT_PHASE));
         }
-    }
-
-    public float gait(float partialTick) {
-        return Mth.lerp(partialTick, gaitO, gait);
+        // Tick 0: a past hit, sent with the spawn data.
+        if (key.equals(DW_FLINCH) && level().isClientSide && tickCount > 0) {
+            int hit = entityData.get(DW_FLINCH);
+            int parts = hit & (1 << GlyphidAnatomy.PARTS) - 1;
+            float strength = (hit >> FLINCH_STRENGTH & FLINCH_LEVELS) / (float) FLINCH_LEVELS;
+            animator.hit(parts, Math.max(strength, FLINCH_LEAST));
+            if (strength > 0) {
+                wound |= parts;
+                woundStrength = Math.max(woundStrength, strength);
+            }
+        }
     }
 
     void setBesideClimbableBlock(boolean climbable) {

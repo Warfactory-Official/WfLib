@@ -1,7 +1,9 @@
 package com.wf.wflib.corpse.client;
 
+import com.wf.gemrender.direct.EntityAppearances;
 import com.wf.wflib.corpse.api.Corpses;
 import net.neoforged.bus.api.IEventBus;
+import net.neoforged.fml.event.lifecycle.FMLClientSetupEvent;
 import net.neoforged.neoforge.client.event.EntityRenderersEvent;
 import net.neoforged.neoforge.client.event.RegisterMenuScreensEvent;
 import net.neoforged.neoforge.client.event.RenderPlayerEvent;
@@ -14,6 +16,7 @@ public final class CorpseClient {
     public static void register(IEventBus modBus) {
         modBus.addListener(EntityRenderersEvent.RegisterRenderers.class,
                 e -> e.registerEntityRenderer(Corpses.ENTITY.get(), CorpseRenderer::new));
+        modBus.addListener(FMLClientSetupEvent.class, e -> EntityAppearances.register(Corpses.ENTITY.get(), CorpseSkeleton.APPEARANCE));
         modBus.addListener(RegisterMenuScreensEvent.class, e -> e.register(Corpses.MENU.get(), CorpseScreen::new));
         // The corpse is the body from the death tick on.
         NeoForge.EVENT_BUS.addListener(RenderPlayerEvent.Pre.class, e -> {

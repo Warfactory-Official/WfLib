@@ -20,9 +20,6 @@ import java.util.List;
 public class SimGlyphidVisual extends AbstractVisual implements SimpleDynamicVisual,
         EffectVisual<SimGlyphidEffect> {
 
-    /** Sim ghosts never bite. */
-    private static final float NO_BITE = 0.0f;
-
     /** One pool for every caste: same model. */
     private final List<GemRenderInstance> pool = new ArrayList<>();
 
@@ -32,8 +29,8 @@ public class SimGlyphidVisual extends AbstractVisual implements SimpleDynamicVis
     private int used;
 
     private final Matrix4f root = new Matrix4f();
-    private final GltfAnimation[] layers = new GltfAnimation[3];
-    private final float[] times = new float[3];
+    private final GltfAnimation[] layers = new GltfAnimation[2];
+    private final float[] times = new float[2];
 
     public SimGlyphidVisual(VisualizationContext ctx, SimGlyphidEffect effect, float partialTick) {
         super(ctx, (Level) effect.level(), partialTick);
@@ -74,15 +71,8 @@ public class SimGlyphidVisual extends AbstractVisual implements SimpleDynamicVis
         GlyphidRig.mount(matrix, (float) ghost.caste()
                 .scale());
 
-        layers[0] = skin.walk()
-                .clip();
-        times[0] = skin.walk()
-                .timeAt(ghost.walk());
-        layers[1] = skin.bite()
-                .clip();
-        times[1] = NO_BITE;
-        layers[2] = null;
-        times[2] = 0.0f;
+        skin.rig().gait(layers, times, ghost.lerpWalk(alpha), ghost.lerpStride(alpha), 0, 0, 0, 0);
+        layers[1] = skin.rig().noWings;
 
         GemRenderGltfModel gltf = skin.model();
         PoseCache.Pose posed = PoseCache.getInstance()

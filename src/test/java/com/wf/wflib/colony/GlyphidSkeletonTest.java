@@ -160,6 +160,10 @@ class GlyphidSkeletonTest {
             mesh.put(GlyphidSkeleton.ARM_MID + s, new String[]{arm + "_mid_mesh"});
             mesh.put(GlyphidSkeleton.ARM_LOWER + s, new String[]{arm + "_lower_mesh"});
         }
+        for (int s = 0; s < 2; s++) {
+            String wing = s == 0 ? "wing_l_" : "wing_r_";
+            mesh.put(GlyphidSkeleton.WING + s, new String[]{wing + "fore_mesh", wing + "fore_tip_mesh", wing + "hind_mesh", wing + "hind_tip_mesh"});
+        }
         for (var e : mesh.entrySet()) {
             GlyphidSkeleton.Part part = GlyphidSkeleton.PARTS[e.getKey()];
             Matrix4d inv = new Matrix4d(part.unposed()).invert();

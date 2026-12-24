@@ -65,7 +65,7 @@ class ArchitectureTest {
             Map.entry("anomaly", Set.of("hazard")),
             Map.entry("world", Set.of("anomaly")),
             Map.entry("artifact", Set.of("hazard")),
-            Map.entry("colony", Set.of("mine", "industry", "ragdoll", "world")),
+            Map.entry("colony", Set.of("mine", "industry", "ragdoll", "world", "corpse")),
             Map.entry("contract", Set.of("worldstats", "world")),
             Map.entry("drone", Set.of("build", "mine")),
             Map.entry("mine", Set.of("probe")),

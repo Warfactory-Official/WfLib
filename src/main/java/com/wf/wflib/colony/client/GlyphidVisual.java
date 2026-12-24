@@ -24,8 +24,8 @@ import org.joml.Quaternionf;
 import org.joml.Vector4f;
 
 /**
- * Draws a glyphid: one shared rig, the caste's skin and size, six legs walking, jaws that snap when it bites, and
- * armour plates and severed parts that vanish as they are shot off.
+ * Draws a glyphid: one shared rig, the caste's skin and size, {@link GlyphidRig}'s motion, and armour plates and
+ * severed parts that vanish as they are shot off.
  */
 public class GlyphidVisual extends AbstractEntityVisual<EntityGlyphid> implements DynamicVisual {
 
@@ -33,12 +33,6 @@ public class GlyphidVisual extends AbstractEntityVisual<EntityGlyphid> implement
     private static final float DEATH_ROLL = 90.0f;
     /** Ticks the nuclear caste takes to swell to its full size. */
     private static final float SWELL_TICKS = 95.0f;
-
-    private static final int WALK_LAYER = 0;
-    private static final int BITE_LAYER = 1;
-    private static final int ARMOR_LAYER = 2;
-    private static final int LOST_LAYER = 3;
-
 
     private GemRenderInstance instance;
     /** The infestation overlay, or null until this glyphid is seen to be infected. */
@@ -55,17 +49,15 @@ public class GlyphidVisual extends AbstractEntityVisual<EntityGlyphid> implement
     /** The bound of the animal as it was last posed, in model space, and whether it has been posed at all. */
     private final Vector4f bound = new Vector4f();
     private boolean bounded;
-    private final GltfAnimation[] layers = new GltfAnimation[4];
-    private final float[] times = new float[4];
+    private final GltfAnimation[] layers = new GltfAnimation[GlyphidRig.LAYERS];
+    private final float[] times = new float[GlyphidRig.LAYERS];
 
     /** State resampled once a tick rather than once a frame. */
     private int sampledTick = Integer.MIN_VALUE;
     private int packedLight;
-    private byte armor = EntityGlyphid.FULL_ARMOR;
     private int lost;
-    private boolean flying;
-    private float roll;
-    private float pitch;
+    private float roll, rollO;
+    private float pitch, pitchO;
     /** The tick this glyphid was first seen dying on, or -1. */
     private int deathStartTick = -1;
 
@@ -81,13 +73,11 @@ public class GlyphidVisual extends AbstractEntityVisual<EntityGlyphid> implement
      */
     private void sampleTick() {
         sampledTick = entity.tickCount;
-        armor = entity.armor();
         lost = entity.lost();
-        flying = entity.isAirborne();
-        if (flying) {
-            roll = entity.getRoll();
-            pitch = entity.getPitch();
-        }
+        rollO = roll;
+        pitchO = pitch;
+        roll = entity.getRoll();
+        pitch = entity.getPitch();
         if (deathStartTick < 0 && entity.isDeadOrDying()) {
             deathStartTick = entity.tickCount;
         }
@@ -128,7 +118,8 @@ public class GlyphidVisual extends AbstractEntityVisual<EntityGlyphid> implement
 
         Matrix4f matrix = root.translation(x, y, z);
 
-        if (flying) {
+        if (roll != 0 || pitch != 0 || rollO != 0 || pitchO != 0) {
+            float roll = Mth.lerp(partialTick, this.rollO, this.roll), pitch = Mth.lerp(partialTick, pitchO, this.pitch);
             float heading = (float) ((entity.getYRot() + 90.0f) * (Math.PI / 180.0));
             double tiltX = roll * Math.cos(heading) + pitch * Math.sin(heading);
             double tiltZ = pitch * Math.cos(heading) - roll * Math.sin(heading);
@@ -148,18 +139,8 @@ public class GlyphidVisual extends AbstractEntityVisual<EntityGlyphid> implement
         }
         GlyphidRig.mount(matrix, (float) entity.getGlyphidScale());
 
-        layers[WALK_LAYER] = current.walk()
-                .clip();
-        times[WALK_LAYER] = current.walk()
-                .timeAt(entity.gait(partialTick));
-        layers[BITE_LAYER] = current.bite()
-                .clip();
-        times[BITE_LAYER] = current.bite()
-                .timeAt(entity.getAttackAnim(partialTick));
-        layers[ARMOR_LAYER] = current.armor(armor);
-        times[ARMOR_LAYER] = 0.0f;
-        layers[LOST_LAYER] = current.lost(lost);
-        times[LOST_LAYER] = 0.0f;
+        current.rig().pose(entity, partialTick, lod, layers, times);
+        layers[GlyphidRig.LOST] = current.lost(lost);
 
         GemRenderGltfModel gltf = current.model();
         PoseCache.Pose posed = PoseCache.getInstance()

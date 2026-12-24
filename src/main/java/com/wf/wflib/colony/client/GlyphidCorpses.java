@@ -4,7 +4,6 @@ import com.wf.gemrender.render.PoseCache;
 import com.wf.wflib.colony.GlyphidDeathPacket;
 import com.wf.wflib.colony.GlyphidSeverPacket;
 import com.wf.wflib.colony.glyphid.GlyphidAnatomy;
-import com.wf.wflib.colony.glyphid.GlyphidSkeleton;
 import net.minecraft.core.Vec3i;
 import org.joml.Matrix4fc;
 import com.wf.wflib.colony.api.EntityGlyphid;
@@ -51,12 +50,7 @@ public final class GlyphidCorpses {
             clear();
         }
         bug.markRagdolled();
-        int mask = GlyphidSkeleton.ALL;
-        for (GlyphidAnatomy.Part p : GlyphidAnatomy.Part.VALUES) {
-            if (((packet.lost() | bug.lost()) & p.bit()) != 0) {
-                mask &= ~p.bodies;
-            }
-        }
+        int mask = GlyphidAnatomy.bodies(packet.lost() | bug.lost());
         GlyphidCorpse corpse = new GlyphidCorpse(bug, bug.caste(), mask, false, packet);
         add(level, corpse);
         BY_ENTITY.put(corpse.entity, corpse);

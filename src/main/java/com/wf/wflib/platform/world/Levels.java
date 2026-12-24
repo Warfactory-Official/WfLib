@@ -1,15 +1,24 @@
 package com.wf.wflib.platform.world;
 
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Item;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.core.particles.ItemParticleOption;
 import com.wf.wflib.platform.threading.AnyThread;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Registry;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.TicketType;
+import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.LevelHeightAccessor;
 import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.level.chunk.status.ChunkStatus;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.phys.shapes.CollisionContext;
 
 import java.util.Comparator;
 import java.util.Optional;
@@ -40,6 +49,11 @@ public final class Levels {
         return level.getMaxBuildHeight();
     }
 
+    /** Block colliders, no fluids, no entity context. */
+    public static BlockHitResult clip(BlockGetter level, Vec3 from, Vec3 to) {
+        return level.clip(new ClipContext(from, to, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, CollisionContext.empty()));
+    }
+
     /** Fully generated chunk, held for 1200 ticks; never blocks. */
     public static CompletableFuture<LevelChunk> load(ServerLevel level, int chunkX, int chunkZ) {
         ChunkPos pos = new ChunkPos(chunkX, chunkZ);
@@ -49,5 +63,11 @@ public final class Levels {
                 .thenComposeAsync(v -> level.getChunkSource().getChunkFuture(chunkX, chunkZ, ChunkStatus.FULL, true))
                 .thenApply(r -> (LevelChunk) r.orElseThrow(() -> new IllegalStateException(
                         "chunk " + chunkX + ", " + chunkZ + ": " + r.getError())));
+    }
+
+    /** Server: {@code count} bits of {@code item}, as when it is eaten. */
+    public static void crumbs(ServerLevel level, Item item, Vec3 at, int count, double spread, double speed) {
+        level.sendParticles(new ItemParticleOption(ParticleTypes.ITEM, new ItemStack(item)), at.x, at.y, at.z, count,
+                spread, spread / 3, spread, speed);
     }
 }

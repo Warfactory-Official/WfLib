@@ -16,7 +16,9 @@ System `ragdoll`, requires `physics`. API `ragdoll.api.Ragdolls`. Triggers: WFMe
 - Hit boxes posed: `GlyphidMotion` = one walk/bite table for client clips + server boxes. Gait clock both sides; server phase -> client every 10 ticks, client closes 25 %/tick. Bite = head roll about mesh +z: jaw box turns in place.
 - GemRender jar `procedural(name, duration, ..)` != local GemRender tree (no overload): bite clip length 1 from the jar.
 - Parts drained by the killing blow: no sever packet, not in `DW_LOST` => stay on corpse as cut joints. Dropping them from the corpse => part vanished.
-- Gaps: sim tier draws severed parts back, takes damage without parts; part numbers unbalanced vs pack rounds (grunt leg 0.73 hp => any round severs).
+- Wings: own pool, outside the shares; one off => falls, no takeoff. Beating box thickened to the stroke.
+- `fly()` server only: client has no flight target => braked, overwrote synced lean, unchanged lean never resent => nose up.
+- Gaps: broadphase = 1.4 block AABB + 1 => wingtips of the largest flyers unhittable; sim tier draws severed parts back, takes damage without parts; part numbers unbalanced vs pack rounds (grunt leg 0.73 hp => any round severs).
 
 ## Glyphid corpses
 - Client sim, cosmetic; DIVERGES from players (server authority): nothing reads a dead bug's pose.
@@ -25,7 +27,7 @@ System `ragdoll`, requires `physics`. API `ragdoll.api.Ragdolls`. Triggers: WFMe
 - Nuclear: no ragdoll (own fuse). Tag `Ragdolls.CLIENT_CORPSE`: `BlastCorpses` skips; client drops removal poof (event 60).
 - Damping 8/s (human 2.5): arm chain propped on its tip creeps, never sleeps at scale 0.75 / 1.25.
 - Gravity 32 m/s^2 (mc mob 0.08 b/tick^2), not 9.81: user ruling. Pieces / cut limbs get rigid tumble (`v += w x r`); spin on one body => joints eat it.
-- Blood `Blood.GLYPHID` (lime, textures hue-shifted from red). Stumps drip + splat per 0.45 blocks travelled; living bug per severed bleeding part.
+- Blood (`GlyphidBlood`): lime = user ruling. Marks 16 px per block, never scaled, quarter turns: user ruling. Sheets: `tools/glyphid/blood.py`.
 - Trap: JOML 1.10.5 `getNormalizedRotation` wrong once scaled => `GlyphidSkeleton.rotation`.
 - Gaps: infested overlay not drawn; severed pieces collide with blocks only; live bleed trail only for bugs in `entitiesForRendering`.
 

@@ -193,7 +193,7 @@ public final class SimGlyphidManager implements SimKind<SimGlyphid> {
         if (glyphid.getCurrentTask() != GlyphidTasks.TASK_FOLLOW || glyphid.isAtDestination()) {
             return false;
         }
-        if (glyphid.getTarget() != null || glyphid.mind().chewing) {
+        if (glyphid.getTarget() != null || glyphid.mind().chewing || glyphid.feeding()) {
             return false;
         }
         if (glyphid.canFly() || glyphid.isAirborne() || glyphid.isInWater() || !glyphid.onGround()) {

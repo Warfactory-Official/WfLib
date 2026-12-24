@@ -50,7 +50,7 @@ public final class CorpseRenderer extends LivingEntityRenderer<CorpseEntity, Pla
         if (!Ragdolls.active(corpse)) {
             return;
         }
-        model = skin(corpse).model() == PlayerSkin.Model.SLIM ? slim : wide;
+        model = !corpse.skeleton() && skin(corpse).model() == PlayerSkin.Model.SLIM ? slim : wide;
         model.setAllVisible(true);
         model.hat.visible = corpse.partShown(PlayerModelPart.HAT);
         model.jacket.visible = corpse.partShown(PlayerModelPart.JACKET);
@@ -78,7 +78,7 @@ public final class CorpseRenderer extends LivingEntityRenderer<CorpseEntity, Pla
 
     @Override
     public ResourceLocation getTextureLocation(CorpseEntity corpse) {
-        return skin(corpse).texture();
+        return corpse.skeleton() ? CorpseSkeleton.TEXTURE : skin(corpse).texture();
     }
 
     /** Online owner: tab list skin; else the profile captured at death. */

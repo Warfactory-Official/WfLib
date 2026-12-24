@@ -3,6 +3,7 @@ package com.wf.wflib.colony.glyphid.ai;
 import com.wf.wflib.colony.api.EntityGlyphid;
 import com.wf.wflib.colony.api.GlyphidTasks;
 import com.wf.wflib.colony.glyphid.flight.GlyphidFlight;
+import net.minecraft.world.entity.EntitySelector;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.level.levelgen.Heightmap;
@@ -29,10 +30,11 @@ public class GlyphidFlightGoal extends Goal {
 
     @Override
     public boolean canUse() {
-        if (!glyphid.canFly() || glyphid.isInWater()) {
+        if (!glyphid.flightworthy() || glyphid.isInWater() || glyphid.hasBridgeSlot()) {
             return false;
         }
-        if (nearTarget()) {
+        // Grounded: any target is fought first, else a fight at ENGAGE_RANGE flaps between goals.
+        if (glyphid.isAirborne() ? nearTarget() : glyphid.getTarget() != null) {
             return false;
         }
         return glyphid.getCurrentTask() == GlyphidTasks.TASK_FOLLOW
@@ -42,7 +44,8 @@ public class GlyphidFlightGoal extends Goal {
 
     @Override
     public boolean canContinueToUse() {
-        if (!glyphid.canFly() || nearTarget()) {
+        // Landed short: walking takes over.
+        if (!glyphid.isAirborne() || nearTarget()) {
             return false;
         }
         return glyphid.getCurrentTask() == GlyphidTasks.TASK_FOLLOW && !glyphid.isAtDestination();
@@ -83,7 +86,8 @@ public class GlyphidFlightGoal extends Goal {
      */
     private boolean nearTarget() {
         LivingEntity target = glyphid.getTarget();
-        return target != null && target.distanceToSqr(glyphid) < ENGAGE_RANGE * ENGAGE_RANGE;
+        // Creative players: the brain drops them again => landing and taking off once a second.
+        return target != null && EntitySelector.NO_CREATIVE_OR_SPECTATOR.test(target) && target.distanceToSqr(glyphid) < ENGAGE_RANGE * ENGAGE_RANGE;
     }
 
     private double destinationDistance() {

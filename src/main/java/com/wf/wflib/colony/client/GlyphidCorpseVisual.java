@@ -89,7 +89,7 @@ final class GlyphidCorpseVisual extends AbstractVisual implements SimpleDynamicV
 
             GemRenderGltfModel model = skin.model();
             layers[0] = skin.pieces()[GlyphidPieces.of(body).ordinal()];
-            layers[1] = skin.armor(corpse.armor);
+            layers[1] = skin.rig().armor(corpse.armor);
             PoseCache.Pose posed = PoseCache.getInstance().pose(model.layout(), model.bounds(), model.morphs(), layers, times, lod);
             GemRenderInstance instance = claim();
             instance.pose.set(matrix);

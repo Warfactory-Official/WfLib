@@ -5,9 +5,7 @@ import com.wf.wflib.colony.GlyphidDeathPacket;
 import com.wf.wflib.colony.api.EntityGlyphid;
 import com.wf.wflib.colony.api.GlyphidCaste;
 import com.wf.wflib.colony.glyphid.GlyphidSkeleton;
-import com.wf.wflib.fx.api.Blood;
-import com.wf.wflib.fx.api.FlywheelEffectManager;
-import com.wf.wflib.fx.api.WFBursts;
+import com.wf.wflib.colony.glyphid.GlyphidAnatomy;
 import com.wf.wflib.physics.api.BoxBuffer;
 import com.wf.wflib.physics.api.ChunkCollisionCache;
 import com.wf.wflib.ragdoll.api.sim.Ragdoll;
@@ -40,18 +38,17 @@ final class GlyphidCorpse implements Ragdoll.World {
     private static final double GRAVITY = 0.08 * 20 * 20;
     /** Severed piece: extra m/s along the force; tumble rad/s = {@code (CUT_SPIN + PIECE_SPIN x throw) x [0.6, 1]}. */
     private static final double CUT_FLING = 0.5, CUT_SPIN = 12.0, PIECE_SPIN = 2.0;
-    /** Stump bleeding: ticks, drop every, drops per, trail splat spacing blocks, splat size. */
-    private static final int BLEED_TICKS = 160, DRIP_EVERY = 3, DRIPS = 2, MAX_STUMPS = 4;
-    private static final double SPLAT_SPACING = 0.45;
-    private static final float SPLAT_SIZE = 0.35f;
+    /** Stump bleeding, ticks: whole, spurting, between drips; puddle once fallen. */
+    private static final int BLEED_TICKS = 160, SPURT_TICKS = 50, DRIP_EVERY = 4, PUDDLE_AT = 35, MAX_STUMPS = 4;
     /** Blast: random limb spin rad/s per m/s of throw. */
     private static final double BLAST_SPIN = 0.6;
     /** Blood sprays per corpse; a blast severs ~10 joints => one each = a cloud. */
     private static final int MAX_SPRAYS = 3;
     private int sprays;
-    /** Sim bodies bleeding at a stump; last trail splat per stump. */
+    /** Sim bodies bleeding at a stump. */
     private int[] stumps = new int[0];
-    private double[] splatAt = new double[0];
+    /** Hit, blown or cut; not burnt or poisoned. */
+    private boolean bled;
 
     final int entity;
     /** Severed part, not a corpse: never hides the entity. */
@@ -173,7 +170,9 @@ final class GlyphidCorpse implements Ragdoll.World {
         if (piece) {
             tumble((1 << bodies.length) - 1, (CUT_SPIN + PIECE_SPIN * throwSpeed) * (0.6 + 0.4 * random.nextDouble()),
                     random);
-            bleed(sim.skeleton.root);
+            if (!GlyphidAnatomy.partOf(bodies[0]).isWing()) {
+                bleed(sim.skeleton.root);
+            }
         } else if (struck < 0 && throwSpeed > 0) {
             for (int i = 0; i < bodies.length; i++) {
                 if (bodies[i] >= GlyphidSkeleton.LEG_UPPER) {
@@ -188,7 +187,8 @@ final class GlyphidCorpse implements Ragdoll.World {
                 sever(joints[j], random, d);
             }
         }
-        if (piece) {
+        bled = stumps.length > 0 || !piece && (struck >= 0 || throwSpeed > 0);
+        if (piece && stumps.length > 0) {
             spray(sim.x[0], sim.x[1], sim.x[2], 1.0 + throwSpeed * CUT_FLING, random);
         }
         System.arraycopy(sim.x, 0, prevX, 0, prevX.length);
@@ -223,8 +223,7 @@ final class GlyphidCorpse implements Ragdoll.World {
         if (sprays++ >= MAX_SPRAYS) {
             return;
         }
-        FlywheelEffectManager.spawn(WFBursts.bloodSpray(level, x, y, z, (float) (0.3 * scale), (float) (0.15 * fling),
-                Blood.GLYPHID, random));
+        GlyphidBlood.burst(x, y, z, 0, 0, 0, (float) Math.min(1, 0.35 + 0.08 * fling), 1, random);
     }
 
     /** Sim bodies hanging below {@code body} through uncut joints, as a mask. */
@@ -278,30 +277,27 @@ final class GlyphidCorpse implements Ragdoll.World {
         }
         stumps = java.util.Arrays.copyOf(stumps, stumps.length + 1);
         stumps[stumps.length - 1] = body;
-        splatAt = java.util.Arrays.copyOf(splatAt, splatAt.length + 3);
-        java.util.Arrays.fill(splatAt, splatAt.length - 3, splatAt.length, Double.NaN);
     }
 
-    /** Drops off each stump; splats every {@link #SPLAT_SPACING} it travels => trail. */
+    /** Stumps spurt, then drip; whatever bled leaves a puddle where it comes to lie. */
     private void drip() {
-        if (age > BLEED_TICKS || age % DRIP_EVERY != 0 || stumps.length == 0) {
+        RandomSource random = level.random;
+        if (age == PUDDLE_AT && bled) {
+            GlyphidBlood.puddle(sim.x[0], sim.x[1], sim.x[2], !piece, random);
+        }
+        if (age > BLEED_TICKS) {
             return;
         }
-        RandomSource random = level.random;
-        for (int s = 0; s < stumps.length; s++) {
-            int b = stumps[s] * 3;
-            double x = sim.x[b], y = sim.x[b + 1], z = sim.x[b + 2];
-            FlywheelEffectManager.spawn(WFBursts.bloodDrops(level, x, y, z, sim.v[b], sim.v[b + 1], sim.v[b + 2], DRIPS,
-                    Blood.GLYPHID, random));
-            int o = s * 3;
-            double dx = x - splatAt[o], dz = z - splatAt[o + 2];
-            if (Double.isNaN(splatAt[o]) || dx * dx + dz * dz > SPLAT_SPACING * SPLAT_SPACING * scale * scale) {
-                FlywheelEffectManager.spawn(WFBursts.bloodSplat(level, x, y, z, (float) (SPLAT_SIZE * scale) * (0.7f
-                        + 0.6f * random.nextFloat()), Blood.GLYPHID, random));
-                splatAt[o] = x;
-                splatAt[o + 1] = y;
-                splatAt[o + 2] = z;
+        float spurt = Math.max(0, 1 - age / (float) SPURT_TICKS);
+        for (int i = 0; i < stumps.length; i++) {
+            if (spurt == 0 && (age + i) % DRIP_EVERY != 0) {
+                continue;
             }
+            int b = stumps[i] * 3, r = sim.skeleton.root * 3;
+            double dx = sim.x[b] - sim.x[r], dy = sim.x[b + 1] - sim.x[r + 1], dz = sim.x[b + 2] - sim.x[r + 2];
+            double k = 1 / Math.max(1.0e-3, Math.sqrt(dx * dx + dy * dy + dz * dz));
+            GlyphidBlood.stump(sim.x[b], sim.x[b + 1], sim.x[b + 2], dx * k, dy * k, dz * k, sim.v[b], sim.v[b + 1], sim.v[b + 2],
+                    spurt, random);
         }
     }
 

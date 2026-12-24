@@ -40,6 +40,7 @@ import com.wf.wflib.recon.api.ReconTargets;
 import com.wf.wflib.recon.api.SignatureProviders;
 import com.wf.wflib.sim.api.SimKinds;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.sounds.SoundEvent;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobCategory;
 import net.minecraft.world.item.BlockItem;
@@ -124,6 +125,11 @@ public final class ColonySystem implements WFSystem {
                 MobCategory.MISC).sized(0.6F, 1.8F).clientTrackingRange(8).updateInterval(Integer.MAX_VALUE)
                 .build("debug_dummy"));
         entities.register(modBus);
+        DeferredRegister<SoundEvent> sounds = DeferredRegister.create(Registries.SOUND_EVENT, WFLib.MODID);
+        for (String name : new String[]{"hurt", "splat", "plate", "sever", "death", "wings"}) {
+            sounds.register("glyphid." + name, SoundEvent::createVariableRangeEvent);
+        }
+        sounds.register(modBus);
         modBus.addListener(EntityAttributeCreationEvent.class, ColonySystem::registerAttributes);
 
         DeferredRegister<Block> blocks = DeferredRegister.create(Registries.BLOCK, WFLib.MODID);

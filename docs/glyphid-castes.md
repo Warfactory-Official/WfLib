@@ -26,3 +26,4 @@ join + `/reload`; integrated server keeps its own table).
 - Skin = client resource pack texture; missing => base skin, logged. Sim tier wire: caste `index` byte => <= 256 castes.
 - Divergence: nuclear arming no longer tells nearby scouts to retreat (upstream quirk).
 - Gaps: superseded skin sheets cached until a resource reload; tactics cover sabotage / siege / breach only; leap, slam, breath, bombard (unordered) stay autonomous.
+- Feeding: bodies hauled `<=` 60 s, all carriers together, then eaten where they lie => a dead player's gear may end up at the nest. Feeding bugs notice players at `senses.range`, not the extended range: the respawned victim would end every meal.

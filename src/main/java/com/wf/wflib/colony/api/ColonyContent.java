@@ -2,6 +2,8 @@ package com.wf.wflib.colony.api;
 
 import com.wf.wflib.colony.glyphid.EntityGlyphidBomb;
 import com.wf.wflib.colony.debug.EntityDebugDummy;
+import java.util.function.Supplier;
+import net.minecraft.sounds.SoundEvent;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.EntityType;
@@ -30,6 +32,15 @@ public final class ColonyContent {
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<GlyphidSpawnerBlockEntity>> GLYPHID_SPAWNER_BE =
             DeferredHolder.create(Registries.BLOCK_ENTITY_TYPE, id("glyphid_spawner"));
 
+    /** Voice of a wound, over {@link #GLYPHID_SPLAT}. */
+    public static final Supplier<SoundEvent> GLYPHID_HURT = sound("hurt");
+    public static final Supplier<SoundEvent> GLYPHID_SPLAT = sound("splat");
+    /** Hit the plates stopped; plate knocked off. */
+    public static final Supplier<SoundEvent> GLYPHID_PLATE = sound("plate");
+    public static final Supplier<SoundEvent> GLYPHID_SEVER = sound("sever");
+    public static final Supplier<SoundEvent> GLYPHID_DEATH = sound("death");
+    public static final Supplier<SoundEvent> GLYPHID_WINGS = sound("wings");
+
     private ColonyContent() {
     }
 
@@ -47,5 +58,9 @@ public final class ColonyContent {
 
     private static DeferredHolder<Item, Item> item(String path) {
         return DeferredHolder.create(Registries.ITEM, id(path));
+    }
+
+    private static Supplier<SoundEvent> sound(String name) {
+        return DeferredHolder.create(Registries.SOUND_EVENT, id("glyphid." + name));
     }
 }

@@ -1082,7 +1082,6 @@ com.wf.wflib.colony.api.ColonyContent -> net.neoforged.neoforge.registries.Defer
 com.wf.wflib.colony.api.EntityGlyphid -> net.minecraft.nbt.CompoundTag#<init>
 com.wf.wflib.colony.api.EntityGlyphid -> net.minecraft.network.syncher.SynchedEntityData#defineId
 com.wf.wflib.colony.api.EntityGlyphid -> net.minecraft.server.level.ServerLevel#getEntity
-com.wf.wflib.colony.api.EntityGlyphid -> net.minecraft.util.Mth#lengthSquared
 com.wf.wflib.colony.api.EntityGlyphid -> net.minecraft.world.effect.MobEffectInstance#<init>
 com.wf.wflib.colony.api.EntityGlyphid -> net.minecraft.world.entity.Entity#getTags
 com.wf.wflib.colony.api.EntityGlyphid -> net.minecraft.world.entity.Entity#moveTo

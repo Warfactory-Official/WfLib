@@ -3,6 +3,7 @@ package com.wf.wflib.colony.client;
 import com.wf.wflib.fx.api.FlywheelEffectManager;
 import com.wf.wflib.colony.api.GlyphidCaste;
 import com.wf.wflib.colony.api.GlyphidCastes;
+import com.wf.wflib.colony.glyphid.GlyphidMotion;
 import com.wf.wflib.colony.SimGlyphidSyncPacket;
 import java.util.Arrays;
 import net.minecraft.client.Minecraft;
@@ -21,14 +22,12 @@ public final class SimGlyphids {
     /** Idle ticks before flywheel effect retires. */
     private static final int IDLE_TICKS = 60;
 
-    /**
-     * @param walk accumulated walk phase, carried across updates by id. Vanilla: entity field
-     *      {@code walkAnimation}; here derived from distance moved (same input).
-     */
+    /** @param walk gait radians, carried across updates by id; derived from distance moved */
     public record Ghost(int id, GlyphidCaste caste,
                         double prevX, double prevY, double prevZ,
                         double x, double y, double z,
-                        float prevYaw, float yaw, float walk, int light) {
+                        float prevYaw, float yaw, float prevWalk, float walk,
+                        float prevStride, float stride, int light) {
 
         public double lerpX(float alpha) {
             return prevX + (x - prevX) * alpha;
@@ -44,6 +43,14 @@ public final class SimGlyphids {
 
         public float lerpYaw(float alpha) {
             return prevYaw + Mth.wrapDegrees(yaw - prevYaw) * alpha;
+        }
+
+        public float lerpWalk(float alpha) {
+            return prevWalk + (walk - prevWalk) * alpha;
+        }
+
+        public float lerpStride(float alpha) {
+            return prevStride + (stride - prevStride) * alpha;
         }
     }
 
@@ -99,11 +106,13 @@ public final class SimGlyphids {
             double fromY = was == null ? y : was.y;
             double fromZ = was == null ? z : was.z;
             float fromYaw = was == null ? yaw : was.yaw;
-            float walk = was == null ? 0.0f
-                    : (float) ((was.walk + Math.hypot(x - fromX, z - fromZ) * 4.0) % (Math.PI * 2.0));
+            double moved = Math.hypot(x - fromX, z - fromZ);
+            float stride = moved > 0 ? 1.0f : 0.0f, fromStride = was == null ? stride : was.stride;
+            float fromWalk = was == null ? 0.0f : (float) (was.walk % (Math.PI * 2.0));
+            float walk = fromWalk + (float) (moved / caste.scale() * GlyphidMotion.radiansPerBlock(1));
 
             next[i++] = new Ghost(entry.id(), caste,
-                    fromX, fromY, fromZ, x, y, z, fromYaw, yaw, walk,
+                    fromX, fromY, fromZ, x, y, z, fromYaw, yaw, fromWalk, walk, fromStride, stride,
                     LevelRenderer.getLightColor(clientLevel, BlockPos.containing(x, y, z)));
         }
 

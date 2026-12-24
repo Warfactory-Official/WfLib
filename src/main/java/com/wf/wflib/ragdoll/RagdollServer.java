@@ -83,6 +83,10 @@ public final class RagdollServer {
     private static final double CARRIER_TOP = 1.15, CARRIER_HALF = 0.15;
     /** Carrier further than this from the lifted body => let go (teleport, knockback). */
     private static final double CARRY_SLIP = 3.0;
+    /** Dragged limb's slope toward the mouth, rise per run. */
+    private static final double DRAG_RISE = 0.35;
+    /** Share of the wrong twist taken out per tick. */
+    private static final double DRAG_ROLL = 0.15;
 
     private static final class Body implements Ragdoll.World {
         final LivingEntity entity;
@@ -102,6 +106,11 @@ public final class RagdollServer {
         boolean sentRest;
         long epoch = -1, support;
         LivingEntity carrier;
+        /** Gripped body; {@link Skeleton#TORSO} = shouldered, else dragged by it. */
+        int held;
+        double reach, height;
+        /** Dragged on its back. */
+        boolean faceUp;
         /** Non-null: {@link GetUp} writes the sim, physics rests, hits are held. */
         GetUp getUp;
         int lift;
@@ -134,7 +143,7 @@ public final class RagdollServer {
                 flat[i * 6 + 4] = buffer.maxY(i);
                 flat[i * 6 + 5] = buffer.maxZ(i);
             }
-            if (carrier != null && lift >= LIFT_TICKS) {
+            if (carrier != null && held == Skeleton.TORSO && lift >= LIFT_TICKS) {
                 double r = CARRIER_HALF;
                 flat[n * 6] = carrier.getX() - r;
                 flat[n * 6 + 1] = carrier.getY();
@@ -528,6 +537,22 @@ public final class RagdollServer {
 
     /** {@code carrier} null => let go. Refused: no free running body, already carried, carrier ragdolled. */
     public static boolean carry(LivingEntity entity, LivingEntity carrier) {
+        return hold(entity, carrier, Skeleton.TORSO, 0, 0);
+    }
+
+    /** {@code part} held by its far end {@code reach} ahead of the carrier, {@code height} up; the rest drags. */
+    public static boolean drag(LivingEntity entity, LivingEntity carrier, int part, double reach, double height) {
+        return hold(entity, carrier, part, reach, height);
+    }
+
+    /** Centre of a running body's {@code part}; null when it is not simulating. */
+    public static Vec3 part(LivingEntity entity, int part) {
+        Body body = BODIES.get(entity.getId());
+        return body == null || body.sim == null ? null
+                : new Vec3(body.sim.x[part * 3], body.sim.x[part * 3 + 1], body.sim.x[part * 3 + 2]);
+    }
+
+    private static boolean hold(LivingEntity entity, LivingEntity carrier, int part, double reach, double height) {
         LOCK.lock();
         try {
             Body body = BODIES.get(entity.getId());
@@ -544,9 +569,15 @@ public final class RagdollServer {
             }
             fallBack(body);
             body.carrier = carrier;
+            body.held = part;
+            body.reach = reach;
+            body.height = height;
+            int t = Skeleton.TORSO * 4;
+            double[] q = body.sim.q;
+            body.faceUp = new Quaterniond(q[t], q[t + 1], q[t + 2], q[t + 3]).transform(new Vector3d(0, 0, -1)).y >= 0;
             body.lift = 0;
-            System.arraycopy(body.sim.x, Skeleton.TORSO * 3, body.liftFrom, 0, 3);
-            System.arraycopy(body.sim.q, Skeleton.TORSO * 4, body.liftFrom, 3, 4);
+            System.arraycopy(body.sim.x, part * 3, body.liftFrom, 0, 3);
+            System.arraycopy(body.sim.q, part * 4, body.liftFrom, 3, 4);
             return true;
         } finally {
             LOCK.unlock();
@@ -570,6 +601,10 @@ public final class RagdollServer {
         LivingEntity c = body.carrier;
         double yaw = Math.toRadians(c.yBodyRot);
         double fx = -Math.sin(yaw), fz = Math.cos(yaw), rx = -fz, rz = fx;
+        if (body.held != Skeleton.TORSO) {
+            dragTarget(body, fx, fz);
+            return;
+        }
         double ct = Math.cos(CARRY_TILT), st = Math.sin(CARRY_TILT);
         // y (to the feet) forward-up; front (+z, measured: legs only flex toward it) down; x = y cross z.
         Matrix3d m = new Matrix3d(-rx, 0, -rz, fx * ct, st, fz * ct, fx * st, -ct, fz * st);
@@ -601,6 +636,36 @@ public final class RagdollServer {
         for (int i = 3; i < 7; i++) {
             t[i] *= n;
         }
+    }
+
+    /** Far end of the held limb in the carrier's mouth, limb turned the short way onto the pull. Its front eased up / down: any other twist props the torso upright. */
+    private static void dragTarget(Body body, double fx, double fz) {
+        LivingEntity c = body.carrier;
+        double[] q = body.sim.q, t = body.target;
+        int o = body.held * 4;
+        double ease = Math.min(1, (body.lift + 1) / (double) LIFT_TICKS);
+        Quaterniond rot = new Quaterniond(q[o], q[o + 1], q[o + 2], q[o + 3]);
+        Vector3d down = rot.transform(new Vector3d(0, 1, 0));
+        Vector3d pull = new Vector3d(-fx, DRAG_RISE, -fz).normalize();
+        new Quaterniond().rotationTo(down, pull).slerp(new Quaterniond(), 1 - ease * 0.5).mul(rot, rot).normalize();
+        rot.transform(0, 1, 0, down);
+        Vector3d front = rot.transform(new Vector3d(0, 0, -1));
+        Vector3d want = new Vector3d(0, body.faceUp ? 1 : -1, 0);
+        want.fma(-want.dot(down), down);
+        if (want.lengthSquared() > 1.0e-4) {
+            double twist = front.angleSigned(want.normalize(), down);
+            new Quaterniond().rotationAxis(twist * DRAG_ROLL, down.x, down.y, down.z).mul(rot, rot).normalize();
+        }
+        double half = skeleton().half[body.held][1];
+        double[] at = {c.getX() + fx * body.reach - down.x * half, c.getY() + body.height - down.y * half,
+                c.getZ() + fz * body.reach - down.z * half};
+        for (int i = 0; i < 3; i++) {
+            t[i] = body.liftFrom[i] + (at[i] - body.liftFrom[i]) * ease;
+        }
+        t[3] = rot.x;
+        t[4] = rot.y;
+        t[5] = rot.z;
+        t[6] = rot.w;
     }
 
     /** @return the body hit */
@@ -692,7 +757,7 @@ public final class RagdollServer {
     private static boolean holds(LivingEntity c, Body body) {
         Body own = BODIES.get(c.getId());
         return !c.isRemoved() && c.isAlive() && !c.isSpectator() && c.level() == body.level && (own == null || own.sim == null)
-                && (body.lift < LIFT_TICKS || c.distanceToSqr(body.entity) < CARRY_SLIP * CARRY_SLIP);
+                && (body.lift < LIFT_TICKS || c.distanceToSqr(body.entity) < Mth.square(CARRY_SLIP + body.reach));
     }
 
     /** Pose + velocity + held hits from {@code p}; the track is {@code body}'s. */
@@ -774,7 +839,7 @@ public final class RagdollServer {
         }
         if (body.carrier != null) {
             carryTarget(body);
-            sim.grip(Skeleton.TORSO, body.target);
+            sim.grip(body.held, body.target);
             body.lift++;
         }
         if (body.carrier != null) {

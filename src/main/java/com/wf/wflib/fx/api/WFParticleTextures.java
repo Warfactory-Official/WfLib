@@ -16,12 +16,6 @@ public final class WFParticleTextures {
     static final ResourceLocation BLOOD_SPLAT =
             Ids.of(WFLib.MODID, "textures/particle/blood_splat.png");
 
-    static final ResourceLocation GLYPHID_BLOOD_DROP =
-            Ids.of(WFLib.MODID, "textures/particle/glyphid_blood_drop.png");
-
-    static final ResourceLocation GLYPHID_BLOOD_SPLAT =
-            Ids.of(WFLib.MODID, "textures/particle/glyphid_blood_splat.png");
-
     public static final ResourceLocation MIST_SOFT =
             Ids.of(WFLib.MODID, "textures/particle/mist_soft.png");
 

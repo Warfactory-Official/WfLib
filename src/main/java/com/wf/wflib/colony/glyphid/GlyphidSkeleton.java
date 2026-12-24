@@ -10,9 +10,9 @@ import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
- * Glyphid ragdoll: 3-piece torso, 6 two-segment legs, 2 three-segment arms, mandibles. Mesh units, mesh frame = {@code glyphid.glb}
+ * Glyphid ragdoll: 3-piece torso, 6 two-segment legs, 2 three-segment arms, mandibles, a wing pair per side. Mesh units, mesh frame = {@code glyphid.glb}
  * (+x left, +y up, +z forward); 1 unit = 1 block at scale 1. Body frame: y along limb / spine (front -> back), x = hinge
- * axis. Joint zero = walk clip base angles.
+ * axis. Joint zero = {@link GlyphidMotion} stance.
  */
 public final class GlyphidSkeleton {
 
@@ -22,7 +22,9 @@ public final class GlyphidSkeleton {
     /** + side: 0 left, 1 right. */
     public static final int ARM_UPPER = 15, ARM_MID = 17, ARM_LOWER = 19;
     public static final int MANDIBLES = 21;
-    public static final int BODIES = 22;
+    /** + side: fore and hind wing as one plate, rigged to the fore one; {@link GlyphidAnatomy} drops them off the wingless. */
+    public static final int WING = 22;
+    public static final int BODIES = 24;
     /** Every body. */
     public static final int ALL = (1 << BODIES) - 1;
 
@@ -73,7 +75,7 @@ public final class GlyphidSkeleton {
                 new double[]{0.28, 0.28, 0.295}, 0.27);
         PARTS[WAIST] = new Part("body", new Vector3d(), frame(spine, 0, 0.5, -0.375), new Matrix4d(),
                 new double[]{0.19, 0.125, 0.19}, 0.05);
-        PARTS[ABDOMEN] = new Part("body", new Vector3d(), frame(spine, 0, 0.51, -0.935), new Matrix4d(),
+        PARTS[ABDOMEN] = new Part("abdomen", new Vector3d(0, 0.5, -0.5), frame(spine, 0, 0.51, -0.935), new Matrix4d(),
                 new double[]{0.33, 0.455, 0.32}, 0.32);
         PARTS[MANDIBLES] = new Part("head", new Vector3d(0, 0.5, 0.25), frame(spine, 0, 0.5, 0.4375), new Matrix4d(),
                 new double[]{0.19, 0.19, 0.19}, 0.02);
@@ -82,11 +84,10 @@ public final class GlyphidSkeleton {
         for (int i = 0; i < 6; i++) {
             boolean left = i < 3;
             double side = left ? 1 : -1;
-            double yaw = left ? i * 30.0 - 15.0 : (i - 3) * 30.0 - 45.0;
             String name = (left ? "leg_l" : "leg_r") + (i % 3);
             // y -> outward, x -> hinge (z, mirrored), z -> +y both sides.
             Matrix4d leg = axes(0, 0, side, side, 0, 0);
-            Matrix4d upperRest = about(hub, new Matrix4d().rotateY(Math.toRadians(yaw)).rotateZ(Math.toRadians(LIFT * side)));
+            Matrix4d upperRest = about(hub, new Matrix4d().rotateY(Math.toRadians(GlyphidMotion.yaw(i))).rotateZ(Math.toRadians(LIFT * side)));
             Vector3d knee = new Vector3d(KNEE_X * side, HUB_Y, 0);
             Matrix4d lowerRest = new Matrix4d(upperRest).mul(about(knee, new Matrix4d().rotateZ(Math.toRadians(-BEND * side))));
             PARTS[LEG_UPPER + i] = new Part(name + "_upper", hub, frame(leg, 0.3125 * side, 0.219, 0), upperRest,
@@ -114,6 +115,16 @@ public final class GlyphidSkeleton {
                     new double[]{0.1, 0.4375, 0.094}, 0.025);
         }
 
+        for (int s = 0; s < 2; s++) {
+            double side = s == 0 ? 1 : -1;
+            Vector3d root = new Vector3d(0.14 * side, 0.8, -0.2);
+            float[] w = GlyphidMotion.wing(false, 0, 0, new float[4]);
+            Matrix4d folded = about(root, new Matrix4d().rotateY(w[0] * side).rotateZ(w[1] * side));
+            // Axes as the legs: y -> outward, x -> flap hinge.
+            PARTS[WING + s] = new Part(s == 0 ? "wing_l_fore" : "wing_r_fore", root,
+                    frame(axes(0, 0, side, side, 0, 0), 1.046 * side, 0.8, -0.416), folded, new double[]{0.405, 0.92, 0.04}, 0.01);
+        }
+
         JointSpec[] specs = new JointSpec[BODIES - 1];
         int k = 0;
         specs[k++] = new JointSpec(THORAX, WAIST, Skeleton.Kind.BALL, new Vector3d(0, 0.5, -0.25),
@@ -136,6 +147,12 @@ public final class GlyphidSkeleton {
         }
         specs[k++] = new JointSpec(THORAX, MANDIBLES, Skeleton.Kind.BALL, new Vector3d(PARTS[MANDIBLES].pivot),
                 new double[]{-10, 10, -10, 10, -5, 5}, new double[]{0, 0}, 5, 50);
+        for (int s = 0; s < 2; s++) {
+            // Sweep: forward from folded, never across the back.
+            double[] limits = s == 0 ? new double[]{-10, 60, -85, 8, -25, 25} : new double[]{-10, 60, -8, 85, -25, 25};
+            specs[k++] = new JointSpec(THORAX, WING + s, Skeleton.Kind.BALL, new Vector3d(PARTS[WING + s].pivot), limits,
+                    new double[]{4, s == 0 ? -30 : 30}, 0.3, 6);
+        }
         SPECS = specs;
         JOINTS = specs.length;
         JOINT_PARENT = new int[JOINTS];
@@ -229,12 +246,12 @@ public final class GlyphidSkeleton {
         return out.setFromNormalized(m.get3x3(new Matrix3d()).scale(s));
     }
 
-    /** Body nearest {@code meshPoint} at joint zero. */
-    public static int nearest(Vector3d meshPoint) {
+    /** Body of mask {@code bodies} nearest {@code meshPoint} at joint zero. */
+    public static int nearest(Vector3d meshPoint, int bodies) {
         int best = THORAX;
         double bestD = Double.MAX_VALUE;
         Vector3d c = new Vector3d();
-        for (int i = 0; i < BODIES; i++) {
+        for (int i : indices(bodies)) {
             PARTS[i].frame().getTranslation(c);
             double d = c.distanceSquared(meshPoint);
             if (d < bestD) {

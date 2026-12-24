@@ -64,7 +64,7 @@ public final class GlyphidRagdolls {
                 push = strike.dir.scale(Math.min(PUSH_BASE + PUSH_PER * k, PUSH_MAX));
                 Vector3d mesh = new Vector3d(strike.at.x - bug.getX(), strike.at.y - bug.getY(), strike.at.z - bug.getZ())
                         .rotateY(Math.toRadians(bug.yBodyRot)).div(s);
-                body = GlyphidSkeleton.nearest(mesh);
+                body = GlyphidSkeleton.nearest(mesh, GlyphidAnatomy.bodies(bug.lost()));
                 if (dismember) {
                     int j = Math.max(GlyphidSkeleton.PARENT_JOINT[body], 0);
                     cuts |= 1 << j;

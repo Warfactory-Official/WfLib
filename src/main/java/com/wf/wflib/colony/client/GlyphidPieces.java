@@ -32,7 +32,9 @@ final class GlyphidPieces {
         ARM_MID_L("arm_l_mid_mesh"),
         ARM_MID_R("arm_r_mid_mesh"),
         ARM_LOWER_L("arm_l_lower_mesh", "arm_l_armor"),
-        ARM_LOWER_R("arm_r_lower_mesh", "arm_r_armor");
+        ARM_LOWER_R("arm_r_lower_mesh", "arm_r_armor"),
+        WING_L(GlyphidWings.meshes(0)),
+        WING_R(GlyphidWings.meshes(1));
 
         static final Kind[] VALUES = values();
 
@@ -61,6 +63,8 @@ final class GlyphidPieces {
         BY_BODY[GlyphidSkeleton.ARM_LOWER] = Kind.ARM_LOWER_L;
         BY_BODY[GlyphidSkeleton.ARM_LOWER + 1] = Kind.ARM_LOWER_R;
         BY_BODY[GlyphidSkeleton.MANDIBLES] = Kind.MANDIBLES;
+        BY_BODY[GlyphidSkeleton.WING] = Kind.WING_L;
+        BY_BODY[GlyphidSkeleton.WING + 1] = Kind.WING_R;
     }
 
     private GlyphidPieces() {
@@ -122,6 +126,7 @@ final class GlyphidPieces {
                 out.add("leg_" + s + i + "_lower_mesh");
             }
         }
+        out.addAll(GlyphidWings.MESHES);
         return List.copyOf(out);
     }
 }
