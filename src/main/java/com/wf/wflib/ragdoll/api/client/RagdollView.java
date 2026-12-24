@@ -16,4 +16,14 @@ public final class RagdollView {
     public static @Nullable double[][] head(Entity entity, float partialTick) {
         return RagdollClient.headFrame(entity, partialTick);
     }
+
+    /** {@code viewer}'s camera rides the ragdolled {@code body}: first person its eyes, third person round its chest. Nulls end it. */
+    public static void follow(@Nullable Entity viewer, @Nullable Entity body) {
+        RagdollClient.follow(viewer, body);
+    }
+
+    /** First person camera inside {@code body}'s head by {@link #follow}. */
+    public static boolean inside(Entity body) {
+        return RagdollClient.inside(body);
+    }
 }

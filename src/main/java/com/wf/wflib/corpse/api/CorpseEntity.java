@@ -118,6 +118,8 @@ public class CorpseEntity extends LivingEntity implements Leashable {
     private int emptyAge = -1;
     private @Nullable double[] savedBody;
     private @Nullable GameProfile profile;
+    /** Render thread, during one draw: camera inside the head => nothing worn on it. */
+    public boolean headHidden;
     private @Nullable LeashData leashData;
     private int burnAge;
     private int bites, haulAge;
@@ -205,7 +207,7 @@ public class CorpseEntity extends LivingEntity implements Leashable {
     }
 
     public ItemStack mask() {
-        return entityData.get(MASK);
+        return headHidden ? ItemStack.EMPTY : entityData.get(MASK);
     }
 
     public List<Entry> entries() {
@@ -570,6 +572,9 @@ public class CorpseEntity extends LivingEntity implements Leashable {
 
     @Override
     public ItemStack getItemBySlot(EquipmentSlot slot) {
+        if (headHidden && slot == EquipmentSlot.HEAD) {
+            return ItemStack.EMPTY;
+        }
         return switch (slot.getType()) {
             case HAND -> hands.get(slot.getIndex());
             case HUMANOID_ARMOR -> armor.get(slot.getIndex());

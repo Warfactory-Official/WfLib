@@ -1,5 +1,6 @@
 package com.wf.wflib.ragdoll.client;
 
+import com.wf.wflib.platform.world.Levels;
 import com.wf.wflib.ragdoll.RagdollPackets;
 import com.wf.wflib.ragdoll.RagdollServer;
 import com.wf.wflib.ragdoll.RagdollStore;
@@ -13,9 +14,13 @@ import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.ViewportEvent;
 import org.jetbrains.annotations.Nullable;
+import org.joml.Matrix3d;
+import org.joml.Quaterniond;
+import org.joml.Vector3d;
 
 import java.util.Iterator;
 import java.util.Map;
+import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
 
 public final class RagdollClient {
@@ -69,6 +74,43 @@ public final class RagdollClient {
         }
     }
 
+    /** Seconds from the viewer's own look to the body's head. */
+    private static final double TURN = 0.3;
+    private static @Nullable Entity viewer, worn;
+    private static long wornSince;
+
+    public static void follow(@Nullable Entity by, @Nullable Entity body) {
+        viewer = by;
+        worn = body;
+        wornSince = System.nanoTime();
+    }
+
+    public static boolean inside(Entity body) {
+        Minecraft mc = Minecraft.getInstance();
+        return body == worn && mc.getCameraEntity() == viewer && mc.options.getCameraType().isFirstPerson();
+    }
+
+    private static Entity seen(Entity entity) {
+        return worn != null && entity == viewer ? worn : entity;
+    }
+
+    /** Blended as one rotation: yaw and roll swap when the face points up or down. */
+    private static void headLook(ViewportEvent.ComputeCameraAngles event) {
+        double[][] head = headFrame(worn, (float) event.getPartialTick());
+        if (head == null) {
+            return;
+        }
+        Vector3d back = new Vector3d(head[1]).negate(), up = new Vector3d(head[2]);
+        Quaterniond to = new Quaterniond().setFromNormalized(new Matrix3d(new Vector3d(up).cross(back), up, back));
+        double w = Math.min(1, (System.nanoTime() - wornSince) * 1.0e-9 / TURN);
+        Vector3d e = new Quaterniond()
+                .rotationYXZ(Math.PI - Math.toRadians(event.getYaw()), -Math.toRadians(event.getPitch()), -Math.toRadians(event.getRoll()))
+                .slerp(to, w * w * (3 - 2 * w)).getEulerAnglesYXZ(new Vector3d());
+        event.setYaw((float) (180 - Math.toDegrees(e.y)));
+        event.setPitch((float) -Math.toDegrees(e.x));
+        event.setRoll((float) -Math.toDegrees(e.z));
+    }
+
     public static void onLogout(ClientPlayerNetworkEvent.LoggingOut event) {
         RagdollStore.of(true).clear();
     }
@@ -108,20 +150,38 @@ public final class RagdollClient {
     }
 
     public static void onCamera(ViewportEvent.ComputeCameraAngles event) {
+        if (worn != null && inside(worn)) {
+            headLook(event);
+            return;
+        }
         float now = rollO + (roll - rollO) * (float) event.getPartialTick();
         if (now != 0 && Minecraft.getInstance().options.getCameraType().isFirstPerson()) {
             event.setRoll(event.getRoll() + now);
         }
     }
 
-    /** Head / chest centre for the camera at render time and its weight, < 1 while released; null => not ragdolled. */
+    /** Third person pivot over the lowest body part; chest height => any step behind a lying body squeezes the camera into it. */
+    private static final double PIVOT = 1.5, CEILING = 0.2;
+
+    private static void raise(Entity body, float pt, double[] at) {
+        Vec3 chest = Vec3.ZERO.add(at[0], at[1], at[2]);
+        double top = Math.max(at[1], Mth.lerp(pt, body.yo, body.getY()) + PIVOT);
+        Vec3 roof = Levels.clip(body.level(), chest, chest.add(0, top + CEILING - at[1], 0)).getLocation();
+        at[1] = Math.max(at[1], roof.y - CEILING);
+    }
+
+    /** Head centre / pivot over the chest for the camera at render time and its weight, < 1 while released; null => not ragdolled. */
     public static @Nullable double[] view(Entity entity, float pt, boolean head) {
-        RagdollStore.Track track = RagdollStore.of(true).track(entity.getId());
+        Entity body = seen(entity);
+        RagdollStore.Track track = RagdollStore.of(true).track(body.getId());
         if (track == null || track.empty()) {
             return null;
         }
         double[] out = {0, 0, 0, track.weight(pt)};
         track.sample(pt).bodyCentre(RagdollServer.skeleton(), head ? Skeleton.HEAD : Skeleton.CHEST, out);
+        if (!head) {
+            raise(body, pt, out);
+        }
         return out;
     }
 }

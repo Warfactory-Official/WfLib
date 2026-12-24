@@ -6,6 +6,7 @@ import com.wf.wflib.backpack.api.client.BackpackLayer;
 import com.wf.wflib.core.api.WFSystems;
 import com.wf.wflib.corpse.api.CorpseEntity;
 import com.wf.wflib.ragdoll.api.Ragdolls;
+import com.wf.wflib.ragdoll.api.client.RagdollView;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.HumanoidModel;
 import net.minecraft.client.model.PlayerModel;
@@ -52,13 +53,16 @@ public final class CorpseRenderer extends LivingEntityRenderer<CorpseEntity, Pla
         }
         model = !corpse.skeleton() && skin(corpse).model() == PlayerSkin.Model.SLIM ? slim : wide;
         model.setAllVisible(true);
-        model.hat.visible = corpse.partShown(PlayerModelPart.HAT);
+        corpse.headHidden = RagdollView.inside(corpse);
+        model.head.visible = !corpse.headHidden;
+        model.hat.visible = !corpse.headHidden && corpse.partShown(PlayerModelPart.HAT);
         model.jacket.visible = corpse.partShown(PlayerModelPart.JACKET);
         model.leftPants.visible = corpse.partShown(PlayerModelPart.LEFT_PANTS_LEG);
         model.rightPants.visible = corpse.partShown(PlayerModelPart.RIGHT_PANTS_LEG);
         model.leftSleeve.visible = corpse.partShown(PlayerModelPart.LEFT_SLEEVE);
         model.rightSleeve.visible = corpse.partShown(PlayerModelPart.RIGHT_SLEEVE);
         super.render(corpse, yaw, pt, pose, buffers, light);
+        corpse.headHidden = false;
     }
 
     @Override

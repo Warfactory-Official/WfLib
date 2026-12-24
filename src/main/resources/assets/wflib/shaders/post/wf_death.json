@@ -1,0 +1,15 @@
+{
+    "targets": [ "wf_death_swap" ],
+    "passes": [
+        {
+            "name": "wflib:wf_death",
+            "intarget": "minecraft:main",
+            "outtarget": "wf_death_swap"
+        },
+        {
+            "name": "blit",
+            "intarget": "wf_death_swap",
+            "outtarget": "minecraft:main"
+        }
+    ]
+}

@@ -22,7 +22,8 @@ public abstract class MixinCameraRagdoll {
     @Shadow
     public abstract Vec3 getPosition();
 
-    @Inject(method = "setup", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/Camera;move(FFF)V", ordinal = 0))
+    /** Before the wall check, not the move: it measures from the pivot. */
+    @Inject(method = "setup", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/Camera;getMaxZoom(F)F", ordinal = 0))
     private void wflib$orbitChest(BlockGetter level, Entity entity, boolean detached, boolean mirror, float pt, CallbackInfo ci) {
         double[] chest = detached ? RagdollClient.view(entity, pt, false) : null;
         if (chest != null) {
