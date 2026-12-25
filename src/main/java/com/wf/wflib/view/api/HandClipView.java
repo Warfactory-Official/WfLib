@@ -6,6 +6,8 @@ import com.wf.gemrender.direct.DirectPass;
 import com.wf.gemrender.direct.DirectRenderer;
 import com.wf.gemrender.direct.DrawLook;
 import com.wf.gemrender.gltf.GemRenderGltfModel;
+import com.wf.gemrender.gltf.NodeTable;
+import com.wf.gemrender.texture.Paint;
 import com.wf.gemrender.texture.VariantUv;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
@@ -15,19 +17,29 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.InteractionHand;
 import net.neoforged.neoforge.client.event.RenderHandEvent;
 import net.neoforged.neoforge.client.event.ViewportEvent;
+import org.jetbrains.annotations.Nullable;
 import org.joml.Matrix4f;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
 
 /** First-person {@link HandClip} playback: vanilla hands cancelled, {@link PlayerArms} solved onto the fist tracks, props on their tracks. */
 public final class HandClipView {
-    /** Glb model following the clip's prop track {@code track}. */
+    /** Glb on the clip's prop tracks. */
     public static final class Prop {
+        @Nullable
         private final String track;
         private final ResourceLocation model;
         private ModelCache.Handle<GemRenderGltfModel> handle;
+        private GemRenderGltfModel posed;
+        private Matrix4f[] palette;
 
-        public Prop(String track, ResourceLocation model) {
+        /** Each node on the track of its name (tracks = node globals, view space); nodes without one hidden. */
+        public Prop(ResourceLocation model) {
+            this(null, model);
+        }
+
+        /** Whole model on {@code track}. */
+        public Prop(@Nullable String track, ResourceLocation model) {
             this.track = track;
             this.model = model;
         }
@@ -75,6 +87,12 @@ public final class HandClipView {
                 prop.handle = GemRenderModels.handle(prop.model);
             }
             GemRenderGltfModel model = prop.handle.get();
+            if (prop.track == null) {
+                if (model != null) {
+                    nodes(prop, model, clip, seconds, light);
+                }
+                continue;
+            }
             float[][] track = clip.prop(prop.track);
             float scale = track == null ? 0.0f : clip.scale(track, seconds);
             if (model == null || scale <= 0.0f) {
@@ -85,6 +103,26 @@ public final class HandClipView {
             DirectRenderer.submit(model, null, 0, POSE, light, OverlayTexture.NO_OVERLAY, 0xFFFFFFFF, DirectPass.HAND,
                     VariantUv.NONE, slot -> null, DrawLook.BODY);
         }
+    }
+
+    private static void nodes(Prop prop, GemRenderGltfModel model, HandClip clip, float seconds, int light) {
+        if (prop.posed != model) {
+            prop.posed = model;
+            prop.palette = model.newPalette();
+        }
+        NodeTable table = model.layout().nodeTable();
+        for (Matrix4f m : prop.palette) {
+            m.zero();
+        }
+        for (int slot = 0; slot < table.nodeCount(); slot++) {
+            float[][] track = clip.prop(table.nodeName(slot));
+            if (track != null) {
+                clip.sample(track, seconds, AT, HAND);
+                prop.palette[slot].translationRotateScale(AT, HAND, clip.scale(track, seconds));
+            }
+        }
+        DirectRenderer.submitPalette(model, prop.palette, null, VIEW, light, OverlayTexture.NO_OVERLAY, 0xFFFFFFFF,
+                DirectPass.HAND, VariantUv.NONE, slot -> null, DrawLook.BODY, Paint.NONE, 0, null);
     }
 
     /** Right-multiplies {@code VIEW} by the inverse of vanilla {@code bobView}: clip tracks are view-space, walking sway would stack on them. */
