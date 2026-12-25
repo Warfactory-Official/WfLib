@@ -10,9 +10,9 @@ import com.wf.gemrender.gltf.GemRenderGltfModel;
 import com.wf.gemrender.gltf.GltfPaletteLayout;
 import com.wf.wflib.core.api.WFLib;
 import com.wf.wflib.corpse.api.CorpseEntity;
+import com.wf.wflib.platform.gfx.PlayerJoints;
 import com.wf.wflib.platform.ids.Ids;
 import net.minecraft.client.model.EntityModel;
-import net.minecraft.client.model.PlayerModel;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.LivingEntity;
 import org.jetbrains.annotations.Nullable;
@@ -51,7 +51,7 @@ final class CorpseSkeleton {
             if (!eaten(entity)) {
                 return BodyRenderer.APPEARANCE.pose(entity, model, gltf, palette);
             }
-            if (!BodyRenderer.skin((PlayerModel<?>) model, SKIN)) {
+            if (!PlayerJoints.skin(model, SKIN)) {
                 return false;
             }
             if (gltf != resolved) {
