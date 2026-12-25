@@ -16,12 +16,18 @@ System `corpse`, requires `ragdoll`. API `corpse.api.Corpses`. Replaces Corpse (
 - keepInventory => corpse holds only what mods still drop.
 - Open Persistence body killed => `Corpses.take(save, profile, body)`: every kind `take`n from the loaded save; spawn task run only after OP's save write (failed write + spawned corpse => items twice).
 
-## Own death (`DeathView`)
+## Own sight (`DeathView`, API `corpse.api.client.OwnSight`)
+- Passing out, lying, dying, waking = one state (grey, close, blur, deafness): user ruling, no jump between downed and dead. WFMedical only reports depth. Second fade owner FORBIDDEN: its layer vanishes with the HUD at death => picture flashes bright.
+- Vanilla hurt tilt off while limp: bleeding out = many small health drops, each a kick.
+- `RenderGuiEvent.Pre` LOWEST, cancelled included: other mods' effects draw first, then the darkness.
+- Death: player track ends before the corpse's arrives => client holds the last head pose <= 0.5 s.
+- Check: `wf_death_clips` (films with sound), `wf_death_view`.
+
+## Own death
 - Vanilla death tilt, zoom, hand, HUD replaced until the death screen: user ruling.
 - Death screen swapped for a blank screen, not cancelled: cancelled => open inventory stays, tick reopens it without the cause of death.
 - Client drops the dead player at tick 20: camera entity stays the player, pose from the corpse (`RagdollView.follow`).
 - Dead player stays on the server 100 ticks, not 20: removal untracks every entity for them, own corpse included => camera back at standing height.
-- Check: `wf_death_view`.
 
 ## Traps
 - `CorpseSlot.take` MUST NOT sync: OP passes a connectionless `ServerPlayer`.

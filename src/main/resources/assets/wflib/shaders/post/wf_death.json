@@ -2,6 +2,18 @@
     "targets": [ "wf_death_swap" ],
     "passes": [
         {
+            "name": "wflib:wf_death_blur",
+            "intarget": "minecraft:main",
+            "outtarget": "wf_death_swap",
+            "uniforms": [ { "name": "Along", "values": [ 1.0, 0.0 ] } ]
+        },
+        {
+            "name": "wflib:wf_death_blur",
+            "intarget": "wf_death_swap",
+            "outtarget": "minecraft:main",
+            "uniforms": [ { "name": "Along", "values": [ 0.0, 1.0 ] } ]
+        },
+        {
             "name": "wflib:wf_death",
             "intarget": "minecraft:main",
             "outtarget": "wf_death_swap"
