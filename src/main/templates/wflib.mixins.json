@@ -89,6 +89,7 @@
     "cam.MixinParticleEngine",
     "cam.MixinRenderSectionSort",
     "ui.MixinMouseHandler",
+    "ui.MixinTrueTypeGlyphProvider",
     "audio.AccessorChannel",
     "audio.AccessorWeighedSoundEvents",
     "audio.MixinSoundEngine",

@@ -21,6 +21,7 @@ import com.wf.wflib.ui.api.widget.Flow;
 import com.wf.wflib.ui.api.widget.HudText;
 import com.wf.wflib.ui.api.widget.Icon;
 import com.wf.wflib.ui.api.widget.Image;
+import com.wf.wflib.ui.api.widget.KeyCap;
 import com.wf.wflib.ui.api.widget.Ladder;
 import com.wf.wflib.ui.api.widget.Line;
 import com.wf.wflib.ui.api.widget.ListView;
@@ -80,6 +81,7 @@ public final class BuiltinWidgets {
                 p.flag("shadow", true)));
         // TODO remove with the last dependent layout naming it
         add("hud_font", p -> p.widget("child"));
+        add("key_cap", p -> new KeyCap(p.template("text")));
         add("lit", p -> new Lit(p.widget("child")));
         add("when", p -> new When(p.expr("if"), p.widget("then"), p.widgetOrNull("else")));
         add("ammo_glyph", p -> new AmmoGlyph(p.number("size", 8), p.expr("alpha", "1"), p.flag("plain", false)));
