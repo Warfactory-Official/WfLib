@@ -391,14 +391,17 @@ public final class ChunkCollisionCache implements SectionSource {
         return SectionCollision.snapshot(chunkSections[index]);
     }
 
+    /** In use: read within this many ticks. > a sleeping body's solve interval, else each of its solves rebuilds every section. */
+    private static final int HOLD_TICKS = 40;
+
     /** Retained count that triggers the next eviction; raised while the working set exceeds budget. */
     private int evictAbove = MAX_SECTIONS;
     private int lastSweep;
 
     /**
      * Drops columns idle past RETAIN_TICKS (incl. empty-only: a never-loaded chunk gets no unload
-     * event), then LRU down to budget. Never evicts this tick's columns: a prepare-skipping reader
-     * via covers() would read them as air.
+     * event), then LRU down to budget, sparing columns read within {@link #HOLD_TICKS}. Never evicts this tick's columns: a
+     * prepare-skipping reader via covers() would read them as air.
      */
     private void evict(int now) {
         lastSweep = now;
@@ -413,7 +416,7 @@ public final class ChunkCollisionCache implements SectionSource {
             retained = countRetained();
             if (retained > MAX_SECTIONS) {
                 Column[] idle = columns.values().stream()
-                        .filter(column -> column.lastUseTick < now)
+                        .filter(column -> column.lastUseTick < now - HOLD_TICKS)
                         .sorted(Comparator.comparingInt(column -> column.lastUseTick))
                         .toArray(Column[]::new);
                 for (int i = 0; i < idle.length && retained > MAX_SECTIONS; i++) {
