@@ -34,6 +34,8 @@ import com.wf.wflib.colony.api.GlyphidSnapshot;
  * {@link GlyphidPlan} back out.
  */
 public final class GlyphidBody {
+    /** Blocks between the boxes. */
+    private static final double CONTACT = 0.1;
 
     /** Ticks between jaw swings while chewing. Cosmetic: it is what drives the jaws in the model. */
     private static final int SWING_INTERVAL = 10;
@@ -133,8 +135,10 @@ public final class GlyphidBody {
                     if (!glyphid.getNavigation().isDone()) {
                         glyphid.getNavigation().stop();
                     }
-                    glyphid.getMoveControl().setWantedPosition(destination.x, destination.y, destination.z,
-                            glyphid.aiSpeed());
+                    if (!touching(glyphid)) {
+                        glyphid.getMoveControl().setWantedPosition(destination.x, destination.y, destination.z,
+                                glyphid.aiSpeed());
+                    }
                 }
             }
             case CHEW -> chew(glyphid, mind, plan);
@@ -160,6 +164,12 @@ public final class GlyphidBody {
         if (plan.nextTask() != GlyphidPlan.KEEP_TASK) {
             glyphid.setCurrentTask(plan.nextTask(), glyphid.getWaypoint());
         }
+    }
+
+    /** Walking on into the target => server-moved victims (mobs, soldiers) are carried along. */
+    private static boolean touching(EntityGlyphid glyphid) {
+        LivingEntity target = glyphid.getTarget();
+        return target != null && glyphid.getBoundingBox().inflate(CONTACT).intersects(target.getBoundingBox());
     }
 
     /** Age the patience and start chewing if it has run out. */
