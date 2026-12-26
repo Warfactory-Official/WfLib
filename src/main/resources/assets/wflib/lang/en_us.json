@@ -405,6 +405,9 @@
   "subtitles.wflib.grenade.spoon": "Grenade spoon flies",
   "subtitles.wflib.grenade.flashbang": "Flashbang bangs",
   "subtitles.wflib.grenade.flashbang_far": "Distant bang",
+  "subtitles.wflib.fire.extinguisher": "Extinguisher sprays",
+  "subtitles.wflib.fire.quench": "Fire hisses out",
+  "subtitles.wflib.fire.melt": "Metal melts",
   "subtitles.wflib.grenade.thermite_ignite": "Thermite ignites",
   "subtitles.wflib.grenade.thermite_loop": "Thermite roars",
   "subtitles.wflib.grenade.smoke_hiss": "Smoke grenade hisses",
@@ -647,5 +650,10 @@
   "wflib.blueprint.face.north": "North",
   "wflib.blueprint.face.south": "South",
   "wflib.blueprint.face.west": "West",
-  "wflib.blueprint.face.east": "East"
+  "wflib.blueprint.face.east": "East",
+  "block.wflib.slag": "Slag",
+  "block.wflib.fire_foam": "Fire Foam",
+  "fluid_type.wflib.fire_foam": "Fire Foam",
+  "item.wflib.fire_extinguisher": "Fire Extinguisher",
+  "block.wflib.molten_metal": "Molten Metal"
 }

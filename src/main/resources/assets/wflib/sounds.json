@@ -273,6 +273,24 @@
     ],
     "subtitle": "subtitles.wflib.grenade.flashbang_far"
   },
+  "fire.extinguisher": {
+    "sounds": [
+      "wflib:fire/extinguisher"
+    ],
+    "subtitle": "subtitles.wflib.fire.extinguisher"
+  },
+  "fire.quench": {
+    "sounds": [
+      "wflib:fire/quench"
+    ],
+    "subtitle": "subtitles.wflib.fire.quench"
+  },
+  "fire.melt": {
+    "sounds": [
+      "wflib:fire/melt"
+    ],
+    "subtitle": "subtitles.wflib.fire.melt"
+  },
   "grenade.thermite_ignite": {
     "sounds": [
       "wflib:grenade/thermite_ignite"

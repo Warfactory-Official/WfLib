@@ -18,11 +18,11 @@ public final class FireType {
             .damage(2.0F).burnTicks(60).build());
     /** White phosphorus. Hotter, sticks far longer, and keeps burning underwater. */
     public static final FireType PHOSPHORUS = FireTypes.register(builder(wflib("phosphorus"))
-            .damage(5.0F).burnTicks(300).survivesWater().light(Look.PHOSPHORUS_RGB, Look.PHOSPHORUS_INTENSITY)
+            .damage(5.0F).burnTicks(300).heat(1700).survivesWater().light(Look.PHOSPHORUS_RGB, Look.PHOSPHORUS_INTENSITY)
             .build());
     /** Thermite slag: hottest, short, unaffected by water (own oxidiser). */
     public static final FireType THERMITE = FireTypes.register(builder(wflib("thermite"))
-            .damage(7.0F).burnTicks(160).survivesWater().build());
+            .damage(7.0F).burnTicks(160).heat(2800).survivesWater().build());
 
     private final ResourceLocation id;
     private int index = -1;
@@ -32,6 +32,8 @@ public final class FireType {
     public final int interval;
     /** How long an entity caught by this keeps burning, in ticks. */
     public final int burnTicks;
+    /** Flame temperature, K: melts metals below it ({@link Melting}), the hotter the faster. */
+    public final int heat;
     /** Burning entities and lingering fire of this kind survive water (and rain). */
     public final boolean survivesWater;
     /** Burns {@code fireImmune} entities too. */
@@ -46,6 +48,7 @@ public final class FireType {
         this.damage = b.damage;
         this.interval = b.interval;
         this.burnTicks = b.burnTicks;
+        this.heat = b.heat;
         this.survivesWater = b.survivesWater;
         this.hurtsFireImmune = b.hurtsFireImmune;
         this.vanillaFire = b.vanillaFire;
@@ -122,6 +125,7 @@ public final class FireType {
         private float damage = 2.0F;
         private int interval = 20;
         private int burnTicks = 60;
+        private int heat = 1300;
         private boolean survivesWater;
         private boolean hurtsFireImmune;
         private boolean vanillaFire = true;
@@ -147,6 +151,11 @@ public final class FireType {
 
         public Builder burnTicks(int ticks) {
             this.burnTicks = ticks;
+            return this;
+        }
+
+        public Builder heat(int kelvin) {
+            this.heat = kelvin;
             return this;
         }
 

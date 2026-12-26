@@ -3,6 +3,7 @@ package com.wf.wflib.grenade.api;
 import com.wf.wflib.core.api.HitRouter;
 import com.wf.wflib.mist.api.MistEntity;
 import com.wf.wflib.geom.api.OBBEntity;
+import com.wf.wflib.geom.api.HostFrame;
 import com.wf.wflib.geom.api.OBB;
 import com.wf.wflib.grenade.client.ChargeClient;
 import com.wf.wflib.warhead.api.WarheadCarrier;
@@ -520,7 +521,7 @@ public class ThrownCharge extends Projectile implements WarheadCarrier, IEntityW
     }
 
     void attach(Entity host, int part, Vec3 at) {
-        Vector3f local = toLocal(host, part, at);
+        Vector3f local = HostFrame.toLocal(host, part, at);
         if (local == null) {
             return;
         }
@@ -547,7 +548,7 @@ public class ThrownCharge extends Projectile implements WarheadCarrier, IEntityW
             }
             return;
         }
-        Vec3 at = toWorld(host, entityData.get(HOST_PART), entityData.get(LOCAL));
+        Vec3 at = HostFrame.toWorld(host, entityData.get(HOST_PART), entityData.get(LOCAL));
         if (at == null) {
             if (!level().isClientSide) {
                 detach();
@@ -556,39 +557,6 @@ public class ThrownCharge extends Projectile implements WarheadCarrier, IEntityW
         }
         setDeltaMovement(at.subtract(position()));
         setPos(at);
-    }
-
-    @Nullable
-    private static Vector3f toLocal(Entity host, int part, Vec3 at) {
-        if (part >= 0 && host instanceof OBBEntity obb) {
-            List<OBB> boxes = obb.getOBBs();
-            if (part >= boxes.size()) {
-                return null;
-            }
-            OBB box = boxes.get(part);
-            return box.worldToLocal(at.x, at.y, at.z, box.getAxes(), new Vector3f());
-        }
-        Vec3 rel = at.subtract(host.position()).yRot(yawOf(host) * Mth.DEG_TO_RAD);
-        return rel.toVector3f();
-    }
-
-    @Nullable
-    private static Vec3 toWorld(Entity host, int part, Vector3f local) {
-        if (part >= 0 && host instanceof OBBEntity obb) {
-            List<OBB> boxes = obb.getOBBs();
-            if (part >= boxes.size()) {
-                return null;
-            }
-            OBB box = boxes.get(part);
-            double[] out = new double[3];
-            box.localToWorld(local, box.getAxes(), out);
-            return new Vec3(out[0], out[1], out[2]);
-        }
-        return host.position().add(new Vec3(local).yRot(-yawOf(host) * Mth.DEG_TO_RAD));
-    }
-
-    private static float yawOf(Entity host) {
-        return host instanceof LivingEntity living ? living.yBodyRot : host.getYRot();
     }
 
     //: carrier -----------------------------------------------------------------------------------

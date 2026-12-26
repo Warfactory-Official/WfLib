@@ -60,7 +60,7 @@ public final class ItemMasses {
             Map.entry("mw_6b47", 1.5), Map.entry("mw_bearsuit", 3.0), Map.entry("mw_bearpants", 1.5),
             Map.entry("mw_uniform", 1.5), Map.entry("mw_exo", 12.0), Map.entry("exo_test", 12.0), Map.entry("exo_cell", 1.5), Map.entry("exo_cell_large", 4.0), Map.entry("mw_ghillie", 3.0),
 
-            Map.entry("mining_charge", 5.0), Map.entry("deep_mining_charge", 12.0),
+            Map.entry("mining_charge", 5.0), Map.entry("slag", 40.0), Map.entry("fire_extinguisher", 6.0), Map.entry("deep_mining_charge", 12.0),
             Map.entry("missile_listener_debug", 1.0), Map.entry("drone_net", 8.0), Map.entry("drone_pad", 40.0),
             Map.entry("cargo_shuttle", 60.0), Map.entry("landing_pad", 120.0), Map.entry("orbital_jammer", 150.0),
             Map.entry("missile_dispenser", 400.0), Map.entry("turret_interceptor", 900.0),

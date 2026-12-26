@@ -15,7 +15,7 @@ Thrown body, warheads, client effects (`grenade/`). Item side (defs, hand state 
 | `wflib:frag_grenade` | fragment rays (`FragRays`) + small no-block blast |
 | `wflib:flashbang` | per-player flash / deafness by distance, view angle, LOS; mobs in LOS dazed |
 | `wflib:smoke/<dye>` x16 | growing harmless `wflib:smoke` cloud tinted by dye; blocks seekers + mob sight |
-| `wflib:thermite` | reaction: thermite fire, body burns, `ThermalAttackEvent`; no blast, no block damage |
+| `wflib:thermite` | reaction: thermite fire, body burns, `ThermalAttackEvent`; no blast; melts metal blocks ([fire](fire.md)) |
 - Smoke / thermite on a carrier other than `ThrownCharge` => reacting charge spawned at the point.
 
 ## Rulings

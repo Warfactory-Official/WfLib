@@ -37,6 +37,7 @@ the look-at probe, recon/sonar, and the UI widget system other mods build HUDs f
 | [smoking](smoking.md) | cigarette item, first/third person animation, near-miss round event |
 | [nameplate](nameplate.md) | player nameplate range gate (WarForge faction), see-through when aimed at and covered |
 | [nvg](nvg.md) | night vision goggles: helmet mount, flip, IR illuminator, intensifier optics JSON, sensor modes |
+| [fire](fire.md) | flame temperature, melting metal, molten metal + slag, contact / dousing events |
 | [grenades](grenades.md) | thrown charge entity, grenade warheads (frag rays, flashbang, smoke x16, thermite), smoke sight blocking, flash post chain, hearing loss |
 | [radiation](radiation.md) | NTM NEXT radiation field + item/inventory hazards: divergences, gaps |
 | [backpacks](backpacks.md) | worn backpack: player attachment + capability, inventory panel, lock, probe node, wfweight |

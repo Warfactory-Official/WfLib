@@ -1,5 +1,11 @@
 package com.wf.wflib.mist.spray;
 
+import net.minecraft.world.entity.LivingEntity;
+import net.neoforged.neoforge.common.NeoForge;
+import com.wf.wflib.fire.api.FireLingeringEntity;
+import com.wf.wflib.fire.api.event.FireContactEvent;
+import com.wf.wflib.fire.api.event.FireDouseEvent;
+import com.wf.wflib.fire.api.FireType;
 import com.wf.wflib.core.api.WFLib;
 import com.wf.wflib.compat.api.WarforgeCompat;
 import com.wf.wflib.mist.api.spray.SprayContact;
@@ -57,6 +63,9 @@ public final class SprayParcels implements SimKind<SprayBatch> {
     public static final SprayParcels KIND = new SprayParcels();
 
     static final int TOUCH_COOLDOWN = 10;
+    private static final double DOUSE_REACH = 0.5;
+    /** Fuel that sticks and burns on, per parcel contact. */
+    private static final int CONTACT_HEAT_TICKS = 5;
     /** Burning parcel contact: vanilla fire ticks at least. */
     static final int BURN_TICKS = 100;
     /** Spawn packet reach, blocks. */
@@ -291,8 +300,15 @@ public final class SprayParcels implements SimKind<SprayBatch> {
             if (payload != null && payload.entities() != null) {
                 payload.entities().affect(level, target, b.fluid[i]);
             }
+            if (payload != null && payload.douses() && !(target instanceof LivingEntity)) {
+                NeoForge.EVENT_BUS.post(new FireDouseEvent(target, new Vec3(b.x[i], b.y[i], b.z[i]), false));
+            }
             if (b.burning[i]) {
                 target.setRemainingFireTicks(Math.max(target.getRemainingFireTicks(), BURN_TICKS));
+                if (!(target instanceof LivingEntity)) {
+                    NeoForge.EVENT_BUS.post(new FireContactEvent(target, FireType.NORMAL,
+                            new Vec3(b.x[i], b.y[i], b.z[i]), CONTACT_HEAT_TICKS, s.owner()));
+                }
             }
         }
         if (s.extra() != null) {
@@ -316,6 +332,9 @@ public final class SprayParcels implements SimKind<SprayBatch> {
         if (jet.hit() != null) {
             jet.hit().block(level, CONTACT, hit);
         } else {
+            if (payload != null && payload.douses()) {
+                FireLingeringEntity.douse(level, hit.getLocation(), DOUSE_REACH);
+            }
             if (payload != null && payload.blocks() != null) {
                 SprayEffect.Touch t = payload.blocks().touch(level, pos, level.getBlockState(pos), b.fluid[i]);
                 if (t.at() != null && t.to() != null) {

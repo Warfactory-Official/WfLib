@@ -239,4 +239,36 @@ public final class WFFluids {
     public static final BaseFlowingFluid.Properties NAPALM_PROPS =
             new BaseFlowingFluid.Properties(NAPALM_TYPE, NAPALM, FLOWING_NAPALM).bucket(NAPALM_BUCKET);
 
+    /** Extinguisher foam. */
+    public static class FoamFluidType extends FluidType {
+
+        public FoamFluidType() {
+            super(FluidType.Properties.create().density(100).viscosity(4000).canExtinguish(true));
+        }
+
+        @Override
+        public void initializeClient(Consumer<IClientFluidTypeExtensions> consumer) {
+            consumer.accept(new IClientFluidTypeExtensions() {
+                @Override
+                public ResourceLocation getStillTexture() {
+                    return Ids.of("wflib", "block/fire_foam");
+                }
+
+                @Override
+                public ResourceLocation getFlowingTexture() {
+                    return Ids.of("wflib", "block/fire_foam");
+                }
+            });
+        }
+    }
+
+    public static final DeferredHolder<FluidType, FluidType> FOAM_TYPE =
+            FLUID_TYPES.register("fire_foam", FoamFluidType::new);
+    public static final DeferredHolder<Fluid, BaseFlowingFluid> FOAM =
+            FLUIDS.register("fire_foam", () -> new BaseFlowingFluid.Source(WFFluids.FOAM_PROPS));
+    public static final DeferredHolder<Fluid, BaseFlowingFluid> FLOWING_FOAM =
+            FLUIDS.register("flowing_fire_foam", () -> new BaseFlowingFluid.Flowing(WFFluids.FOAM_PROPS));
+    public static final BaseFlowingFluid.Properties FOAM_PROPS =
+            new BaseFlowingFluid.Properties(FOAM_TYPE, FOAM, FLOWING_FOAM);
+
 }

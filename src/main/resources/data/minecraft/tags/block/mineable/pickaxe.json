@@ -20,6 +20,7 @@
     {
       "id": "wflib:cobbled_deeprock",
       "required": false
-    }
+    },
+    "wflib:slag"
   ]
 }

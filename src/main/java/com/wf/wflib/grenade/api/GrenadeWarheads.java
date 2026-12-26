@@ -1,5 +1,6 @@
 package com.wf.wflib.grenade.api;
 
+import com.wf.wflib.fire.api.Melting;
 import com.wf.wflib.recon.api.Interference;
 import com.wf.wflib.recon.api.Band;
 import com.wf.wflib.explosion.api.BlastPayload;
@@ -84,6 +85,8 @@ public final class GrenadeWarheads {
     public static final int THERMITE_BURN = 160;
     /** Reach of the burn on bodies (ignite + damage), blocks. */
     static final double THERMITE_CONTACT = 1.2;
+    /** Blocks this close to the charge melt twice as fast as under its fire. */
+    static final double THERMITE_MELT = 0.4;
     static final float THERMITE_BODY = 3.0f;
     /** Reach of {@link ThermalAttackEvent}, blocks from the target's shape. */
     public static final double THERMITE_REACH = 2.5;
@@ -304,6 +307,7 @@ public final class GrenadeWarheads {
             return;
         }
         if (age % 10 == 0) {
+            Melting.heat(level, new AABB(pos, pos).inflate(THERMITE_MELT), FireType.THERMITE.heat, 20, attacker);
             for (Entity e : level.getEntities(charge, new AABB(pos, pos).inflate(THERMITE_CONTACT),
                     x -> x instanceof LivingEntity && x.isAlive())) {
                 double d = e.getBoundingBox().distanceToSqr(pos);

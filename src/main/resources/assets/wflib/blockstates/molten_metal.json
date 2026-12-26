@@ -1,0 +1,100 @@
+{
+  "variants": {
+    "heat=0,layers=1": {
+      "model": "wflib:block/molten_metal_dull_1"
+    },
+    "heat=0,layers=2": {
+      "model": "wflib:block/molten_metal_dull_2"
+    },
+    "heat=0,layers=3": {
+      "model": "wflib:block/molten_metal_dull_3"
+    },
+    "heat=0,layers=4": {
+      "model": "wflib:block/molten_metal_dull_4"
+    },
+    "heat=0,layers=5": {
+      "model": "wflib:block/molten_metal_dull_5"
+    },
+    "heat=0,layers=6": {
+      "model": "wflib:block/molten_metal_dull_6"
+    },
+    "heat=0,layers=7": {
+      "model": "wflib:block/molten_metal_dull_7"
+    },
+    "heat=0,layers=8": {
+      "model": "wflib:block/molten_metal_dull_8"
+    },
+    "heat=1,layers=1": {
+      "model": "wflib:block/molten_metal_1"
+    },
+    "heat=1,layers=2": {
+      "model": "wflib:block/molten_metal_2"
+    },
+    "heat=1,layers=3": {
+      "model": "wflib:block/molten_metal_3"
+    },
+    "heat=1,layers=4": {
+      "model": "wflib:block/molten_metal_4"
+    },
+    "heat=1,layers=5": {
+      "model": "wflib:block/molten_metal_5"
+    },
+    "heat=1,layers=6": {
+      "model": "wflib:block/molten_metal_6"
+    },
+    "heat=1,layers=7": {
+      "model": "wflib:block/molten_metal_7"
+    },
+    "heat=1,layers=8": {
+      "model": "wflib:block/molten_metal_8"
+    },
+    "heat=2,layers=1": {
+      "model": "wflib:block/molten_metal_1"
+    },
+    "heat=2,layers=2": {
+      "model": "wflib:block/molten_metal_2"
+    },
+    "heat=2,layers=3": {
+      "model": "wflib:block/molten_metal_3"
+    },
+    "heat=2,layers=4": {
+      "model": "wflib:block/molten_metal_4"
+    },
+    "heat=2,layers=5": {
+      "model": "wflib:block/molten_metal_5"
+    },
+    "heat=2,layers=6": {
+      "model": "wflib:block/molten_metal_6"
+    },
+    "heat=2,layers=7": {
+      "model": "wflib:block/molten_metal_7"
+    },
+    "heat=2,layers=8": {
+      "model": "wflib:block/molten_metal_8"
+    },
+    "heat=3,layers=1": {
+      "model": "wflib:block/molten_metal_1"
+    },
+    "heat=3,layers=2": {
+      "model": "wflib:block/molten_metal_2"
+    },
+    "heat=3,layers=3": {
+      "model": "wflib:block/molten_metal_3"
+    },
+    "heat=3,layers=4": {
+      "model": "wflib:block/molten_metal_4"
+    },
+    "heat=3,layers=5": {
+      "model": "wflib:block/molten_metal_5"
+    },
+    "heat=3,layers=6": {
+      "model": "wflib:block/molten_metal_6"
+    },
+    "heat=3,layers=7": {
+      "model": "wflib:block/molten_metal_7"
+    },
+    "heat=3,layers=8": {
+      "model": "wflib:block/molten_metal_8"
+    }
+  }
+}
