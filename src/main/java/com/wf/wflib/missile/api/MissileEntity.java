@@ -16,6 +16,7 @@ import com.wf.wflib.warhead.api.RecursiveFrag;
 import com.wf.wflib.warhead.api.WarheadCarrier;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
@@ -37,6 +38,7 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.api.distmarker.Dist;
+import net.neoforged.neoforge.entity.IEntityWithComplexSpawn;
 import net.neoforged.api.distmarker.OnlyIn;
 import com.wf.wflib.explosion.api.BlastPayload;
 import com.wf.wflib.recon.api.Telemetry;
@@ -61,7 +63,7 @@ import com.wf.wflib.platform.nbt.Nbt;
  * behaviour lives in the components under {@link com.wf.wflib.missile}.
  */
 public class MissileEntity extends Projectile implements OBBEntity, InterceptTarget, IMissileListener, WarheadCarrier,
-        ModelledProjectile, ThreatSource, TelemetryReporter {
+        ModelledProjectile, ThreatSource, TelemetryReporter, IEntityWithComplexSpawn {
     private static final Logger LOGGER = LogUtils.getLogger();
     private static final int LOG_INTERVAL = 4;
 
@@ -545,6 +547,25 @@ public class MissileEntity extends Projectile implements OBBEntity, InterceptTar
         builder.define(DUD_HEADING, new Vector3f(0.0f, 1.0f, 0.0f));
     }
 
+    // Ghosts have no pairing packet. They and restored projectiles are already in flight.
+    private int ageAtPairing = -1;
+    private boolean restored;
+
+    @Override
+    public void writeSpawnData(RegistryFriendlyByteBuf buf) {
+        buf.writeVarInt(restored ? -1 : tickCount);
+    }
+
+    @Override
+    public void readSpawnData(RegistryFriendlyByteBuf buf) {
+        ageAtPairing = buf.readVarInt();
+    }
+
+    /** Launch animation time stays monotonic even when the server corrects the client world clock. */
+    public float launchAge(float partialTick) {
+        return ageAtPairing < 0 || isDud() ? Float.POSITIVE_INFINITY : ageAtPairing + tickCount + partialTick;
+    }
+
     private record ModelRef(String raw, ResourceLocation id) {
     }
 
@@ -830,6 +851,7 @@ public class MissileEntity extends Projectile implements OBBEntity, InterceptTar
     @Override
     public void readAdditionalSaveData(CompoundTag tag) {
         super.readAdditionalSaveData(tag);
+        restored = true;
         this.setModelId(MissileModels.parse(Nbt.getString(tag, "ModelId")));
         this.setExhaustColor(Nbt.getInt(tag, "ExhaustColor"));
         this.entityData.set(FLIGHT_SOUND, Nbt.getString(tag, "FlightSound"));

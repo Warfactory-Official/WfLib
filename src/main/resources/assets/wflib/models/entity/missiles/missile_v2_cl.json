@@ -7,5 +7,6 @@
   "textures": {
     "missile_texture": "wflib:models/missiles/missile_v2_cl",
     "particle": "wflib:models/missiles/missile_v2_cl"
-  }
+  },
+  "flight_model": "wflib:raw_models/missiles/missile_v2_cl_flight.obj"
 }

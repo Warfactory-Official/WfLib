@@ -1,11 +1,18 @@
 {
   "loader": "neoforge:obj",
   "emissive_ambient": false,
-  "model": "wflib:raw_models/missile_stealth.obj",
+  "model": "wflib:raw_models/missiles/missile_stealth.obj",
   "flip_v": true,
+  "automatic_culling": false,
   "textures": {
-    "missile_texture": "wflib:block/missile_stealth",
-    "particle": "wflib:block/missile_stealth",
-    "all": "wflib:block/missile_stealth"
+    "missile_texture": "wflib:models/missiles/missile_stealth",
+    "particle": "wflib:models/missiles/missile_stealth",
+    "all": "wflib:models/missiles/missile_stealth"
+  },
+  "flight_model": "wflib:raw_models/missiles/missile_stealth_flight.obj",
+  "wing_hinge": {
+    "x": 0.439,
+    "y": 5.13,
+    "degrees": -56
   }
 }

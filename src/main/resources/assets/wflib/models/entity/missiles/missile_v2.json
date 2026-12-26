@@ -7,5 +7,11 @@
   "textures": {
     "missile_texture": "wflib:models/missiles/v2_rocket",
     "particle": "wflib:models/missiles/v2_rocket"
+  },
+  "flight_model": "wflib:raw_models/missiles/missile_v2_flight.obj",
+  "wing_hinge": {
+    "x": 0.307,
+    "y": 3.342,
+    "degrees": -85
   }
 }

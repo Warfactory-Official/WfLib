@@ -3,6 +3,7 @@
   "emissive_ambient": false,
   "model": "wflib:raw_models/missiles/shahed_body.obj",
   "flip_v": true,
+  "automatic_culling": false,
   "textures": {
     "missile_texture": "wflib:models/missiles/shahedtxt",
     "particle": "wflib:models/missiles/shahedtxt"

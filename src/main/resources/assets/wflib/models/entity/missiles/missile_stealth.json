@@ -3,8 +3,15 @@
   "emissive_ambient": false,
   "model": "wflib:raw_models/missiles/missile_stealth.obj",
   "flip_v": true,
+  "automatic_culling": false,
   "textures": {
     "missile_texture": "wflib:models/missiles/missile_stealth",
     "particle": "wflib:models/missiles/missile_stealth"
+  },
+  "flight_model": "wflib:raw_models/missiles/missile_stealth_flight.obj",
+  "wing_hinge": {
+    "x": 0.439,
+    "y": 5.13,
+    "degrees": -56
   }
 }

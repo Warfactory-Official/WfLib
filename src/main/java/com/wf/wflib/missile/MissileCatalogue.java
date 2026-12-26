@@ -78,13 +78,13 @@ public final class MissileCatalogue {
                 .fuel(MissileEntity.FuelType.LIQUID, 1500).mass(1500)
                 .build());
 
-        add(MissilePreset.builder(rl("nerve"), MissileModels.rl("taint"), SarinWarhead.ID)
+        add(MissilePreset.builder(rl("nerve"), MissileModels.rl("nerve"), SarinWarhead.ID)
                 .highAltitude(250).explosionOffset(5.0f).blast(12, false)
                 .fuel(MissileEntity.FuelType.LIQUID, 1500).mass(1500)
                 .build());
 
         // Airburst above the canopy: spray falls through it to the ground.
-        add(MissilePreset.builder(rl("agent_orange"), MissileModels.rl("taint"), AgentOrangeWarhead.ID)
+        add(MissilePreset.builder(rl("agent_orange"), MissileModels.rl("agent_orange"), AgentOrangeWarhead.ID)
                 .highAltitude(250).explosionOffset(24.0f)
                 .fuel(MissileEntity.FuelType.LIQUID, 1500).mass(1500)
                 .build());
@@ -106,7 +106,7 @@ public final class MissileCatalogue {
                 .accel(0.4, 0.5).fuel(MissileEntity.FuelType.SOLID, 1600).evasion(0.2f).mass(2500)
                 .build());
 
-        add(MissilePreset.builder(rl("supersonic_cruise"), MissileModels.rl("neon"), Warheads.rl("standard"))
+        add(MissilePreset.builder(rl("supersonic_cruise"), MissileModels.rl("supersonic_cruise"), Warheads.rl("standard"))
                 .terrainFollow(30.0).cruiseSpeed(5.0)
                 .accel(0.4, 0.5).fuel(MissileEntity.FuelType.LIQUID, 1600).evasion(0.15f).mass(2900)
                 .build());
@@ -128,7 +128,7 @@ public final class MissileCatalogue {
                 .fuel(MissileEntity.FuelType.LIQUID, 1600).mass(1000)
                 .build());
 
-        add(MissilePreset.builder(rl("emp"), MissileModels.rl("stealth"), Warheads.rl("emp"))
+        add(MissilePreset.builder(rl("emp"), MissileModels.rl("emp"), Warheads.rl("emp"))
                 .terrainFollow(24.0).cruiseSpeed(1.2).stealth().evasion(0.3f)
                 .fuel(MissileEntity.FuelType.LIQUID, 1600).mass(1000)
                 .build());
@@ -141,12 +141,12 @@ public final class MissileCatalogue {
                 .build());
 
         // MLRS pod rounds (M142/M270): GPS to the point, steep terminal dive.
-        add(MissilePreset.builder(rl("gmlrs"), MissileModels.rl("guided_rocket"), Warheads.rl("standard"))
+        add(MissilePreset.builder(rl("gmlrs"), MissileModels.rl("gmlrs"), Warheads.rl("standard"))
                 .highAltitude(200.0).cruiseSpeed(6.0).turnRate(0.25).health(20.0f)
                 .accel(0.5, 0.6).fuel(MissileEntity.FuelType.SOLID, 1400).mass(307)
                 .build());
 
-        add(MissilePreset.builder(rl("gmlrs_aw"), MissileModels.rl("guided_rocket"),
+        add(MissilePreset.builder(rl("gmlrs_aw"), MissileModels.rl("gmlrs_aw"),
                         Warheads.rl("fragmentation"))
                 .highAltitude(200.0).cruiseSpeed(6.0).turnRate(0.25).health(20.0f)
                 .accel(0.5, 0.6).fuel(MissileEntity.FuelType.SOLID, 1400)
@@ -154,22 +154,22 @@ public final class MissileCatalogue {
                 .build());
 
         // Single-round pod (M142/M270): longer reach, larger unitary charge.
-        add(MissilePreset.builder(rl("atacms"), MissileModels.rl("neon"), Warheads.rl("standard"))
+        add(MissilePreset.builder(rl("atacms"), MissileModels.rl("atacms"), Warheads.rl("standard"))
                 .highAltitude(300.0).cruiseSpeed(9.0).turnRate(0.25).health(40.0f)
                 .accel(0.6, 0.7).fuel(MissileEntity.FuelType.SOLID, 2400).mass(1670)
                 .build());
 
-        add(MissilePreset.builder(rl("torpedo"), MissileModels.rl("micro"), TorpedoWarhead.ID)
+        add(MissilePreset.builder(rl("torpedo"), MissileModels.rl("torpedo"), TorpedoWarhead.ID)
                 .torpedo().highAltitude(8.0).clearance(4.0).cruiseSpeed(0.35).turnRate(0.1)
                 .health(20.0f).accel(0.05, 0.05).fuel(MissileEntity.FuelType.SOLID, 1400).mass(1600)
                 .build());
 
-        add(MissilePreset.builder(rl("torpedo_bottom"), MissileModels.rl("micro"), TorpedoWarhead.ID)
+        add(MissilePreset.builder(rl("torpedo_bottom"), MissileModels.rl("torpedo_bottom"), TorpedoWarhead.ID)
                 .torpedo().terrainFollow(3.0).cruiseSpeed(0.25).turnRate(0.1)
                 .health(20.0f).accel(0.04, 0.04).fuel(MissileEntity.FuelType.SOLID, 2000).mass(1500)
                 .build());
 
-        add(MissilePreset.builder(rl("torpedo_fast"), MissileModels.rl("micro"), TorpedoWarhead.ID)
+        add(MissilePreset.builder(rl("torpedo_fast"), MissileModels.rl("torpedo_fast"), TorpedoWarhead.ID)
                 .torpedo().highAltitude(5.0).clearance(3.0).cruiseSpeed(0.9).turnRate(0.06)
                 .health(12.0f).accel(0.15, 0.15).fuel(MissileEntity.FuelType.SOLID, 500).mass(800)
                 .build());
@@ -183,7 +183,7 @@ public final class MissileCatalogue {
                 .accel(0.6, 0.6).fuel(MissileEntity.FuelType.SOLID, 600).mass(450)
                 .build());
 
-        add(MissilePreset.builder(rl("interceptor_supersonic"), MissileModels.rl("abm"), Warheads.rl("interceptor"))
+        add(MissilePreset.builder(rl("interceptor_supersonic"), MissileModels.rl("interceptor_supersonic"), Warheads.rl("interceptor"))
                 .highAltitude(220.0)
                 .cruiseSpeed(MissileSimConfig.INTERCEPTOR_SUPERSONIC_ENTITY_SPEED)
                 .turnRate(MissileSimConfig.INTERCEPTOR_SUPERSONIC_TURN_RATE)
@@ -192,7 +192,7 @@ public final class MissileCatalogue {
                 .accel(0.9, 0.9).fuel(MissileEntity.FuelType.SOLID, 700).mass(900)
                 .build());
 
-        add(MissilePreset.builder(rl("interceptor_hypersonic"), MissileModels.rl("abm"), Warheads.rl("interceptor"))
+        add(MissilePreset.builder(rl("interceptor_hypersonic"), MissileModels.rl("interceptor_hypersonic"), Warheads.rl("interceptor"))
                 .highAltitude(260.0)
                 .cruiseSpeed(18.0)
                 .turnRate(0.45)
