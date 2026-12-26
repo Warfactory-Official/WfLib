@@ -41,7 +41,7 @@ public final class DroneModels {
                 .stow("PAYLOAD_ROOT")
                 .lens("ATTACH_FORWARD_CAMERA")
                 .hull("FRAME", "CANOPY", "ELECTRONICS", "LANDING_GEAR", "PAYLOAD_ROOT")
-                .shatter("FRAME", "CANOPY", "ARMS", "MOTORS", "LANDING_GEAR", "ELECTRONICS", "WIRING"));
+                .shatter("FRAME", "CANOPY", "ARMS", "MOTORS", "LANDING_GEAR", "ELECTRONICS"));
 
         reg(new Builder("mavic")
                 .airframe(Airframe.MAVIC)
