@@ -62,19 +62,6 @@ public final class PartRigs {
                 .get();
     }
 
-    /**
-     * Declare every airframe's handle up front, so the rigs are built when resources finish loading rather than by
-     * whichever visual happens to want one first, which would be an import on a flywheel task thread, mid-frame.
-     */
-    public static void init() {
-        for (ResourceLocation id : DroneModels.ids()) {
-            drone(id);
-            for (ResourceLocation part : DroneModels.pieces(id)) {
-                piece(part);
-            }
-        }
-    }
-
     /** One airframe's handle plus the {@link Rig} derived from whatever is currently behind it. */
     private static final class Entry {
 

@@ -73,15 +73,9 @@ public final class MineRigs {
                 .getOrDefault(camo, 0);
     }
 
-    /**
-     * Declare every mine's handle up front, for the same reason {@link PartRigs#init} does: a handle declared later
-     * is imported by whichever flywheel task thread first wants it, mid-frame.
-     */
+    /** Resources reloaded: which finishes have artwork may differ. */
     public static void init() {
         RIGS.clear();
-        for (ResourceLocation id : MineModels.ids()) {
-            model(id);
-        }
     }
 
     private static Entry entry(ResourceLocation id) {
