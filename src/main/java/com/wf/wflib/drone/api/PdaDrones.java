@@ -139,7 +139,7 @@ public final class PdaDrones {
         List<String> offers = new ArrayList<>();
         if (body != null) {
             for (DroneTask.Kind kind : DroneTask.Kind.values()) {
-                if (body.supports(kind)) {
+                if (body.supports(kind) && !(body instanceof DroneEntity drone && !drone.loadedFor(kind))) {
                     offers.add(kind.id());
                 }
             }
@@ -151,7 +151,7 @@ public final class PdaDrones {
                 remote == null ? List.of() : remote.cells(), remote == null ? List.of() : remote.ammo(),
                 (int) distance, refusal == null ? "" : refusal, offers,
                 e instanceof RadioCarrier rc && rc.radioVoice() != null,
-                e instanceof RadioCarrier rc ? rc.radioStation() : "", body == null ? List.of() : route(body));
+                e instanceof RadioCarrier rc ? rc.radioStation() : "", body == null ? List.of(e.position()) : route(body));
     }
 
     private static DroneStatus.Entry offline(UUID id, String name, String status, String refusal) {
@@ -234,7 +234,7 @@ public final class PdaDrones {
             }
             DroneTask.Kind kind = DroneTask.Kind.byId(verb);
             return program(player, List.of(kind == DroneTask.Kind.LOITER && arg > 0
-                    ? new DroneTask.Loiter(at, arg, 0) : kind.at(at)), drone);
+                    ? new DroneTask.Loiter(at, arg, 0) : kind.at(at)), drone, false);
         }
         if (!Pda.carries(player)) {
             return "err: no PDA carried";
@@ -255,7 +255,7 @@ public final class PdaDrones {
      *
      * @return reply line
      */
-    public static String program(ServerPlayer player, List<DroneTask> tasks, Optional<UUID> drone) {
+    public static String program(ServerPlayer player, List<DroneTask> tasks, Optional<UUID> drone, boolean indirect) {
         if (!Pda.carries(player)) {
             return "err: no PDA carried";
         }
@@ -272,6 +272,9 @@ public final class PdaDrones {
         String plan = describe(program);
         ItemStack pda = Pda.carriedStack(player);
         if (drone.isPresent()) {
+            if (indirect) {
+                return "err: only a station can launch an indirect flight";
+            }
             try {
                 ControllableDrone body = linked(player, pda, drone.get());
                 String error = DroneTasking.assign(body, player.getUUID(), program);
@@ -284,7 +287,7 @@ public final class PdaDrones {
         if (dispatcher == null) {
             return "err: no drone pad in reach";
         }
-        DroneMission.Result result = dispatcher.dispatch(player, program);
+        DroneMission.Result result = dispatcher.dispatch(player, program, indirect ? ExchangeMode.INDIRECT : ExchangeMode.DIRECT);
         if (!result.ok()) {
             return "err: " + result.error();
         }
@@ -294,7 +297,7 @@ public final class PdaDrones {
             channels = channels.with(FeedTarget.ofDrone(launched.droneId()), cap);
         }
         pda.set(CameraContent.CHANNELS.get(), channels);
-        return String.format(Locale.ROOT, "pad x%d launched: %s", result.ordered(), plan);
+        return String.format(Locale.ROOT, "%d sent: %s", result.ordered(), plan);
     }
 
     /** "hold over 1000 5800", or "3 steps, ends hold over ...". */
@@ -360,7 +363,7 @@ public final class PdaDrones {
         return error != null ? "err: " + error : done;
     }
 
-    /** Where it is, then each step still to fly; exfil-bound => home last. Empty for bodies with no program. */
+    /** Where it is, then each step still to fly; exfil-bound => home last. */
     private static List<Vec3> route(ControllableDrone body) {
         List<Vec3> out = new ArrayList<>();
         out.add(body.asEntity().position());
@@ -373,7 +376,7 @@ public final class PdaDrones {
         if (body.flight().getDroneState() == DroneState.EXFIL) {
             out.add(home);
         }
-        return out.size() > 1 ? out : List.of();
+        return out;
     }
 
     /** wflib's own drone: CONNECT = remote ride ({@link DroneEntity#pilot}). */

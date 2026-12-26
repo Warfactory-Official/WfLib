@@ -17,17 +17,18 @@ import java.util.UUID;
 import com.wf.wflib.platform.ids.Ids;
 
 /** Drones app queue / typed chain -> {@link PdaDrones#program}; reply + fresh status back. */
-public record DroneProgramPacket(DroneProgram program, Optional<UUID> drone) implements CustomPacketPayload {
+public record DroneProgramPacket(DroneProgram program, Optional<UUID> drone, boolean indirect) implements CustomPacketPayload {
     public static final Type<DroneProgramPacket> TYPE =
             new Type<>(Ids.of(WFLib.MODID, "pda_drone_program"));
     public static final StreamCodec<FriendlyByteBuf, DroneProgramPacket> STREAM_CODEC = StreamCodec.composite(
             StreamCodec.of((buf, p) -> p.write(buf), DroneProgram::read), DroneProgramPacket::program,
-            ByteBufCodecs.optional(UUIDUtil.STREAM_CODEC), DroneProgramPacket::drone, DroneProgramPacket::new);
+            ByteBufCodecs.optional(UUIDUtil.STREAM_CODEC), DroneProgramPacket::drone,
+            ByteBufCodecs.BOOL, DroneProgramPacket::indirect, DroneProgramPacket::new);
 
     public void handle(IPayloadContext ctx) {
         if (ctx.player() instanceof ServerPlayer player) {
             ctx.enqueueWork(() -> {
-                String line = PdaDrones.program(player, program.tasks(), drone);
+                String line = PdaDrones.program(player, program.tasks(), drone, indirect);
                 PacketDistributor.sendToPlayer(player, new DroneDispatchReplyPacket(line));
                 PacketDistributor.sendToPlayer(player, new DroneStatusPacket(PdaDrones.status(player)));
             });

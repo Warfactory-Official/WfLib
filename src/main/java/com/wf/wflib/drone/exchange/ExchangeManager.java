@@ -47,13 +47,19 @@ public final class ExchangeManager {
      */
     public static Result arrange(MinecraftServer server, String senderCode, String recipientCode,
                                  boolean senderSending, boolean recipientSending) {
+        return arrange(server, senderCode, recipientCode, senderSending, recipientSending, false);
+    }
+
+    /** @param agreed the recipient consented some other way than by its list */
+    public static Result arrange(MinecraftServer server, String senderCode, String recipientCode,
+                                 boolean senderSending, boolean recipientSending, boolean agreed) {
         StationData stations = StationData.get(server);
         StationRecord sender = stations.byCode(senderCode);
         StationRecord recipient = stations.byCode(recipientCode);
         if (sender == null) {
             return Result.refused("this pad is not registered");
         }
-        if (recipient == null || !recipient.allows(senderCode)) {
+        if (recipient == null || !agreed && !recipient.allows(senderCode)) {
             return Result.refused("that station is not accepting from this one");
         }
         if (recipient.code().equals(senderCode)) {
@@ -194,6 +200,13 @@ public final class ExchangeManager {
         }
         party.markCollected();
         ExchangeData.get(level).touch();
+    }
+
+    /** Both crates of a two-way exchange lie at one rendezvous. */
+    public static boolean collects(ServerLevel level, DroneEntity drone, CrateEntity crate) {
+        Exchange exchange = exchangeOf(level, drone);
+        Exchange.Party other = exchange == null ? null : exchange.other(drone.orders().getStationCode());
+        return other == null || crate.getUUID().equals(other.droppedCrate());
     }
 
     @Nullable

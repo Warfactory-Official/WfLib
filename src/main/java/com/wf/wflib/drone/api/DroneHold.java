@@ -123,7 +123,7 @@ public final class DroneHold {
         AABB reach = new AABB(from, from).inflate(DroneEntity.PICKUP_RADIUS, 0.0, DroneEntity.PICKUP_RADIUS)
                 .expandTowards(0.0, -DroneEntity.PICKUP_REACH_DOWN, 0.0);
         for (CrateEntity crate : level.getEntitiesOfClass(CrateEntity.class, reach)) {
-            if (crate.isAlive() && !crate.isRemoved()) {
+            if (crate.isAlive() && !crate.isRemoved() && ExchangeManager.collects(level, this.drone, crate)) {
                 for (int i = 0; i < this.cargo.size(); i++) {
                     this.cargo.set(i, crate.items().get(i));
                 }

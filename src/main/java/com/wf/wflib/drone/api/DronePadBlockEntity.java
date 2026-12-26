@@ -306,18 +306,23 @@ public class DronePadBlockEntity extends BlockEntity implements MenuProvider, Dr
     }
 
     /**
-     * Configured mission's airframe, flight and count; DIRECT, home = this pad. Waypoints always fly; every other
+     * Configured mission's airframe, flight and count; home = this pad. Waypoints always fly; every other
      * step must be in {@link #offers}, and a payload / rack / cargo rides only when a step uses it.
      */
     @Override
     public DroneMission.Result dispatch(ServerPlayer by, DroneProgram program) {
+        return dispatch(by, program, ExchangeMode.DIRECT);
+    }
+
+    @Override
+    public DroneMission.Result dispatch(ServerPlayer by, DroneProgram program, ExchangeMode mode) {
         if (program.isEmpty()) {
             return new DroneMission.Result(List.of(), 0, "empty program");
         }
         Set<DroneTask.Kind> kinds = EnumSet.noneOf(DroneTask.Kind.class);
         program.tasks().forEach(t -> kinds.add(t.kind()));
         DroneTask.Kind lead = program.tasks().getFirst().kind();
-        ControllableDrone body = this.parked((ServerLevel) this.level, lead);
+        ControllableDrone body = mode == ExchangeMode.DIRECT ? this.parked((ServerLevel) this.level, lead) : null;
         if (body != null) {
             String error = DroneTasking.assign(body, by.getUUID(), program);
             if (error != null) {
@@ -333,7 +338,7 @@ public class DronePadBlockEntity extends BlockEntity implements MenuProvider, Dr
             }
         }
         DroneMission run = DroneMission.load(this.mission.save());
-        run.mode = ExchangeMode.DIRECT;
+        run.mode = mode;
         run.recipientCode = null;
         run.exchangeId = null;
         run.stationCode = null;

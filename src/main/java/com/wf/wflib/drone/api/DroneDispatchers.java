@@ -69,6 +69,11 @@ public final class DroneDispatchers {
         return best;
     }
 
+    /** Loaded in {@code level}, any side. */
+    public static Set<DroneDispatcher> loaded(ServerLevel level) {
+        return LOADED.getOrDefault(level, Set.of());
+    }
+
     /** Unclaimed, same side or WarForge allies. */
     public static boolean permits(@Nullable UUID playerSide, DroneDispatcher dispatcher) {
         return permits(playerSide, dispatcher.side());

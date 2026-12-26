@@ -55,6 +55,9 @@ public class WFMixinPlugin implements IMixinConfigPlugin {
         if (mixinClassName.contains(".dynamictrees.")) {
             return isModLoaded("dynamictrees");
         }
+        if (mixinClassName.contains(".iris.")) {
+            return isModLoaded("iris");
+        }
         if (mixinClassName.contains(".journeymap.")) {
             return isModLoaded("journeymap");
         }

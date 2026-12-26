@@ -44,6 +44,7 @@ public final class FeedHosts {
         for (FeedHost host : FeedHost.HOSTS.values()) {
             out.addAll(host.near(level, x, y, z, range));
         }
+        out.removeIf(e -> classified(level, e));
         out.sort(Comparator.comparingDouble(e -> e.distanceToSqr(x, y, z)));
         return out;
     }

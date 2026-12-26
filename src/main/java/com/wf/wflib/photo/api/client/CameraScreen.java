@@ -2,6 +2,7 @@ package com.wf.wflib.photo.api.client;
 
 import com.mojang.blaze3d.pipeline.TextureTarget;
 import com.mojang.blaze3d.systems.RenderSystem;
+import com.wf.wflib.platform.gfx.WorldTarget;
 import com.wf.wflib.cam.api.client.OffscreenView;
 import com.wf.wflib.core.api.WFLib;
 import com.wf.wflib.ui.api.BorrowedTexture;
@@ -82,8 +83,7 @@ public final class CameraScreen {
             return;
         }
         if (target == null) {
-            target = new TextureTarget(WIDTH, HEIGHT, true, Minecraft.ON_OSX);
-            target.setClearColor(0.0f, 0.0f, 0.0f, 1.0f);
+            target = WorldTarget.create(WIDTH, HEIGHT);
             target.setFilterMode(9728); // GL_NEAREST: chunky pixels, like the rest of the model
             view = OffscreenView.sharedGrid();
         }

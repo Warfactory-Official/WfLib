@@ -67,9 +67,25 @@ public final class CameraNet {
 
     // --- monitors -------------------------------------------------------------------------------------
 
+    /**
+     * A screen of another mod shows {@code feedId} to everyone within {@code audience} blocks of {@code pos}; 0 = nothing.
+     * Lapses unless repeated within 60 ticks; {@link #unregisterMonitor} ends it at once.
+     */
+    public static void show(ServerLevel level, BlockPos pos, int feedId, double audience) {
+        if (level.getServer().isSameThread()) {
+            registerMonitor(level, pos, feedId, new int[0], audience);
+        } else {
+            ChunkTicketOps.run(level, () -> registerMonitor(level, pos, feedId, new int[0], audience));
+        }
+    }
+
     /** A monitor block claims a feed. */
     static Monitor registerMonitor(ServerLevel level, BlockPos pos, int feedId, int[] feedIds) {
-        Monitor monitor = new Monitor(feedId, feedIds, level.getGameTime());
+        return registerMonitor(level, pos, feedId, feedIds, MONITOR_AUDIENCE);
+    }
+
+    private static Monitor registerMonitor(ServerLevel level, BlockPos pos, int feedId, int[] feedIds, double audience) {
+        Monitor monitor = new Monitor(feedId, feedIds, level.getGameTime(), audience * audience);
         Monitor old = of(level).monitors.put(pos.asLong(), monitor);
         if (old != null) {
             old.live = false;
@@ -158,12 +174,11 @@ public final class CameraNet {
             }
         }
         Cameras cameras = of(level);
-        double reach = MONITOR_AUDIENCE * MONITOR_AUDIENCE;
         for (Map.Entry<Long, Monitor> entry : cameras.monitors.entrySet()) {
             if (!entry.getValue().shows(feedId)) {
                 continue;
             }
-            if (player.distanceToSqr(Vec3.atCenterOf(BlockPos.of(entry.getKey()))) <= reach) {
+            if (player.distanceToSqr(Vec3.atCenterOf(BlockPos.of(entry.getKey()))) <= entry.getValue().audienceSqr) {
                 return true;
             }
         }
@@ -437,10 +452,12 @@ public final class CameraNet {
     static final class Monitor {
         private final int feedId;
         private final int[] feedIds;
+        private final double audienceSqr;
         private volatile long renewed;
         private volatile boolean live = true;
 
-        private Monitor(int feedId, int[] feedIds, long renewed) {
+        private Monitor(int feedId, int[] feedIds, long renewed, double audienceSqr) {
+            this.audienceSqr = audienceSqr;
             this.feedId = feedId;
             this.feedIds = feedIds;
             this.renewed = renewed;
@@ -612,7 +629,7 @@ public final class CameraNet {
                 }
                 Vec3 at = Vec3.atCenterOf(BlockPos.of(entry.getKey()));
                 for (ServerPlayer player : level.players()) {
-                    if (player.distanceToSqr(at) > MONITOR_AUDIENCE * MONITOR_AUDIENCE) {
+                    if (player.distanceToSqr(at) > entry.getValue().audienceSqr) {
                         continue;
                     }
                     List<Anchor> anchors = out.computeIfAbsent(feedId, id -> new ArrayList<>());

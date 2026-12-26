@@ -46,16 +46,18 @@ public record MapTransform(double centreBlockX, double centreBlockZ, double cent
             return null;
         }
         var window = Minecraft.getInstance().getWindow();
-        double guiScale = window.getGuiScale();
-        if (guiScale <= 0.0) {
-            guiScale = 1.0;
-        }
+        double guiScale = windowScale();
         double centreBlockX = fullscreen.getCenterBlockX(true);
         double centreBlockZ = fullscreen.getCenterBlockZ(true);
         return new MapTransform(centreBlockX, centreBlockZ,
                 window.getWidth() / 2.0, window.getHeight() / 2.0, state.blockSize, guiScale,
                 centreBlockX - fullscreen.getCenterBlockX(false),
                 centreBlockZ - fullscreen.getCenterBlockZ(false), state.dimension);
+    }
+
+    static double windowScale() {
+        double scale = Minecraft.getInstance().getWindow().getGuiScale();
+        return scale > 0.0 ? scale : 1.0;
     }
 
     /** mouseX: framebuffer px ({@code FullscreenMapEvent}). */

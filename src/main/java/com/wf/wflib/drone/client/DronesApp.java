@@ -20,8 +20,7 @@ import com.wf.wflib.ui.api.UiEval;
 import com.wf.wflib.ui.api.Widget;
 import com.wf.wflib.ui.api.WidgetDef;
 import com.mojang.blaze3d.platform.InputConstants;
-import com.wf.wflib.ui.api.ColorProp;
-import com.wf.wflib.ui.api.input.Interactive;
+import com.wf.wflib.ui.api.input.UiAction;
 import com.wf.wflib.ui.api.input.TextLine;
 import com.wf.wflib.ui.api.input.UiKeyboard;
 import com.wf.wflib.ui.api.input.UiDrag;
@@ -75,29 +74,30 @@ import static com.wf.wflib.ui.api.Ui.text;
 import static com.wf.wflib.ui.api.Ui.when;
 
 /**
- * PDA Drones app, every linked body (wflib drone, other mods' UAVs): left list + camera pad (pan / zoom without
- * CONNECT); right FEED (feed, link, fuel, systems, task, ammo; CONNECT / REMOVE / FULL) or DISPATCH (mini feed;
- * selected autonomous body, else nearest pad: mission buttons, waypoint queue, HOLD / RTB / LAND / ALT for a linked
- * body, typed orders per {@link DroneCommand}). Routes and the queue on every map ({@link DroneMapLayer}).
+ * PDA Drones app: station + every linked body (wflib drone, other mods' UAVs) left; right MAP ({@link DroneMapPane},
+ * order for the recipient), CAMERA (feed, straight controls), LOG (replies, typed orders per {@link DroneCommand}).
+ * Recipient = selected autonomous body, else nearest pad. Routes and the queue on every map ({@link DroneMapLayer}).
  * Server state polled while open, slower while a PDA is carried (map routes).
  */
 public final class DronesApp implements PdaApp {
     private static final ResourceLocation ID = Ids.of(WFLib.MODID, "drones");
+    private static final ResourceLocation MAP_APP = Ids.of(WFLib.MODID, "map");
     private static final int REFRESH_TICKS = 10;
     /** PDA carried, app closed: keeps map routes current. */
     private static final int CARRIED_REFRESH_TICKS = 40;
     /** Camera pad, per client tick while held: degrees at zoom 1, zoom steps. */
     private static final double CAM_STEP = 2.5;
     private static final double ZOOM_STEP = 0.25;
-    /** Pad keys: left, up, down, right, zoom out, zoom in. */
-    private static final String[] PAD = {"<", "^", "v", ">", "Z-", "Z+"};
+    /** Left, up, down, right, zoom out, zoom in. */
     private static final int[] PAD_KEYS = {GLFW.GLFW_KEY_LEFT, GLFW.GLFW_KEY_UP, GLFW.GLFW_KEY_DOWN, GLFW.GLFW_KEY_RIGHT,
             GLFW.GLFW_KEY_PAGE_DOWN, GLFW.GLFW_KEY_PAGE_UP};
-    /** Pad key held by the pointer; -1 = none. */
-    private static int padHeld = -1;
     /** Drag units -> degrees at zoom 1. */
     private static final double DRAG_GAIN = 0.35;
 
+    private static final int LEFT_W = 110;
+    private static final float MAP_W = PdaShell.APP_WIDTH - LEFT_W - 2;
+    private static final float MAP_H = 150;
+    private static final DroneMapPane MAP_PANE = new DroneMapPane(MAP_W, MAP_H);
     private static final DronesApp INSTANCE = new DronesApp();
     static final Subject<DronesApp> APP = Subject.register("pda_drones", DronesApp.class, () -> INSTANCE);
     static final Subject<Row> ROW = Subject.register("pda_drone", Row.class);
@@ -107,24 +107,36 @@ public final class DronesApp implements PdaApp {
     private static final List<PdaLog.Line> REPLIES = new ArrayList<>();
     private static final int REPLY_LINES = 40;
     private static final DroneTask.Kind[] KINDS = {DroneTask.Kind.MOVE_TO, DroneTask.Kind.LOITER,
-            DroneTask.Kind.STRIKE, DroneTask.Kind.DELIVER, DroneTask.Kind.MINELAY};
+            DroneTask.Kind.DELIVER, DroneTask.Kind.STRIKE, DroneTask.Kind.MINELAY};
+    private static final String[] NAMES = {"Go to", "Patrol", "Deliver", "Strike", "Mines"};
+    private static final String[] ORDERS = {"Fly to ", "Patrol around ", "Deliver to ", "Strike at ", "Lay mines at "};
+    private static final String[] MISSING = {"", "", "goods", "charges", "mines"};
+    private static final int MAP = 0;
+    private static final int CAMERA = 1;
+    private static final int LOG = 2;
+    private static final int NOTE_TICKS = 120;
     private static final boolean[] OFFERED = new boolean[KINDS.length];
     private static DroneStatus.Pad pad;
     private static String route = "";
-    private static boolean dispatchTab;
+    private static int view;
+    /** Station picked although an autonomous body is selected. */
+    private static boolean station;
+    private static String note = "";
+    private static boolean noteBad;
+    private static int noteUntil;
+    /** Station launches only: a body in the air has its route. */
+    private static boolean indirect;
     private static int kind;
     /** Crosshair reach for LOOK, blocks. */
     private static final double LOOK_RANGE = 512;
     private static final double ALT_STEP = 10;
-    /** 0 = own position, 1 = crosshair, n = (n-1)-th marker in this dimension. */
-    private static int target;
-    /** Typed {@code target}; beats {@link #target} until the arrows move. */
+    /** Picked place; null = none. */
     @Nullable
     private static Vec3 custom;
     private static final TextLine INPUT = new TextLine(160, DronesApp::submit);
     /** Unsent waypoint queue; SEND flies it as one program. */
     private static final List<DroneTask> QUEUE = new ArrayList<>();
-    private static String targetLabel = "HERE";
+    private static String targetLabel = "";
     private static int selected;
     private static boolean open;
     private static int ticks;
@@ -132,13 +144,15 @@ public final class DronesApp implements PdaApp {
     /** Strings resolved once per server update. */
     public record Row(DroneStatus.Entry entry, String name, String detail, String info, String ammo) {
         static Row of(DroneStatus.Entry e) {
-            String name = e.name().toUpperCase(Locale.ROOT);
+            String status = plain(e.status());
+            String name = Character.toUpperCase(e.name().charAt(0)) + e.name().substring(1);
             if (!e.loaded()) {
-               return new Row(e, name, e.status(), "", "");
+                return new Row(e, name, status, "", "");
             }
-            String info = String.format(Locale.ROOT, "LINK %d%%   %s %d%%   %s", Math.round(e.link() * 100),
-                    e.electric() ? "CHARGE" : "FUEL", Math.round(e.fuel() * 100), distance(e.distance()));
-           return new Row(e, name, e.status() + "  " + distance(e.distance()), info, String.join("   ", e.ammo()));
+            String info = String.format(Locale.ROOT, "Link %d%%, %s %d%%, %s", Math.round(e.link() * 100),
+                    e.electric() ? "charge" : "fuel", Math.round(e.fuel() * 100), distance(e.distance()));
+            return new Row(e, name, (e.task().isEmpty() ? status : doing(e.task())) + ", " + distance(e.distance()),
+                    info, String.join("   ", e.ammo()));
         }
 
         boolean live() {
@@ -164,26 +178,37 @@ public final class DronesApp implements PdaApp {
         Signals.bool(APP, "picture", a -> feed() != 0 && CameraFeedCache.drawable(feed()));
         Signals.text(ROW, "name", PdaShell.TEXT_MAX, Row::name);
         Signals.text(ROW, "detail", PdaShell.TEXT_MAX, Row::detail);
-        Signals.bool(ROW, "selected", r -> r == current());
+        Signals.bool(ROW, "selected", r -> r == current() && !station);
         Signals.bool(ROW, "live", Row::live);
+        Signals.bool(ROW, "loaded", r -> r.entry().loaded());
+        Signals.num(ROW, "fuel", r -> r.entry().fuel());
+        Signals.text(ROW, "charge", PdaShell.TEXT_MAX, r -> Math.round(r.entry().fuel() * 100) + "%");
         Signals.text(SELECTED, "name", PdaShell.TEXT_MAX, Row::name);
-        Signals.text(SELECTED, "status", PdaShell.TEXT_MAX, r -> r.entry().status());
+        Signals.text(SELECTED, "status", PdaShell.TEXT_MAX, r -> plain(r.entry().status()));
         Signals.text(SELECTED, "info", PdaShell.TEXT_MAX, Row::info);
-        Signals.text(SELECTED, "task", PdaShell.TEXT_MAX, r -> r.entry().task().isEmpty() ? "" : "TASK " + r.entry().task());
+        Signals.text(SELECTED, "task", PdaShell.TEXT_MAX, Row::detail);
         Signals.text(SELECTED, "ammo", PdaShell.TEXT_MAX, Row::ammo);
-        Signals.text(SELECTED, "refusal", PdaShell.TEXT_MAX, r -> r.entry().refusal().toUpperCase(Locale.ROOT));
+        Signals.text(SELECTED, "refusal", PdaShell.TEXT_MAX, r -> plain(r.entry().refusal()));
         Signals.bool(SELECTED, "live", Row::live);
         Signals.bool(SELECTED, "low", r -> r.entry().loaded() && r.entry().fuel() < 0.2f);
         Signals.bool(SELECTED, "connectable", Row::connectable);
-        Signals.bool(APP, "dispatch", a -> dispatchTab);
-        Signals.bool(APP, "routed", a -> !route.isEmpty());
-        Signals.text(APP, "route", PdaShell.TEXT_MAX, a -> route);
-        Signals.text(APP, "target", PdaShell.TEXT_MAX, a -> targetLabel);
-        Signals.bool(APP, "ready", a -> !route.isEmpty() && (OFFERED[kind] || !QUEUE.isEmpty()));
+        Signals.num(APP, "view", a -> view);
+        Signals.bool(APP, "station", a -> recipientRow() == null);
+        Signals.bool(APP, "pad", a -> pad != null);
+        Signals.bool(APP, "padready", a -> pad != null && !pad.offers().isEmpty());
+        Signals.text(APP, "paddistance", PdaShell.TEXT_MAX, a -> pad == null ? "" : distance(pad.distance()));
+        Signals.bool(APP, "ready", a -> ready());
+        Signals.bool(APP, "place", a -> !route.isEmpty() && custom != null);
         Signals.bool(APP, "queued", a -> !QUEUE.isEmpty());
-        Signals.text(APP, "send", PdaShell.TEXT_MAX, a -> QUEUE.isEmpty() ? "SEND" : "SEND " + QUEUE.size());
+        Signals.text(APP, "order", PdaShell.TEXT_MAX, a -> orderLine());
+        Signals.text(APP, "why", PdaShell.TEXT_MAX, a -> why());
+        Signals.bool(APP, "bad", a -> noted() ? noteBad : route.isEmpty() || custom != null && !OFFERED[kind]);
+        Signals.bool(APP, "noted", a -> noted());
+        Signals.bool(APP, "ways", a -> recipientRow() == null && pad != null && KINDS[kind] == DroneTask.Kind.DELIVER);
+        Signals.bool(APP, "indirect", a -> indirect);
         Signals.text(APP, "queue", PdaShell.TEXT_MAX, a -> queueLine());
         Signals.bool(APP, "direct", a -> current() != null && current().autonomous());
+        Signals.bool(APP, "fullmap", a -> WFMaps.hasFullscreen());
         for (int i = 0; i < KINDS.length; i++) {
             int k = i;
             Signals.bool(APP, "offer_" + KINDS[i].id(), a -> OFFERED[k]);
@@ -201,32 +226,61 @@ public final class DronesApp implements PdaApp {
         selected = ROWS.isEmpty() ? 0 : Math.clamp(selected, 0, ROWS.size() - 1);
         pad = status.pad().orElse(null);
         offers();
-        target(0);
         link();
         map();
     }
 
     private static void map() {
         if (Minecraft.getInstance().player != null) {
-            Row row = current();
-            Vec3 from = row != null && row.autonomous() && !row.entry().route().isEmpty()
-                    ? row.entry().route().getFirst() : Minecraft.getInstance().player.position();
-            DroneMapLayer.publish(ROWS, row, QUEUE, from);
+            DroneMapLayer.publish(ROWS, recipientRow(), QUEUE, origin());
         }
     }
 
-    /** Selected autonomous body takes the order, else the nearest pad. */
+    /** Null = the order goes to the nearest pad. */
+    @Nullable
+    static Row recipientRow() {
+        Row row = current();
+        return !station && row != null && row.autonomous() ? row : null;
+    }
+
+    /** Where the next order starts from. */
+    static Vec3 origin() {
+        Row row = recipientRow();
+        if (row != null && !row.entry().route().isEmpty()) {
+            return row.entry().route().getFirst();
+        }
+        Vec3 at = stationAt();
+        return row == null && at != null ? at : Minecraft.getInstance().player.position();
+    }
+
+    @Nullable
+    static Vec3 stationAt() {
+        return pad == null ? null : Vec3.atCenterOf(pad.pos());
+    }
+
+    static List<DroneTask> queue() {
+        return QUEUE;
+    }
+
+    @Nullable
+    static Vec3 target() {
+        return custom;
+    }
+
+    static String targetName() {
+        return targetLabel;
+    }
+
     private static void offers() {
         Arrays.fill(OFFERED, false);
-        Row row = current();
+        Row row = recipientRow();
         List<String> offered;
-        if (row != null && row.autonomous()) {
+        if (row != null) {
             offered = row.entry().offers();
-            route = row.name() + " (DIRECT)";
+            route = row.name();
         } else if (pad != null) {
             offered = pad.offers();
-            route = String.format(Locale.ROOT, "PAD %d %d %d   %d m", pad.pos().getX(), pad.pos().getY(),
-                    pad.pos().getZ(), pad.distance());
+            route = "station, " + distance(pad.distance());
         } else {
             route = "";
             return;
@@ -236,20 +290,85 @@ public final class DronesApp implements PdaApp {
         }
     }
 
+    private static boolean ready() {
+        return !route.isEmpty() && (custom != null ? OFFERED[kind] : !QUEUE.isEmpty());
+    }
+
+    private static boolean noted() {
+        return ticks < noteUntil;
+    }
+
+    private static String orderLine() {
+        if (custom != null) {
+            return ORDERS[kind] + targetLabel;
+        }
+        return QUEUE.isEmpty() ? NAMES[kind] : stops("Fly ");
+    }
+
+    private static String stops(String before) {
+        return before + QUEUE.size() + (QUEUE.size() == 1 ? " stop" : " stops");
+    }
+
+    private static String why() {
+        if (noted()) {
+            return note;
+        }
+        if (route.isEmpty()) {
+            return "No station near and no linked drone";
+        }
+        Row row = recipientRow();
+        if (custom != null && !OFFERED[kind]) {
+            return row != null ? MISSING[kind].isEmpty() ? "This drone cannot do that"
+                    : "This drone carries no " + MISSING[kind] : pad.offers().isEmpty()
+                    ? "The station has no drone ready to fly" : "The station has no " + MISSING[kind] + " loaded";
+        }
+        if (custom == null && QUEUE.isEmpty()) {
+            return "Click the map to pick a place";
+        }
+        return "From " + (row != null ? row.name() : "the station") + (QUEUE.isEmpty() || custom == null ? ""
+                : stops(", ") + " on the way");
+    }
+
+    private static String doing(String task) {
+        String verb = task.toLowerCase(Locale.ROOT).split("\\s", 2)[0];
+        return switch (verb) {
+            case "move" -> "On the way";
+            case "hold" -> "Holding";
+            case "loiter" -> "Patrol";
+            case "deliver" -> "Delivery";
+            case "collect" -> "Collecting";
+            case "mine" -> "Mines";
+            case "exfil" -> "Going home";
+            default -> plain(verb);
+        };
+    }
+
+    /** "OUT OF RANGE" -> "Out of range". */
+    private static String plain(String text) {
+        String low = text.toLowerCase(Locale.ROOT).replace('_', ' ');
+        return low.isEmpty() ? low : Character.toUpperCase(low.charAt(0)) + low.substring(1);
+    }
+
     public static void reply(String line) {
         REPLIES.add(new PdaLog.Line(line, line.startsWith("err") ? Token.ALERT.argb() : Token.TEXT.argb()));
         if (REPLIES.size() > REPLY_LINES) {
             REPLIES.removeFirst();
         }
+        if (!line.startsWith(">")) {
+            noteBad = line.startsWith("err");
+            String text = noteBad ? line.substring(line.indexOf(':') + 1).trim() : line;
+            note = text.isEmpty() ? text : Character.toUpperCase(text.charAt(0)) + text.substring(1);
+            noteUntil = ticks + NOTE_TICKS;
+        }
     }
 
-    private static String distance(int metres) {
+    static String distance(int metres) {
         return metres >= 1000 ? String.format(Locale.ROOT, "%.1f km", metres / 1000.0)
                 : String.format(Locale.ROOT, "%d m", metres);
     }
 
     /** Side markers in this dimension. */
-    private static List<Marker> markers() {
+    static List<Marker> markers() {
         Minecraft mc = Minecraft.getInstance();
         List<Marker> out = new ArrayList<>();
         if (mc.level != null) {
@@ -262,27 +381,14 @@ public final class DronesApp implements PdaApp {
         return out;
     }
 
-    private static void target(int step) {
-        List<Marker> markers = markers();
-        if (step != 0) {
-            custom = null;
-        }
-        target = Math.floorMod(target + step, markers.size() + 2);
-        if (custom != null) {
-            targetLabel = String.format(Locale.ROOT, "COORDS  %d %d %d", (int) Math.floor(custom.x),
-                    (int) Math.floor(custom.y), (int) Math.floor(custom.z));
-        } else if (target == 0) {
-            targetLabel = "HERE (OWN POSITION)";
-        } else if (target == 1) {
-            targetLabel = "LOOK (CROSSHAIR)";
-        } else {
-            Marker m = markers.get(target - 2);
-            targetLabel = String.format(Locale.ROOT, "%s  %d %d", m.label().toUpperCase(Locale.ROOT),
-                    m.pos().getX(), m.pos().getZ());
-        }
+    /** {@code label} null = coordinates. */
+    static void pick(Vec3 at, @Nullable String label) {
+        custom = at;
+        targetLabel = label != null ? label : (int) Math.floor(at.x) + " " + (int) Math.floor(at.z);
+        noteUntil = 0;
     }
 
-    private static Vec3 centre(Marker m) {
+    static Vec3 centre(Marker m) {
         return new Vec3(m.pos().getX() + 0.5, m.pos().getY(), m.pos().getZ() + 0.5);
     }
 
@@ -318,50 +424,38 @@ public final class DronesApp implements PdaApp {
 
         @Override
         public Vec3 picked() {
-            if (custom != null) {
-                return custom;
-            }
-            List<Marker> markers = markers();
-            if (target == 1) {
-                Vec3 look = look();
-                if (look == null) {
-                    throw new IllegalArgumentException("nothing under the crosshair");
-                }
-                return look;
-            }
-            return target >= 2 && target - 2 < markers.size() ? centre(markers.get(target - 2)) : self();
+            return custom != null ? custom : self();
         }
     };
 
-    /** SEND: the queue if any, else the picked mission at the picked target. */
+    /** Stops first, then the picked mission at the picked place. */
     private static void send() {
-        if (!QUEUE.isEmpty()) {
-            sendQueue();
+        if (!ready()) {
             return;
         }
-        if (Minecraft.getInstance().player == null || !OFFERED[kind]) {
-            return;
+        List<DroneTask> tasks = new ArrayList<>(QUEUE);
+        if (custom != null) {
+            tasks.add(KINDS[kind].at(custom));
         }
-        try {
-            Vec3 at = PLACES.picked();
-            reply(String.format(Locale.ROOT, "> %s at %d %d", KINDS[kind].id(), (int) Math.floor(at.x),
-                    (int) Math.floor(at.z)));
-            program(List.of(KINDS[kind].at(at)));
-        } catch (IllegalArgumentException e) {
-            reply("err: " + e.getMessage());
+        reply("> " + String.join("  >  ", tasks.stream().map(DronesApp::step).toList()));
+        if (program(tasks)) {
+            QUEUE.clear();
+            custom = null;
+            map();
         }
     }
 
-    /** +WP: picked mission at the picked target onto the queue. */
-    private static void enqueue() {
-        if (Minecraft.getInstance().player == null) {
+    private static void addStop() {
+        if (custom == null) {
             return;
         }
-        try {
-            enqueue(KINDS[kind].at(PLACES.picked()));
-        } catch (IllegalArgumentException e) {
-            reply("err: " + e.getMessage());
+        if (QUEUE.size() >= DroneTask.MAX_STEPS - 1) {
+            reply("err: no room for more stops");
+            return;
         }
+        enqueue(DroneTask.Kind.MOVE_TO.at(custom));
+        custom = null;
+        noteUntil = 0;
     }
 
     private static void enqueue(DroneTask task) {
@@ -395,18 +489,19 @@ public final class DronesApp implements PdaApp {
         return QUEUE.size();
     }
 
-    /** "MOVETO 100 200", "HOLD 300 400", "RTB". */
+    /** "Go to 100 200", "Hold 300 400", "Go home". */
     private static String step(DroneTask task) {
         Vec3 at = task.at();
-        String what = task instanceof DroneTask.Exfil ? "RTB" : task instanceof DroneTask.Loiter l && l.stationary()
-                ? "HOLD" : task.kind().id().toUpperCase(Locale.ROOT);
+        int k = List.of(KINDS).indexOf(task.kind());
+        String what = task instanceof DroneTask.Exfil ? "Go home" : task instanceof DroneTask.Loiter l && l.stationary()
+                ? "Hold" : k >= 0 ? NAMES[k] : plain(task.kind().id());
         return at == null ? what : String.format(Locale.ROOT, "%s %d %d", what, (int) Math.floor(at.x),
                 (int) Math.floor(at.z));
     }
 
     private static String queueLine() {
         if (QUEUE.isEmpty()) {
-            return "QUEUE EMPTY  (+WP ADDS MISSION AT TARGET)";
+            return "No stops yet";
         }
         List<String> steps = new ArrayList<>(QUEUE.size());
         for (int i = 0; i < QUEUE.size(); i++) {
@@ -451,7 +546,7 @@ public final class DronesApp implements PdaApp {
             reply("err: no autonomous drone or pad");
             return false;
         }
-        PacketDistributor.sendToServer(new DroneProgramPacket(DroneProgram.of(tasks), recipientId()));
+        PacketDistributor.sendToServer(new DroneProgramPacket(DroneProgram.of(tasks), recipientId(), indirect && recipientId().isEmpty()));
         return true;
     }
 
@@ -467,8 +562,7 @@ public final class DronesApp implements PdaApp {
     }
 
     static void mapTarget(Vec3 at) {
-        custom = at;
-        target(0);
+        pick(at, null);
     }
 
     /** Command line under the log. */
@@ -520,8 +614,7 @@ public final class DronesApp implements PdaApp {
                     List<DroneCommand.Order> orders = DroneCommand.parseAll(add ? cmd.substring(3) : cmd, PLACES);
                     DroneCommand.Order first = orders.getFirst();
                     if (orders.size() == 1 && first.verb().equals("target")) {
-                        custom = first.at();
-                        target(0);
+                        pick(first.at(), null);
                     } else if (!add && orders.size() == 1 && PdaDrones.CONTROLS.contains(first.verb())) {
                         order(first.verb(), first.at(), first.arg());
                     } else {
@@ -580,7 +673,7 @@ public final class DronesApp implements PdaApp {
             return;
         }
         Row row = current();
-        int wanted = row == null ? 0 : row.entry().feedId();
+        int wanted = row == null || view != CAMERA ? 0 : row.entry().feedId();
         if (wanted != 0 && !(CameraLink.active() && CameraLink.feedId() == wanted)) {
             CameraLink.open(wanted);
         } else if (wanted == 0 && CameraLink.active() && owned()) {
@@ -599,11 +692,14 @@ public final class DronesApp implements PdaApp {
 
     private static void select(Object item) {
         int index = ROWS.indexOf(item);
-        if (index < 0 || index == selected) {
+        if (index < 0) {
             return;
         }
-        selected = index;
-        PacketDistributor.sendToServer(new DroneActionPacket(PdaDrones.Action.SELECT, index));
+        station = false;
+        if (index != selected) {
+            selected = index;
+            PacketDistributor.sendToServer(new DroneActionPacket(PdaDrones.Action.SELECT, index));
+        }
         offers();
         link();
     }
@@ -640,6 +736,11 @@ public final class DronesApp implements PdaApp {
         }
     }
 
+    private static void show(int next) {
+        view = next;
+        link();
+    }
+
     private static void act(PdaDrones.Action action) {
         if (current() != null) {
             PacketDistributor.sendToServer(new DroneActionPacket(action, selected));
@@ -648,32 +749,24 @@ public final class DronesApp implements PdaApp {
 
     private static void onTick(ClientTickEvent.Post event) {
         ticks++;
+        MAP_PANE.show(open && view == MAP);
         padTick();
         boolean carried = PdaClient.carried() && Minecraft.getInstance().getConnection() != null;
         if (open ? ticks % REFRESH_TICKS == 0 : carried && ticks % CARRIED_REFRESH_TICKS == 0) {
             PacketDistributor.sendToServer(DroneStatusRequestPacket.INSTANCE);
         } else if (!carried && !ROWS.isEmpty() && !open) {
             ROWS.clear();
-            WFMaps.clear(DroneMapLayer.LAYER);
+            DroneMapLayer.clear();
         }
     }
 
-    /**
-     * Camera pad: pans / zooms the linked feed (no CONNECT needed) while a pad key is held on screen, or an arrow /
-     * Page key on the keyboard with the PDA in hand and no text field focused.
-     */
+    /** Arrows / Page keys move the linked feed's camera: PDA in hand, no text field focused. */
     private static void padTick() {
-        if (!CameraLink.active()) {
-            padHeld = -1;
-            return;
-        }
-        if (padHeld >= 0) {
-            pad(padHeld);
-        }
-        if (PdaClient.held() && UiKeyboard.focused() == null && Minecraft.getInstance().screen == null) {
+        if (CameraLink.active() && PdaClient.held() && UiKeyboard.focused() == null
+                && Minecraft.getInstance().screen == null) {
             long window = Minecraft.getInstance().getWindow().getWindow();
             for (int i = 0; i < PAD_KEYS.length; i++) {
-                if (i != padHeld && InputConstants.isKeyDown(window, PAD_KEYS[i])) {
+                if (InputConstants.isKeyDown(window, PAD_KEYS[i])) {
                     pad(i);
                 }
             }
@@ -718,6 +811,7 @@ public final class DronesApp implements PdaApp {
     @Override
     public void closed() {
         open = false;
+        MAP_PANE.show(false);
         if (feed() != 0) {
             CameraLink.close();
         }
@@ -725,19 +819,15 @@ public final class DronesApp implements PdaApp {
 
     @Override
     public WidgetDef build() {
-        float listW = 128;
-        float h = PdaShell.APP_HEIGHT - 16;
-        float rowW = listW - 8;
-        WidgetDef row = new Button(DronesApp::select, "true", "pda_drone.selected ? " + PdaShell.PRESS + " : 0",
-                PdaShell.HOVER, PdaShell.PRESS, "0", 0, 0, 0, 0, rowW, 24, Point.TOP_LEFT,
-                new Sized(Float.toString(rowW), "24", Point.TOP_LEFT, false, stack(
-                        at("5", "3", PdaShell.fit("{pda_drone.name}", "pda_drone.live ? " + PdaShell.ACCENT + " : "
-                                + PdaShell.TEXT, rowW - 10)),
-                        at("5", "13", PdaShell.fit("{pda_drone.detail}", PdaShell.DIM, rowW - 10)))));
-        float viewX = listW + 16;
-        float viewW = PdaShell.APP_WIDTH - viewX - 8;
-        float feedW = viewW - 8;
-        float feedH = Math.min((float) Math.floor(feedW * 9 / 16), h - 104);
+        int leftW = LEFT_W;
+        float mapW = MAP_W;
+        float mapH = MAP_H;
+        int x = leftW + 2;
+        float h = PdaShell.APP_HEIGHT;
+        float cardW = leftW - 8;
+        String low = "#fff08a7d";
+        String good = "#ff6cc277";
+        String warn = "#ffe9a94f";
         UiDrag pan = new UiDrag() {
             @Override
             public void drag(Object item, float dx, float dy) {
@@ -756,215 +846,166 @@ public final class DronesApp implements PdaApp {
                 return true;
             }
         };
-        float infoY = 24 + feedH + 4;
-        float buttonsY = h - 14;
-        String vx = Float.toString(viewX + 4);
-        float right = viewX + viewW - 4;
-        WidgetDef feedView = stack(
-                when("pda_dronesel.present", place(Float.toString(right - 112), "13", Point.TOP_RIGHT,
-                        PdaShell.fit("{pda_dronesel.status}", "pda_dronesel.live ? " + PdaShell.ACCENT + " : "
-                                + PdaShell.DIM, 34))),
-                at(vx, "24", feed(feedW, feedH, pan)),
-                when("pda_dronesel.present", stack(
-                        at(vx, Float.toString(infoY), PdaShell.fit("{pda_dronesel.info}",
-                                "pda_dronesel.low ? " + PdaShell.ALERT + " : " + PdaShell.TEXT, viewW - 8)),
-                        at(vx, Float.toString(infoY + 11), new Cells(feedW)),
-                        at(vx, Float.toString(infoY + 24), PdaShell.fit("{pda_dronesel.task}", PdaShell.DIM, viewW - 8)),
-                        at(vx, Float.toString(infoY + 35), PdaShell.fit("{pda_dronesel.ammo}", PdaShell.DIM, viewW - 8)),
-                        when("!pda_dronesel.connectable", place(Float.toString(right), Float.toString(infoY + 46),
-                                Point.TOP_RIGHT, PdaShell.fit("{pda_dronesel.refusal}", PdaShell.DIM, viewW - 8))))),
-                at(vx, Float.toString(buttonsY), button("CONNECT", "pda_dronesel.present && pda_dronesel.connectable",
-                        () -> {
-                            act(PdaDrones.Action.CONNECT);
-                            PdaClient.lower();
-                        })),
-                at(Float.toString(viewX + 80), Float.toString(buttonsY), button("REMOVE", "pda_dronesel.present",
-                        () -> act(PdaDrones.Action.REMOVE))),
-                place(Float.toString(right), Float.toString(buttonsY), Point.TOP_RIGHT, button("FULL",
-                        "pda_drones.feed != 0", () -> PdaClient.fullscreen(feed()))));
+
+        String charge = "pda_drone.fuel < 0.2 ? " + low + " : pda_drone.fuel < 0.7 ? " + warn + " : " + good;
+        WidgetDef row = card(DronesApp::select, "pda_drone.selected", cardW, 31, stack(
+                pos(5, 3, label("{pda_drone.name}", PdaShell.TEXT, cardW - 34, 1)),
+                when("pda_drone.loaded", stack(
+                        place(num(cardW - 5), "3", Point.TOP_RIGHT, text("{pda_drone.charge}", charge)),
+                        pos(5, 25, rect(num(cardW - 10), "2", PdaShell.EDGE)),
+                        pos(5, 25, rect("pda_drone.fuel * " + num(cardW - 10), "2", charge)))),
+                pos(5, 14, label("{pda_drone.detail}", PdaShell.DIM, cardW - 10, 0.85f))));
+        WidgetDef port = card(item -> {
+            station = true;
+            offers();
+            show(MAP);
+            if (pad != null) {
+                DroneMapPane.centre(stationAt());
+            }
+        }, "pda_drones.station", cardW, 26, stack(
+                pos(5, 3, label("Station", PdaShell.TEXT, cardW - 44, 1)),
+                place(num(cardW - 5), "3", Point.TOP_RIGHT, label("{pda_drones.paddistance}", PdaShell.DIM, 36, 0.85f)),
+                pos(5, 14, when("pda_drones.padready", label("Ready to launch", good, cardW - 10, 0.85f),
+                        when("pda_drones.pad", label("No drone ready", low, cardW - 10, 0.85f),
+                                label("None near you", PdaShell.DIM, cardW - 10, 0.85f))))));
+        WidgetDef left = stack(
+                pos(4, 4, tab("Map", MAP, 28)), pos(34, 4, tab("Camera", CAMERA, 42)), pos(78, 4, tab("Log", LOG, 28)),
+                pos(4, 23, port),
+                pos(5, 54, label("Linked drones", PdaShell.DIM, cardW, 0.85f)),
+                pos(4, 65, list("pda_drones.rows", 31, 3, num(cardW), num(h - 69), PdaShell.EDGE, row)),
+                when("pda_drones.count == 0", pos(5, 68, PdaShell.wrap(
+                        "None yet. Sneak and use the PDA on a drone, or send one from a station.", PdaShell.DIM,
+                        cardW - 4, 6))));
+
         WidgetDef[] kinds = new WidgetDef[KINDS.length];
         for (int i = 0; i < KINDS.length; i++) {
             int k = i;
             String id = KINDS[i].id();
-            kinds[i] = at(col(viewX, i), "50", chip(id.toUpperCase(Locale.ROOT), "pda_drones.offer_" + id,
-                    "pda_drones.kind_" + id + " ? " + PdaShell.PRESS + " : " + PdaShell.PANEL, () -> kind = k));
+            kinds[i] = pos(x + 4 + i * 53, mapH + 5, key(NAMES[i], "true", "pda_drones.kind_" + id,
+                    "pda_drones.offer_" + id + " ? " + PdaShell.TEXT + " : " + PdaShell.DIM, 51, 14, () -> kind = k));
         }
-        String direct = "pda_drones.direct";
-        String queued = "pda_drones.queued";
-        float logY = 129;
-        float fieldY = h - 10;
-        WidgetDef dispatchView = stack(
-                at(vx, "26", when("pda_drones.routed", PdaShell.fit("{pda_drones.route}", PdaShell.TEXT, viewW - 8),
-                        PdaShell.fit("NO AUTONOMOUS DRONE OR PAD", PdaShell.ALERT, viewW - 8))),
-                at(vx, "38", text("MISSION", PdaShell.DIM)),
-                place(Float.toString(right), "36", Point.TOP_RIGHT, new Button(item -> send(), "pda_drones.ready",
-                        PdaShell.PANEL, PdaShell.HOVER, PdaShell.PRESS, PdaShell.EDGE, 1, 0, 8, 2, 0, 0, Point.CENTER,
-                        text("{pda_drones.send}", "pda_drones.ready ? " + PdaShell.ACCENT + " : " + PdaShell.DIM))),
+        float right = PdaShell.APP_WIDTH - 4;
+        WidgetDef mapView = stack(
+                pos(x + 8, mapH / 2f - 10, when("!pda_drones.fullmap", PdaShell.wrap("No map mod installed. Type orders on the Log tab.",
+                        PdaShell.DIM, mapW - 16, 2))),
+                pos(x, 0, MAP_PANE),
+                pos(right - 14, 4, key("+", 14, 13, () -> MAP_PANE.zoom(1))),
+                pos(right - 14, 19, key("-", 14, 13, () -> MAP_PANE.zoom(-1))),
+                pos(right - 30, 34, key("Me", 30, 13, DroneMapPane::centre)),
+                when("pda_drones.fullmap", pos(right - 44, mapH - 17, key("Full map", 44, 13,
+                        () -> PdaClient.open(PdaApps.get(MAP_APP))))),
                 stack(kinds),
-                at(vx, "64", text("TARGET", PdaShell.DIM)),
-                at(vx, "74", small("<", () -> target(-1))),
-                at(Float.toString(viewX + 18), "76", PdaShell.fit("{pda_drones.target}", PdaShell.TEXT, viewW - 48)),
-                place(Float.toString(right), "74", Point.TOP_RIGHT, small(">", () -> target(1))),
-                at(col(viewX, 0), "89", chip("HOLD", direct, PdaShell.PANEL, () -> control("stop", 0, "hold"))),
-                at(col(viewX, 1), "89", chip("RTB", direct, PdaShell.PANEL, () -> control("rtb", 0, "rtb"))),
-                at(col(viewX, 2), "89", chip("LAND", direct, PdaShell.PANEL, () -> control("land", 0, "land"))),
-                at(col(viewX, 3), "89", chip("ALT -" + (int) ALT_STEP, direct, PdaShell.PANEL,
-                        () -> control("climb", -ALT_STEP, "alt -" + (int) ALT_STEP))),
-                at(col(viewX, 4), "89", chip("ALT +" + (int) ALT_STEP, direct, PdaShell.PANEL,
-                        () -> control("climb", ALT_STEP, "alt +" + (int) ALT_STEP))),
-                at(col(viewX, 0), "103", chip("+WP", "pda_drones.routed", PdaShell.PANEL, DronesApp::enqueue)),
-                at(col(viewX, 1), "103", chip("UNDO", queued, PdaShell.PANEL, () -> submit("undo"))),
-                at(col(viewX, 2), "103", chip("CLEAR Q", queued, PdaShell.PANEL, () -> submit("cancel"))),
-                at(col(viewX, 3), "103", chip("MAP", "true", PdaShell.PANEL, () -> {
-                    if (!WFMaps.openFullscreen()) {
-                        reply("err: no fullscreen map installed");
-                    }
-                })),
-                at(vx, "117", PdaShell.fit("{pda_drones.queue}", queued + " ? " + PdaShell.ACCENT + " : " + PdaShell.DIM,
-                        viewW - 8)),
-                at(vx, Float.toString(logY), new PdaLog(REPLIES, viewW - 8, fieldY - logY - 2)),
-                at(vx, Float.toString(fieldY), new TextField(INPUT, "> ", viewW - 8, 13, 0xFF101210, 0xFF787F76,
-                        PdaTheme.accent(), PdaTheme.text(), PdaTheme.accent())));
-        float miniW = listW - 8;
-        float miniH = (float) Math.floor(miniW * 9 / 16);
-        float camY = h - 30;
-        WidgetDef[] cam = new WidgetDef[PAD.length];
-        for (int i = 0; i < cam.length; i++) {
-            cam[i] = at(Float.toString(12 + i * 20), Float.toString(camY), new Hold(i));
-        }
-        return stack(
-                at("8", "8", PdaShell.panel(listW, h)),
-                at("14", "13", text("DRONES  {pda_drones.count}", PdaShell.DIM)),
-                when("pda_drones.dispatch",
-                        stack(at("12", "26", list("pda_drones.rows", 24, 1, Float.toString(rowW), "72", PdaShell.EDGE,
-                                        row)),
-                                at("12", "102", feed(miniW, miniH, pan))),
-                        at("12", "26", list("pda_drones.rows", 24, 1, Float.toString(rowW),
-                                Float.toString(camY - 30), PdaShell.EDGE, row))),
-                when("pda_drones.count == 0", stack(at("14", "34", PdaShell.fit("NO DRONES LINKED", PdaShell.DIM, listW - 12)),
-                        at("14", "46", PdaShell.wrap("SNEAK+USE PDA ON ONE\nOR DISPATCH FROM A PAD", PdaShell.DIM, listW - 12, 6)))),
-                stack(cam),
-                at("12", Float.toString(camY + 15), button("MODE", "pda_drones.feed != 0", CameraLink::cycleMode)),
-                place(Float.toString(listW + 4), Float.toString(camY + 15), Point.TOP_RIGHT, button("CONNECT",
-                        "pda_dronesel.present && pda_dronesel.connectable", () -> {
+                when("pda_drones.ways", stack(
+                        pos(x + 4, mapH + 25, label("Route", PdaShell.DIM, 28, 0.85f)),
+                        pos(x + 32, mapH + 22, key("Direct", "true", "!pda_drones.indirect", PdaShell.TEXT, 40, 13,
+                                () -> indirect = false)),
+                        pos(x + 74, mapH + 22, key("Indirect", "true", "pda_drones.indirect", PdaShell.TEXT, 44, 13,
+                                () -> indirect = true)),
+                        pos(x + 122, mapH + 25, when("pda_drones.indirect",
+                                label("Detour, hidden, not tracked", PdaShell.DIM, 146, 0.85f),
+                                label("Straight there and back", PdaShell.DIM, 146, 0.85f)))),
+                        when("pda_drones.queued", pos(x + 4, mapH + 25, label("{pda_drones.queue}", PdaShell.DIM,
+                                mapW - 8, 0.85f)))),
+                pos(x + 4, mapH + 42, label("{pda_drones.order}", PdaShell.TEXT, 130, 1)),
+                pos(x + 4, mapH + 58, label("{pda_drones.why}", "pda_drones.bad ? " + low + " : pda_drones.noted ? "
+                        + good + " : " + PdaShell.DIM, mapW - 8, 0.85f)),
+                when("pda_drones.queued", pos(right - 130, mapH + 38, key("Undo", 32, 16, () -> submit("undo")))),
+                pos(right - 96, mapH + 38, key("Add stop", "pda_drones.place", 48, 16, DronesApp::addStop)),
+                pos(right - 46, mapH + 38, key("Send", "pda_drones.ready", "pda_drones.ready", "pda_drones.ready ? "
+                        + PdaShell.TEXT + " : " + PdaShell.DIM, 46, 16, DronesApp::send)));
+
+        String has = "pda_dronesel.present";
+        String straight = "pda_drones.direct";
+        WidgetDef cameraView = stack(
+                pos(x, 0, feed(mapW, mapH, pan)),
+                when(has, stack(
+                        pos(x + 4, 4, rect("104", "12", "#e0101214")),
+                        pos(x + 8, 6, label("{pda_dronesel.name}", "#ffffffff", 96, 1)),
+                        pos(right - 144, 4, rect("144", "12", "#e0101214")),
+                        place(num(right - 4), "6", Point.TOP_RIGHT, label("{pda_dronesel.info}", "pda_dronesel.low ? "
+                                + low + " : #ffffffff", 160, 0.85f)),
+                        pos(x + 4, mapH - 14, new Cells(mapW - 8)),
+                        pos(x + 4, mapH + 6, label("{pda_dronesel.task}", PdaShell.TEXT, 150, 1)),
+                        pos(x + 4, mapH + 18, when("pda_dronesel.connectable", label("{pda_dronesel.ammo}",
+                                PdaShell.DIM, 176, 0.85f), label("{pda_dronesel.refusal}", low, 176, 0.85f)))),
+                        pos(x + 4, mapH + 6, label("Pick a drone on the left", PdaShell.DIM, 150, 1))),
+                pos(right - 82, mapH + 6, key("Take control", has + " && pda_dronesel.connectable",
+                        has + " && pda_dronesel.connectable", PdaShell.TEXT, 82, 18, () -> {
                             act(PdaDrones.Action.CONNECT);
                             PdaClient.lower();
                         })),
-                at(Float.toString(viewX), "8", PdaShell.panel(viewW, h)),
-                when("pda_dronesel.present",
-                        at(Float.toString(viewX + 6), "13", PdaShell.fit("{pda_dronesel.name}", PdaShell.TEXT, 72))),
-                tab("FEED", "!pda_drones.dispatch", () -> dispatchTab = false, right - 74, 10),
-                tab("DISPATCH", "pda_drones.dispatch", () -> dispatchTab = true, right, 10),
-                when("pda_drones.dispatch", dispatchView, feedView));
+                pos(x + 4, mapH + 31, key("Hold here", straight, 64, 15, () -> control("stop", 0, "hold"))),
+                pos(x + 71, mapH + 31, key("Go home", straight, 64, 15, () -> control("rtb", 0, "rtb"))),
+                pos(x + 138, mapH + 31, key("Land", straight, 40, 15, () -> control("land", 0, "land"))),
+                pos(x + 181, mapH + 31, key("Lower", straight, 42, 15,
+                        () -> control("climb", -ALT_STEP, "alt -" + (int) ALT_STEP))),
+                pos(x + 226, mapH + 31, key("Higher", straight, 42, 15,
+                        () -> control("climb", ALT_STEP, "alt +" + (int) ALT_STEP))),
+                pos(x + 4, mapH + 51, key("View", "pda_drones.feed != 0", 40, 15, CameraLink::cycleMode)),
+                pos(x + 47, mapH + 51, key("Full screen", "pda_drones.feed != 0", 62, 15,
+                        () -> PdaClient.fullscreen(feed()))),
+                pos(x + 112, mapH + 51, key("Unlink", has, 42, 15, () -> act(PdaDrones.Action.REMOVE))),
+                pos(x + 160, mapH + 55, when("pda_drones.noted", label("{pda_drones.why}", "pda_drones.bad ? " + low
+                        + " : " + good, 108, 0.85f))));
+
+        WidgetDef logView = stack(
+                pos(x + 4, 5, label("{pda_drones.queue}", PdaShell.DIM, mapW - 60, 0.85f)),
+                pos(right - 50, 3, key("Clear", "pda_drones.queued", 50, 13, () -> submit("cancel"))),
+                pos(x + 4, 20, new PdaLog(REPLIES, mapW - 8, h - 40)),
+                pos(x + 4, h - 17, new TextField(INPUT, "> ", mapW - 8, 13, 0xFF101210, 0xFF787F76,
+                        PdaTheme.accent(), PdaTheme.text(), PdaTheme.accent())));
+        return stack(PdaShell.panel(leftW, h), pos(x - 2, 0, rect("2", num(h), PdaShell.EDGE)),
+                pos(x, 0, PdaShell.panel(mapW, h)), left,
+                when("pda_drones.view == " + MAP, mapView, when("pda_drones.view == " + CAMERA, cameraView, logView)));
+    }
+
+    private static String num(float v) {
+        return Float.toString(v);
+    }
+
+    private static WidgetDef pos(float x, float y, WidgetDef child) {
+        return at(num(x), num(y), child);
+    }
+
+    private static WidgetDef label(String value, String colour, float w, float scale) {
+        return new Text(value, colour, false, num(scale), num(w));
     }
 
     /** Selected body's feed, {@code w} x {@code h}: drag pans, wheel zooms; status text while no picture. */
     private static WidgetDef feed(float w, float h, UiDrag pan) {
-        String fw = Float.toString(w);
-        String fh = Float.toString(h);
-        return drag(fw, fh, pan, stack(
-                rect(fw, fh, "#ff101210"),
-                new Feed("pda_drones.feed", fw, fh),
-                when("!pda_drones.picture && pda_dronesel.present", place(Float.toString(w / 2),
-                        Float.toString(h / 2 - 4), Point.TOP, PdaShell.fit("{pda_dronesel.status}", PdaShell.DIM,
-                                w - 12)))));
+        return drag(num(w), num(h), pan, stack(
+                rect(num(w), num(h), "#ff101210"),
+                new Feed("pda_drones.feed", num(w), num(h)),
+                when("!pda_drones.picture && pda_dronesel.present", place(num(w / 2), num(h / 2 - 4), Point.TOP,
+                        label("{pda_dronesel.status}", PdaShell.DIM, w - 12, 1)))));
     }
 
-    /** Chip column {@code i} of the right view. */
-    private static String col(float viewX, int i) {
-        return Float.toString(viewX + 4 + i * 45);
+    private static WidgetDef card(UiAction action, String on, float w, float h, WidgetDef child) {
+        return new Button(action, "true", on + " ? " + PdaShell.PRESS + " : " + PdaShell.PANEL, PdaShell.HOVER,
+                PdaShell.PRESS, on + " ? " + PdaShell.TEXT + " : " + PdaShell.EDGE, 1, 0, 0, 0, w, h, Point.TOP_LEFT,
+                new Sized(num(w), num(h), Point.TOP_LEFT, false, child));
     }
 
-    private static WidgetDef button(String label, String enabled, Runnable action) {
-        return new Button(item -> action.run(), enabled, PdaShell.PANEL, PdaShell.HOVER, PdaShell.PRESS, PdaShell.EDGE,
-                1, 0, 8, 2, 0, 0, Point.CENTER, text(label, PdaShell.TEXT));
+    private static WidgetDef key(String label, float w, float h, Runnable action) {
+        return key(label, "true", w, h, action);
     }
 
-    /** Mission / control chip, 42 wide. */
-    private static WidgetDef chip(String label, String enabled, String fill, Runnable action) {
-        return new Button(item -> action.run(), enabled, fill, PdaShell.HOVER, PdaShell.PRESS, PdaShell.EDGE, 1, 0, 3, 2,
-                42, 0, Point.CENTER, new Text(label, enabled + " ? " + PdaShell.TEXT + " : "
-                        + PdaShell.DIM, false, "0.8", "36"));
+    private static WidgetDef key(String label, String enabled, float w, float h, Runnable action) {
+        return key(label, enabled, "false", enabled + " ? " + PdaShell.TEXT + " : " + PdaShell.DIM, w, h, action);
     }
 
-    private static WidgetDef tab(String label, String active, Runnable action, float right, float y) {
-        return place(Float.toString(right), Float.toString(y), Point.TOP_RIGHT, new Button(item -> { PdaSounds.tab(); action.run(); }, "true",
-                active + " ? " + PdaShell.PRESS + " : " + PdaShell.PANEL, PdaShell.HOVER, PdaShell.PRESS,
-                PdaShell.EDGE, 1, 0, 4, 1, 0, 0, Point.TOP_RIGHT, text(label, PdaShell.TEXT)));
+    private static WidgetDef key(String label, String enabled, String on, String colour, float w, float h,
+                                 Runnable action) {
+        return new Button(item -> action.run(), enabled, on + " ? " + PdaShell.PRESS + " : " + PdaShell.PANEL,
+                PdaShell.HOVER, PdaShell.PRESS, on + " ? " + PdaShell.TEXT + " : " + PdaShell.EDGE, 1, 0, 0, 0, w, h,
+                Point.CENTER, label(label, colour, w - 4, 0.9f));
     }
 
-    private static WidgetDef small(String label, Runnable action) {
-        return new Button(item -> action.run(), "true", PdaShell.PANEL, PdaShell.HOVER, PdaShell.PRESS,
-                PdaShell.EDGE, 1, 0, 3, 1, 0, 0, Point.TOP_LEFT, text(label, PdaShell.TEXT));
-    }
-
-    /** Camera pad key {@code key}: held => {@link #padTick} drives it; same look as the chips. */
-    private record Hold(int key) implements WidgetDef {
-        private static final float W = 18;
-        private static final float H = 12;
-
-        @Override
-        public Widget create(Binder binder) {
-            return new Node(binder.color(PdaShell.PANEL), binder.color(PdaShell.HOVER), binder.color(PdaShell.PRESS),
-                    binder.color(PdaShell.EDGE), binder.color(PdaShell.TEXT), binder.color(PdaShell.DIM));
-        }
-
-        private final class Node extends Widget implements Interactive {
-            private final ColorProp back;
-            private final ColorProp over;
-            private final ColorProp down;
-            private final ColorProp edge;
-            private final ColorProp text;
-            private final ColorProp dim;
-
-            Node(ColorProp back, ColorProp over, ColorProp down, ColorProp edge, ColorProp text, ColorProp dim) {
-                this.back = back;
-                this.over = over;
-                this.down = down;
-                this.edge = edge;
-                this.text = text;
-                this.dim = dim;
-            }
-
-            @Override
-            public void measure(UiEval ev) {
-                width = W;
-                height = H;
-            }
-
-            @Override
-            public void draw(UiEval ev, float x, float y, float w, float h) {
-                boolean on = feed() != 0;
-                int fill = back.get(ev);
-                if (on && ev.input != null) {
-                    ev.input.hit(x, y, x + W, y + H, this, null);
-                    if (ev.input.hovered(this, null)) {
-                        fill = over.get(ev);
-                    }
-                }
-                if (padHeld == key) {
-                    fill = down.get(ev);
-                }
-                Canvas canvas = ev.canvas;
-                canvas.fill(x, y, x + W, y + H, fill);
-                canvas.frame(x, y, x + W, y + H, 1, edge.get(ev));
-                String label = PAD[key];
-                PdaText.line(ev, label, x + (W - canvas.width(label)) / 2, y + 2, W, on ? text.get(ev) : dim.get(ev));
-            }
-
-            @Override
-            public void press(Object item, float px, float py) {
-                padHeld = key;
-                pad(key);
-            }
-
-            @Override
-            public void release(Object item, float px, float py, boolean inside) {
-                if (padHeld == key) {
-                    padHeld = -1;
-                }
-            }
-        }
+    private static WidgetDef tab(String label, int index, float w) {
+        return key(label, "true", "pda_drones.view == " + index, PdaShell.TEXT, w, 14, () -> {
+            PdaSounds.tab();
+            show(index);
+        });
     }
 
     /** Selected body's system cells, wrapped to {@code w}: green >= 75 %, amber >= 40 %, orange > 0, red. */

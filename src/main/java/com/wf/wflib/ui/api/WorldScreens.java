@@ -15,10 +15,12 @@ import org.jetbrains.annotations.Nullable;
  * {@link #texture} serves a screen whose geometry is a model mesh; {@link #draw} also adds the quad. A layout with a
  * design size is fitted into the surface (bars where the aspect differs), else it fills it. Resolution = integer px per
  * unit >= projected size (rounding down magnifies => blur; fractional => uneven font texels), long side <=
- * {@link #MAX_PIXELS}. Beyond {@link #RANGE} nothing is requested => surface freed after {@link UiSurfaces} idle frames.
+ * {@link #MAX_PIXELS}. Beyond {@link #RANGE}, or
+ * {@link #RANGE_PER_BLOCK} x width for a wide screen, nothing is requested => surface freed after {@link UiSurfaces} idle frames.
  */
 public final class WorldScreens {
     public static final float RANGE = 24;
+    public static final float RANGE_PER_BLOCK = 8;
     public static final int MAX_PIXELS = 2048;
     /** Kept px per unit may exceed the projected size by this much before shrinking; resize = realloc. */
     private static final float SHRINK_SLACK = 1.5f;
@@ -42,7 +44,7 @@ public final class WorldScreens {
     @Nullable
     public static ResourceLocation texture(Object key, UiLayout layout, UiContext context, float distance, float width,
                                            float height, float fallbackUnitsWidth, int maxFps, int clear) {
-        if (distance > RANGE) {
+        if (distance > Math.max(RANGE, RANGE_PER_BLOCK * width)) {
             return null;
         }
         float contentW = layout.designWidth() > 0 ? layout.designWidth() : fallbackUnitsWidth;

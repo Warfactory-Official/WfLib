@@ -1,5 +1,6 @@
 package com.wf.wflib.cam.api.client;
 
+import com.wf.wflib.platform.gfx.WorldTarget;
 import com.wf.wflib.cam.client.CamClientConfig;
 import com.mojang.blaze3d.pipeline.RenderTarget;
 import com.mojang.blaze3d.pipeline.TextureTarget;
@@ -121,8 +122,7 @@ public final class CameraTarget implements AutoCloseable {
         if (this.target != null) {
             this.target.destroyBuffers();
         }
-        this.target = new TextureTarget(w, h, true, Minecraft.ON_OSX);
-        this.target.setClearColor(0.0f, 0.0f, 0.0f, 1.0f);
+        this.target = WorldTarget.create(w, h);
         // The colour attachment is a fresh GL id after every resize; a stale one draws garbage or nothing.
         this.texture.adopt(this.target.getColorTextureId());
         closeChain();

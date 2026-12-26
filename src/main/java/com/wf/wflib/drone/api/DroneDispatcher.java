@@ -34,4 +34,10 @@ public interface DroneDispatcher {
         }
         return dispatch(by, only.kind(), only.at());
     }
+
+    /** @param mode {@link ExchangeMode#DIRECT} or {@link ExchangeMode#INDIRECT}; default = direct only */
+    default DroneMission.Result dispatch(ServerPlayer by, DroneProgram program, ExchangeMode mode) {
+        return mode == ExchangeMode.DIRECT ? dispatch(by, program)
+                : new DroneMission.Result(List.of(), 0, "this dispatcher flies direct only");
+    }
 }

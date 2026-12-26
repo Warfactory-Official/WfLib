@@ -297,6 +297,16 @@ public class DroneEntity extends Entity implements OBBEntity, InterceptTarget, C
         return true;
     }
 
+    /** What {@code kind} uses up is aboard. */
+    boolean loadedFor(DroneTask.Kind kind) {
+        return switch (kind) {
+            case STRIKE -> this.hold.hasPayload();
+            case MINELAY -> this.hold.getMines() != null;
+            case DELIVER -> this.hold.hasCargo();
+            default -> true;
+        };
+    }
+
     void refitBounds() {
         this.setBoundingBox(this.makeBoundingBox());
     }

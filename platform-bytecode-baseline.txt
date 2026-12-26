@@ -901,8 +901,6 @@ com.wf.wflib.cam.api.client.CameraFeedCache -> net.minecraft.client.DeltaTracker
 com.wf.wflib.cam.api.client.CameraFeedCache -> net.minecraft.world.level.Level#getGameTime
 com.wf.wflib.cam.api.client.CameraTarget -> com.mojang.blaze3d.pipeline.RenderTarget#bindWrite
 com.wf.wflib.cam.api.client.CameraTarget -> com.mojang.blaze3d.pipeline.RenderTarget#getColorTextureId
-com.wf.wflib.cam.api.client.CameraTarget -> com.mojang.blaze3d.pipeline.RenderTarget#setClearColor
-com.wf.wflib.cam.api.client.CameraTarget -> com.mojang.blaze3d.pipeline.TextureTarget#<init>
 com.wf.wflib.cam.api.client.CameraTarget -> net.minecraft.client.DeltaTracker
 com.wf.wflib.cam.api.client.CameraTarget -> net.minecraft.client.multiplayer.ClientLevel#getSkyDarken
 com.wf.wflib.cam.api.client.CameraTarget -> net.minecraft.client.renderer.PostChain#<init>
@@ -1047,8 +1045,6 @@ com.wf.wflib.cam.client.FeedViewArea -> net.minecraft.client.renderer.ViewArea#<
 com.wf.wflib.cam.client.FeedViewArea -> net.minecraft.client.renderer.chunk.SectionRenderDispatcher
 com.wf.wflib.cam.client.OffscreenViewDebug -> com.mojang.blaze3d.pipeline.RenderTarget#bindWrite
 com.wf.wflib.cam.client.OffscreenViewDebug -> com.mojang.blaze3d.pipeline.RenderTarget#getColorTextureId
-com.wf.wflib.cam.client.OffscreenViewDebug -> com.mojang.blaze3d.pipeline.RenderTarget#setClearColor
-com.wf.wflib.cam.client.OffscreenViewDebug -> com.mojang.blaze3d.pipeline.TextureTarget#<init>
 com.wf.wflib.cam.client.OffscreenViewDebug -> com.mojang.blaze3d.platform.Window#getGuiScale
 com.wf.wflib.cam.client.OffscreenViewDebug -> net.minecraft.client.DeltaTracker
 com.wf.wflib.cam.client.OffscreenViewDebug -> net.minecraft.client.gui.GuiGraphics
@@ -3618,9 +3614,7 @@ com.wf.wflib.photo.PhotoUploadPacket -> net.minecraft.network.protocol.common.cu
 com.wf.wflib.photo.PhotoUploadPacket -> net.neoforged.neoforge.network.handling.IPayloadContext
 com.wf.wflib.photo.api.client.CameraScreen -> com.mojang.blaze3d.pipeline.RenderTarget#bindWrite
 com.wf.wflib.photo.api.client.CameraScreen -> com.mojang.blaze3d.pipeline.RenderTarget#getColorTextureId
-com.wf.wflib.photo.api.client.CameraScreen -> com.mojang.blaze3d.pipeline.RenderTarget#setClearColor
 com.wf.wflib.photo.api.client.CameraScreen -> com.mojang.blaze3d.pipeline.RenderTarget#setFilterMode
-com.wf.wflib.photo.api.client.CameraScreen -> com.mojang.blaze3d.pipeline.TextureTarget#<init>
 com.wf.wflib.photo.api.client.CameraScreen -> com.mojang.blaze3d.systems.RenderSystem#clear
 com.wf.wflib.photo.api.client.CameraScreen -> com.mojang.blaze3d.systems.RenderSystem#clearColor
 com.wf.wflib.photo.api.client.CameraScreen -> com.mojang.blaze3d.systems.RenderSystem#colorMask
@@ -3632,8 +3626,6 @@ com.wf.wflib.photo.client.CameraRenderer -> net.minecraft.client.renderer.BlockE
 com.wf.wflib.photo.client.CameraRenderer -> net.neoforged.neoforge.client.extensions.common.RegisterClientExtensionsEvent
 com.wf.wflib.photo.client.CameraRenderer -> net.neoforged.neoforge.registries.DeferredHolder
 com.wf.wflib.photo.client.PhotoApp -> net.minecraft.client.renderer.texture.AbstractTexture#getId
-com.wf.wflib.photo.client.PhotoCapture -> com.mojang.blaze3d.pipeline.RenderTarget#setClearColor
-com.wf.wflib.photo.client.PhotoCapture -> com.mojang.blaze3d.pipeline.TextureTarget#<init>
 com.wf.wflib.photo.client.PhotoCapture -> com.mojang.blaze3d.platform.NativeImage#getPixelRGBA
 com.wf.wflib.photo.client.PhotoCapture -> net.minecraft.Util
 com.wf.wflib.photo.client.PhotoCapture -> net.minecraft.client.Screenshot#takeScreenshot

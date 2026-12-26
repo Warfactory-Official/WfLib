@@ -1,5 +1,6 @@
 package com.wf.wflib.map.api.client;
 
+import net.minecraft.client.gui.screens.Screen;
 import com.wf.wflib.core.api.OrderedRegistry;
 import net.minecraft.client.Minecraft;
 import net.minecraft.resources.ResourceKey;
@@ -84,6 +85,26 @@ public final class WFMaps {
             }
         }
         return false;
+    }
+
+    /** {@link MapHost#plain} of the host {@link #openFullscreen} uses. */
+    public static void plain(boolean on) {
+        for (MapHost host : HOSTS) {
+            if (host.hasFullscreen()) {
+                host.plain(on);
+                return;
+            }
+        }
+    }
+
+    /** {@code map}: the screen {@link #openFullscreen} opened, or one it moved on to (ignored). */
+    public static void centreOn(Screen map, double blockX, double blockZ) {
+        for (MapHost host : HOSTS) {
+            if (host.hasFullscreen()) {
+                host.centreOn(map, blockX, blockZ);
+                return;
+            }
+        }
     }
 
     public static List<MapTool> tools() {

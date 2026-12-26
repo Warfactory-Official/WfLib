@@ -2,6 +2,7 @@ package com.wf.wflib.photo.client;
 
 import com.mojang.blaze3d.pipeline.TextureTarget;
 import com.mojang.blaze3d.platform.NativeImage;
+import com.wf.wflib.platform.gfx.WorldTarget;
 import com.wf.wflib.cam.api.client.OffscreenView;
 import com.wf.wflib.photo.PhotoLimits;
 import com.wf.wflib.photo.PhotoShutterPacket;
@@ -58,8 +59,7 @@ final class PhotoCapture {
             shot = null;
             return;
         }
-        TextureTarget target = new TextureTarget(WIDTH, HEIGHT, true, Minecraft.ON_OSX);
-        target.setClearColor(0.0f, 0.0f, 0.0f, 1.0f);
+        TextureTarget target = WorldTarget.create(WIDTH, HEIGHT);
         try (OffscreenView view = OffscreenView.sharedGrid()) {
             if (!view.render(s.eye(), s.yaw(), s.pitch(), 0.0f, s.fov(), target, event.getPartialTick())) {
                 if (++tries > MAX_TRIES) {

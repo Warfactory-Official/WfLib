@@ -1,5 +1,6 @@
 package com.wf.wflib.map.api.client;
 
+import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.level.Level;
 
@@ -22,6 +23,15 @@ public interface MapHost {
 
     /** Only when {@link #hasFullscreen()}. Client thread, in world. */
     default void openFullscreen() {
+        throw new UnsupportedOperationException(name() + " has no fullscreen map");
+    }
+
+    /** While {@code on}: the fullscreen map opens and draws without news pages and help text. Player's settings kept. */
+    default void plain(boolean on) {
+    }
+
+    /** {@code map}: what {@link #openFullscreen} opened. */
+    default void centreOn(Screen map, double blockX, double blockZ) {
         throw new UnsupportedOperationException(name() + " has no fullscreen map");
     }
 }

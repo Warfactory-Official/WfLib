@@ -1,6 +1,8 @@
 package com.wf.wflib.cam.api.client;
 
 import com.wf.wflib.cam.api.CameraMode;
+import com.wf.wflib.compat.api.GregtechCompat;
+import com.wf.wflib.compat.api.client.GregtechGlow;
 
 import com.mojang.blaze3d.pipeline.RenderTarget;
 import com.mojang.blaze3d.systems.RenderSystem;
@@ -14,6 +16,7 @@ import org.joml.Matrix4f;
 import org.joml.Quaternionf;
 import com.wf.wflib.cam.client.FeedCamera;
 import com.wf.wflib.cam.client.FeedRenderSwap;
+import com.wf.wflib.platform.gfx.WorldTarget;
 
 /**
  * Level drawn from an arbitrary camera into a caller-owned framebuffer, own section-visibility graph.
@@ -82,6 +85,7 @@ public final class OffscreenView implements AutoCloseable {
      * @param anchor hidden from the picture; supplies fog/fluid state. Flywheel-drawn entities ignore the hiding.
      * @param yaw vanilla convention (degrees, 0 = +Z); {@code pitch} positive = down; {@code roll} degrees
      * @param target needs a depth attachment; aspect = its width/height. Cleared, then drawn.
+     *      Not from {@link WorldTarget#create} => may be reallocated once: read its texture ids after the call.
      * @return false => nothing drawn this frame (no level, or the main grid is about to be rebuilt)
      */
     public boolean render(Entity anchor, Vec3 pos, float yaw, float pitch, float roll, float fovDeg,
@@ -123,6 +127,7 @@ public final class OffscreenView implements AutoCloseable {
             }
             this.frustum.rotation(this.camera.rotation().conjugate(new Quaternionf()));
 
+            WorldTarget.match(target);
             // clear() ends in unbindWrite => binds the main target; clear first, bind after.
             target.clear(Minecraft.ON_OSX);
             target.bindWrite(true);
@@ -135,6 +140,10 @@ public final class OffscreenView implements AutoCloseable {
             FeedPass.begin(this.swap.shared() ? null : pos,
                     this.swap.shared() ? mc.options.getEffectiveRenderDistance() : this.swap.viewDistance(),
                     mode, ortho, target, pos, yaw, pitch);
+            boolean glow = GregtechCompat.isActive();
+            if (glow) {
+                GregtechGlow.begin(target);
+            }
             try {
                 this.swap.columns(ortho);
                 this.swap.install(mc.levelRenderer, pos);
@@ -142,6 +151,9 @@ public final class OffscreenView implements AutoCloseable {
                         mc.gameRenderer.lightTexture(), new Matrix4f(this.frustum), new Matrix4f(this.projection));
             } finally {
                 this.swap.uninstall(mc.levelRenderer);
+                if (glow) {
+                    GregtechGlow.end();
+                }
                 FeedPass.end();
                 mc.getProfiler().pop();
             }
