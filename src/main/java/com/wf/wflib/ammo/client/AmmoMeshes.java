@@ -297,15 +297,32 @@ public final class AmmoMeshes {
                 rs.add(new Ring(rs.getLast().z(), rf, tip));
                 rs.add(new Ring(l, rf * 0.55f, tip));
             }
-            case GRENADE -> {
+            case GRENADE, FUZED, CANISTER, SHOT -> {
                 rs.add(new Ring(0, r * 0.92f, body));
                 rs.add(new Ring(0.04f * l, r, body));
-                rs.add(new Ring(0.18f * l, r, body));
-                rs.add(new Ring(0.18f * l, r * 1.03f, band));
-                rs.add(new Ring(0.28f * l, r * 1.03f, band));
-                rs.add(new Ring(0.28f * l, r, body));
-                rs.add(new Ring(0.5f * l, r, body));
-                ogive(rs, 0.5f * l, l, r, 0.55f, 0.0f, body, tip, 0.25f);
+                rs.add(new Ring(0.2f * l, r, body));
+                grenade(rs, m, look.shape(), 0.2f * l, l, r, body, band, tip, uv);
+            }
+            case STUDDED -> {
+                float base = 0.2f * l;
+                rs.add(new Ring(0, r * 0.66f, ProjectileLook.DARK));
+                rs.add(new Ring(0.02f * l, r * 0.74f, ProjectileLook.STEEL));
+                rs.add(new Ring(base, r * 0.74f, ProjectileLook.STEEL));
+                fins(m, 10, r * 0.7f, r * 0.77f, 0.06f * l, 0.14f * l, r * 0.2f, ProjectileLook.DARK, uv);
+                fins(m, 12, r * 0.9f, r * 1.05f, base + 0.05f * l, base + 0.27f * l, r * 0.16f, band, uv);
+                grenade(rs, m, look.shape(), base, l, r, body, band, tip, uv);
+            }
+            case DISCHARGER -> {
+                float base = 0.16f * l, dome = 0.74f * l;
+                rs.add(new Ring(0, r * 0.5f, ProjectileLook.STEEL));
+                rs.add(new Ring(base, r * 0.5f, ProjectileLook.STEEL));
+                rs.add(new Ring(base, r * 0.94f, body));
+                rs.add(new Ring(dome, r * 0.94f, body));
+                rs.add(new Ring(dome, r, band));
+                rs.add(new Ring(dome + 0.05f * l, r, band));
+                rs.add(new Ring(dome + 0.05f * l, r * 0.94f, tip));
+                ogive(rs, dome + 0.05f * l, l, r * 0.94f, 0.5f, 0.3f, tip, tip, 0);
+                fins(m, 12, r * 0.9f, r, base + 0.04f * l, dome - 0.03f * l, r * 0.14f, body, uv);
             }
             case DART -> {
                 rs.add(new Ring(0, r * 0.9f, body));
@@ -342,6 +359,77 @@ public final class AmmoMeshes {
         }
         lathe(m, rs, PROJECTILE_SIDES, uv);
         return m.build();
+    }
+
+    /** Grenade forward of the case mouth / base, {@code z0 -> z1}. */
+    private static void grenade(List<Ring> rs, Mesh m, ProjectileLook.Shape shape, float z0, float z1, float r,
+                                int body, int band, int tip, Uv uv) {
+        float e = z1 - z0;
+        if (shape == ProjectileLook.Shape.SHOT) {
+            float ball = 0.32f * r, lip = z1 - 1.65f * ball;
+            rs.add(new Ring(z0, r, body));
+            rs.add(new Ring(z0 + e * 0.3f, r, body));
+            rs.add(new Ring(z0 + e * 0.3f, r * 1.03f, band));
+            rs.add(new Ring(z0 + e * 0.45f, r * 1.03f, band));
+            rs.add(new Ring(z0 + e * 0.45f, r * 0.97f, tip));
+            rs.add(new Ring(lip, r * 0.97f, tip));
+            for (int i = 0; i < 7; i++) {
+                double a = Math.PI * i / 3;
+                float out = i == 6 ? 0 : 0.64f * r;
+                shot(m, out * (float) Math.cos(a), out * (float) Math.sin(a), z1 - ball, ball, uv);
+            }
+            return;
+        }
+        boolean canister = shape == ProjectileLook.Shape.CANISTER;
+        if (shape != ProjectileLook.Shape.STUDDED) {
+            rs.add(new Ring(z0, r * 1.03f, canister ? body : band));
+            rs.add(new Ring(z0 + e * 0.12f, r * 1.03f, canister ? body : band));
+        }
+        if (canister) {
+            rs.add(new Ring(z0 + e * 0.12f, r * 0.98f, body));
+            rs.add(new Ring(z0 + e * 0.3f, r * 0.98f, body));
+            rs.add(new Ring(z0 + e * 0.3f, r * 0.98f, band));
+            rs.add(new Ring(z0 + e * 0.48f, r * 0.98f, band));
+            rs.add(new Ring(z0 + e * 0.48f, r * 0.98f, body));
+            rs.add(new Ring(z0 + e * 0.64f, r * 0.98f, body));
+            rs.add(new Ring(z0 + e * 0.64f, r * 0.9f, tip));
+            rs.add(new Ring(z1 - 0.16f * r, r * 0.9f, tip));
+            rs.add(new Ring(z1, r * 0.74f, tip));
+            return;
+        }
+        if (shape == ProjectileLook.Shape.GRENADE) {
+            rs.add(new Ring(z0 + e * 0.12f, r * 0.97f, body));
+            rs.add(new Ring(z0 + e * 0.42f, r * 0.97f, body));
+            rs.add(new Ring(z0 + e * 0.42f, r * 0.88f, tip));
+            rs.add(new Ring(z0 + e * 0.5f, r * 0.88f, tip));
+            ogive(rs, z0 + e * 0.5f, z1, r * 0.88f, 0.55f, 0.12f, tip, tip, 0);
+            return;
+        }
+        float fuze = z0 + e * 0.66f, step = z0 + e * 0.8f;
+        rs.add(new Ring(z0 + e * 0.12f, r * 0.97f, body));
+        rs.add(new Ring(z0 + e * 0.4f, r * 0.97f, body));
+        rs.add(new Ring(fuze - e * 0.1f, r * 0.8f, body));
+        rs.add(new Ring(fuze, r * 0.66f, body));
+        rs.add(new Ring(fuze, r * 0.7f, ProjectileLook.ALUMINIUM));
+        rs.add(new Ring(step, r * 0.6f, ProjectileLook.ALUMINIUM));
+        rs.add(new Ring(step, r * 0.46f, tip));
+        rs.add(new Ring(z1 - e * 0.05f, r * 0.36f, tip));
+        rs.add(new Ring(z1, r * 0.2f, tip));
+    }
+
+    /** Ball, centre {@code (x, y, z)}. */
+    private static void shot(Mesh m, float x, float y, float z, float r, Uv uv) {
+        int from = m.pos.size();
+        List<Ring> rs = new ArrayList<>();
+        for (int i = 0; i <= 6; i++) {
+            double a = Math.PI * i / 6;
+            rs.add(new Ring(z - r * (float) Math.cos(a), i % 6 == 0 ? 0 : r * (float) Math.sin(a), ProjectileLook.ALUMINIUM));
+        }
+        lathe(m, rs, 8, uv);
+        for (int i = from; i < m.pos.size(); i += 3) {
+            m.pos.set(i, m.pos.getFloat(i) + x);
+            m.pos.set(i + 1, m.pos.getFloat(i + 1) + y);
+        }
     }
 
     /** Motor flame behind the nozzle (z <= 0), tip at {@code -FLAME_LENGTH x} nozzle radius. */
@@ -386,7 +474,7 @@ public final class AmmoMeshes {
             float neck = c.neckMm() * MM / 2, b = c.bulletMm() * MM / 2;
             if (oal > len + 1e-6f) {
                 rs.add(new Ring(len, b, cl.sealantRgb() >= 0 ? cl.sealantRgb() : dim(cl.caseRgb())));
-                nose(rs, c, look, cl, len, oal, b, neck);
+                nose(rs, m, c, look, cl, len, oal, b, neck, uv);
             } else {
                 rs.add(new Ring(len, b, cl.caseRgb()));
             }
@@ -603,11 +691,13 @@ public final class AmmoMeshes {
     }
 
     /** Exposed projectile from the case mouth. */
-    private static void nose(List<Ring> rs, Calibre c, ProjectileLook look, CartridgeLook cl, float z0, float z1,
-                             float b, float neck) {
+    private static void nose(List<Ring> rs, Mesh m, Calibre c, ProjectileLook look, CartridgeLook cl, float z0,
+                             float z1, float b, float neck, Uv uv) {
         float e = z1 - z0;
         switch (c.kind()) {
             case PISTOL, RIFLE, SHOTSHELL -> bullet(rs, c.kind() == CalibreKind.PISTOL, cl, z0, z1, b, neck);
+            case GRENADE -> grenade(rs, m, look.shape(), z0, z1, b, cl.jacketRgb(),
+                    cl.bandRgb() < 0 ? cl.jacketRgb() : cl.bandRgb(), cl.tipRgb() < 0 ? cl.jacketRgb() : cl.tipRgb(), uv);
             default -> {
                 int body = cl.jacketRgb();
                 int band = cl.bandRgb() < 0 ? body : cl.bandRgb();
@@ -630,8 +720,7 @@ public final class AmmoMeshes {
                     rs.add(new Ring(z0 + e * 0.08f, b * 1.03f, band));
                     rs.add(new Ring(z0 + e * 0.08f, b, body));
                     rs.add(new Ring(z0 + e * 0.35f, b, body));
-                    ogive(rs, z0 + e * 0.35f, z1, b, look.shape() == ProjectileLook.Shape.GRENADE ? 0.55f : 0.8f,
-                            0.05f, body, tip, 0.2f);
+                    ogive(rs, z0 + e * 0.35f, z1, b, 0.8f, 0.05f, body, tip, 0.2f);
                 }
             }
         }

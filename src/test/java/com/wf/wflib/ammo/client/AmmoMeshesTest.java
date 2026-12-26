@@ -15,12 +15,16 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.HashMap;
+import java.util.Map;
 import java.util.List;
 import com.wf.wflib.platform.ids.Ids;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class AmmoMeshesTest {
@@ -256,6 +260,28 @@ class AmmoMeshesTest {
             }
         }
         assertTrue(pairs > 50, "shared vertices " + pairs);
+    }
+
+    /** Icons drop scale: launcher rounds must differ in outline or colours. */
+    @Test
+    void launcherRoundsAllLookDifferent() {
+        AmmoPalette p = palette();
+        Map<String, String> seen = new HashMap<>();
+        for (AmmoVariant v : Ammo.catalogueVariants()) {
+            Calibre c = Ammo.catalogueCalibre(v.calibre());
+            if (c.kind() != CalibreKind.GRENADE) {
+                continue;
+            }
+            RigGeometry g = AmmoMeshes.cartridge(c, ProjectileLook.resolve(c, v), CartridgeLook.resolve(c, v), p);
+            double length = stats(g)[1];
+            StringBuilder look = new StringBuilder();
+            for (float x : g.positions()) {
+                look.append(Math.round(x / length * 50)).append(',');
+            }
+            String other = seen.put(look + Arrays.toString(g.texCoords()), v.id().toString());
+            assertNull(other, v.id() + " looks like " + other);
+        }
+        assertTrue(seen.size() > 15, "launcher rounds " + seen.size());
     }
 
     @Test

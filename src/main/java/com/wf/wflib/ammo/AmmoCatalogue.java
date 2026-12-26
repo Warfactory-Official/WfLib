@@ -1,5 +1,17 @@
 package com.wf.wflib.ammo;
 
+import static com.wf.wflib.ammo.api.ProjectileLook.ALUMINIUM;
+import static com.wf.wflib.ammo.api.ProjectileLook.COPPER;
+import static com.wf.wflib.ammo.api.ProjectileLook.DARK;
+import static com.wf.wflib.ammo.api.ProjectileLook.OLIVE;
+import static com.wf.wflib.ammo.api.ProjectileLook.STEEL;
+import static com.wf.wflib.ammo.api.ProjectileLook.Shape.CANISTER;
+import static com.wf.wflib.ammo.api.ProjectileLook.Shape.DISCHARGER;
+import static com.wf.wflib.ammo.api.ProjectileLook.Shape.FUZED;
+import static com.wf.wflib.ammo.api.ProjectileLook.Shape.GRENADE;
+import static com.wf.wflib.ammo.api.ProjectileLook.Shape.SHOT;
+import static com.wf.wflib.ammo.api.ProjectileLook.Shape.STUDDED;
+
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import com.wf.wflib.damage.api.Core;
@@ -84,6 +96,22 @@ public final class AmmoCatalogue {
         return ProjectileLook.Override.NONE.withModel(rl("models/ammo/rpg7/" + key + ".gltf"), lengthMm, diameterMm);
     }
     private static final ResourceLocation FRAG = rl("fragmentation");
+    private static final int GAS_GREY = 0x8B9196;
+    private static final int SMOKE_GREEN = 0x8FA86A;
+    private static final int THERMOBARIC_RED = 0x8E1F1F;
+    private static final int FLARE_WHITE = 0xE6E4DA;
+
+    private static ProjectileLook.Override grenade(ProjectileLook.Shape shape, int body, int band) {
+        return ProjectileLook.Override.NONE.withShape(shape, null, null).withBody(body).withBand(band);
+    }
+
+    private static AmmoVariant.Builder smoke(AmmoVariant.Builder b, String dye, int rgb) {
+        return b.explosive(rl("smoke/" + dye), 0).tip(rgb).look(grenade(CANISTER, SMOKE_GREEN, rgb));
+    }
+
+    private static AmmoVariant.Builder tearGas(AmmoVariant.Builder b, float radius) {
+        return b.explosive(TearGasWarhead.ID, radius).tip(GAS_GREY).look(grenade(CANISTER, GAS_GREY, TIP_RED));
+    }
     private static final ResourceLocation THERMOBARIC = rl("thermobaric");
 
     private static final Map<ResourceLocation, Calibre> CALIBRES = new LinkedHashMap<>();
@@ -451,19 +479,63 @@ public final class AmmoCatalogue {
                 CaseMaterial.ALUMINIUM, 230f, 7.37f);
         // Cd: 400 m published max range.
         add(g40.variant("he", "M433 HEDP", 180, 76, 0.27f).explosive(STANDARD, 2f).armorPen(63).tip(TIP_GOLD));
+        add(g40.variant("frag", "M406 HE", 180, 76, 0.27f).explosive(FRAG, 2f).tip(OLIVE)
+                .look(grenade(GRENADE, OLIVE, TIP_YELLOW)));
+        // 20 x #4 buck, 24 gr. Pattern: tuning guess.
+        add(AmmoVariant.builder(rl("40x46/buck"), g40.c().id(), "M576 buckshot")
+                .flight(269, 0.00156f, quadDrag(6.1f, 1.56f, 0.47f)).pellets(20).pattern(4f).damagePerKJ(27.75f)
+                .blockPen(ballPen("12ga", 6.1f, 1.56f, 269)).tip(TIP_BLACK)
+                .look(ProjectileLook.Override.visible(false).withShape(SHOT, null, null).withBody(OLIVE)
+                        .withBand(ALUMINIUM)));
+        add(g40.variant("thermobaric", "M1060 thermobaric", 180, 76, 0.27f).explosive(THERMOBARIC, 2.5f)
+                .tip(THERMOBARIC_RED).look(grenade(GRENADE, DARK, THERMOBARIC_RED)));
+        add(smoke(g40.variant("smoke_white", "M680 white smoke", 180, 76, 0.27f), "white", 0xF2F2F2));
+        add(smoke(g40.variant("smoke_red", "M713 red smoke", 180, 76, 0.27f), "red", 0xD02A20));
+        add(smoke(g40.variant("smoke_green", "M715 green smoke", 180, 76, 0.27f), "green", 0x1E8A2E));
+        add(smoke(g40.variant("smoke_yellow", "M716 yellow smoke", 180, 76, 0.27f), "yellow", 0xF0CC20));
+        add(tearGas(g40.variant("cs", "M651 CS gas", 180, 76, 0.27f), 4f));
+        add(g40.variant("flare", "M583 star flare", 180, 76, 0.27f).tracer(0xFFF4D0).light(32)
+                .effect(onHit(IGNITE, "{\"seconds\": 5}"))
+                .effect(new AmmoVariant.Effect(IGNITE, ImpactTrigger.BLOCK, 1f, json("{}")))
+                .tip(TIP_BLACK).look(grenade(CANISTER, FLARE_WHITE, TIP_BLACK)));
         Cal g53 = cal("40x53", "40x53mm grenade", CalibreKind.GRENADE, 40f, 53f, 43.8f, 43.8f, 43.8f, 112f, 80f,
                 CaseMaterial.ALUMINIUM, 340f, 7.37f);
-        add(g53.variant("he", "M430 HEDP", 240, 241, 0.30f).explosive(STANDARD, 2f).armorPen(76).tip(TIP_GOLD));
+        CartridgeLook.Override g53Case = CartridgeLook.Override.NONE.withHead(DARK);
+        add(g53.variant("he", "M430 HEDP", 240, 241, 0.30f).explosive(STANDARD, 2f).armorPen(76).tip(TIP_GOLD)
+                .look(grenade(FUZED, OLIVE, TIP_GOLD)).cartridge(g53Case));
+        add(g53.variant("frag", "M383 HE", 240, 241, 0.30f).explosive(FRAG, 2.5f).tip(TIP_STEEL)
+                .look(grenade(FUZED, OLIVE, COPPER)).cartridge(g53Case));
+        // 115 flechettes, 17 gr, as 18. Pattern: tuning guess.
+        add(AmmoVariant.builder(rl("40x53/canister"), g53.c().id(), "M1001 canister")
+                .flight(240, 0.0011f, quadDrag(2f, 1.1f, 0.30f)).pellets(18).pattern(4f).damagePerKJ(27.75f)
+                .blockPen(ballPen("40x53", 2f, 1.1f, 240)).tip(TIP_BLACK)
+                .look(ProjectileLook.Override.visible(false).withShape(SHOT, null, null).withBody(DARK)
+                        .withBand(TIP_GOLD)).cartridge(g53Case));
         // Vehicle discharger: lobbed short, bursts near the hull (gravity = launcher's arc, not ballistics).
         Cal dis = cal("76mm_discharger", "76mm vehicle grenade", CalibreKind.GRENADE, 76f, 1f, 76f, 76f, 76f, 200f,
                 200f, CaseMaterial.NONE, 500f, 1.6f);
-        add(dis.variant("frag", "Frag", 500, 30, 0.40f).gravity(28f).explosive(FRAG, 3f));
+        add(dis.variant("frag", "Frag", 500, 30, 0.40f).gravity(28f).explosive(FRAG, 3f).tip(TIP_YELLOW)
+                .look(grenade(DISCHARGER, OLIVE, TIP_YELLOW)));
+        add(dis.variant("cs", "CS gas", 500, 30, 0.40f).gravity(28f).explosive(TearGasWarhead.ID, 5f).tip(TIP_RED)
+                .look(grenade(DISCHARGER, GAS_GREY, TIP_RED)));
+        add(dis.variant("stun", "Stun", 500, 30, 0.40f).gravity(28f).explosive(rl("flashbang"), 0).tip(TIP_LIGHT_BLUE)
+                .look(grenade(DISCHARGER, DARK, TIP_LIGHT_BLUE)));
         Cal vog = cal("vog25", "VOG-25 grenade", CalibreKind.GRENADE, 40f, 1f, 40f, 40f, 40f, 102f, 102f,
                 CaseMaterial.NONE, 250f, 7.37f);
-        add(vog.variant("he", "VOG-25", 250, 76.5f, 0.40f).explosive(FRAG, 2f));
+        add(vog.variant("he", "VOG-25", 250, 76.5f, 0.40f).explosive(FRAG, 2f).tip(TIP_BLACK)
+                .look(grenade(STUDDED, OLIVE, COPPER)));
+        add(vog.variant("thermobaric", "VG-40TB thermobaric", 250, 76.5f, 0.40f).explosive(THERMOBARIC, 2.5f)
+                .tip(THERMOBARIC_RED).look(grenade(STUDDED, THERMOBARIC_RED, COPPER)));
+        add(vog.variant("smoke", "VG-40MD smoke", 250, 76.5f, 0.40f).explosive(rl("smoke/white"), 0).tip(0xF2F2F2)
+                .look(grenade(STUDDED, FLARE_WHITE, STEEL)));
+        add(vog.variant("cs", "Gvozd CS gas", 250, 76.5f, 0.40f).explosive(TearGasWarhead.ID, 4f).tip(TIP_RED)
+                .look(grenade(STUDDED, GAS_GREY, TIP_RED)));
         Cal vog17 = cal("30x29", "30x29mm grenade", CalibreKind.GRENADE, 30f, 29f, 30f, 30f, 30f, 132f, 113f,
                 CaseMaterial.STEEL, 350f, 7.37f);
-        add(vog17.variant("he", "VOG-17M", 280, 185, 0.40f).explosive(FRAG, 2f));
+        add(vog17.variant("he", "VOG-17M", 280, 185, 0.40f).explosive(FRAG, 2f).tip(TIP_RED)
+                .look(grenade(FUZED, OLIVE, COPPER)));
+        add(vog17.variant("frag", "VOG-30", 275, 185, 0.40f).explosive(FRAG, 2.5f).tip(TIP_BLACK)
+                .look(grenade(FUZED, STEEL, TIP_YELLOW)));
 
         autocannon(cal("20x102", "20x102mm", CalibreKind.AUTOCANNON, 20f, 102f, 29.95f, 21.7f, 29.95f, 166f, 75f,
                 br, 258f, 0.5f), "M56 HEI", 102, 1030, 0.8f, "M53 API", 100, 1030, 25, "M220 TP-T");

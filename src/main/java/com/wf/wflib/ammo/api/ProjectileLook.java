@@ -1,5 +1,7 @@
 package com.wf.wflib.ammo.api;
 
+import java.util.Arrays;
+import java.util.stream.Collectors;
 import net.minecraft.resources.ResourceLocation;
 import org.jetbrains.annotations.Nullable;
 
@@ -25,8 +27,18 @@ public record ProjectileLook(boolean visible, Shape shape, @Nullable ResourceLoc
         BULLET("bullet"),
         /** Spun shell: driving band + ogive + fuze. */
         SHELL("shell"),
-        /** Short spun grenade, rounded nose. */
+        /** Short spun grenade: shouldered body, tip-coloured ogive. */
         GRENADE("grenade"),
+        /** {@link #GRENADE} with a stepped metal point fuze. */
+        FUZED("fuzed"),
+        /** {@link #FUZED}, caseless: pre-engraved ribs, vented propellant base. */
+        STUDDED("studded"),
+        /** Flat-nosed carrier (smoke, gas, flare): tip-coloured cap and band. */
+        CANISTER("canister"),
+        /** Cup of shot, balls proud of the rim. */
+        SHOT("shot"),
+        /** Vehicle discharger grenade: ribbed body, tip-coloured dome, spigot base. */
+        DISCHARGER("discharger"),
         /** Long rod + tail fins (APFSDS). */
         DART("dart"),
         /** Fin-stabilised shell with a standoff probe (HEAT). */
@@ -47,7 +59,7 @@ public record ProjectileLook(boolean visible, Shape shape, @Nullable ResourceLoc
                 }
             }
             throw new IllegalArgumentException("look shape '" + key
-                    + "' not one of bullet, shell, grenade, dart, finned, rocket");
+                    + "' not one of " + Arrays.stream(values()).map(s -> s.key).collect(Collectors.joining(", ")));
         }
     }
 
@@ -64,6 +76,10 @@ public record ProjectileLook(boolean visible, Shape shape, @Nullable ResourceLoc
 
         public Override withBody(int rgb) {
             return new Override(visible, shape, model, lengthMm, diameterMm, rgb, band, spinRps, trail, flame, sparks);
+        }
+
+        public Override withBand(int rgb) {
+            return new Override(visible, shape, model, lengthMm, diameterMm, body, rgb, spinRps, trail, flame, sparks);
         }
 
         public Override withSparks() {
@@ -99,7 +115,7 @@ public record ProjectileLook(boolean visible, Shape shape, @Nullable ResourceLoc
         int body = o.body() != null ? o.body() : switch (shape) {
             case BULLET -> COPPER;
             case DART -> DARK;
-            case GRENADE, ROCKET -> OLIVE;
+            case GRENADE, FUZED, STUDDED, CANISTER, SHOT, DISCHARGER, ROCKET -> OLIVE;
             case SHELL, FINNED -> explosive ? OLIVE : v.armorPenMm() > 0 ? DARK : STEEL;
         };
         int band = o.band() != null ? o.band() : shape == Shape.DART || shape == Shape.FINNED || shape == Shape.ROCKET
@@ -107,7 +123,7 @@ public record ProjectileLook(boolean visible, Shape shape, @Nullable ResourceLoc
         float spin = o.spinRps() != null ? o.spinRps() : switch (shape) {
             case BULLET -> 6f;
             case SHELL -> 4f;
-            case GRENADE -> 3f;
+            case GRENADE, FUZED, STUDDED, CANISTER, SHOT, DISCHARGER -> 3f;
             case ROCKET -> 2f;
             case DART, FINNED -> 1f;
         };
