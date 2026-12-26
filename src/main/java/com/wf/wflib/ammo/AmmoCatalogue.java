@@ -92,6 +92,11 @@ public final class AmmoCatalogue {
     private static final ResourceLocation SHAPED = rl("shaped_charge");
 
     /** {@code tools/rpg_lathe.py} model; overall length incl. booster. */
+    private static ProjectileLook.Override rocket(String key, float lengthMm, float diameterMm) {
+        return ProjectileLook.Override.NONE.withModel(rl("models/ammo/" + key + ".gltf"), lengthMm, diameterMm)
+                .withCarried(rl("models/ammo/" + key + "_folded.gltf"));
+    }
+
     private static ProjectileLook.Override rpg7(String key, float lengthMm, float diameterMm) {
         return ProjectileLook.Override.NONE.withModel(rl("models/ammo/rpg7/" + key + ".gltf"), lengthMm, diameterMm);
     }
@@ -679,34 +684,39 @@ public final class AmmoCatalogue {
         Cal pzf = cal("pzf3", "Panzerfaust 3 rocket", CalibreKind.ROCKET, 110f, 1f, 60f, 60f, 60f, 1200f, 1200f,
                 CaseMaterial.NONE, 3900f, 0.3f);
         // 160 m/s launch, 243 peak; burn not published (0.3 s).
-        add(pzf.variant("heat", "PzF3 HEAT", 3900, 160, 0.40f).explosive(SHAPED, 3f).armorPen(700).motor(300, 0.3f));
+        add(pzf.variant("heat", "PzF3 HEAT", 3900, 160, 0.40f).explosive(SHAPED, 3f).armorPen(700).motor(300, 0.3f)
+                .look(rocket("pzf3/dm12", 1200, 110)));
         // SPG-9 recoilless: booster charge in a combustible case; 435 m/s launch, sustainer to ~700 (PG-9V).
         Cal spg9 = cal("73mm_spg9", "SPG-9 73 mm", CalibreKind.ROCKET, 73f, 1f, 73f, 73f, 73f, 1120f, 650f,
                 CaseMaterial.COMBUSTIBLE, 4400f, 0.315f);
-        add(spg9.variant("heat", "PG-9V", 2600, 435, 0.30f).explosive(SHAPED, 2.5f).armorPen(300).motor(600, 0.45f));
+        add(spg9.variant("heat", "PG-9V", 2600, 435, 0.30f).explosive(SHAPED, 2.5f).armorPen(300).motor(600, 0.45f)
+                .look(rocket("spg9/pg9v", 784, 73)));
         // No sustainer; 316 m/s, 4.5 km max.
         add(AmmoVariant.builder(rl("73mm_spg9/frag"), spg9.c().id(), "OG-9V")
                 .flight(316, 3.7f, quadDrag(73f, 3700, 0.30f)).damagePerKJ(spg9.dpk()).explosive(FRAG, 4f)
-                .look(ProjectileLook.Override.NONE.withShape(ProjectileLook.Shape.ROCKET, 700f, 73f)));
+                .look(rocket("spg9/og9v", 700, 73)));
         // SMAW Mk 153: encased rocket, burns out in the tube (no sustainer), 220 m/s.
         Cal smaw = cal("83mm_smaw", "SMAW 83 mm rocket", CalibreKind.ROCKET, 83f, 1f, 83f, 83f, 83f, 760f, 540f,
                 CaseMaterial.NONE, 6300f, 0.315f);
         add(smaw.variant("hedp", "Mk 3 HEDP", 2900, 220, 0.40f).explosive(STANDARD, 3f).armorPen(300)
-                .look(ProjectileLook.Override.NONE.withShape(ProjectileLook.Shape.ROCKET, 540f, 83f)));
+                .look(rocket("smaw/mk3_hedp", 561, 83)));
         add(smaw.variant("heaa", "Mk 6 HEAA", 3200, 220, 0.40f).explosive(SHAPED, 2.5f).armorPen(600)
-                .look(ProjectileLook.Override.NONE.withShape(ProjectileLook.Shape.ROCKET, 560f, 83f)));
+                .look(rocket("smaw/mk6_heaa", 822, 83)));
         // Instalaza C90-CR (M3): disposable, burns out in the tube, 210 m/s.
         Cal c90 = cal("90mm_c90", "C90 90 mm rocket", CalibreKind.ROCKET, 90f, 1f, 90f, 90f, 90f, 840f, 590f,
                 CaseMaterial.NONE, 2200f, 0.315f);
         add(c90.variant("heat", "C90-CR M3", 2200, 210, 0.40f).explosive(SHAPED, 2.5f).armorPen(400)
-                .look(ProjectileLook.Override.NONE.withShape(ProjectileLook.Shape.ROCKET, 590f, 90f)));
+                .look(rocket("c90/m3", 590, 90)));
         // Guided rounds: item + 28 m/s eject only; flight = missile preset of the same id.
         Cal strela = cal("9m32m", "9M32M Strela-2M missile", CalibreKind.ROCKET, 72f, 1f, 72f, 72f, 72f, 1440f,
                 1440f, CaseMaterial.NONE, 9150f, 0.315f);
-        add(strela.variant("missile", "9M32M", 9150, 28, 0.30f));
-        Cal javelin = cal("fgm_148", "FGM-148 Javelin missile", CalibreKind.ROCKET, 127f, 1f, 127f, 127f, 127f,
-                1100f, 1100f, CaseMaterial.NONE, 11800f, 0.315f);
-        add(javelin.variant("missile", "FGM-148", 11800, 28, 0.30f));
+        add(strela.variant("missile", "9M32M", 9150, 28, 0.30f)
+                .look(ProjectileLook.Override.NONE.withModel(rl("models/ammo/9m32m/missile_folded.gltf"), 1440, 72)));
+        Cal javelin = cal("fgm_148", "FGM-148 Javelin missile", CalibreKind.ROCKET, 127f, 1f, 146f, 146f, 146f,
+                1200f, 1080f, CaseMaterial.NONE, 15900f, 0.315f);
+        add(javelin.variant("missile", "FGM-148", 11800, 28, 0.30f)
+                .look(ProjectileLook.Override.NONE.withModel(rl("models/ammo/fgm_148/lta.gltf"), 1200, 298)
+                        .withSpent(rl("models/ammo/fgm_148/lta_spent.gltf"))));
         cartridgeLooks();
     }
 

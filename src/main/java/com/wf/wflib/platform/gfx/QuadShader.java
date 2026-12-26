@@ -39,6 +39,11 @@ public final class QuadShader {
         return new QuadShader(id, DefaultVertexFormat.POSITION_TEX_COLOR);
     }
 
+    /** Position, uv; tint = shader colour. */
+    public static QuadShader image(ResourceLocation id) {
+        return new QuadShader(id, DefaultVertexFormat.POSITION_TEX);
+    }
+
     public void register(IEventBus modBus) {
         modBus.addListener(RegisterShadersEvent.class, e -> {
             try {
@@ -53,6 +58,23 @@ public final class QuadShader {
     /** False after a failed compile. */
     public boolean ready() {
         return shader != null;
+    }
+
+    /** For the next immediate draws; {@link #end} after. */
+    public void use(float r, float g, float b, float a) {
+        RenderSystem.setShader(() -> shader);
+        RenderSystem.setShaderColor(r, g, b, a);
+    }
+
+    /** {@link #use} with premultiplied blend. */
+    public void usePremultiplied(float r, float g, float b, float a) {
+        use(r, g, b, a);
+        RenderSystem.blendFunc(GlStateManager.SourceFactor.ONE, GlStateManager.DestFactor.ONE_MINUS_SRC_ALPHA);
+    }
+
+    public static void end() {
+        RenderSystem.setShaderColor(1, 1, 1, 1);
+        RenderSystem.defaultBlendFunc();
     }
 
     /** Alpha blend, lightmap, no depth write. */

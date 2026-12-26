@@ -300,6 +300,10 @@ public final class MissileSystem implements WFSystem {
         // Air-launched, pylon-sized: tools/small_airframes.py.
         MissileModels.register("atgm", "missile_atgm");
         MissileModels.register("guided_rocket", "missile_guided_rocket");
+        // tools/rocket_lathe.py
+        MissileModels.register("fim92", "missile_fim92");
+        MissileModels.register("9m32m", "missile_9m32m");
+        MissileModels.register("fgm148", "missile_fgm148");
 
         MissileModels.register("atlas_doomsday", "missile_atlas_doomsday");
         MissileModels.register("atlas_doomsday_weathered", "missile_atlas_doomsday_weathered");

@@ -1,0 +1,139 @@
+{
+  "asset": {
+    "version": "2.0",
+    "generator": "wflib tools/rocket_lathe.py"
+  },
+  "scene": 0,
+  "scenes": [
+    {
+      "nodes": [
+        0
+      ]
+    }
+  ],
+  "nodes": [
+    {
+      "name": "mk6_heaa",
+      "mesh": 0
+    }
+  ],
+  "meshes": [
+    {
+      "primitives": [
+        {
+          "attributes": {
+            "POSITION": 0,
+            "NORMAL": 1,
+            "TEXCOORD_0": 2
+          },
+          "indices": 3,
+          "material": 0
+        }
+      ]
+    }
+  ],
+  "materials": [
+    {
+      "name": "mk6_heaa",
+      "pbrMetallicRoughness": {
+        "baseColorTexture": {
+          "index": 0
+        },
+        "metallicFactor": 0.0
+      },
+      "alphaMode": "OPAQUE"
+    }
+  ],
+  "samplers": [
+    {
+      "magFilter": 9728,
+      "minFilter": 9728
+    }
+  ],
+  "textures": [
+    {
+      "source": 0,
+      "sampler": 0
+    }
+  ],
+  "images": [
+    {
+      "mimeType": "image/png",
+      "uri": "mk6_heaa.png",
+      "extras": {
+        "resourceLocation": "wflib:models/ammo/smaw/mk6_heaa.png"
+      }
+    }
+  ],
+  "buffers": [
+    {
+      "byteLength": 73728,
+      "uri": "mk6_heaa.bin",
+      "extras": {
+        "resourceLocation": "wflib:models/ammo/smaw/mk6_heaa.bin"
+      }
+    }
+  ],
+  "accessors": [
+    {
+      "bufferView": 0,
+      "componentType": 5126,
+      "count": 1974,
+      "type": "VEC3",
+      "min": [
+        -0.14000000059604645,
+        -0.14000000059604645,
+        0.0
+      ],
+      "max": [
+        0.14000000059604645,
+        0.14000000059604645,
+        0.8220000267028809
+      ]
+    },
+    {
+      "bufferView": 1,
+      "componentType": 5126,
+      "count": 1974,
+      "type": "VEC3"
+    },
+    {
+      "bufferView": 2,
+      "componentType": 5126,
+      "count": 1974,
+      "type": "VEC2"
+    },
+    {
+      "bufferView": 3,
+      "componentType": 5123,
+      "count": 5280,
+      "type": "SCALAR"
+    }
+  ],
+  "bufferViews": [
+    {
+      "buffer": 0,
+      "byteOffset": 0,
+      "byteLength": 23688,
+      "target": 34962
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 23688,
+      "byteLength": 23688,
+      "target": 34962
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 47376,
+      "byteLength": 15792,
+      "target": 34962
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 63168,
+      "byteLength": 10560,
+      "target": 34963
+    }
+  ]
+}

@@ -67,32 +67,50 @@ public record ProjectileLook(boolean visible, Shape shape, @Nullable ResourceLoc
     public record Override(@Nullable Boolean visible, @Nullable Shape shape, @Nullable ResourceLocation model,
                            @Nullable Float lengthMm, @Nullable Float diameterMm, @Nullable Integer body,
                            @Nullable Integer band, @Nullable Float spinRps, @Nullable Boolean trail,
-                           @Nullable Boolean flame, @Nullable Boolean sparks) {
+                           @Nullable Boolean flame, @Nullable Boolean sparks,
+                           @Nullable ResourceLocation carried, @Nullable ResourceLocation spent) {
         public static final Override NONE = new Override(null, null, null, null, null, null, null, null, null, null, null);
+
+        public Override(@Nullable Boolean visible, @Nullable Shape shape, @Nullable ResourceLocation model,
+                        @Nullable Float lengthMm, @Nullable Float diameterMm, @Nullable Integer body,
+                        @Nullable Integer band, @Nullable Float spinRps, @Nullable Boolean trail,
+                        @Nullable Boolean flame, @Nullable Boolean sparks) {
+            this(visible, shape, model, lengthMm, diameterMm, body, band, spinRps, trail, flame, sparks, null, null);
+        }
 
         public static Override visible(boolean v) {
             return new Override(v, null, null, null, null, null, null, null, null, null, null);
         }
 
         public Override withBody(int rgb) {
-            return new Override(visible, shape, model, lengthMm, diameterMm, rgb, band, spinRps, trail, flame, sparks);
+            return new Override(visible, shape, model, lengthMm, diameterMm, rgb, band, spinRps, trail, flame, sparks, carried, spent);
         }
 
         public Override withBand(int rgb) {
-            return new Override(visible, shape, model, lengthMm, diameterMm, body, rgb, spinRps, trail, flame, sparks);
+            return new Override(visible, shape, model, lengthMm, diameterMm, body, rgb, spinRps, trail, flame, sparks, carried, spent);
         }
 
         public Override withSparks() {
-            return new Override(visible, shape, model, lengthMm, diameterMm, body, band, spinRps, trail, flame, true);
+            return new Override(visible, shape, model, lengthMm, diameterMm, body, band, spinRps, trail, flame, true, carried, spent);
         }
 
         public Override withShape(Shape s, @Nullable Float lengthMm, @Nullable Float diameterMm) {
-            return new Override(visible, s, model, lengthMm, diameterMm, body, band, spinRps, trail, flame, sparks);
+            return new Override(visible, s, model, lengthMm, diameterMm, body, band, spinRps, trail, flame, sparks, carried, spent);
         }
 
         /** glTF {@code model} (metres, base at the origin, nose +Z) of overall {@code lengthMm} x {@code diameterMm}. */
         public Override withModel(ResourceLocation model, float lengthMm, float diameterMm) {
-            return new Override(visible, shape, model, lengthMm, diameterMm, body, band, spinRps, trail, flame, sparks);
+            return new Override(visible, shape, model, lengthMm, diameterMm, body, band, spinRps, trail, flame, sparks, carried, spent);
+        }
+
+        /** {@link #withModel}-shaped glTF drawn in hand, inventory and feed (fins folded, sealed tube); null => the flown one. */
+        public Override withCarried(ResourceLocation model) {
+            return new Override(visible, shape, this.model, lengthMm, diameterMm, body, band, spinRps, trail, flame, sparks, model, spent);
+        }
+
+        /** Launch tube left in the weapon and thrown out as its case, frame of {@link #withCarried}; for a {@code Casing.NONE} calibre. */
+        public Override withSpent(ResourceLocation model) {
+            return new Override(visible, shape, this.model, lengthMm, diameterMm, body, band, spinRps, trail, flame, sparks, carried, model);
         }
     }
 
