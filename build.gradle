@@ -181,6 +181,7 @@ neoForge {
         }
         gameTestServer {
             type = 'gameTestServer'
+            jvmArgument('-Xmx4g')
             systemProperty 'neoforge.enabledGameTestNamespaces', project.mod_id
             systemProperty 'wflib.test.systems', project.findProperty('testSystems') ?: ''
         }
