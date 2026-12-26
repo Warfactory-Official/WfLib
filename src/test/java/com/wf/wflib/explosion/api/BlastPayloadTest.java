@@ -71,8 +71,13 @@ class BlastPayloadTest {
             if (v.explosive() == null) {
                 continue;
             }
-            explosive++;
             BlastPayload p = preset(v).payload();
+            String warhead = v.explosive().warhead().getPath();
+            if (warhead.startsWith("smoke/") || warhead.equals("flashbang")) {
+                assertNull(p, v.id() + " payload");
+                continue;
+            }
+            explosive++;
             assertNotNull(p, v.id() + " payload");
             if (v.explosive().warhead().getPath().equals("shaped_charge")) {
                 assertNotNull(p.jet(), v.id() + " jet");
