@@ -7,6 +7,7 @@ import com.wf.wflib.mist.api.spray.SprayJets;
 import com.wf.wflib.mist.api.spray.SprayPayload;
 import com.wf.wflib.mist.api.spray.SprayPayloads;
 import com.wf.wflib.mist.api.spray.client.SprayLooks;
+import com.wf.wflib.mist.api.spray.client.SprayVisuals;
 import com.wf.wflib.mist.spray.SprayBatch;
 import com.wf.wflib.mist.spray.SprayPacket;
 import net.minecraft.client.Minecraft;
@@ -42,10 +43,14 @@ public final class ClientSprays {
         SprayJet jet = SprayJets.of(p.jet(), fluid);
         SprayPayload payload = SprayPayloads.get(fluid);
         double[] w = p.parcels();
+        SprayVisuals visuals = SprayVisuals.of(p.jet());
+        if (visuals != null) {
+            visuals.launched(now, p.owner(), fluid, jet, w);
+        }
         for (int k = 0; k < w.length; k += 6) {
             int i = BATCH.add(w[k], w[k + 1], w[k + 2], w[k + 3], w[k + 4], w[k + 5], jet, fluid, payload, null,
                     p.owner(), p.lit());
-            BATCH.look[i] = SprayLooks.of(fluid, p.lit());
+            BATCH.look[i] = visuals == null ? SprayLooks.of(fluid, p.lit()) : null;
             BATCH.spin[i] = ThreadLocalRandom.current().nextFloat() * 2F - 1F;
         }
     }
