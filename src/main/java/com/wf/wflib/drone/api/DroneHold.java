@@ -4,6 +4,7 @@ import com.wf.wflib.core.api.WFSystems;
 import com.wf.wflib.missile.api.WFEventType;
 import com.wf.wflib.warhead.api.BombletEntity;
 import com.wf.wflib.drone.exchange.ExchangeManager;
+import com.wf.wflib.mine.api.MineContent;
 import com.wf.wflib.mine.api.MinePreset;
 import com.wf.wflib.mine.api.MinePresets;
 import com.wf.wflib.mine.api.MineEntity;
@@ -31,9 +32,13 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
+import java.util.UUID;
 import net.minecraft.world.level.gameevent.GameEvent;
+import net.minecraft.world.level.material.Fluids;
+import com.wf.wflib.build.api.WorkPlan;
 import com.wf.wflib.platform.ids.Ids;
 import com.wf.wflib.platform.nbt.Nbt;
 
@@ -47,6 +52,9 @@ public final class DroneHold {
     /** Warhead slung under a strike drone, by registered id. */
     @Nullable
     private ResourceLocation payloadId;
+    /** Saved cartridge {@link #payloadId} came from; null = a bare warhead. */
+    @Nullable
+    private CompoundTag charge;
     /** The rack of mines slung under a minelayer, or null on a drone that carries none. */
     @Nullable
     private MineLoad mines;
@@ -133,8 +141,13 @@ public final class DroneHold {
         if (this.payloadId == null) {
             return;
         }
+        StrappedExplosive strapped = this.charge == null ? null
+                : StrappedExplosive.of(ItemStack.parseOptional(level.registryAccess(), this.charge));
+        UUID team = this.drone.getTeamId();
+        // FIXME: a reload in mid-fall leaves only the warhead id, not the cartridge's blast size.
         BombletEntity payload = new BombletEntity(level, this.drone.position().subtract(0.0, 1.0, 0.0),
-                this.drone.getDeltaMovement(), Warheads.get(this.payloadId), this.payloadId,
+                this.drone.getDeltaMovement(), strapped == null ? Warheads.get(this.payloadId)
+                        : (source, at) -> strapped.detonate(level, at, source.angle(), this.drone, team), this.payloadId,
                 DroneEntity.PAYLOAD_FUSE);
         payload.setOwner(this.drone);
         level.addFreshEntity(payload);
@@ -178,6 +191,12 @@ public final class DroneHold {
             this.openCargo(player);
             return true;
         }
+        List<ItemStack> arms = this.drone.stock() == null ? List.of() : this.takeArms();
+        if (!arms.isEmpty()) {
+            this.drone.recordEvent(WFEventType.CARGO_PICKUP, "arms recovered by hand");
+            arms.forEach(player.getInventory()::placeItemBackInInventory);
+            return true;
+        }
         if (this.payloadId != null) {
             player.displayClientMessage(Component.literal("Recovered payload: " + this.payloadId.getPath()), true);
             this.setPayload(null);
@@ -191,6 +210,21 @@ public final class DroneHold {
             return true;
         }
         return false;
+    }
+
+    /** Off the drone as items: cartridge, mines left on the rack. */
+    List<ItemStack> takeArms() {
+        List<ItemStack> out = new ArrayList<>();
+        if (this.charge != null) {
+            ItemStack.parse(this.drone.registryAccess(), this.charge).ifPresent(out::add);
+            this.setPayload(null);
+        }
+        if (this.hasMines()) {
+            int left = this.mines.remaining();
+            MineContent.item(this.mines.preset()).ifPresent(item -> out.add(new ItemStack(item.get(), left)));
+            this.setMines(null);
+        }
+        return out;
     }
 
     public boolean hasCargo() {
@@ -246,13 +280,8 @@ public final class DroneHold {
         return true;
     }
 
-    public boolean hasItem(Item item) {
-        for (ItemStack stack : this.cargo) {
-            if (stack.is(item) && !stack.isEmpty()) {
-                return true;
-            }
-        }
-        return false;
+    public int count(Item item) {
+        return this.cargo.stream().filter(stack -> stack.is(item)).mapToInt(ItemStack::getCount).sum();
     }
 
     /**
@@ -264,6 +293,9 @@ public final class DroneHold {
      */
     public boolean placeFromCargo(ServerLevel level, BlockPos at, BlockState state) {
         BlockState existing = level.getBlockState(at);
+        if (state.hasProperty(BlockStateProperties.WATERLOGGED)) {
+            state = state.setValue(BlockStateProperties.WATERLOGGED, existing.getFluidState().is(Fluids.WATER));
+        }
         if (existing.equals(state)) {
             return true;
         }
@@ -271,13 +303,14 @@ public final class DroneHold {
             return false;
         }
         Item item = state.getBlock().asItem();
-        if (item == Items.AIR || !this.takeItem(item)) {
+        int cost = WorkPlan.costOf(state);
+        if (item == Items.AIR || this.count(item) < cost) {
             return false;
         }
         if (!level.setBlock(at, state, Block.UPDATE_ALL)) {
-            this.giveItem(new ItemStack(item));
             return false;
         }
+        this.takeItem(item, cost);
         if (state.hasProperty(BlockStateProperties.DOUBLE_BLOCK_HALF) || state.hasProperty(BlockStateProperties.BED_PART)) {
             state.getBlock().setPlacedBy(level, at, state, null, new ItemStack(item));
         }
@@ -316,27 +349,23 @@ public final class DroneHold {
      * @return how many items were taken
      */
     public int loadFromStation(ServerLevel level, Vec3 station, Set<Item> wanted) {
-        DronePadBlockEntity pad = padAt(level, station);
-        if (pad == null || wanted.isEmpty()) {
+        DroneStation base = stationAt(level, station);
+        if (base == null || wanted.isEmpty()) {
             return 0;
         }
         int taken = 0;
-        NonNullList<ItemStack> store = pad.cargoItems();
-        for (int i = 0; i < store.size() && !this.cargoFull(); i++) {
-            ItemStack stack = store.get(i);
-            if (stack.isEmpty() || !wanted.contains(stack.getItem())) {
-                continue;
-            }
-            ItemStack moving = stack.copy();
-            int left = this.insert(moving);
-            taken += stack.getCount() - left;
-            stack.setCount(left);
-            if (left == 0) {
-                store.set(i, ItemStack.EMPTY);
+        for (Container store : base.stores()) {
+            for (int i = 0; i < store.getContainerSize() && !this.cargoFull(); i++) {
+                ItemStack stack = store.getItem(i);
+                if (stack.isEmpty() || !wanted.contains(stack.getItem())) {
+                    continue;
+                }
+                int moved = stack.getCount() - this.insert(stack.copy());
+                store.removeItem(i, moved);
+                taken += moved;
             }
         }
         if (taken > 0) {
-            pad.setChanged();
             this.setCrate(true);
         }
         return taken;
@@ -375,19 +404,7 @@ public final class DroneHold {
     public void unloadTo(List<? extends Container> stores) {
         for (int slot = 0; slot < this.cargo.size(); slot++) {
             ItemStack stack = this.cargo.get(slot);
-            for (Container store : stores) {
-                for (int i = 0; i < store.getContainerSize() && !stack.isEmpty(); i++) {
-                    ItemStack there = store.getItem(i);
-                    if (!store.canPlaceItem(i, stack) || !there.isEmpty() && !ItemStack.isSameItemSameComponents(there, stack)) {
-                        continue;
-                    }
-                    int fits = Math.min(stack.getCount(), stack.getMaxStackSize() - there.getCount());
-                    if (fits > 0) {
-                        store.setItem(i, stack.copyWithCount(there.getCount() + fits));
-                        stack.shrink(fits);
-                    }
-                }
-            }
+            give(stores, stack);
             if (!stack.isEmpty()) {
                 Containers.dropItemStack(this.drone.level(), this.drone.getX(), this.drone.getY(), this.drone.getZ(), stack);
             }
@@ -402,33 +419,43 @@ public final class DroneHold {
      *      means the drone comes back still loaded rather than the material vanishing
      */
     public int unloadToStation(ServerLevel level, Vec3 station) {
-        DronePadBlockEntity pad = padAt(level, station);
-        if (pad == null) {
-            return 0;
-        }
-        NonNullList<ItemStack> store = pad.cargoItems();
+        DroneStation base = stationAt(level, station);
+        return base == null ? 0 : this.handOver(base.stores());
+    }
+
+    /** {@link #unloadTo}, but what finds no room stays aboard. @return how many items were handed over */
+    public int handOver(List<? extends Container> stores) {
         int given = 0;
         for (int i = 0; i < this.cargo.size(); i++) {
             ItemStack stack = this.cargo.get(i);
-            if (stack.isEmpty()) {
-                continue;
-            }
             int before = stack.getCount();
-            int left = insertInto(store, stack.copy());
-            given += before - left;
-            if (left == 0) {
+            give(stores, stack);
+            given += before - stack.getCount();
+            if (stack.isEmpty()) {
                 this.cargo.set(i, ItemStack.EMPTY);
-            } else {
-                stack.setCount(left);
             }
-        }
-        if (given > 0) {
-            pad.setChanged();
         }
         if (this.cargoEmpty()) {
             this.setCrate(false);
         }
         return given;
+    }
+
+    /** Shrinks {@code stack} by what found room. */
+    private static void give(List<? extends Container> stores, ItemStack stack) {
+        for (Container store : stores) {
+            for (int i = 0; i < store.getContainerSize() && !stack.isEmpty(); i++) {
+                ItemStack there = store.getItem(i);
+                if (!store.canPlaceItem(i, stack) || !there.isEmpty() && !ItemStack.isSameItemSameComponents(there, stack)) {
+                    continue;
+                }
+                int fits = Math.min(stack.getCount(), stack.getMaxStackSize() - there.getCount());
+                if (fits > 0) {
+                    store.setItem(i, stack.copyWithCount(there.getCount() + fits));
+                    stack.shrink(fits);
+                }
+            }
+        }
     }
 
     private boolean cargoEmpty() {
@@ -440,24 +467,19 @@ public final class DroneHold {
         return true;
     }
 
-    /**
-     * Spend one of {@code item} from the hold.
-     */
-    private boolean takeItem(Item item) {
-        for (int i = 0; i < this.cargo.size(); i++) {
+    private void takeItem(Item item, int count) {
+        for (int i = 0; i < this.cargo.size() && count > 0; i++) {
             ItemStack stack = this.cargo.get(i);
-            if (stack.is(item) && !stack.isEmpty()) {
-                stack.shrink(1);
+            if (stack.is(item)) {
+                count -= stack.split(count).getCount();
                 if (stack.isEmpty()) {
                     this.cargo.set(i, ItemStack.EMPTY);
                 }
-                if (this.cargoEmpty()) {
-                    this.setCrate(false);
-                }
-                return true;
             }
         }
-        return false;
+        if (this.cargoEmpty()) {
+            this.setCrate(false);
+        }
     }
 
     /**
@@ -506,17 +528,9 @@ public final class DroneHold {
         return left;
     }
 
-    /**
-     * @return the pad under this station point, or null if there is not one: the pad was broken, or the
-     *      chunk is not loaded and nothing can be moved into it anyway
-     */
     @Nullable
-    private static DronePadBlockEntity padAt(ServerLevel level, Vec3 station) {
-        BlockPos below = BlockPos.containing(station).below();
-        if (!level.isLoaded(below)) {
-            return null;
-        }
-        return level.getBlockEntity(below) instanceof DronePadBlockEntity pad ? pad : null;
+    private static DroneStation stationAt(ServerLevel level, Vec3 station) {
+        return DroneStation.at(level, BlockPos.containing(station).below());
     }
 
     /**
@@ -594,7 +608,20 @@ public final class DroneHold {
 
     public void setPayload(@Nullable ResourceLocation payloadId) {
         this.payloadId = payloadId;
+        this.charge = null;
         this.sync();
+    }
+
+    @Nullable
+    public CompoundTag charge() {
+        return this.charge;
+    }
+
+    /** Sling a saved {@link StrappedExplosive} stack as the payload. */
+    public void setCharge(CompoundTag charge) {
+        StrappedExplosive strapped = StrappedExplosive.of(ItemStack.parseOptional(this.drone.registryAccess(), charge));
+        this.setPayload(strapped == null ? null : strapped.warheadId());
+        this.charge = strapped == null ? null : charge;
     }
 
     /** @return true while there is a mine left on the rack. An empty rack is the same as no rack. */
@@ -621,6 +648,9 @@ public final class DroneHold {
         if (this.payloadId != null) {
             tag.putString("Payload", this.payloadId.toString());
         }
+        if (this.charge != null) {
+            tag.put("Charge", this.charge);
+        }
         if (this.mines != null) {
             tag.put("Mines", this.mines.save());
         }
@@ -632,6 +662,9 @@ public final class DroneHold {
             this.loadCargo(Nbt.getCompound(tag, "Cargo"));
         }
         this.setPayload(Nbt.contains(tag, "Payload") ? Warheads.parse(Nbt.getString(tag, "Payload")) : null);
+        if (Nbt.contains(tag, "Charge")) {
+            this.setCharge(Nbt.getCompound(tag, "Charge"));
+        }
         this.setMines(Nbt.contains(tag, "Mines") ? MineLoad.load(Nbt.getCompound(tag, "Mines")) : null);
     }
 }

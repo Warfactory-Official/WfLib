@@ -13,6 +13,8 @@ import com.wf.wflib.work.api.WorkOrder;
 import com.wf.wflib.work.api.WorkQueue;
 import com.wf.wflib.work.api.WorkData;
 import com.wf.wflib.work.api.WorkStatus;
+import it.unimi.dsi.fastutil.ints.Int2BooleanMap;
+import it.unimi.dsi.fastutil.ints.Int2BooleanOpenHashMap;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.item.Item;
@@ -20,8 +22,10 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 
-import java.util.LinkedHashSet;
-import java.util.Set;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.function.IntPredicate;
 import com.wf.wflib.build.BlueprintLibrary;
 import com.wf.wflib.build.SiteRules;
 import com.wf.wflib.drone.api.DroneState;
@@ -86,8 +90,13 @@ public final class BuildPilot {
             sendToStation(level, drone, job, "cargo full");
             return;
         }
-        WorkOrder order = job.queue().claim(drone.getUUID(), drone.position(), drone.flight().getCruiseSpeed(),
-                level.getGameTime());
+        // Nearest first regardless => two drones, each with what the other lacks, claim and release until flat.
+        WorkOrder order = building ? job.queue().claim(drone.getUUID(), drone.position(), drone.flight().getCruiseSpeed(),
+                level.getGameTime(), carried(level, drone, job)) : null;
+        if (order == null) {
+            order = job.queue().claim(drone.getUUID(), drone.position(), drone.flight().getCruiseSpeed(),
+                    level.getGameTime());
+        }
         if (order == null) {
             if (job.queue().finished()) {
                 WorkJob next = drone.orders().base() == null ? null : WorkBases.next(level, drone.orders().base());
@@ -108,7 +117,7 @@ public final class BuildPilot {
                 job.queue().release(drone.getUUID(), order.id(), true);
                 return;
             }
-            if (!drone.hold().hasItem(item)) {
+            if (drone.hold().count(item) < WorkPlan.costOf(state)) {
                 job.queue().release(drone.getUUID(), order.id(), false);
                 sendToStation(level, drone, job, "out of " + item.getDescription().getString());
                 return;
@@ -117,6 +126,15 @@ public final class BuildPilot {
         drone.orders().setAssignment(drone.orders().assignment().withOrder(order.at(), order.id(), order.data())
                 .withStation(null).withClear(drone.orders().base() == null ? Double.NEGATIVE_INFINITY : above(level, order.at())));
         drone.route().setDestination(Vec3.atCenterOf(order.at()));
+    }
+
+    private static IntPredicate carried(ServerLevel level, DroneEntity drone, WorkJob job) {
+        Int2BooleanMap known = new Int2BooleanOpenHashMap();
+        return data -> known.computeIfAbsent(data, kind -> {
+            BlockState state = stateFor(level, job, kind);
+            Item item = state == null ? null : WorkPlan.itemFor(state);
+            return item != null && drone.hold().count(item) >= WorkPlan.costOf(state);
+        });
     }
 
     private static double above(ServerLevel level, BlockPos at) {
@@ -139,7 +157,7 @@ public final class BuildPilot {
     private static Vec3 stationFor(ServerLevel level, DroneEntity drone, WorkJob job) {
         WorkBase base = WorkBases.get(drone.orders().base());
         if (base != null) {
-            return base.pad();
+            return base.pad(drone.orders().lane());
         }
         StationData stations = StationData.get(level);
         String named = BuildJobs.stationOf(job);
@@ -208,33 +226,36 @@ public final class BuildPilot {
             return;
         }
         int moved;
-        Set<Item> wanted = shoppingList(level, job);
+        Map<Item, Integer> wanted = shoppingList(level, job);
         if (job.kind().equals(BuildJobs.CONSTRUCT)) {
             WorkBase base = WorkBases.get(drone.orders().base());
-            moved = base != null ? drone.hold().loadFrom(base.stores(), wanted, BASE_LOAD)
-                    : drone.hold().loadFromStation(level, work.station(), wanted);
+            moved = base != null ? drone.hold().loadFrom(base.stores(), wanted.keySet(), BASE_LOAD)
+                    : drone.hold().loadFromStation(level, work.station(), wanted.keySet());
             drone.recordEvent(WFEventType.CARGO_PICKUP, "loaded " + moved + " item(s)");
         } else {
-            moved = drone.hold().unloadToStation(level, work.station());
+            WorkBase base = WorkBases.get(drone.orders().base());
+            moved = base != null ? drone.hold().handOver(base.stores())
+                    : drone.hold().unloadToStation(level, work.station());
             drone.recordEvent(WFEventType.CARGO_DROP, "handed over " + moved + " item(s)");
         }
         drone.orders().setAssignment(work.withStation(null));
-        if (moved == 0 && job.kind().equals(BuildJobs.CONSTRUCT) && wanted.stream().noneMatch(drone.hold()::hasItem)) {
+        if (moved == 0 && job.kind().equals(BuildJobs.CONSTRUCT)
+                && wanted.entrySet().stream().noneMatch(e -> drone.hold().count(e.getKey()) >= e.getValue())) {
             detach(drone, "the supplier has nothing this job needs");
             return;
         }
         advance(level, drone);
     }
 
-    /** Order = queue order, not frequency: that's what's coming up next. */
-    static Set<Item> shoppingList(ServerLevel level, WorkJob job) {
-        Set<Item> wanted = new LinkedHashSet<>();
+    /** To the fewest one block takes. Order = queue order, not frequency: that's what's coming up next. */
+    static Map<Item, Integer> shoppingList(ServerLevel level, WorkJob job) {
+        Map<Item, Integer> wanted = new LinkedHashMap<>();
         if (!job.kind().equals(BuildJobs.CONSTRUCT)) {
             return wanted;
         }
         WorkQueue queue = job.queue();
         int looked = 0;
-        for (int id = 0; id < queue.size() && looked < SHOPPING_HORIZON; id++) {
+        for (int id = queue.first(); id < queue.size() && looked < SHOPPING_HORIZON; id++) {
             if (queue.statusOf(id) != WorkStatus.PENDING) {
                 continue;
             }
@@ -242,7 +263,7 @@ public final class BuildPilot {
             BlockState state = stateFor(level, job, queue.order(id).data());
             Item item = state == null ? null : WorkPlan.itemFor(state);
             if (item != null) {
-                wanted.add(item);
+                wanted.merge(item, WorkPlan.costOf(state), Math::min);
             }
         }
         return wanted;
@@ -260,9 +281,9 @@ public final class BuildPilot {
             return null;
         }
         try {
-            Blueprint blueprint = BlueprintLibrary.load(level.getServer(), name);
-            return paletteIndex > 0 && paletteIndex < blueprint.palette().size()
-                    ? blueprint.palette().get(paletteIndex) : null;
+            List<BlockState> palette = BlueprintLibrary.palette(level.getServer(), name);
+            return paletteIndex > 0 && paletteIndex < palette.size()
+                    ? palette.get(paletteIndex).rotate(BuildJobs.turnOf(job)) : null;
         } catch (BlueprintFormat.BlueprintException e) {
             return null;
         }

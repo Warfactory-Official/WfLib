@@ -8,6 +8,7 @@ import net.minecraft.world.level.levelgen.structure.BoundingBox;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import com.wf.wflib.build.api.Blueprint;
 import com.wf.wflib.build.api.WorkPlan;
 
@@ -15,6 +16,23 @@ import com.wf.wflib.build.api.WorkPlan;
 public final class ConstructionPlan {
 
     private ConstructionPlan() {
+    }
+
+    /** Of {@link #of}, without its orders. */
+    public static Map<Item, Integer> bill(Blueprint blueprint) {
+        int[] counts = new int[blueprint.palette().size()];
+        for (int cell : blueprint.cells()) {
+            counts[cell]++;
+        }
+        WorkPlan.Bill bill = new WorkPlan.Bill();
+        for (int i = 1; i < counts.length; i++) {
+            BlockState state = blueprint.palette().get(i);
+            Item item = Placement.derived(state) ? null : WorkPlan.itemFor(state);
+            if (item != null && counts[i] > 0) {
+                bill.add(item, counts[i] * Placement.cost(state));
+            }
+        }
+        return bill.build();
     }
 
     /** {@code origin}: where the blueprint's minimum corner lands. */
@@ -41,7 +59,7 @@ public final class ConstructionPlan {
                         unbuildable++;
                         continue;
                     }
-                    bill.add(item, 1);
+                    bill.add(item, Placement.cost(state));
                     orders.add(new WorkOrder(0, origin.offset(x, y, z),
                             Placement.buildSequence(y, state), cell));
                 }

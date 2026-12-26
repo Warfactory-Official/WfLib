@@ -1,0 +1,28 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "wflib:system",
+      "system": "build"
+    }
+  ],
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {
+      "item": "minecraft:paper"
+    },
+    {
+      "item": "minecraft:paper"
+    },
+    {
+      "item": "minecraft:paper"
+    },
+    {
+      "item": "minecraft:blue_dye"
+    }
+  ],
+  "result": {
+    "count": 1,
+    "id": "wflib:building_blueprint"
+  }
+}

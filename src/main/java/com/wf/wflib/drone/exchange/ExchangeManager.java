@@ -1,7 +1,7 @@
 package com.wf.wflib.drone.exchange;
 
 import com.mojang.logging.LogUtils;
-import com.wf.wflib.drone.api.DronePadBlockEntity;
+import com.wf.wflib.drone.api.DroneStation;
 import com.wf.wflib.drone.api.CrateEntity;
 import com.wf.wflib.drone.api.ControllableDrone;
 import com.wf.wflib.drone.api.DroneEntity;
@@ -151,7 +151,7 @@ public final class ExchangeManager {
         if (station == null) {
             return;
         }
-        DronePadBlockEntity pad = padAt(level, station);
+        DroneStation pad = DroneStation.at(level, station.pos());
         if (pad == null) {
             return;
         }
@@ -161,14 +161,6 @@ public final class ExchangeManager {
             exchange.begin();
             ExchangeData.get(level).touch();
         }
-    }
-
-    @Nullable
-    private static DronePadBlockEntity padAt(ServerLevel level, StationRecord station) {
-        if (!level.isLoaded(station.pos())) {
-            return null;
-        }
-        return level.getBlockEntity(station.pos()) instanceof DronePadBlockEntity pad ? pad : null;
     }
 
     /**

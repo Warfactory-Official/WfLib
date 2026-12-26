@@ -61,6 +61,12 @@ public final class SimDrone implements DroneCarrier {
      */
     @Nullable
     public ResourceLocation payloadId;
+    /** {@link DroneHold#charge}. */
+    @Nullable
+    public CompoundTag chargeItem;
+    /** {@link DroneEntity#stock}. */
+    @Nullable
+    public CompoundTag stock;
     /** The mine rack, carried whole so an off-world minelayer comes back with exactly the rack it left with. */
     public MineLoad mines;
     public double releaseSpeed = DroneFlight.DEFAULT_RELEASE_SPEED;
@@ -100,6 +106,8 @@ public final class SimDrone implements DroneCarrier {
         sd.camera = drone.cameraSpec();
         sd.cargo = cargo;
         sd.payloadId = drone.hold().getPayloadId();
+        sd.chargeItem = drone.hold().charge();
+        sd.stock = drone.stock();
         sd.mines = drone.hold().getMines();
         sd.releaseSpeed = drone.flight().getReleaseSpeed();
         sd.lastGameTime = drone.level().getGameTime();
@@ -133,6 +141,10 @@ public final class SimDrone implements DroneCarrier {
         drone.orders().setAssignment(this.assignment);
         drone.orders().setProgram(this.program);
         drone.hold().setPayload(this.payloadId);
+        if (this.chargeItem != null) {
+            drone.hold().setCharge(this.chargeItem);
+        }
+        drone.setStock(this.stock);
         drone.hold().setMines(this.mines);
         drone.flight().setReleaseSpeed(this.releaseSpeed);
         drone.flight().setState(this.state);
@@ -282,6 +294,12 @@ public final class SimDrone implements DroneCarrier {
         if (payloadId != null) {
             tag.putString("Payload", payloadId.toString());
         }
+        if (chargeItem != null) {
+            tag.put("ChargeItem", chargeItem);
+        }
+        if (stock != null) {
+            tag.put("Stock", stock);
+        }
         tag.putDouble("ReleaseSpeed", releaseSpeed);
         tag.putLong("LastGameTime", lastGameTime);
         if (teamId != null) {
@@ -342,6 +360,8 @@ public final class SimDrone implements DroneCarrier {
         if (Nbt.contains(tag, "Payload")) {
             sd.payloadId = Warheads.parse(Nbt.getString(tag, "Payload"));
         }
+        sd.chargeItem = Nbt.contains(tag, "ChargeItem") ? Nbt.getCompound(tag, "ChargeItem") : null;
+        sd.stock = Nbt.contains(tag, "Stock") ? Nbt.getCompound(tag, "Stock") : null;
         if (Nbt.contains(tag, "Mines")) {
             sd.mines = MineLoad.load(Nbt.getCompound(tag, "Mines"));
         }

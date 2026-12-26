@@ -1,5 +1,6 @@
 package com.wf.wflib.build.api;
 
+import com.wf.wflib.build.Placement;
 import com.wf.wflib.work.api.WorkOrder;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
@@ -54,6 +55,11 @@ public record WorkPlan(List<WorkOrder> orders, Map<Item, Integer> bill, Bounding
     public static Item itemFor(BlockState state) {
         Item item = state.getBlock().asItem();
         return item == Items.AIR ? null : item;
+    }
+
+    /** How many of {@link #itemFor}. */
+    public static int costOf(BlockState state) {
+        return Placement.cost(state);
     }
 
     public static final class Bill {

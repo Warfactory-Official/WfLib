@@ -43,7 +43,7 @@ import org.jetbrains.annotations.Nullable;
 import com.wf.wflib.drone.DroneSystem;
 import com.wf.wflib.platform.nbt.Nbt;
 
-public class DronePadBlockEntity extends BlockEntity implements MenuProvider, DroneDispatcher {
+public class DronePadBlockEntity extends BlockEntity implements MenuProvider, DroneStation {
 
     /** = {@link CrateEntity#SLOTS}: full pad maps to one full crate. */
     public static final int CARGO_SLOTS = CrateEntity.SLOTS;
@@ -55,6 +55,55 @@ public class DronePadBlockEntity extends BlockEntity implements MenuProvider, Dr
     private static final int RECHARGE_INTERVAL = 10;
 
     private final NonNullList<ItemStack> cargo = NonNullList.withSize(CARGO_SLOTS, ItemStack.EMPTY);
+    private final Container store = new Container() {
+        @Override
+        public int getContainerSize() {
+            return CARGO_SLOTS;
+        }
+
+        @Override
+        public boolean isEmpty() {
+            return DronePadBlockEntity.this.cargoEmpty();
+        }
+
+        @Override
+        public ItemStack getItem(int slot) {
+            return DronePadBlockEntity.this.cargo.get(slot);
+        }
+
+        @Override
+        public ItemStack removeItem(int slot, int amount) {
+            ItemStack taken = ContainerHelper.removeItem(DronePadBlockEntity.this.cargo, slot, amount);
+            this.setChanged();
+            return taken;
+        }
+
+        @Override
+        public ItemStack removeItemNoUpdate(int slot) {
+            return ContainerHelper.takeItem(DronePadBlockEntity.this.cargo, slot);
+        }
+
+        @Override
+        public void setItem(int slot, ItemStack stack) {
+            DronePadBlockEntity.this.cargo.set(slot, stack);
+            this.setChanged();
+        }
+
+        @Override
+        public void setChanged() {
+            DronePadBlockEntity.this.setChanged();
+        }
+
+        @Override
+        public boolean stillValid(Player player) {
+            return !DronePadBlockEntity.this.isRemoved();
+        }
+
+        @Override
+        public void clearContent() {
+            DronePadBlockEntity.this.cargo.clear();
+        }
+    };
     private DroneMission mission = new DroneMission();
     private boolean wasPowered;
     @Nullable
@@ -350,8 +399,13 @@ public class DronePadBlockEntity extends BlockEntity implements MenuProvider, Dr
         return null;
     }
 
-    /** @return null on success, else why no drone went. */
+    @Override
+    public List<? extends Container> stores() {
+        return List.of(this.store);
+    }
+
     @Nullable
+    @Override
     public String dispatchCollection(Exchange exchange, StationRecord station) {
         if (!(this.level instanceof ServerLevel serverLevel)) {
             return "no level";

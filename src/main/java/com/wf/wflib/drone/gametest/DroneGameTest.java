@@ -1,5 +1,16 @@
 package com.wf.wflib.drone.gametest;
 
+import com.wf.wflib.ammo.api.AmmoItems;
+import com.wf.wflib.drone.api.DroneMission;
+import com.wf.wflib.drone.api.MineLoad;
+import com.wf.wflib.mine.api.MineContent;
+import com.wf.wflib.mine.api.MinePresets;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import com.wf.wflib.platform.ids.Ids;
 import com.wf.wflib.drone.api.DroneEntity;
 import com.wf.wflib.drone.api.DroneSelfTest;
 import com.wf.wflib.drone.api.SimDrone;
@@ -41,6 +52,36 @@ public class DroneGameTest {
         helper.assertValueEqual(back.getTeamId(), team, "team");
         helper.assertValueEqual(back.getOperatorId(), operator, "operator");
         helper.assertValueEqual(back.callsign(), "HAWK", "callsign");
+        helper.succeed();
+    }
+
+    /** A real drone keeps its item, cartridge and mines over disk and the off-world sim, and gives each back once. */
+    @GameTest(templateNamespace = WFLib.MODID, template = TEMPLATE)
+    public static void aStockedDroneGivesItsItemsBackOnce(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        ItemStack airframe = new ItemStack(Items.IRON_INGOT);
+        ItemStack round = AmmoItems.stack(Ids.of(WFLib.MODID, "81mm/he"), 1);
+        ResourceLocation mine = MinePresets.live().iterator().next();
+        DroneMission mission = new DroneMission();
+        mission.stock = List.of((CompoundTag) airframe.save(level.registryAccess()));
+        mission.charge = (CompoundTag) round.save(level.registryAccess());
+        mission.mines = MineLoad.of(mine, 3);
+        Vec3 at = helper.absoluteVec(new Vec3(1.5, 3, 1.5));
+        DroneEntity first = DroneMission.load(mission.save()).spawn(level, at, 0L, 0, 2);
+        DroneEntity second = DroneMission.load(mission.save()).spawn(level, at, 0L, 1, 2);
+        helper.assertTrue(second.stock() == null, "one item flew two drones");
+        second.discard();
+        DroneEntity back = SimDrone.load(SimDrone.fromEntity(first, null).save()).toEntity(level, at);
+        first.discard();
+        CompoundTag saved = new CompoundTag();
+        back.saveWithoutId(saved);
+        DroneEntity loaded = new DroneEntity(level, at);
+        loaded.load(saved);
+        helper.assertTrue(loaded.hold().hasPayload(), "no payload");
+        List<ItemStack> items = loaded.pack();
+        helper.assertTrue(items.size() == 3 && ItemStack.matches(items.get(0), airframe) && ItemStack.matches(items.get(1), round)
+                && items.get(2).is(MineContent.item(mine).orElseThrow().get()) && items.get(2).getCount() == 3, "items " + items);
+        helper.assertTrue(loaded.pack().isEmpty() && loaded.isRemoved(), "packed twice");
         helper.succeed();
     }
 

@@ -11,6 +11,8 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 
+import net.minecraft.world.Container;
+
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -69,22 +71,26 @@ public final class WorkBases {
 
     /** Send one drone up. The thread that owns the ground there. */
     public static UUID launch(ServerLevel level, WorkBase base, WorkJob job, double altitude) {
-        DroneMission mission = new DroneMission();
+        return launch(level, base, job, altitude, new DroneMission()).getUUID();
+    }
+
+    /** {@code mission}: airframe, battery and stock; the rest is filled in. */
+    public static DroneEntity launch(ServerLevel level, WorkBase base, WorkJob job, double altitude, DroneMission mission) {
         mission.destination = Vec3.atCenterOf(job.centre());
         mission.cruiseAltitude = altitude;
         mission.jobId = job.id();
-        DroneEntity drone = mission.spawn(level, base.pad(), 0L, 0, 1);
-        drone.orders().setBase(base.id());
         Entry entry = BASES.computeIfAbsent(base.id(), k -> new Entry());
         entry.lanes.keySet().retainAll(entry.drones.keySet());
         int lane = 1;
         while (lane < WorkAssignment.LANES && entry.lanes.containsValue(lane)) {
             lane++;
         }
+        DroneEntity drone = mission.spawn(level, base.pad(lane), 0L, 0, 1);
+        drone.orders().setBase(base.id());
         drone.orders().setLane(lane);
         entry.drones.put(drone.getUUID(), level.getGameTime());
         entry.lanes.put(drone.getUUID(), lane);
-        return drone.getUUID();
+        return drone;
     }
 
     /** The base's next open job, or null. */
@@ -118,7 +124,13 @@ public final class WorkBases {
 
     /** What the job still needs and nobody has claimed, nearest layers first. */
     public static Set<Item> needs(ServerLevel level, WorkJob job) {
-        return BuildPilot.shoppingList(level, job);
+        return BuildPilot.shoppingList(level, job).keySet();
+    }
+
+    /** {@code stores} hold enough for one block of what the job {@link #needs}. */
+    public static boolean supplied(ServerLevel level, WorkJob job, List<? extends Container> stores) {
+        return BuildPilot.shoppingList(level, job).entrySet().stream().anyMatch(need ->
+                stores.stream().mapToInt(store -> store.countItem(need.getKey())).sum() >= need.getValue());
     }
 
     /** Per drone with a base, per tick. */
@@ -129,7 +141,7 @@ public final class WorkBases {
         }
         entry.drones.put(drone.getUUID(), level.getGameTime());
         entry.lanes.put(drone.getUUID(), drone.orders().lane());
-        Vec3 pad = entry.base.pad();
+        Vec3 pad = entry.base.pad(drone.orders().lane());
         drone.route().setExfil(pad);
         WorkAssignment work = drone.orders().assignment();
         if (work != null) {
@@ -145,8 +157,8 @@ public final class WorkBases {
         if (down && away <= COLLECT || state == DroneState.LANDING && away <= CATCH && drone.getY() <= pad.y + 1) {
             drone.hold().unloadTo(entry.base.stores());
             entry.drones.remove(drone.getUUID());
+            entry.base.home(drone);
             drone.discard();
-            entry.base.home(drone.getUUID());
         } else if (down && drone.battery().percent() > 0) {
             drone.flight().setState(DroneState.EXFIL);
         }

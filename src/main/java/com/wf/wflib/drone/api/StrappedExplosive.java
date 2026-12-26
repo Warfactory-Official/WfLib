@@ -13,6 +13,7 @@ import com.wf.wflib.round.api.Rounds;
 import com.wf.wflib.warhead.api.WarheadCarrier;
 import com.wf.wflib.warhead.api.Warheads;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.entity.Entity;
@@ -42,6 +43,10 @@ public record StrappedExplosive(ItemStack stack, float massKg) {
         Calibre calibre = ((CartridgeItem) stack.getItem()).calibre();
         return new StrappedExplosive(stack.copyWithCount(1), calibre.massKg()
                 - Ammo.defaultVariant(calibre.id()).projectileMassKg() + variant.projectileMassKg());
+    }
+
+    public ResourceLocation warheadId() {
+        return AmmoPresets.preset(((CartridgeItem) this.stack.getItem()).calibre(), AmmoItems.variantOf(this.stack)).warheadId();
     }
 
     /** Unpowered free fall from {@code at}: round's flight, warhead on impact along the velocity. */

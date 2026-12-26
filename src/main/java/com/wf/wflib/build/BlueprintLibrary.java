@@ -8,6 +8,7 @@ import net.minecraft.nbt.NbtAccounter;
 import net.minecraft.nbt.NbtIo;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.storage.LevelResource;
 
 import java.io.BufferedInputStream;
@@ -23,6 +24,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.stream.Stream;
 import com.wf.wflib.build.api.Blueprint;
+import com.wf.wflib.build.plan.PlayerBlueprints;
 import com.wf.wflib.build.api.BlueprintFormat;
 import com.wf.wflib.build.api.BlueprintFormats;
 
@@ -65,11 +67,14 @@ public final class BlueprintLibrary {
     }
 
     /**
-     * Name may omit the extension.
+     * Name may omit the extension, or be a {@link com.wf.wflib.build.plan.BlueprintRef#key}.
      *
      * @throws BlueprintException no match, file too large, or the format rejects it.
      */
     public static Blueprint load(MinecraftServer server, String name) throws BlueprintException {
+        if (name.startsWith(PlayerBlueprints.MARK)) {
+            return PlayerBlueprints.get(server).load(server, name.substring(PlayerBlueprints.MARK.length()));
+        }
         Path path = resolve(server, name);
         String file = path.getFileName().toString();
         BlueprintFormat format = BlueprintFormats.forFile(file);
@@ -98,6 +103,26 @@ public final class BlueprintLibrary {
         Blueprint blueprint = format.read(root, blocks(), bare);
         CACHE.put(file, new Cached(blueprint, size, modified));
         return blueprint;
+    }
+
+    /** Of {@link #load}. A player's: kept long after its cells, which the drones never ask for. */
+    public static List<BlockState> palette(MinecraftServer server, String name) throws BlueprintException {
+        return name.startsWith(PlayerBlueprints.MARK)
+                ? PlayerBlueprints.get(server).head(server, name.substring(PlayerBlueprints.MARK.length())).palette()
+                : load(server, name).palette();
+    }
+
+    /** To show: a player's blueprint is keyed by a hash. */
+    public static String title(MinecraftServer server, String name) {
+        if (!name.startsWith(PlayerBlueprints.MARK)) {
+            return name;
+        }
+        try {
+            String title = PlayerBlueprints.get(server).head(server, name.substring(PlayerBlueprints.MARK.length())).name();
+            return title.isEmpty() ? name.substring(0, 9) : title;
+        } catch (BlueprintException e) {
+            return e.getMessage();
+        }
     }
 
     /** Built-in registry, not a level's: blocks aren't datapack-registered; lets {@code BuildSelfTest} drive readers with no world. */

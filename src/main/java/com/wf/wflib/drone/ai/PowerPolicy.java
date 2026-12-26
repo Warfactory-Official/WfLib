@@ -42,7 +42,7 @@ public final class PowerPolicy {
         return switch (self.state()) {
             case TRANSIT -> transitOverride(self);
             case EXFIL -> canReach(self, self.exfil()) ? null : DroneState.LANDING;
-            case SURVEIL -> canHoldStation(self) ? null : DroneState.EXFIL;
+            case SURVEIL, SUPPLY -> canHoldStation(self) ? null : DroneState.EXFIL;
             default -> null;
         };
     }

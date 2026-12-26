@@ -45,6 +45,8 @@ import org.joml.Quaternionf;
 import org.joml.Vector3d;
 import org.joml.Vector3f;
 
+import java.util.ArrayList;
+import net.minecraft.world.item.ItemStack;
 import java.util.Collection;
 import java.util.List;
 import com.wf.wflib.core.api.ChunkTicketOps;
@@ -116,6 +118,7 @@ public class DroneEntity extends Entity implements OBBEntity, InterceptTarget, C
     /** Pilot's {@link Datalink} quality, quantised. */
     private static final EntityDataAccessor<Float> LINK =
             SynchedEntityData.defineId(DroneEntity.class, EntityDataSerializers.FLOAT);
+    private static final int PARKED_TICKS = 40;
     private static final float LINK_QUANTUM = 1.0f / 64.0f;
     /** Scratch for {@link #refreshObb}, which runs every tick for every one of these that moved. */
     private final Vector3f obbHeading = new Vector3f();
@@ -149,6 +152,10 @@ public class DroneEntity extends Entity implements OBBEntity, InterceptTarget, C
     /** PDA terminal {@code rename}; null = model path. */
     @Nullable
     private String callsign;
+
+    /** {@link #stock}. */
+    @Nullable
+    private CompoundTag stock;
 
     private WFTelemetry telemetry;
     private boolean telemetryInit;
@@ -635,11 +642,44 @@ public class DroneEntity extends Entity implements OBBEntity, InterceptTarget, C
         return true;
     }
 
-    /** Right-click recovery: take the delivery off a drone. */
+    /** Saved item this drone was launched from and goes back to; null = made from nothing. */
+    @Nullable
+    public CompoundTag stock() {
+        return this.stock;
+    }
+
+    public void setStock(@Nullable CompoundTag stock) {
+        this.stock = stock;
+    }
+
+    /** Discards the drone. @return its item, and the warhead and mines still aboard; nothing when {@link #stock} is null */
+    public List<ItemStack> pack() {
+        List<ItemStack> out = new ArrayList<>();
+        if (this.stock != null) {
+            ItemStack.parse(this.registryAccess(), this.stock).ifPresent(out::add);
+            out.addAll(this.hold.takeArms());
+        }
+        this.stock = null;
+        this.discard();
+        return out;
+    }
+
+    /** On the ground with nothing left to fly. */
+    public boolean parked() {
+        return this.flight.getDroneState() == DroneState.IDLE && this.flight.stateTicks() >= PARKED_TICKS
+                && this.route.getDestination() == null && this.orders.assignment() == null;
+    }
+
+    /** Right-click recovery: take the delivery off a drone. Sneaking packs up an emptied one. */
     @Override
     public InteractionResult interact(Player player, InteractionHand hand) {
         if (this.level().isClientSide) {
             return InteractionResult.sidedSuccess(true);
+        }
+        if (player.isSecondaryUseActive() && this.stock != null && !this.hold.hasCargo()
+                && !this.flight.getDroneState().airborne()) {
+            this.pack().forEach(player.getInventory()::placeItemBackInInventory);
+            return InteractionResult.CONSUME;
         }
         if (!this.hold.recover(player)) {
             player.displayClientMessage(Component.literal(String.format("%s - %.0f%% battery, nothing aboard",
@@ -920,6 +960,7 @@ public class DroneEntity extends Entity implements OBBEntity, InterceptTarget, C
         this.teamId = Nbt.hasUUID(tag, "TeamId") ? Nbt.getUUID(tag, "TeamId") : null;
         this.operatorId = Nbt.hasUUID(tag, "Operator") ? Nbt.getUUID(tag, "Operator") : null;
         this.callsign = Nbt.contains(tag, "Callsign") ? Nbt.getString(tag, "Callsign") : null;
+        this.stock = Nbt.contains(tag, "Stock") ? Nbt.getCompound(tag, "Stock") : null;
         this.flight.load(Nbt.getCompound(tag, "Flight"));
         this.entityData.set(STATE, (byte) this.flight.getDroneState().ordinal());
         this.route.load(Nbt.getCompound(tag, "Route"));
@@ -944,6 +985,9 @@ public class DroneEntity extends Entity implements OBBEntity, InterceptTarget, C
         }
         if (this.callsign != null) {
             tag.putString("Callsign", this.callsign);
+        }
+        if (this.stock != null) {
+            tag.put("Stock", this.stock);
         }
         tag.put("Flight", this.flight.save());
         tag.put("Route", this.route.save());

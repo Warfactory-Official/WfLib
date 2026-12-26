@@ -54,7 +54,7 @@ public final class SalvagePlan {
                     if (item == null) {
                         unbuildable++;
                     } else {
-                        bill.add(item, 1);
+                        bill.add(item, Placement.cost(state));
                     }
                     orders.add(new WorkOrder(0, at.immutable(),
                             Placement.salvageSequence(y, box.maxY(), state), 0));
