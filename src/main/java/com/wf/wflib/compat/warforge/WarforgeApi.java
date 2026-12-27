@@ -2,6 +2,7 @@ package com.wf.wflib.compat.warforge;
 
 import com.flansmod.warforge.api.AlterKind;
 import com.flansmod.warforge.api.WarforgeAPI;
+import com.flansmod.warforge.common.WarForgeMod;
 import com.flansmod.warforge.api.ZoneKind;
 import com.wf.wflib.compat.api.ClaimAction;
 import com.wf.wflib.compat.api.TerritoryVerdict;
@@ -96,6 +97,12 @@ public final class WarforgeApi {
     /** Null: no such faction. */
     public static String factionName(UUID factionId) {
         return WarforgeAPI.factionName(factionId);
+    }
+
+    /** "" => no such faction, or no flag chosen. */
+    public static String factionFlag(UUID factionId) {
+        var faction = WarForgeMod.FACTIONS.registry.getFaction(factionId);
+        return faction == null || faction.getFlagId() == null ? "" : faction.getFlagId();
     }
 
     /** Same faction or allied; truce != ally, no map sharing on a ceasefire. */

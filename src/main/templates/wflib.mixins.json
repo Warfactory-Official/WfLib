@@ -68,6 +68,7 @@
     "world.ChunkStatusTasksRoadSweepMixin"
   ],
   "client": [
+    "flag.MixinPoleFlagRenderer",
     "world.client.journeymap.MixinLodChainRegistryReveal",
     "world.client.journeymap.MixinRegionImageHandlerReveal",
     "world.client.xaero.minimap.MixinMinimapFBORendererReveal",

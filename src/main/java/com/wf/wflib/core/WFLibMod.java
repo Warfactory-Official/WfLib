@@ -36,6 +36,7 @@ import com.wf.wflib.door.DoorSystem;
 import com.wf.wflib.drone.DroneSystem;
 import com.wf.wflib.explosion.ExplosionSystem;
 import com.wf.wflib.fire.FireSystem;
+import com.wf.wflib.flag.FlagSystem;
 import com.wf.wflib.fx.FxSystem;
 import com.wf.wflib.grenade.GrenadeSystem;
 import com.wf.wflib.grenade.gametest.GrenadeGameTest;
@@ -181,6 +182,7 @@ public class WFLibMod {
             new PacksSystem(),
             new LabsSystem(),
             new PhotoSystem(),
+            new FlagSystem(),
             new ContractSystem());
 
     public WFLibMod(IEventBus modEventBus, ModContainer modContainer) {
