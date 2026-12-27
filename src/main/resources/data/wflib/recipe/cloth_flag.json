@@ -1,0 +1,16 @@
+{
+  "neoforge:conditions": [
+    { "type": "wflib:system", "system": "wflib:flag" }
+  ],
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    { "item": "minecraft:stick" },
+    { "item": "minecraft:stick" },
+    { "tag": "minecraft:wool" },
+    { "tag": "minecraft:wool" }
+  ],
+  "result": {
+    "id": "wflib:cloth_flag",
+    "count": 2
+  }
+}

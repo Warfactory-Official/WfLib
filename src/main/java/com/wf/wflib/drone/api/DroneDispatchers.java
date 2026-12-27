@@ -2,6 +2,7 @@ package com.wf.wflib.drone.api;
 
 import com.wf.wflib.recon.api.ReconOwners;
 import com.wf.wflib.recon.api.TelemetryLink;
+import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.Level;
@@ -38,6 +39,16 @@ public final class DroneDispatchers {
         LOADED.remove((Level) event.getLevel());
     }
 
+    @Nullable
+    static DroneDispatcher at(ServerLevel level, BlockPos pos) {
+        for (DroneDispatcher d : LOADED.getOrDefault(level, Set.of())) {
+            if (d.dispatchPos().equals(pos)) {
+                return d;
+            }
+        }
+        return null;
+    }
+
     /** Nearest in the player's level that {@link #permits} them; null = none. */
     @Nullable
     public static DroneDispatcher nearest(ServerPlayer player) {
@@ -56,6 +67,11 @@ public final class DroneDispatchers {
             }
         }
         return best;
+    }
+
+    /** Loaded in {@code level}, any side. */
+    public static Set<DroneDispatcher> loaded(ServerLevel level) {
+        return LOADED.getOrDefault(level, Set.of());
     }
 
     /** Unclaimed, same side or WarForge allies. */

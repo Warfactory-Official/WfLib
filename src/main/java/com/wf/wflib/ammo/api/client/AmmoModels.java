@@ -68,10 +68,15 @@ public final class AmmoModels {
             CartridgeLook cl = Ammo.cartridgeLook(v.id());
             anyTrail |= look.visible() && look.trail() && v.motor() == null;
             anySparks |= look.sparks();
-            CARTRIDGES.put(v.id(), look.model() != null && !c.hasCase() ? GemRenderModels.handle(look.model())
+            ResourceLocation carried = v.look().carried() != null ? v.look().carried() : look.model();
+            CARTRIDGES.put(v.id(), carried != null && !c.hasCase() ? GemRenderModels.handle(carried)
                     : GemRenderModels.built(id(v.id(), "cartridge"),
                     id -> rig(id, AmmoMeshes.cartridge(c, look, cl, palette))));
-            if (c.casing() != Casing.NONE) {
+            ResourceLocation spent = v.look().spent();
+            if (spent != null) {
+                CASING_KEYS.put(v.id(), spent);
+                CASINGS.put(spent, GemRenderModels.handle(spent));
+            } else if (c.casing() != Casing.NONE) {
                 ResourceLocation key = AmmoMeshes.casingKey(c, cl);
                 CASING_KEYS.put(v.id(), key);
                 CASINGS.computeIfAbsent(key, k -> GemRenderModels.built(k,
@@ -139,8 +144,8 @@ public final class AmmoModels {
      */
     public static Matrix4f casingCentred(ResourceLocation variant, Matrix4f out) {
         Calibre c = cased(variant);
-        return c == null ? out.identity()
-                : out.rotationX((float) (-Math.PI / 2)).translate(0, 0, -AmmoMeshes.casingLengthMm(c) / 2000);
+        return c == null ? out.identity() : out.rotationX((float) (-Math.PI / 2)).translate(0, 0,
+                -(tube(variant) ? c.overallMm() : AmmoMeshes.casingLengthMm(c)) / 2000);
     }
 
     /** Resting radius of the spent case (rim), blocks; 0: unknown or no case. */
@@ -153,7 +158,13 @@ public final class AmmoModels {
     private static Calibre cased(ResourceLocation variant) {
         AmmoVariant v = Ammo.variant(variant);
         Calibre c = v == null ? null : Ammo.calibre(v.calibre());
-        return c == null || c.casing() == Casing.NONE ? null : c;
+        return c == null || c.casing() == Casing.NONE && v.look().spent() == null ? null : c;
+    }
+
+    /** The spent case is a launch tube ({@code Override.spent}). */
+    public static boolean tube(ResourceLocation variant) {
+        AmmoVariant v = Ammo.variant(variant);
+        return v != null && v.look().spent() != null;
     }
 
     /** Null while building or no flame. */

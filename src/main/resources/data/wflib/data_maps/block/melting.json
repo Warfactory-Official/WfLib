@@ -1,0 +1,265 @@
+{
+  "values": {
+    "minecraft:copper_block": {
+      "point": 1358
+    },
+    "minecraft:cut_copper": {
+      "point": 1358
+    },
+    "minecraft:cut_copper_stairs": {
+      "point": 1358
+    },
+    "minecraft:cut_copper_slab": {
+      "point": 1358
+    },
+    "minecraft:chiseled_copper": {
+      "point": 1358
+    },
+    "minecraft:copper_grate": {
+      "point": 1358
+    },
+    "minecraft:copper_bulb": {
+      "point": 1358
+    },
+    "minecraft:copper_door": {
+      "point": 1358
+    },
+    "minecraft:copper_trapdoor": {
+      "point": 1358
+    },
+    "minecraft:exposed_copper": {
+      "point": 1358
+    },
+    "minecraft:exposed_cut_copper": {
+      "point": 1358
+    },
+    "minecraft:exposed_cut_copper_stairs": {
+      "point": 1358
+    },
+    "minecraft:exposed_cut_copper_slab": {
+      "point": 1358
+    },
+    "minecraft:exposed_chiseled_copper": {
+      "point": 1358
+    },
+    "minecraft:exposed_copper_grate": {
+      "point": 1358
+    },
+    "minecraft:exposed_copper_bulb": {
+      "point": 1358
+    },
+    "minecraft:exposed_copper_door": {
+      "point": 1358
+    },
+    "minecraft:exposed_copper_trapdoor": {
+      "point": 1358
+    },
+    "minecraft:weathered_copper": {
+      "point": 1358
+    },
+    "minecraft:weathered_cut_copper": {
+      "point": 1358
+    },
+    "minecraft:weathered_cut_copper_stairs": {
+      "point": 1358
+    },
+    "minecraft:weathered_cut_copper_slab": {
+      "point": 1358
+    },
+    "minecraft:weathered_chiseled_copper": {
+      "point": 1358
+    },
+    "minecraft:weathered_copper_grate": {
+      "point": 1358
+    },
+    "minecraft:weathered_copper_bulb": {
+      "point": 1358
+    },
+    "minecraft:weathered_copper_door": {
+      "point": 1358
+    },
+    "minecraft:weathered_copper_trapdoor": {
+      "point": 1358
+    },
+    "minecraft:oxidized_copper": {
+      "point": 1358
+    },
+    "minecraft:oxidized_cut_copper": {
+      "point": 1358
+    },
+    "minecraft:oxidized_cut_copper_stairs": {
+      "point": 1358
+    },
+    "minecraft:oxidized_cut_copper_slab": {
+      "point": 1358
+    },
+    "minecraft:oxidized_chiseled_copper": {
+      "point": 1358
+    },
+    "minecraft:oxidized_copper_grate": {
+      "point": 1358
+    },
+    "minecraft:oxidized_copper_bulb": {
+      "point": 1358
+    },
+    "minecraft:oxidized_copper_door": {
+      "point": 1358
+    },
+    "minecraft:oxidized_copper_trapdoor": {
+      "point": 1358
+    },
+    "minecraft:waxed_copper_block": {
+      "point": 1358
+    },
+    "minecraft:waxed_cut_copper": {
+      "point": 1358
+    },
+    "minecraft:waxed_cut_copper_stairs": {
+      "point": 1358
+    },
+    "minecraft:waxed_cut_copper_slab": {
+      "point": 1358
+    },
+    "minecraft:waxed_chiseled_copper": {
+      "point": 1358
+    },
+    "minecraft:waxed_copper_grate": {
+      "point": 1358
+    },
+    "minecraft:waxed_copper_bulb": {
+      "point": 1358
+    },
+    "minecraft:waxed_copper_door": {
+      "point": 1358
+    },
+    "minecraft:waxed_copper_trapdoor": {
+      "point": 1358
+    },
+    "minecraft:waxed_exposed_copper": {
+      "point": 1358
+    },
+    "minecraft:waxed_exposed_cut_copper": {
+      "point": 1358
+    },
+    "minecraft:waxed_exposed_cut_copper_stairs": {
+      "point": 1358
+    },
+    "minecraft:waxed_exposed_cut_copper_slab": {
+      "point": 1358
+    },
+    "minecraft:waxed_exposed_chiseled_copper": {
+      "point": 1358
+    },
+    "minecraft:waxed_exposed_copper_grate": {
+      "point": 1358
+    },
+    "minecraft:waxed_exposed_copper_bulb": {
+      "point": 1358
+    },
+    "minecraft:waxed_exposed_copper_door": {
+      "point": 1358
+    },
+    "minecraft:waxed_exposed_copper_trapdoor": {
+      "point": 1358
+    },
+    "minecraft:waxed_weathered_copper": {
+      "point": 1358
+    },
+    "minecraft:waxed_weathered_cut_copper": {
+      "point": 1358
+    },
+    "minecraft:waxed_weathered_cut_copper_stairs": {
+      "point": 1358
+    },
+    "minecraft:waxed_weathered_cut_copper_slab": {
+      "point": 1358
+    },
+    "minecraft:waxed_weathered_chiseled_copper": {
+      "point": 1358
+    },
+    "minecraft:waxed_weathered_copper_grate": {
+      "point": 1358
+    },
+    "minecraft:waxed_weathered_copper_bulb": {
+      "point": 1358
+    },
+    "minecraft:waxed_weathered_copper_door": {
+      "point": 1358
+    },
+    "minecraft:waxed_weathered_copper_trapdoor": {
+      "point": 1358
+    },
+    "minecraft:waxed_oxidized_copper": {
+      "point": 1358
+    },
+    "minecraft:waxed_oxidized_cut_copper": {
+      "point": 1358
+    },
+    "minecraft:waxed_oxidized_cut_copper_stairs": {
+      "point": 1358
+    },
+    "minecraft:waxed_oxidized_cut_copper_slab": {
+      "point": 1358
+    },
+    "minecraft:waxed_oxidized_chiseled_copper": {
+      "point": 1358
+    },
+    "minecraft:waxed_oxidized_copper_grate": {
+      "point": 1358
+    },
+    "minecraft:waxed_oxidized_copper_bulb": {
+      "point": 1358
+    },
+    "minecraft:waxed_oxidized_copper_door": {
+      "point": 1358
+    },
+    "minecraft:waxed_oxidized_copper_trapdoor": {
+      "point": 1358
+    },
+    "minecraft:raw_copper_block": {
+      "point": 1358
+    },
+    "minecraft:lightning_rod": {
+      "point": 1358
+    },
+    "minecraft:gold_block": {
+      "point": 1337
+    },
+    "minecraft:raw_gold_block": {
+      "point": 1337
+    },
+    "minecraft:light_weighted_pressure_plate": {
+      "point": 1337
+    },
+    "minecraft:bell": {
+      "point": 1337
+    },
+    "minecraft:netherite_block": {
+      "point": 3700
+    },
+    "#c:storage_blocks/aluminum": {
+      "point": 933
+    },
+    "#c:storage_blocks/tin": {
+      "point": 505
+    },
+    "#c:storage_blocks/lead": {
+      "point": 600
+    },
+    "#c:storage_blocks/bronze": {
+      "point": 1223
+    },
+    "#c:storage_blocks/silver": {
+      "point": 1235
+    },
+    "#c:storage_blocks/nickel": {
+      "point": 1728
+    },
+    "#c:storage_blocks/titanium": {
+      "point": 1941
+    },
+    "#c:storage_blocks/tungsten": {
+      "point": 3695
+    }
+  }
+}

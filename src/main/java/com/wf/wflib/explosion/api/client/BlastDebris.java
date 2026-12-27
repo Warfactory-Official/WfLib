@@ -127,7 +127,7 @@ public final class BlastDebris {
     }
 
     private static int dustColor(ClientLevel level, Removals.Removed r) {
-        BlockState state = r.state().is(Blocks.GRASS_BLOCK) ? Blocks.DIRT.defaultBlockState() : r.state();
+        BlockState state = r.state().is(Blocks.GRASS_BLOCK) || !r.state().blocksMotion() ? Blocks.DIRT.defaultBlockState() : r.state();
         return state.getMapColor(level, new BlockPos(r.x(), r.y(), r.z())).col;
     }
 

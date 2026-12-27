@@ -24,6 +24,7 @@ import org.lwjgl.opengl.GL33;
 import org.slf4j.Logger;
 
 import java.util.Locale;
+import com.wf.wflib.platform.gfx.WorldTarget;
 import com.wf.wflib.cam.api.client.FeedTexture;
 import com.wf.wflib.cam.api.client.OffscreenView;
 import com.wf.wflib.core.api.WFLib;
@@ -119,8 +120,7 @@ public final class OffscreenViewDebug {
                 ? IntegerArgumentType.getInteger(ctx, "height") : size;
         close();
         view = created;
-        target = new TextureTarget(size, height, true, Minecraft.ON_OSX);
-        target.setClearColor(0.0f, 0.0f, 0.0f, 1.0f);
+        target = WorldTarget.create(size, height);
         TEX.adopt(target.getColorTextureId());
         if (!registered) {
             Minecraft.getInstance().getTextureManager().register(TEXTURE, TEX);

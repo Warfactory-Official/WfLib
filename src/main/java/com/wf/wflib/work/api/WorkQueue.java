@@ -15,6 +15,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.IntPredicate;
 import com.wf.wflib.platform.nbt.Nbt;
 
 /** A pile of work several workers share out between themselves, without any of them talking to each other. */
@@ -41,6 +42,8 @@ public final class WorkQueue {
     public static final double CLAIM_SPACING = 8.0;
     /** What a block of crowding is worth, in blocks of travel. */
     static final double CROWDING = 4.0;
+
+    private static final byte PENDING = (byte) WorkStatus.PENDING.ordinal();
 
     private final long[] positions;
     private final int[] sequences;
@@ -132,6 +135,12 @@ public final class WorkQueue {
         return this.cursor < this.size() ? this.sequences[this.cursor] : Integer.MAX_VALUE;
     }
 
+    /** Every order before it is done or blocked. */
+    public synchronized int first() {
+        this.advanceCursor();
+        return this.cursor;
+    }
+
     @Nullable
     public synchronized Claim claimOf(int id) {
         return this.claims.get(id);
@@ -168,7 +177,13 @@ public final class WorkQueue {
      *      already claimed. The caller cannot tell the two apart from here and should ask {@link #finished}
      */
     @Nullable
-    public synchronized WorkOrder claim(UUID worker, Vec3 from, double blocksPerTick, long now) {
+    public WorkOrder claim(UUID worker, Vec3 from, double blocksPerTick, long now) {
+        return this.claim(worker, from, blocksPerTick, now, data -> true);
+    }
+
+    /** {@code fits}: by {@link WorkOrder#data}, what this worker can do. Null too when it can do none of what is open now. */
+    @Nullable
+    public synchronized WorkOrder claim(UUID worker, Vec3 from, double blocksPerTick, long now, IntPredicate fits) {
         this.advanceCursor();
         if (this.cursor >= this.size()) {
             return null;
@@ -177,10 +192,15 @@ public final class WorkQueue {
         int best = -1;
         double bestScore = Double.MAX_VALUE;
         for (int i = this.cursor; i < this.size() && this.sequences[i] <= limit; i++) {
-            if (WorkStatus.byOrdinal(this.status[i]) != WorkStatus.PENDING) {
+            if (this.status[i] != PENDING) {
                 continue;
             }
-            double score = this.score(i, from);
+            long at = this.positions[i];
+            double score = distance(at, from.x, from.y, from.z);
+            if (score >= bestScore || !fits.test(this.data[i])) {
+                continue;
+            }
+            score += this.crowding(at);
             if (score < bestScore) {
                 bestScore = score;
                 best = i;
@@ -195,20 +215,26 @@ public final class WorkQueue {
         return new WorkOrder(best, at, this.sequences[best], this.data[best]);
     }
 
-    /**
-     * @return how good a candidate order {@code i} is for a worker at {@code from}: its distance, plus what
-     *      it costs to be near somebody else's claim.
-     */
-    private double score(int i, Vec3 from) {
-        Vec3 at = Vec3.atCenterOf(BlockPos.of(this.positions[i]));
-        double score = from.distanceTo(at);
-        for (Integer held : this.claims.keySet()) {
-            double gap = at.distanceTo(Vec3.atCenterOf(BlockPos.of(this.positions[held])));
+    /** What it costs an order to be near somebody else's claim. */
+    private double crowding(long at) {
+        double x = BlockPos.getX(at) + 0.5;
+        double y = BlockPos.getY(at) + 0.5;
+        double z = BlockPos.getZ(at) + 0.5;
+        double cost = 0.0;
+        for (int held : this.claims.keySet()) {
+            double gap = distance(this.positions[held], x, y, z);
             if (gap < CLAIM_SPACING) {
-                score += (CLAIM_SPACING - gap) * CROWDING;
+                cost += (CLAIM_SPACING - gap) * CROWDING;
             }
         }
-        return score;
+        return cost;
+    }
+
+    private static double distance(long at, double x, double y, double z) {
+        double dx = BlockPos.getX(at) + 0.5 - x;
+        double dy = BlockPos.getY(at) + 0.5 - y;
+        double dz = BlockPos.getZ(at) + 0.5 - z;
+        return Math.sqrt(dx * dx + dy * dy + dz * dz);
     }
 
     /**

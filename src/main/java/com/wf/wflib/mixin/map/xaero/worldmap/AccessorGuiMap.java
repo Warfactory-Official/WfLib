@@ -19,6 +19,9 @@ public interface AccessorGuiMap {
     @Accessor("mouseBlockPosZ")
     int wflib$mouseBlockZ();
 
+    @Accessor("cameraDestination")
+    void wflib$cameraDestination(int[] blockXZ);
+
     @Invoker("handleRightClick")
     void wflib$openMenu(IRightClickableElement target, int x, int y);
 }

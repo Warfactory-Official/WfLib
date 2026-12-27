@@ -19,12 +19,32 @@ Whether "nothing" should mean *clear what is already there* is a property of the
 is no flag for it: a build that needs cleared ground is a salvage job over the volume followed by a
 construction job. Two jobs that already exist beats a mode inside one.
 
-Blueprints live in `<world>/wflib/blueprints/`. **Operator-placed only, and that is a boundary rather
-than a convenience**: nothing here is reachable from a packet handler, and no path lets a client add a file
-or name one outside the folder. A blueprint is an arbitrary file the server parses and then allocates memory
-proportional to. The caps are for an operator's own mistyped export: 8 MiB on disk before anything is opened,
-a 64 MiB `NbtAccounter` quota on the inflated tag (gzip means the file size is not the number that matters),
-and 256³ cells on the result.
+`<world>/wflib/blueprints/`: operator files, any registered format. Caps for an operator's mistyped export: 8 MiB
+on disk, 64 MiB inflated, 256³ cells. No packet reaches this folder or these parsers.
+
+### Player blueprints (`build/plan/`)
+
+- `building_blueprint` item: two corners, or a pasted `WFB-` code.
+- Look: ink on paper = wflib; buttons = vanilla sprites => resource pack themes them.
+- Item = hash + title, building on the server: NBT-heavy items lock players out of chunks and inventories.
+- Codes are hostile input. Own reader (`BlueprintCode`), never NBT or a schematic parser. Limits:
+  `serverconfig/wflib/blueprints.toml`, synced; `BlueprintLimits.CEILING` = most a config may allow.
+- Lowered limits never apply to stored blueprints: live jobs read them.
+- Turn: job detail + `Blueprint.turned`, never a second stored blueprint; preview meshes the same turned blueprint.
+- Preview not checked with shader packs. Blocks drawn by a block entity: plain box.
+- `BlockSettings` text: stored unread, untrusted; its reader validates, and turns it.
+- Packing, unpacking: one at a time off the server thread. Scan stays on it.
+- Stored re-encoded: no player-chosen bytes on disk. Name = SHA-256, checked wherever an item or name enters.
+- Per player: oldest out first; one a live job builds from stays.
+- Scan: loaded, near, and only where SiteRules would let the player build. Ores read as surrounding rock.
+- GAP: no rotation, no preview.
+
+### What a state costs
+
+- `Placement.plain`: any blueprint's states cut to what the item itself places. Else 1 cauldron -> lava, 1 anchor -> 4
+  glowstone, 1 seed -> grown crop.
+- `Placement.cost`: slabs, snow, candles, pickles, eggs, petals, lichen faces.
+- Water is not placed; a block set into water takes it on.
 
 ### Litematica (`.litematic`)
 

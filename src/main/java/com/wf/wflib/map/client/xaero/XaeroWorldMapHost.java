@@ -13,6 +13,8 @@ import com.wf.wflib.map.api.client.WFMaps;
 import com.wf.wflib.mixin.map.xaero.worldmap.AccessorGuiMap;
 import com.wf.wflib.mixin.map.xaero.worldmap.AccessorXaeroScreenBase;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.util.Mth;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
@@ -94,6 +96,13 @@ public final class XaeroWorldMapHost implements MapHost {
         Minecraft mc = Minecraft.getInstance();
         mc.setScreen(new GuiMap(null, null,
                 WorldMapSession.getCurrentSession().getMapProcessor(), mc.getCameraEntity()));
+    }
+
+    @Override
+    public void centreOn(Screen map, double blockX, double blockZ) {
+        if (map instanceof GuiMap) {
+            ((AccessorGuiMap) map).wflib$cameraDestination(new int[]{Mth.floor(blockX), Mth.floor(blockZ)});
+        }
     }
 
     @Override

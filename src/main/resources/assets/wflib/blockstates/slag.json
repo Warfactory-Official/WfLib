@@ -1,0 +1,28 @@
+{
+  "variants": {
+    "layers=1": {
+      "model": "wflib:block/slag_1"
+    },
+    "layers=2": {
+      "model": "wflib:block/slag_2"
+    },
+    "layers=3": {
+      "model": "wflib:block/slag_3"
+    },
+    "layers=4": {
+      "model": "wflib:block/slag_4"
+    },
+    "layers=5": {
+      "model": "wflib:block/slag_5"
+    },
+    "layers=6": {
+      "model": "wflib:block/slag_6"
+    },
+    "layers=7": {
+      "model": "wflib:block/slag_7"
+    },
+    "layers=8": {
+      "model": "wflib:block/slag_8"
+    }
+  }
+}

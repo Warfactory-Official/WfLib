@@ -14,11 +14,12 @@ import java.util.UUID;
 
 /** Drones app: the held PDA's linked bodies, in channel order; nearest permitted dispatcher. */
 public record DroneStatus(List<Entry> drones, Optional<Pad> pad) {
+    /** Above {@link #STREAM_CODEC}: its initialiser loads {@link Pad}, which reads this. */
+    private static final StreamCodec<ByteBuf, List<String>> KINDS =
+            ByteBufCodecs.stringUtf8(16).apply(ByteBufCodecs.list(16));
     public static final StreamCodec<FriendlyByteBuf, DroneStatus> STREAM_CODEC = StreamCodec.composite(
             Entry.STREAM_CODEC.apply(ByteBufCodecs.list(PdaDrones.CAP)), DroneStatus::drones,
             ByteBufCodecs.optional(Pad.STREAM_CODEC), DroneStatus::pad, DroneStatus::new);
-    private static final StreamCodec<ByteBuf, List<String>> KINDS =
-            ByteBufCodecs.stringUtf8(16).apply(ByteBufCodecs.list(16));
 
     /** @param offers {@code DroneTask.Kind} ids */
     public record Pad(BlockPos pos, int distance, List<String> offers) {

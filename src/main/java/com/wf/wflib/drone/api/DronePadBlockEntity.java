@@ -2,7 +2,6 @@ package com.wf.wflib.drone.api;
 
 import com.wf.wflib.sim.api.SimTier;
 import com.wf.wflib.recon.api.ReconOwners;
-import com.wf.wflib.drone.exchange.ExchangeManager;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -43,7 +42,7 @@ import org.jetbrains.annotations.Nullable;
 import com.wf.wflib.drone.DroneSystem;
 import com.wf.wflib.platform.nbt.Nbt;
 
-public class DronePadBlockEntity extends BlockEntity implements MenuProvider, DroneDispatcher {
+public class DronePadBlockEntity extends BlockEntity implements MenuProvider, DroneStation {
 
     /** = {@link CrateEntity#SLOTS}: full pad maps to one full crate. */
     public static final int CARGO_SLOTS = CrateEntity.SLOTS;
@@ -55,6 +54,55 @@ public class DronePadBlockEntity extends BlockEntity implements MenuProvider, Dr
     private static final int RECHARGE_INTERVAL = 10;
 
     private final NonNullList<ItemStack> cargo = NonNullList.withSize(CARGO_SLOTS, ItemStack.EMPTY);
+    private final Container store = new Container() {
+        @Override
+        public int getContainerSize() {
+            return CARGO_SLOTS;
+        }
+
+        @Override
+        public boolean isEmpty() {
+            return DronePadBlockEntity.this.cargoEmpty();
+        }
+
+        @Override
+        public ItemStack getItem(int slot) {
+            return DronePadBlockEntity.this.cargo.get(slot);
+        }
+
+        @Override
+        public ItemStack removeItem(int slot, int amount) {
+            ItemStack taken = ContainerHelper.removeItem(DronePadBlockEntity.this.cargo, slot, amount);
+            this.setChanged();
+            return taken;
+        }
+
+        @Override
+        public ItemStack removeItemNoUpdate(int slot) {
+            return ContainerHelper.takeItem(DronePadBlockEntity.this.cargo, slot);
+        }
+
+        @Override
+        public void setItem(int slot, ItemStack stack) {
+            DronePadBlockEntity.this.cargo.set(slot, stack);
+            this.setChanged();
+        }
+
+        @Override
+        public void setChanged() {
+            DronePadBlockEntity.this.setChanged();
+        }
+
+        @Override
+        public boolean stillValid(Player player) {
+            return !DronePadBlockEntity.this.isRemoved();
+        }
+
+        @Override
+        public void clearContent() {
+            DronePadBlockEntity.this.cargo.clear();
+        }
+    };
     private DroneMission mission = new DroneMission();
     private boolean wasPowered;
     @Nullable
@@ -257,18 +305,23 @@ public class DronePadBlockEntity extends BlockEntity implements MenuProvider, Dr
     }
 
     /**
-     * Configured mission's airframe, flight and count; DIRECT, home = this pad. Waypoints always fly; every other
+     * Configured mission's airframe, flight and count; home = this pad. Waypoints always fly; every other
      * step must be in {@link #offers}, and a payload / rack / cargo rides only when a step uses it.
      */
     @Override
     public DroneMission.Result dispatch(ServerPlayer by, DroneProgram program) {
+        return dispatch(by, program, ExchangeMode.DIRECT);
+    }
+
+    @Override
+    public DroneMission.Result dispatch(ServerPlayer by, DroneProgram program, ExchangeMode mode) {
         if (program.isEmpty()) {
             return new DroneMission.Result(List.of(), 0, "empty program");
         }
         Set<DroneTask.Kind> kinds = EnumSet.noneOf(DroneTask.Kind.class);
         program.tasks().forEach(t -> kinds.add(t.kind()));
         DroneTask.Kind lead = program.tasks().getFirst().kind();
-        ControllableDrone body = this.parked((ServerLevel) this.level, lead);
+        ControllableDrone body = mode == ExchangeMode.DIRECT ? this.parked((ServerLevel) this.level, lead) : null;
         if (body != null) {
             String error = DroneTasking.assign(body, by.getUUID(), program);
             if (error != null) {
@@ -284,7 +337,7 @@ public class DronePadBlockEntity extends BlockEntity implements MenuProvider, Dr
             }
         }
         DroneMission run = DroneMission.load(this.mission.save());
-        run.mode = ExchangeMode.DIRECT;
+        run.mode = mode;
         run.recipientCode = null;
         run.exchangeId = null;
         run.stationCode = null;
@@ -350,8 +403,13 @@ public class DronePadBlockEntity extends BlockEntity implements MenuProvider, Dr
         return null;
     }
 
-    /** @return null on success, else why no drone went. */
+    @Override
+    public List<? extends Container> stores() {
+        return List.of(this.store);
+    }
+
     @Nullable
+    @Override
     public String dispatchCollection(Exchange exchange, StationRecord station) {
         if (!(this.level instanceof ServerLevel serverLevel)) {
             return "no level";

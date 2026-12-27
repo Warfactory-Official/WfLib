@@ -2,9 +2,11 @@ package com.wf.wflib.compat.api;
 
 import com.wf.wflib.compat.gt.GregtechBattery;
 import com.wf.wflib.compat.gt.GregtechEMP;
+import com.wf.wflib.compat.gt.GregtechMelting;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Block;
 import net.neoforged.fml.ModList;
 
 public final class GregtechCompat {
@@ -23,6 +25,11 @@ public final class GregtechCompat {
     public static boolean applyEMP(Level level, BlockPos pos, int lockTicks, boolean drain, boolean pauseWork,
                                    boolean breakMaintenance) {
         return isActive() && GregtechEMP.apply(level, pos, lockTicks, drain, pauseWork, breakMaintenance);
+    }
+
+    /** Melting point of the block's metal, K; 0 = GTCEu knows none. */
+    public static int meltingPoint(Block block) {
+        return isActive() ? GregtechMelting.point(block) : 0;
     }
 
     /** EU stored in a GTCEu electric item; -1 = not one. */

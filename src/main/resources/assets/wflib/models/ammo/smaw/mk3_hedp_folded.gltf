@@ -1,0 +1,139 @@
+{
+  "asset": {
+    "version": "2.0",
+    "generator": "wflib tools/rocket_lathe.py"
+  },
+  "scene": 0,
+  "scenes": [
+    {
+      "nodes": [
+        0
+      ]
+    }
+  ],
+  "nodes": [
+    {
+      "name": "mk3_hedp_folded",
+      "mesh": 0
+    }
+  ],
+  "meshes": [
+    {
+      "primitives": [
+        {
+          "attributes": {
+            "POSITION": 0,
+            "NORMAL": 1,
+            "TEXCOORD_0": 2
+          },
+          "indices": 3,
+          "material": 0
+        }
+      ]
+    }
+  ],
+  "materials": [
+    {
+      "name": "mk3_hedp_folded",
+      "pbrMetallicRoughness": {
+        "baseColorTexture": {
+          "index": 0
+        },
+        "metallicFactor": 0.0
+      },
+      "alphaMode": "OPAQUE"
+    }
+  ],
+  "samplers": [
+    {
+      "magFilter": 9728,
+      "minFilter": 9728
+    }
+  ],
+  "textures": [
+    {
+      "source": 0,
+      "sampler": 0
+    }
+  ],
+  "images": [
+    {
+      "mimeType": "image/png",
+      "uri": "mk3_hedp_folded.png",
+      "extras": {
+        "resourceLocation": "wflib:models/ammo/smaw/mk3_hedp_folded.png"
+      }
+    }
+  ],
+  "buffers": [
+    {
+      "byteLength": 68928,
+      "uri": "mk3_hedp_folded.bin",
+      "extras": {
+        "resourceLocation": "wflib:models/ammo/smaw/mk3_hedp_folded.bin"
+      }
+    }
+  ],
+  "accessors": [
+    {
+      "bufferView": 0,
+      "componentType": 5126,
+      "count": 1842,
+      "type": "VEC3",
+      "min": [
+        -0.04149999842047691,
+        -0.04149999842047691,
+        0.0
+      ],
+      "max": [
+        0.04149999842047691,
+        0.04149999842047691,
+        0.5609999895095825
+      ]
+    },
+    {
+      "bufferView": 1,
+      "componentType": 5126,
+      "count": 1842,
+      "type": "VEC3"
+    },
+    {
+      "bufferView": 2,
+      "componentType": 5126,
+      "count": 1842,
+      "type": "VEC2"
+    },
+    {
+      "bufferView": 3,
+      "componentType": 5123,
+      "count": 4992,
+      "type": "SCALAR"
+    }
+  ],
+  "bufferViews": [
+    {
+      "buffer": 0,
+      "byteOffset": 0,
+      "byteLength": 22104,
+      "target": 34962
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 22104,
+      "byteLength": 22104,
+      "target": 34962
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 44208,
+      "byteLength": 14736,
+      "target": 34962
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 58944,
+      "byteLength": 9984,
+      "target": 34963
+    }
+  ]
+}

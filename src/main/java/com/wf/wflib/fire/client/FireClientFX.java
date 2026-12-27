@@ -3,6 +3,7 @@ package com.wf.wflib.fire.client;
 import com.wf.wflib.fire.api.FireLingeringEntity;
 import com.wf.wflib.fire.api.FireType;
 import com.wf.wflib.fire.api.FlameCreator;
+import com.wf.wflib.fire.api.client.Flames;
 import com.wf.wflib.fx.api.FlywheelEffectManager;
 import com.wf.wflib.fx.api.WFDynamicLight;
 import com.wf.wflib.fx.api.WFLights;
@@ -25,7 +26,8 @@ public final class FireClientFX {
         if (FlywheelEffectManager.isAvailable(fire.level())) {
             // Not on join: TYPE syncs after the entity is added; emitter style fixed at creation.
             if (fire.tickCount == 1) {
-                FlywheelEffectManager.spawn(new InstancedFlameEffect(fire));
+                PatchFlames flames = new PatchFlames(fire);
+                Flames.spawn(fire.level(), fire.getFireType(), fire.position(), flames.perTick(), flames);
             }
             return;
         }

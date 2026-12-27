@@ -1,0 +1,7 @@
+{
+  "replace": false,
+  "values": [
+    "wflib:slag",
+    "wflib:molten_metal"
+  ]
+}

@@ -181,6 +181,7 @@ neoForge {
         }
         gameTestServer {
             type = 'gameTestServer'
+            jvmArgument('-Xmx4g')
             systemProperty 'neoforge.enabledGameTestNamespaces', project.mod_id
             systemProperty 'wflib.test.systems', project.findProperty('testSystems') ?: ''
         }
@@ -380,6 +381,7 @@ dependencies {
     // --- Xaero's World Map + Minimap (compile-only, dev runtime behind -Pxaero) ---------------
     compileOnly("curse.maven:camera-overhaul-reforged-1011593:${camera_overhaul_file}") { transitive = false }
     compileOnly("maven.modrinth:dynamictrees:${dynamictrees_version}") { transitive = false }
+    compileOnly("maven.modrinth:iris:${iris_version}") { transitive = false }
     compileOnly("maven.modrinth:xaeros-world-map:${xaero_worldmap_version}") { transitive = false }
     compileOnly("maven.modrinth:xaeros-minimap:${xaero_minimap_version}") { transitive = false }
     compileOnly rootProject.fileTree('libs') { include 'xaerolib-*.jar' }

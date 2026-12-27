@@ -6,6 +6,12 @@ import com.wf.wflib.map.api.client.MapPoint;
 import com.wf.wflib.map.api.client.MapShape;
 import com.wf.wflib.map.api.client.MapStyle;
 import journeymap.api.v2.client.IClientAPI;
+import journeymap.client.JourneymapClient;
+import journeymap.common.Journeymap;
+import journeymap.common.properties.config.BooleanField;
+import journeymap.common.properties.config.StringField;
+import journeymap.api.v2.client.fullscreen.IFullscreen;
+import net.minecraft.client.gui.screens.Screen;
 import journeymap.api.v2.client.display.Context;
 import journeymap.api.v2.client.display.DisplayType;
 import journeymap.api.v2.client.display.IOverlayListener;
@@ -43,6 +49,8 @@ public final class JourneyMapHost implements MapHost {
     private static final int[] BAND_EDGES = {2, 8, 32, 128, 512, 2048, 8192, 16384};
 
     private final IClientAPI api;
+    private boolean keysShown;
+    private String splashSeen;
     private final Map<String, List<Overlay>> shown = new HashMap<>();
 
     public JourneyMapHost(IClientAPI api) {
@@ -62,6 +70,29 @@ public final class JourneyMapHost implements MapHost {
     @Override
     public void openFullscreen() {
         UIManager.INSTANCE.getOrOpenFullscreenMap();
+    }
+
+    /** Never saved while on. */
+    @Override
+    public void plain(boolean on) {
+        BooleanField keys = JourneymapClient.getInstance().getFullMapProperties().showKeys;
+        StringField splash = JourneymapClient.getInstance().getCoreProperties().splashViewed;
+        if (on) {
+            this.keysShown = keys.get();
+            this.splashSeen = splash.get();
+            keys.set(false);
+            splash.set(Journeymap.JM_VERSION.toString());
+        } else {
+            keys.set(this.keysShown);
+            splash.set(this.splashSeen);
+        }
+    }
+
+    @Override
+    public void centreOn(Screen map, double blockX, double blockZ) {
+        if (map instanceof IFullscreen fullscreen) {
+            fullscreen.centerOn(blockX, blockZ);
+        }
     }
 
     @Override
@@ -89,16 +120,20 @@ public final class JourneyMapHost implements MapHost {
                 }
                 case MapShape.Icon icon -> {
                     if (this.api.playerAccepts(WFLib.MODID, DisplayType.Marker)) {
+                        // JM: framebuffer px.
+                        float gui = (float) MapTransform.windowScale();
                         MapImage image = new MapImage(icon.texture(), icon.textureSize(), icon.textureSize())
-                                .setDisplayWidth(icon.sizePixels())
-                                .setDisplayHeight(icon.sizePixels())
+                                .setDisplayWidth(icon.sizePixels() * gui)
+                                .setDisplayHeight(icon.sizePixels() * gui)
                                 .centerAnchors()
                                 .setRotation(Math.round(icon.rotation()))
                                 .setColor(icon.tint())
                                 .setOpacity(icon.opacity());
                         // MarkerOverlay has no dimension in its constructor; null => never drawn.
-                        add(out, look(new MarkerOverlay(WFLib.MODID, pos(icon.at(), icon.y()), image)
-                                .setDimension(dimension), icon.look(), 0, Integer.MAX_VALUE));
+                        Overlay marker = look(new MarkerOverlay(WFLib.MODID, pos(icon.at(), icon.y()), image)
+                                .setDimension(dimension), icon.look(), 0, Integer.MAX_VALUE);
+                        marker.getTextProperties().setScale(gui).setOffsetY(-Math.round(icon.sizePixels() * gui));
+                        add(out, marker);
                     }
                 }
             }

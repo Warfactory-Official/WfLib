@@ -40,7 +40,7 @@ public class WFMixinPlugin implements IMixinConfigPlugin {
         if (mixinClassName.endsWith("MixinLevelRendererFeed") || mixinClassName.endsWith("MixinViewArea")) {
             return !isSodiumFamilyLoaded();
         }
-        if (mixinClassName.endsWith("MixinLevelRegionIndexTickEnd")) {
+        if (mixinClassName.endsWith("MixinLevelRegionIndexTickEnd") || mixinClassName.endsWith("MixinRegionPassTickEnd")) {
             return isModLoaded("tessellate");
         }
         if (mixinClassName.endsWith("MixinCameraOverhaulGate")) {
@@ -52,8 +52,14 @@ public class WFMixinPlugin implements IMixinConfigPlugin {
         if (mixinClassName.contains(".compat.")) {
             return isModLoaded("gtceu");
         }
+        if (mixinClassName.endsWith("MixinPoleFlagRenderer")) {
+            return isModLoaded("warforge");
+        }
         if (mixinClassName.contains(".dynamictrees.")) {
             return isModLoaded("dynamictrees");
+        }
+        if (mixinClassName.contains(".iris.")) {
+            return isModLoaded("iris");
         }
         if (mixinClassName.contains(".journeymap.")) {
             return isModLoaded("journeymap");

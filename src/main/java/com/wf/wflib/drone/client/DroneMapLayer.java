@@ -1,5 +1,6 @@
 package com.wf.wflib.drone.client;
 
+import com.wf.gemrender.ui.Canvas;
 import com.wf.wflib.core.api.WFLib;
 import com.wf.wflib.drone.api.DroneTask;
 import com.wf.wflib.map.api.client.MapMenu;
@@ -31,6 +32,14 @@ final class DroneMapLayer implements MapTool {
     private static final int PLANNED = 0x6CC24A;
     private static final int SELECTED = 0x4FC3F7;
     private static final int QUEUED = 0xE0A040;
+    /** GUI px. */
+    private static final float PIN = 6;
+
+    private record Route(List<Vec3> points, int colour) {
+    }
+
+    /** Drawn by hand on fullscreen maps: JourneyMap overlays snap to blocks => thin lines vanish. */
+    private static final List<Route> ROUTES = new ArrayList<>();
 
     /** Client thread, after every status update and queue edit. */
     static void publish(List<DronesApp.Row> rows, DronesApp.Row selected, List<DroneTask> queue, Vec3 queueFrom) {
@@ -39,6 +48,7 @@ final class DroneMapLayer implements MapTool {
             return;
         }
         List<MapShape> shapes = new ArrayList<>();
+        ROUTES.clear();
         for (DronesApp.Row row : rows) {
             List<Vec3> route = row.entry().route();
             if (route.size() >= 2) {
@@ -56,8 +66,14 @@ final class DroneMapLayer implements MapTool {
         WFMaps.publish(LAYER, mc.level.dimension(), shapes);
     }
 
+    static void clear() {
+        ROUTES.clear();
+        WFMaps.clear(LAYER);
+    }
+
     /** Line through {@code points}; a numbered pin on each point after the first. */
     private static void route(List<MapShape> shapes, String name, List<Vec3> points, int colour, boolean queue) {
+        ROUTES.add(new Route(List.copyOf(points), colour));
         List<MapPoint> path = new ArrayList<>(points.size());
         for (Vec3 p : points) {
             path.add(new MapPoint(p.x, p.z));
@@ -77,6 +93,32 @@ final class DroneMapLayer implements MapTool {
     @Override
     public boolean available() {
         return PdaClient.carried() && DronesApp.orderable();
+    }
+
+    @Override
+    public void render(Canvas canvas, MapView view) {
+        DroneMapPane.shown(view);
+        if (view.dimension() != Minecraft.getInstance().level.dimension()) {
+            return;
+        }
+        for (Route route : ROUTES) {
+            for (int i = 1; i < route.points().size(); i++) {
+                Vec3 a = route.points().get(i - 1);
+                Vec3 b = route.points().get(i);
+                leg(canvas, (float) view.toScreenX(a.x), (float) view.toScreenY(a.z), (float) view.toScreenX(b.x),
+                        (float) view.toScreenY(b.z), route.colour());
+            }
+        }
+    }
+
+    /** Clear of the pins at both ends. */
+    private static void leg(Canvas canvas, float x0, float y0, float x1, float y1, int colour) {
+        float length = (float) Math.hypot(x1 - x0, y1 - y0);
+        if (length > 2 * PIN) {
+            float dx = (x1 - x0) / length * PIN;
+            float dy = (y1 - y0) / length * PIN;
+            canvas.line(x0 + dx, y0 + dy, x1 - dx, y1 - dy, 2, 0xFF000000 | colour);
+        }
     }
 
     @Override

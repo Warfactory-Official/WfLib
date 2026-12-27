@@ -56,6 +56,11 @@ public record WorkPlan(List<WorkOrder> orders, Map<Item, Integer> bill, Bounding
         return item == Items.AIR ? null : item;
     }
 
+    /** How many of {@link #itemFor}. */
+    public static int costOf(BlockState state) {
+        return Placement.cost(state);
+    }
+
     public static final class Bill {
         private final Map<Item, Integer> counts = new LinkedHashMap<>();
 

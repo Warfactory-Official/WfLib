@@ -15,6 +15,7 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.NbtUtils;
 import net.minecraft.nbt.Tag;
+import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import java.util.List;
@@ -30,6 +31,7 @@ public final class BuildJobs {
     static final ResourceLocation SALVAGE = rl("salvage");
 
     private static final String BLUEPRINT = "Blueprint";
+    private static final String TURN = "Turn";
     private static final String SUPPLY = "Supply";
     private static final String DEPOT = "Depot";
     private static final String FACTION = "Faction";
@@ -46,8 +48,15 @@ public final class BuildJobs {
     /** {@code supply}: station code to draw from, or null to let the worker pick. */
     public static WorkJob construct(ServerLevel level, WorkPlan plan, String blueprint,
                                     @Nullable String supply, @Nullable UUID faction) {
+        return construct(level, plan, blueprint, Rotation.NONE, supply, faction);
+    }
+
+    /** {@code turn}: what {@code plan} was made with, {@link Blueprint#turned(Rotation)}. */
+    public static WorkJob construct(ServerLevel level, WorkPlan plan, String blueprint, Rotation turn,
+                                    @Nullable String supply, @Nullable UUID faction) {
         CompoundTag detail = new CompoundTag();
         detail.putString(BLUEPRINT, blueprint);
+        detail.putInt(TURN, turn.ordinal());
         if (supply != null) {
             detail.putString(SUPPLY, supply);
         }
@@ -55,7 +64,7 @@ public final class BuildJobs {
             Nbt.putUUID(detail, FACTION, faction);
         }
         return new WorkJob(UUID.randomUUID(), CONSTRUCT, level.dimension(), plan.bounds(),
-                "build " + blueprint, level.getGameTime(), WorkQueue.of(plan.orders()), detail);
+                "build " + BlueprintLibrary.title(level.getServer(), blueprint), level.getGameTime(), WorkQueue.of(plan.orders()), detail);
     }
 
     /** Blocks a {@link WorkBase}'s own drones put down, lowest first. */
@@ -106,6 +115,12 @@ public final class BuildJobs {
                 "salvage " + where, level.getGameTime(), WorkQueue.of(plan.orders()), detail);
     }
 
+    /** Of {@link #construct} or {@link #salvage}: only {@code base}'s own drones work it. */
+    public static WorkJob reserve(WorkJob job, UUID base) {
+        Nbt.putUUID(job.detail(), BASE, base);
+        return job;
+    }
+
     /** Null: no such job (a mission saved across a reload that outlived its job flies as an ordinary one). */
     @Nullable
     public static WorkAssignment joining(UUID jobId, ServerLevel level) {
@@ -118,6 +133,10 @@ public final class BuildJobs {
     public static String blueprintOf(WorkJob job) {
         return job.kind().equals(CONSTRUCT) && Nbt.contains(job.detail(), BLUEPRINT)
                 ? Nbt.getString(job.detail(), BLUEPRINT) : null;
+    }
+
+    static Rotation turnOf(WorkJob job) {
+        return Rotation.values()[Nbt.getInt(job.detail(), TURN) & 3];
     }
 
     @Nullable

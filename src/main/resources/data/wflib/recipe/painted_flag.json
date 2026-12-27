@@ -1,0 +1,16 @@
+{
+  "neoforge:conditions": [
+    { "type": "wflib:system", "system": "wflib:flag" }
+  ],
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    { "item": "minecraft:paper" },
+    { "item": "minecraft:paper" },
+    { "tag": "c:dyes" },
+    { "tag": "c:dyes" }
+  ],
+  "result": {
+    "id": "wflib:painted_flag",
+    "count": 2
+  }
+}

@@ -21,6 +21,7 @@ import com.wf.wflib.recon.api.ReconOwners;
 import java.security.SecureRandom;
 import java.util.UUID;
 import java.util.random.RandomGenerator;
+import java.util.stream.IntStream;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
@@ -87,6 +88,13 @@ public final class DroneMission {
     /** The construction or salvage job this flight is being sent to work, or null for an ordinary mission. */
     @Nullable
     public UUID jobId;
+    /** Every drone starts on the origin itself; needs a {@link #launchInterval} that clears it. Not on the wire. */
+    public boolean oneDeck;
+    /** {@link DroneEntity#stock} per drone, launch order; drones past the end have none. Not on the wire. */
+    public List<CompoundTag> stock = List.of();
+    /** {@link DroneHold#setCharge} of every drone. Not on the wire. */
+    @Nullable
+    public CompoundTag charge;
     /** {@link DroneEntity#setOperatorId}; not on the wire. */
     @Nullable
     public UUID operator;
@@ -215,6 +223,17 @@ public final class DroneMission {
         if (operator != null) {
             Nbt.putUUID(tag, "Operator", operator);
         }
+        if (oneDeck) {
+            tag.putBoolean("OneDeck", true);
+        }
+        if (!stock.isEmpty()) {
+            ListTag list = new ListTag();
+            list.addAll(stock);
+            tag.put("Stock", list);
+        }
+        if (charge != null) {
+            tag.put("Charge", charge);
+        }
         return tag;
     }
 
@@ -283,6 +302,10 @@ public final class DroneMission {
         m.stationCode = Nbt.contains(tag, "StationCode") ? Nbt.getString(tag, "StationCode") : null;
         m.jobId = Nbt.hasUUID(tag, "JobId") ? Nbt.getUUID(tag, "JobId") : null;
         m.operator = Nbt.hasUUID(tag, "Operator") ? Nbt.getUUID(tag, "Operator") : null;
+        m.oneDeck = Nbt.getBoolean(tag, "OneDeck");
+        ListTag stock = Nbt.getList(tag, "Stock", Tag.TAG_COMPOUND);
+        m.stock = IntStream.range(0, stock.size()).mapToObj(i -> Nbt.getCompound(stock, i)).toList();
+        m.charge = Nbt.contains(tag, "Charge") ? Nbt.getCompound(tag, "Charge") : null;
         return m;
     }
 
@@ -395,7 +418,7 @@ public final class DroneMission {
      * @param total how many the mission ordered, which the drone has to know before the rest of them exist
      */
     public DroneEntity spawn(ServerLevel level, Vec3 origin, long squadId, int index, int total) {
-        Vec3 at = origin.add((index % 2 == 0 ? -1 : 1) * ((index + 1) / 2) * DroneEntity.SPAWN_SPACING,
+        Vec3 at = oneDeck ? origin : origin.add((index % 2 == 0 ? -1 : 1) * ((index + 1) / 2) * DroneEntity.SPAWN_SPACING,
                 0.0, 0.0);
         DroneEntity drone = new DroneEntity(level, at);
         drone.setTeamId(ReconOwners.owningAt(
@@ -422,6 +445,13 @@ public final class DroneMission {
         if (payloadId != null) {
             drone.hold().setPayload(payloadId);
             drone.flight().setReleaseSpeed(releaseSpeed);
+        }
+        if (charge != null) {
+            drone.hold().setCharge(charge);
+            drone.flight().setReleaseSpeed(releaseSpeed);
+        }
+        if (index < stock.size()) {
+            drone.setStock(stock.get(index));
         }
         if (mines != null) {
             drone.hold().setMines(mines);

@@ -21,7 +21,7 @@ import java.util.function.ToIntFunction;
 
 /**
  * Tessellate as {@link RegionHost}, by reflection: no compile dependency, inactive when the API class is absent.
- * Region tick end is delivered by {@code MixinLevelRegionIndexTickEnd} ({@link #regionTickEnd}); stock Tessellate has no hook.
+ * Region tick end is delivered by {@code MixinRegionPassTickEnd} (or {@code MixinLevelRegionIndexTickEnd}) ({@link #regionTickEnd}); stock Tessellate has no hook.
  */
 public final class TessellateBridge implements RegionHost {
 

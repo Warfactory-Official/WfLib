@@ -4,7 +4,6 @@ import com.wf.wflib.core.api.WFLib;
 import com.wf.wflib.drone.DroneDebrisEntity;
 import com.wf.wflib.drone.DroneSystem;
 import com.wf.wflib.drone.api.DroneEntity;
-import com.wf.wflib.drone.api.client.PartRigs;
 import com.wf.wflib.map.api.client.WFMaps;
 import com.wf.wflib.missile.api.client.SimGhostEntities;
 import com.wf.wflib.pda.api.client.FullscreenControl;
@@ -34,7 +33,6 @@ public final class DroneClientSetup {
         });
         modBus.addListener(RegisterMenuScreensEvent.class, event -> event.register(DroneSystem.DRONE_PAD_MENU.get(), DronePadScreen::new));
         modBus.addListener(FMLClientSetupEvent.class, event -> event.enqueueWork(() -> {
-            PartRigs.init();
             VisualizerRegistry.setVisualizer(DroneSystem.DRONE.get(), new EntityVisualizer<DroneEntity>() {
                             public EntityVisual<? super DroneEntity> createVisual(VisualizationContext ctx, DroneEntity entity,
                                                                       float partialTick) {

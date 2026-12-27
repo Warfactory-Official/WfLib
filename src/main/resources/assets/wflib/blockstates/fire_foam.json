@@ -1,0 +1,28 @@
+{
+  "variants": {
+    "layers=1": {
+      "model": "wflib:block/fire_foam_1"
+    },
+    "layers=2": {
+      "model": "wflib:block/fire_foam_2"
+    },
+    "layers=3": {
+      "model": "wflib:block/fire_foam_3"
+    },
+    "layers=4": {
+      "model": "wflib:block/fire_foam_4"
+    },
+    "layers=5": {
+      "model": "wflib:block/fire_foam_5"
+    },
+    "layers=6": {
+      "model": "wflib:block/fire_foam_6"
+    },
+    "layers=7": {
+      "model": "wflib:block/fire_foam_7"
+    },
+    "layers=8": {
+      "model": "wflib:block/fire_foam_8"
+    }
+  }
+}

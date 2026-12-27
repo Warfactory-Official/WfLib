@@ -1,5 +1,9 @@
 package com.wf.wflib.build;
 
+import com.wf.wflib.build.api.SiteRules;
+import com.wf.wflib.build.api.SalvagePlan;
+import com.wf.wflib.build.api.ConstructionPlan;
+import com.wf.wflib.build.api.BlueprintLibrary;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
 import net.minecraft.commands.arguments.coordinates.BlockPosArgument;
 import net.minecraft.core.BlockPos;

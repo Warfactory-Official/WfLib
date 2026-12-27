@@ -490,6 +490,7 @@ public final class PipLens {
         screenQuad(cx, cy, rx, ry, crop, crop, 0, 0);
         RenderSystem.enableBlend();
         RenderSystem.defaultBlendFunc();
+        ReticleShader.use();
         if (o.reticle() != null) {
             RenderSystem.setShaderTexture(0, ReticleTextures.id(o.reticle()));
         } else {
@@ -500,6 +501,7 @@ public final class PipLens {
                 / (float) Math.tan(o.reticleSize() * ReticleMath.MOA_RAD / 2));
         screenQuad(cx, cy, rx, ry, k, -k, driftX, driftY);
         if (o.mask() != null) {
+            RenderSystem.setShader(GameRenderer::getPositionTexShader);
             RenderSystem.setShaderTexture(0, o.mask());
             screenQuad(cx, cy, rx, ry, 1, -1, 0, 0);
         }
@@ -635,6 +637,7 @@ public final class PipLens {
         RenderSystem.depthMask(false);
         RenderSystem.enableBlend();
         RenderSystem.defaultBlendFunc();
+        ReticleShader.use();
         if (s.reticle() != null) {
             RenderSystem.setShaderTexture(0, ReticleTextures.id(s.reticle()));
         } else {
@@ -647,6 +650,7 @@ public final class PipLens {
                 / (float) Math.tan(s.reticleSize() * ReticleMath.MOA_RAD / 2));
         lensPass(r, k, -k, driftX, driftY, fieldScale);
         if (s.mask() != null) {
+            RenderSystem.setShader(GameRenderer::getPositionTexShader);
             RenderSystem.setShaderTexture(0, s.mask());
             lensPass(r, 1, -1, 0, 0, 1);
         }

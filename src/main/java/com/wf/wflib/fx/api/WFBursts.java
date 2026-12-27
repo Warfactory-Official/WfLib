@@ -24,7 +24,6 @@ import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
-import com.wf.wflib.fx.BlockChipModels;
 import com.wf.wflib.fx.InstancedBurst;
 import com.wf.wflib.fx.ShatterScheduler;
 import org.joml.Quaternionf;

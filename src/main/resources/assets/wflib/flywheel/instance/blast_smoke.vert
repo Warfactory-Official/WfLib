@@ -34,6 +34,12 @@ void flw_instanceVertex(in FlwInstance i) {
     float height = smoothstep(-1.0, 3.0 * p.sizeScale, at.y - p.spawnPos.y);
     vec3 smoke = gemrender_particleLookColor(p) * p.tintScale * mix(0.75, 1.15, height)
             * mix(0.7, 1.15, smoothstep(0.3, 5.0, age));
+    // Shader packs crush dark tones: dust trails turn black.
+#if defined _CLRWL_IS_GBUFFERS_PASS || defined _CLRWL_IS_SHADOW_PASS
+    if (!burns) {
+        smoke *= 2.0;
+    }
+#endif
     float alpha = fades ? s.alphaScale * (1.0 - smoothstep(0.45, 1.0, unitAge)) : 1.0;
 
     flw_vertexPos = vec4(center + (corner.x * mirror * vec3(flw_viewInverse[0])

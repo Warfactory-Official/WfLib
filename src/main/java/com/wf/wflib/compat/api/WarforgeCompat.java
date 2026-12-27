@@ -153,6 +153,11 @@ public final class WarforgeCompat {
         return WarforgeApi.factionName(factionId);
     }
 
+    /** WarForge id of the flag a faction flies; "" => no WarForge, faction gone, or none chosen. Server. */
+    public static String factionFlag(UUID factionId) {
+        return LOADED && factionId != null ? WarforgeApi.factionFlag(factionId) : "";
+    }
+
     /** Allied or the same faction. Stricter than {@link #areFactionsFriendly}, which a truce satisfies. */
     public static boolean areFactionsAllied(UUID a, UUID b) {
         if (!CompatConfig.factionFriendOrFoe() || a == null || b == null) {

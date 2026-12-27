@@ -1,7 +1,9 @@
 package com.wf.wflib.build.gametest;
 
-import com.wf.wflib.build.BlueprintLibrary;
-import com.wf.wflib.build.ConstructionPlan;
+import com.wf.wflib.build.api.SalvagePlan;
+import net.minecraft.world.level.levelgen.structure.BoundingBox;
+import com.wf.wflib.build.api.BlueprintLibrary;
+import com.wf.wflib.build.api.ConstructionPlan;
 import com.wf.wflib.build.api.Blueprint;
 import com.wf.wflib.build.api.BuildJobs;
 import com.wf.wflib.build.api.WorkBase;
@@ -34,11 +36,13 @@ import net.minecraft.world.level.block.BedBlock;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.DoorBlock;
+import net.minecraft.world.level.block.SlabBlock;
 import net.minecraft.world.level.block.StairBlock;
 import net.minecraft.world.level.block.WallTorchBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BedPart;
 import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
+import net.minecraft.world.level.block.state.properties.SlabType;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
@@ -78,6 +82,7 @@ public class BuildGameTest {
         out.put(new BlockPos(1, 1, 3), bed.setValue(BedBlock.PART, BedPart.HEAD));
         out.put(new BlockPos(3, 2, 3), Blocks.WALL_TORCH.defaultBlockState().setValue(WallTorchBlock.FACING, Direction.WEST));
         out.put(new BlockPos(0, 2, 2), Blocks.GLASS.defaultBlockState());
+        out.put(new BlockPos(3, 0, 3), Blocks.SMOOTH_STONE_SLAB.defaultBlockState().setValue(SlabBlock.TYPE, SlabType.DOUBLE));
         out.put(new BlockPos(2, 3, 0), Blocks.OAK_STAIRS.defaultBlockState().setValue(StairBlock.FACING, Direction.SOUTH));
         return out;
     }
@@ -210,6 +215,7 @@ public class BuildGameTest {
             WorkBases.launch(helper.getLevel(), base, job, 8);
         }
         helper.succeedWhen(() -> {
+            helper.assertTrue(job.over() || home.size() < 3, "all home at " + job.progress() + ", left " + store);
             check(helper, house, origin, job);
             helper.assertTrue(home.size() == 3 && WorkBases.drones(helper.getLevel(), base.id()).isEmpty(), "home: " + home.size());
             helper.assertTrue(store.isEmpty(), "left over: " + store);
@@ -276,6 +282,60 @@ public class BuildGameTest {
             helper.assertTrue(job.over() && home.size() == 3, job.progress() + ", home " + home.size() + ", crates " + crates);
             int back = store.countItem(Items.COBBLESTONE);
             helper.assertTrue(back == stock - pillar.size(), "back " + back + " of " + (stock - pillar.size()) + ", crates " + crates);
+            WorkBases.remove(id);
+        });
+    }
+
+    /** Its own salvage: rubble ends in its stores, its drone's item comes home. */
+    @GameTest(templateNamespace = WFLib.MODID, template = "empty", timeoutTicks = 3000)
+    public static void aBasesDroneSalvagesIntoItsStores(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        BlockPos origin = helper.absolutePos(new BlockPos(1, HEIGHT + 90, 1));
+        BlockPos.betweenClosed(origin.offset(0, 0, 0), origin.offset(2, 2, 2))
+                .forEach(pos -> level.setBlock(pos, Blocks.OAK_PLANKS.defaultBlockState(), Block.UPDATE_ALL));
+        SimpleContainer store = new SimpleContainer(27);
+        UUID id = UUID.randomUUID();
+        List<ItemStack> home = new ArrayList<>();
+        WorkBase base = new WorkBase() {
+            @Override
+            public UUID id() {
+                return id;
+            }
+
+            @Override
+            public Vec3 pad() {
+                return Vec3.atBottomCenterOf(origin).add(12, 0, 1);
+            }
+
+            @Override
+            public List<? extends Container> stores() {
+                return List.of(store);
+            }
+
+            @Override
+            public void home(UUID drone) {
+            }
+
+            @Override
+            public void home(DroneEntity drone) {
+                home.addAll(drone.pack());
+            }
+        };
+        WorkJob job;
+        try {
+            job = BuildJobs.reserve(BuildJobs.salvage(level, SalvagePlan.of(level, BoundingBox.fromCorners(origin, origin.offset(2, 2, 2))),
+                    null, null), id);
+        } catch (IllegalArgumentException e) {
+            throw new IllegalStateException(e);
+        }
+        WorkData.get(level).add(job);
+        WorkBases.put(base);
+        DroneMission mission = new DroneMission();
+        mission.stock = List.of((CompoundTag) new ItemStack(Items.IRON_INGOT).save(level.registryAccess()));
+        WorkBases.launch(level, base, job, 8, mission);
+        helper.succeedWhen(() -> {
+            helper.assertTrue(job.over() && home.size() == 1 && home.getFirst().is(Items.IRON_INGOT), job.progress() + ", home " + home);
+            helper.assertTrue(store.countItem(Items.OAK_PLANKS) == 27, "stored " + store.countItem(Items.OAK_PLANKS));
             WorkBases.remove(id);
         });
     }
