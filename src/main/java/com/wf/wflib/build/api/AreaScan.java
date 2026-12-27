@@ -1,11 +1,8 @@
-package com.wf.wflib.build.plan;
+package com.wf.wflib.build.api;
 
-import com.wf.wflib.build.Placement;
-import com.wf.wflib.build.SiteRules;
-import com.wf.wflib.build.api.BlockSettings;
-import com.wf.wflib.build.api.Blueprint;
+import com.wf.wflib.build.plan.BlueprintConfig;
+import com.wf.wflib.build.plan.BlueprintCode;
 import com.wf.wflib.build.api.BlueprintFormat.BlueprintException;
-import com.wf.wflib.build.api.WorkPlan;
 import com.wf.wflib.compat.api.TerritoryVerdict;
 import com.wf.wflib.recon.api.ReconOwners;
 import it.unimi.dsi.fastutil.ints.Int2ObjectMap;

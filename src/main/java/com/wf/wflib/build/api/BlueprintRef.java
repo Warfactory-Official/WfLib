@@ -1,5 +1,6 @@
-package com.wf.wflib.build.plan;
+package com.wf.wflib.build.api;
 
+import com.wf.wflib.build.plan.BlueprintCode;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.DataResult;
 import com.mojang.serialization.codecs.RecordCodecBuilder;

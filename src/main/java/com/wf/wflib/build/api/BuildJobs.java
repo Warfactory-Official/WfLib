@@ -1,6 +1,5 @@
 package com.wf.wflib.build.api;
 
-import com.wf.wflib.build.BlueprintLibrary;
 import com.wf.wflib.work.api.WorkAssignment;
 import com.wf.wflib.work.api.WorkJob;
 import com.wf.wflib.work.api.WorkQueue;

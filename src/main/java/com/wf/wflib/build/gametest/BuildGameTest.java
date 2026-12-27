@@ -1,9 +1,9 @@
 package com.wf.wflib.build.gametest;
 
-import com.wf.wflib.build.SalvagePlan;
+import com.wf.wflib.build.api.SalvagePlan;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
-import com.wf.wflib.build.BlueprintLibrary;
-import com.wf.wflib.build.ConstructionPlan;
+import com.wf.wflib.build.api.BlueprintLibrary;
+import com.wf.wflib.build.api.ConstructionPlan;
 import com.wf.wflib.build.api.Blueprint;
 import com.wf.wflib.build.api.BuildJobs;
 import com.wf.wflib.build.api.WorkBase;

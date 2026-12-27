@@ -5,7 +5,6 @@ import com.wf.gemrender.particle.LevelContactProbe;
 import com.wf.gemrender.particle.ParticleCollision;
 import com.wf.gemrender.particle.ParticleLook;
 import com.wf.wflib.explosion.api.client.Removals;
-import com.wf.wflib.fx.BlockChipModels;
 import com.wf.wflib.fx.InstancedBurst;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.util.RandomSource;

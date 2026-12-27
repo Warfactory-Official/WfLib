@@ -1,4 +1,4 @@
-package com.wf.wflib.fx;
+package com.wf.wflib.fx.api;
 
 import net.neoforged.neoforge.client.model.data.ModelData;
 import com.wf.gemrender.particle.ParticleModels;

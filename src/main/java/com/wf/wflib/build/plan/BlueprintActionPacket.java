@@ -1,5 +1,6 @@
 package com.wf.wflib.build.plan;
 
+import com.wf.wflib.build.api.BlueprintLimits;
 import com.wf.wflib.core.api.WFLib;
 import com.wf.wflib.platform.ids.Ids;
 import net.minecraft.network.FriendlyByteBuf;

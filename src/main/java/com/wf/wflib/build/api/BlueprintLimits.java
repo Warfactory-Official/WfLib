@@ -1,5 +1,6 @@
-package com.wf.wflib.build.plan;
+package com.wf.wflib.build.api;
 
+import com.wf.wflib.build.plan.BlueprintCode;
 import com.wf.wflib.build.api.BlueprintFormat.BlueprintException;
 
 /**
@@ -18,11 +19,11 @@ public record BlueprintLimits(int side, int volume, int states, int bytes) {
     /** Packed data rarely shrinks further; more is a bomb. */
     private static final int RATIO = 16;
 
-    int inflated() {
+    public int inflated() {
         return bytes * RATIO;
     }
 
-    int text() {
+    public int text() {
         return BlueprintCode.PREFIX.length() + (int) ((bytes * 4L + 2) / 3);
     }
 
@@ -30,7 +31,7 @@ public record BlueprintLimits(int side, int volume, int states, int bytes) {
         return x > 0 && y > 0 && z > 0 && x <= side && y <= side && z <= side && (long) x * y * z <= volume;
     }
 
-    void check(int x, int y, int z) throws BlueprintException {
+    public void check(int x, int y, int z) throws BlueprintException {
         if (!fits(x, y, z)) {
             throw new BlueprintException(x + " x " + y + " x " + z + " is too large: at most " + side + " along a side and "
                     + volume + " blocks of space");

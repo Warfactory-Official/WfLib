@@ -1,5 +1,8 @@
 package com.wf.wflib.build.plan;
 
+import com.wf.wflib.build.api.BlueprintArea;
+import com.wf.wflib.build.api.BlueprintSpot;
+import com.wf.wflib.build.api.BlueprintRef;
 import com.wf.wflib.build.BuildSystem;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;

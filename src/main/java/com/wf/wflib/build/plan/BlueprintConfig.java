@@ -1,5 +1,6 @@
 package com.wf.wflib.build.plan;
 
+import com.wf.wflib.build.api.BlueprintLimits;
 import net.neoforged.fml.event.config.ModConfigEvent;
 import net.neoforged.neoforge.common.ModConfigSpec;
 

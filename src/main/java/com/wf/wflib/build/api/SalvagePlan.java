@@ -1,4 +1,4 @@
-package com.wf.wflib.build;
+package com.wf.wflib.build.api;
 
 import com.wf.wflib.work.api.WorkOrder;
 import net.minecraft.core.BlockPos;
@@ -9,8 +9,6 @@ import net.minecraft.world.level.levelgen.structure.BoundingBox;
 
 import java.util.ArrayList;
 import java.util.List;
-import com.wf.wflib.build.api.Blueprint;
-import com.wf.wflib.build.api.WorkPlan;
 
 /** Turns a volume of world into work, ordered top-down so nothing is stood on when it goes. */
 public final class SalvagePlan {

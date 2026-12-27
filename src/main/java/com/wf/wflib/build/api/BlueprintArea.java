@@ -1,5 +1,6 @@
-package com.wf.wflib.build.plan;
+package com.wf.wflib.build.api;
 
+import com.wf.wflib.build.plan.BlueprintConfig;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import net.minecraft.core.BlockPos;

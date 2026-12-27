@@ -1,4 +1,4 @@
-package com.wf.wflib.build;
+package com.wf.wflib.build.api;
 
 import com.wf.wflib.compat.api.TerritoryVerdict;
 import com.wf.wflib.compat.api.WarforgeCompat;

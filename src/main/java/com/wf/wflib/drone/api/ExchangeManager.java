@@ -1,11 +1,7 @@
-package com.wf.wflib.drone.exchange;
+package com.wf.wflib.drone.api;
 
+import com.wf.wflib.drone.exchange.Obfuscation;
 import com.mojang.logging.LogUtils;
-import com.wf.wflib.drone.api.DroneStation;
-import com.wf.wflib.drone.api.CrateEntity;
-import com.wf.wflib.drone.api.ControllableDrone;
-import com.wf.wflib.drone.api.DroneEntity;
-import com.wf.wflib.drone.api.DroneTracker;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.player.Player;
@@ -16,9 +12,6 @@ import org.slf4j.Logger;
 import java.security.SecureRandom;
 import java.util.List;
 import java.util.UUID;
-import com.wf.wflib.drone.api.Exchange;
-import com.wf.wflib.drone.api.StationRecord;
-import com.wf.wflib.drone.api.StationData;
 
 /**
  * Runs the arranged exchanges: watches the rendezvous, sends the collection drones, and calls the whole thing off

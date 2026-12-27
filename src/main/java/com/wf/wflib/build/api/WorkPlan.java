@@ -1,6 +1,5 @@
 package com.wf.wflib.build.api;
 
-import com.wf.wflib.build.Placement;
 import com.wf.wflib.work.api.WorkOrder;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;

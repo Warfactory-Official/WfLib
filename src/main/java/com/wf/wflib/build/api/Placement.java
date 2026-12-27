@@ -1,6 +1,5 @@
-package com.wf.wflib.build;
+package com.wf.wflib.build.api;
 
-import com.wf.wflib.build.api.BlockSettings;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.FrontAndTop;

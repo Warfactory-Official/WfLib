@@ -1,8 +1,13 @@
 package com.wf.wflib.build.plan;
 
-import com.wf.wflib.build.BlueprintLibrary;
+import com.wf.wflib.build.api.PlayerBlueprints;
+import com.wf.wflib.build.api.AreaScan;
+import com.wf.wflib.build.api.BlueprintArea;
+import com.wf.wflib.build.api.BlueprintSpot;
+import com.wf.wflib.build.api.BlueprintRef;
+import com.wf.wflib.build.api.BlueprintLibrary;
 import com.wf.wflib.build.BuildSystem;
-import com.wf.wflib.build.ConstructionPlan;
+import com.wf.wflib.build.api.ConstructionPlan;
 import com.wf.wflib.build.api.Blueprint;
 import com.wf.wflib.build.api.BlueprintFormat.BlueprintException;
 import com.wf.wflib.core.api.WFNetwork;

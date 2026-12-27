@@ -1,11 +1,10 @@
-package com.wf.wflib.build.plan;
+package com.wf.wflib.build.api;
 
+import com.wf.wflib.build.plan.BlueprintConfig;
+import com.wf.wflib.build.plan.BlueprintCode;
 import com.google.common.hash.Hashing;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
-import com.wf.wflib.build.BlueprintLibrary;
-import com.wf.wflib.build.api.Blueprint;
 import com.wf.wflib.build.api.BlueprintFormat.BlueprintException;
-import com.wf.wflib.build.api.BuildJobs;
 import com.wf.wflib.platform.nbt.Nbt;
 import com.wf.wflib.work.api.WorkData;
 import net.minecraft.commands.arguments.blocks.BlockStateParser;

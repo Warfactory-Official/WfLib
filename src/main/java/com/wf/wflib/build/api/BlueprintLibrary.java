@@ -1,4 +1,4 @@
-package com.wf.wflib.build;
+package com.wf.wflib.build.api;
 
 import com.wf.wflib.build.api.BlueprintFormat.BlueprintException;
 import net.minecraft.core.HolderGetter;
@@ -23,10 +23,6 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.stream.Stream;
-import com.wf.wflib.build.api.Blueprint;
-import com.wf.wflib.build.plan.PlayerBlueprints;
-import com.wf.wflib.build.api.BlueprintFormat;
-import com.wf.wflib.build.api.BlueprintFormats;
 
 /** The blueprints a server has on disk, in {@code <world>/wflib/blueprints/}. */
 public final class BlueprintLibrary {
@@ -67,7 +63,7 @@ public final class BlueprintLibrary {
     }
 
     /**
-     * Name may omit the extension, or be a {@link com.wf.wflib.build.plan.BlueprintRef#key}.
+     * Name may omit the extension, or be a {@link com.wf.wflib.build.api.BlueprintRef#key}.
      *
      * @throws BlueprintException no match, file too large, or the format rejects it.
      */
