@@ -37,6 +37,7 @@ System `ragdoll`, requires `physics`. API `ragdoll.api.Ragdolls`. Triggers: WFMe
 - Hold ends: carrier dead / gone / other level / ragdolled / > 3 m after lift; body stands, ends or is handed off (death while carried => corpse drops). `Carry.BODY` attachment polls `Ragdolls.carrier`.
 - Sim-owned bodies neither push nor are pushed (`MixinLivingEntityRagdoll`): carried box sits on the carrier.
 - Item tag `wflib:carry_only` (inside `carriable`): non-exempt inventory never holds one (vanilla pickup refused; slot stack -> carry, hands busy => dropped). `Shoulder.Weapon.gun` = carried item's own id => self-shouldered: `HELD` = carried copy, stash writes it back to `CARRIED`.
+- Drawn load per item: `CarryLook.LOOKS`, at client setup.
 
 ## Joints
 - Soft: last 30 % of range: spring + damping ramp. Neutral: weak pull to relaxed posture (Mount 2003). Both below gravity torque.

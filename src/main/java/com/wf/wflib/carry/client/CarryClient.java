@@ -2,8 +2,8 @@ package com.wf.wflib.carry.client;
 
 import com.mojang.blaze3d.platform.InputConstants;
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.math.Axis;
 import com.wf.wflib.carry.api.Carry;
+import com.wf.wflib.carry.api.Shoulder;
 import com.wf.wflib.carry.CarryPackets;
 import com.wf.wflib.core.api.WFSystems;
 import com.wf.wflib.ragdoll.api.Ragdolls;
@@ -19,16 +19,11 @@ import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.entity.LivingEntityRenderer;
 import net.minecraft.client.renderer.entity.RenderLayerParent;
-import net.minecraft.client.renderer.entity.player.PlayerRenderer;
 import net.minecraft.client.renderer.entity.layers.RenderLayer;
-import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.client.resources.PlayerSkin;
 import net.minecraft.world.InteractionHand;
-import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.item.ItemDisplayContext;
-import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
@@ -174,7 +169,7 @@ public final class CarryClient {
 
     // ------------------------------------------------------------------ view
 
-    /** Both hands out on the load; arms follow the head, item drawn by {@link Layer}. Own carried body hidden in first person: it fills the view. */
+    /** Carried body: both hands out. Own one hidden in first person: it fills the view. */
     @SubscribeEvent
     @SuppressWarnings({"unchecked", "rawtypes"})
     public static void pose(RenderLivingEvent.Pre e) {
@@ -183,58 +178,33 @@ public final class CarryClient {
             e.setCanceled(true);
             return;
         }
-        if (e.getEntity() instanceof Player p && Carry.carrying(p) && e.getRenderer().getModel() instanceof PlayerModel m) {
+        if (e.getEntity() instanceof Player p && Carry.body(p) >= 0 && e.getRenderer().getModel() instanceof PlayerModel m) {
             m.rightArmPose = HumanoidModel.ArmPose.CROSSBOW_HOLD;
             m.leftArmPose = HumanoidModel.ArmPose.CROSSBOW_HOLD;
         }
     }
 
-    /** First person: vanilla hands replaced by the load between two forward arms. */
+    @SubscribeEvent
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    public static void posed(RenderLivingEvent.Post e) {
+        if (CarriedLoad.drawing(e.getEntity())) {
+            CarriedLoad.end();
+        }
+    }
+
+    /** First person: vanilla hands replaced by the load between both arms. */
     @SubscribeEvent
     public static void hands(RenderHandEvent e) {
-        Minecraft mc = Minecraft.getInstance();
-        LocalPlayer player = mc.player;
-        if (player == null || !Carry.carrying(player)) {
+        LocalPlayer player = Minecraft.getInstance().player;
+        if (player == null || !Carry.carrying(player) || Shoulder.shouldering(player)) {
             return;
         }
         e.setCanceled(true);
-        if (e.getHand() != InteractionHand.MAIN_HAND) {
-            return;
+        if (e.getHand() == InteractionHand.MAIN_HAND) {
+            CarriedLoad.view(player, e.getPoseStack(), e.getMultiBufferSource(), e.getPackedLight(), e.getPartialTick());
         }
-        PoseStack pose = e.getPoseStack();
-        MultiBufferSource buffers = e.getMultiBufferSource();
-        int light = e.getPackedLight();
-        pose.pushPose();
-        pose.translate(0, -0.45F, -0.85F);
-        mc.getItemRenderer().renderStatic(Carry.carried(player), ItemDisplayContext.FIRST_PERSON_RIGHT_HAND, light,
-                OverlayTexture.NO_OVERLAY, pose, buffers, mc.level, 0);
-        pose.popPose();
-        arm(pose, buffers, light, player, HumanoidArm.RIGHT);
-        arm(pose, buffers, light, player, HumanoidArm.LEFT);
     }
 
-    /** Vanilla resting first-person arm transform (no swing, no equip). */
-    private static void arm(PoseStack pose, MultiBufferSource buffers, int light, AbstractClientPlayer player,
-                            HumanoidArm side) {
-        float f = side == HumanoidArm.RIGHT ? 1 : -1;
-        pose.pushPose();
-        pose.translate(f * 0.64F, -0.6F, -0.72F);
-        pose.mulPose(Axis.YP.rotationDegrees(f * 45));
-        pose.translate(f * -1, 3.6F, 3.5F);
-        pose.mulPose(Axis.ZP.rotationDegrees(f * 120));
-        pose.mulPose(Axis.XP.rotationDegrees(200));
-        pose.mulPose(Axis.YP.rotationDegrees(f * -135));
-        pose.translate(f * 5.6F, 0, 0);
-        PlayerRenderer renderer = (PlayerRenderer) Minecraft.getInstance().getEntityRenderDispatcher().getRenderer(player);
-        if (side == HumanoidArm.RIGHT) {
-            renderer.renderRightHand(pose, buffers, light, player);
-        } else {
-            renderer.renderLeftHand(pose, buffers, light, player);
-        }
-        pose.popPose();
-    }
-
-    /** Third person: load centred between the extended arms, bore forward, tilted with the head. */
     private static final class Layer extends RenderLayer<AbstractClientPlayer, PlayerModel<AbstractClientPlayer>> {
         Layer(RenderLayerParent<AbstractClientPlayer, PlayerModel<AbstractClientPlayer>> parent) {
             super(parent);
@@ -244,20 +214,9 @@ public final class CarryClient {
         public void render(PoseStack pose, MultiBufferSource buffers, int light, AbstractClientPlayer player,
                            float limbSwing, float limbSwingAmount, float partialTick, float age, float headYaw,
                            float headPitch) {
-            if (!Carry.carrying(player)) {
-                return;
+            if (CarriedLoad.drawing(player)) {
+                CarriedLoad.draw(pose, buffers, light);
             }
-            pose.pushPose();
-            pose.translate(0, 1.501F, 0);
-            pose.scale(-1, -1, 1);
-            pose.translate(0, 1.35F, 0);
-            pose.mulPose(Axis.YP.rotationDegrees(-headYaw));
-            pose.mulPose(Axis.XP.rotationDegrees(headPitch));
-            pose.translate(0, -0.1F, 0.55F);
-            pose.mulPose(Axis.YP.rotationDegrees(90));
-            Minecraft.getInstance().getItemRenderer().renderStatic(Carry.carried(player), ItemDisplayContext.GROUND,
-                    light, OverlayTexture.NO_OVERLAY, pose, buffers, player.level(), player.getId());
-            pose.popPose();
         }
     }
 }

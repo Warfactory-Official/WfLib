@@ -76,9 +76,9 @@ final class CarryServer {
         }
     }
 
-    /** Backstop for an entity whose lifespan was reset after join. */
+    /** Backstop for an entity whose lifespan was reset after join. Pickup delay left => {@code /give}'s display copy: expires, else a dupe. */
     static void onItemExpire(ItemExpireEvent e) {
-        if (e.getEntity().getItem().is(Carry.CARRIABLE)) {
+        if (e.getEntity().getItem().is(Carry.CARRIABLE) && !e.getEntity().hasPickUpDelay()) {
             e.setExtraLife(6000);
         }
     }

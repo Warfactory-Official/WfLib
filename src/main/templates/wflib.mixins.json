@@ -78,6 +78,8 @@
     "soldier.MixinHumanoidArmorLayerLamp",
     "nvg.MixinHumanoidArmorLayerNvg",
     "nameplate.MixinEntityRendererNameplate",
+    "carry.MixinItemInHandLayerCarry",
+    "carry.MixinLivingEntityRendererCarry",
     "ragdoll.MixinCameraRagdoll",
     "corpse.MixinGameRendererDeath",
     "geom.MixinEntityRenderDispatcher",

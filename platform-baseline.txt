@@ -365,7 +365,6 @@ src/main/java/com/wf/wflib/carry/api/Shoulder.java:net.neoforged.neoforge.attach
 src/main/java/com/wf/wflib/carry/api/Shoulder.java:net.neoforged.neoforge.registries.DeferredHolder
 src/main/java/com/wf/wflib/carry/api/Shoulder.java:net.neoforged.neoforge.registries.NeoForgeRegistries
 src/main/java/com/wf/wflib/carry/client/CarryClient.java:net.minecraft.client.model.PlayerModel
-src/main/java/com/wf/wflib/carry/client/CarryClient.java:net.minecraft.client.renderer.entity.player.PlayerRenderer
 src/main/java/com/wf/wflib/carry/client/CarryClient.java:net.minecraft.client.resources.PlayerSkin
 src/main/java/com/wf/wflib/carry/client/CarryClient.java:net.neoforged.neoforge.client.event.ClientTickEvent
 src/main/java/com/wf/wflib/carry/client/ShoulderClient.java:net.neoforged.neoforge.client.event.ClientTickEvent
