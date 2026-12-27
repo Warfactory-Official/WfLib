@@ -53,6 +53,7 @@ import com.wf.wflib.radiation.gametest.HazardGameTest;
 import com.wf.wflib.radiation.gametest.NeutronActivationGameTest;
 import com.wf.wflib.ragdoll.gametest.RagdollGameTest;
 import com.wf.wflib.knockdown.gametest.KnockdownGameTest;
+import com.wf.wflib.recon.gametest.NetworkLinkGameTest;
 import com.wf.wflib.recon.gametest.PdaTelemetryGameTest;
 import com.wf.wflib.resistance.gametest.ResistanceGameTest;
 import com.wf.wflib.round.api.RoundSweepBench;
@@ -142,7 +143,7 @@ public final class SystemGameTests {
                     DroneGameTest.class,
                     PdaDronesGameTest.class,
                     StrappedExplosiveGameTest.class)),
-            Map.entry("recon", List.of(PdaTelemetryGameTest.class)),
+            Map.entry("recon", List.of(NetworkLinkGameTest.class, PdaTelemetryGameTest.class)),
             Map.entry("nvg", List.of(NvgGameTest.class)),
             Map.entry("map", List.of(PdaMarkerGameTest.class)),
             Map.entry("orbital", List.of(PdaSatellitesGameTest.class)),

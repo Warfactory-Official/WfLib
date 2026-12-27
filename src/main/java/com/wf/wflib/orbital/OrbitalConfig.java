@@ -10,7 +10,9 @@ public final class OrbitalConfig {
     public static final ModConfigSpec SPEC;
 
     private static final ModConfigSpec.BooleanValue REQUIRE_WAR;
+    private static final ModConfigSpec.DoubleValue JAMMER_RANGE;
     private static volatile boolean requireWar = false;
+    private static volatile double jammerRange = 2200.0;
 
     static {
         ModConfigSpec.Builder b = new ModConfigSpec.Builder();
@@ -21,6 +23,8 @@ public final class OrbitalConfig {
                         "gives parking over somebody's base its edge. Deliberately narrow - it gates the kill",
                         "and never the tracking or the jamming, so turning it on makes nobody invisible.")
                 .define("requireWarForOrbitalKills", false);
+        JAMMER_RANGE = b.comment("Blocks around an orbital jammer in which satellites are cut off")
+                .defineInRange("jammerRange", 2200.0, 1.0, 1.0e6);
         SPEC = b.build();
     }
 
@@ -124,7 +128,10 @@ public final class OrbitalConfig {
     public static final double POINT_DEFENCE_POWER = 45.0;
     public static final double POINT_DEFENCE_RANGE = 400.0;
     /** Blocks a jammer denies the downlink over. */
-    public static final double JAMMER_RANGE = 2200.0;
+    public static double jammerRange() {
+        return jammerRange;
+    }
+
     /** Whether an irreversible orbital kill needs a declared war. */
     public static boolean requireWarForOrbitalKills() {
         return requireWar;
@@ -203,6 +210,7 @@ public final class OrbitalConfig {
     public static void onLoad(ModConfigEvent event) {
         if (event.getConfig().getSpec() == SPEC) {
             requireWar = REQUIRE_WAR.get();
+            jammerRange = JAMMER_RANGE.get();
         }
     }
 }

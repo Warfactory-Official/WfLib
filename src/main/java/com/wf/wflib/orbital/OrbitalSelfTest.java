@@ -100,6 +100,24 @@ public final class OrbitalSelfTest {
                     + leo.passAt(1000L) + "/" + leo.passAt(1000L + period) + ", expected -1/0/1");
         }
 
+        for (OrbitElements orbit : List.of(leo, OrbitElements.meo(1000L, 500.0, -250.0, 0.0),
+                OrbitElements.heo(1000L, 500.0, -250.0, 0.0))) {
+            long turn = (long) orbit.periodTicks();
+            long cycle = Math.round(OrbitElements.TRACK_LENGTH / orbit.driftPerPass());
+            Vec3 home = orbit.at(1000L);
+            for (long pass = -2 * cycle; pass <= 2 * cycle; pass++) {
+                Vec3 there = orbit.at(1000L + pass * turn);
+                double side = Math.abs(there.z - home.z);
+                if (side > OrbitElements.TRACK_LENGTH / 2 + 1.0E-6
+                        || pass % cycle == 0 && there.distanceToSqr(home) > 1.0E-6) {
+                    failures.add(String.format(Locale.ROOT,
+                            "altitude %.0f, pass %d is %.0f blocks off its launch track - the drift must wrap every %d",
+                            orbit.altitude(), pass, side, cycle));
+                    break;
+                }
+            }
+        }
+
         Vec3 a = leo.at(1100L);
         Vec3 b = leo.at(1101L);
         double step = Math.sqrt((b.x - a.x) * (b.x - a.x) + (b.z - a.z) * (b.z - a.z));

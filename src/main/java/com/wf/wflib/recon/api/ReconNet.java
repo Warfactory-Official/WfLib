@@ -116,6 +116,15 @@ public final class ReconNet {
         }
     }
 
+    /** The node's owner unloads but stands: it keeps relaying until refreshed or unregistered. Not saved. */
+    public static void holdNode(ServerLevel level, BlockPos pos, long netId) {
+        WorldThread.assertOn("recon node hold");
+        ReconNetwork net = existing(level, netId);
+        if (net != null) {
+            net.grid().hold(pos);
+        }
+    }
+
     /**
      * Add or refresh a met station: something measuring the conditions on behalf of this network.
      *

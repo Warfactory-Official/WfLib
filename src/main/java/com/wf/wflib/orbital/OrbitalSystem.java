@@ -45,7 +45,7 @@ import net.neoforged.neoforge.registries.DeferredRegister;
 import java.util.Set;
 import com.wf.wflib.core.api.WFLib;
 import com.wf.wflib.pda.api.TerminalNoun;
-import com.wf.wflib.pda.api.Uplink;
+import com.wf.wflib.recon.api.ReconLink;
 import com.wf.wflib.platform.ids.Ids;
 
 /** Satellites: orbits, payloads, ground stations, pads and shuttles, the PDA console and the survey screen. */
@@ -117,9 +117,9 @@ public final class OrbitalSystem implements WFSystem {
         Warheads.register(OrbitalWarheads.CARGO_LANDING, OrbitalWarheads.detonation(OrbitalWarheads.CARGO_LANDING));
         Warheads.register(OrbitalWarheads.CARGO_LANDING_SOFT,
                 OrbitalWarheads.detonation(OrbitalWarheads.CARGO_LANDING_SOFT));
-        Uplink.RELAYS.register(Ids.of(WFLib.MODID, "satellites"), 0,
-                (level, netId, player) -> {
-                    for (var sat : OrbitalNet.overhead(level, netId, player.getX(), player.getZ())) {
+        ReconLink.RELAYS.register(Ids.of(WFLib.MODID, "satellites"), 0,
+                (level, netId, at) -> {
+                    for (var sat : OrbitalNet.overhead(level, netId, at.x, at.z)) {
                         if (sat.inContact() && sat.payload().equals(SatPayloads.RELAY)) {
                             return true;
                         }

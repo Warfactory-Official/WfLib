@@ -7,6 +7,7 @@ import com.wf.wflib.explosion.api.BlockProcessorEMP;
 import com.wf.wflib.explosion.api.EMPCreator;
 import net.minecraft.resources.ResourceLocation;
 import com.wf.wflib.cam.api.Datalink;
+import com.wf.wflib.recon.api.ReconConfig;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
@@ -24,8 +25,6 @@ public final class EMPWarhead {
     private static final boolean DRAIN_ENERGY = true;
     private static final boolean PAUSE_WORK = true;
     private static final boolean BREAK_MAINTENANCE = true;
-    /** Datalinks of bodies in the radius: feeds, remote control. */
-    public static final int LINK_KILL_TICKS = 300;
 
     private EMPWarhead() {
     }
@@ -49,7 +48,7 @@ public final class EMPWarhead {
         EMPCreator.compose(level, pos.x, pos.y, pos.z, radius);
         for (Entity e : level.getEntities((Entity) null, new AABB(pos, pos).inflate(radius),
                 e -> !(e instanceof Player) && e.position().distanceToSqr(pos) <= radius * radius)) {
-            Datalink.jam(e, LINK_KILL_TICKS);
+            Datalink.jam(e, ReconConfig.get().empTicks());
         }
     }
 }

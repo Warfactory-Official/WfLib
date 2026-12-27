@@ -10,6 +10,7 @@ import com.wf.wflib.recon.api.SourceIds;
 import com.wf.wflib.recon.api.NamedNode;
 import com.wf.wflib.recon.api.GridNode;
 import com.wf.wflib.recon.api.HubIndex;
+import com.wf.wflib.recon.api.ReconConfig;
 import com.wf.wflib.recon.api.ReconGrid;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
@@ -185,7 +186,7 @@ public class ReconProbeBlockEntity extends BlockEntity implements ReconBound, Na
         } else {
             long fallback = ReconNet.netId(ReconOwners.owningAt(sl, this.worldPosition));
             resolved = HubIndex.netFor(sl, this.worldPosition,
-                    kind.linkRange() * ReconGrid.MAX_HOPS, fallback);
+                    kind.linkRange() * ReconConfig.get().maxHops(), fallback);
         }
         if (resolved == this.netId) {
             return;

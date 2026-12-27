@@ -28,18 +28,19 @@ package com.wf.wflib.recon.api;
  *      does not say. Detection costs R^4 and being detected costs R^2, and that asymmetry is the
  *      whole EMCON game: a radar and a pinging sonar are both beacons, a geophone, an imager and
  *      a listening hydrophone are not.
+ * @param iff side whose transponder replies read as friendly; a set on a network of its own keeps its side's.
  */
 public record SensorSpec(long netId, Band band, SensorRole role,
                          double baseRange, double beamWidth, double rangeError,
                          double mastHeight, int sweepTicks, double notchThreshold,
-                         boolean emitting, boolean radiating) {
+                         boolean emitting, boolean radiating, long iff) {
 
     /**
      * A basic dish: wide beam, coarse ranging, a slow sweep. Good for warning, useless for shooting.
      */
     public static SensorSpec surveillanceRadar(long netId, double baseRange) {
         return new SensorSpec(netId, Band.RADAR, SensorRole.SURVEILLANCE, baseRange,
-                0.05, 4.0, 1.0, 10, 0.02, true, true);
+                0.05, 4.0, 1.0, 10, 0.02, true, true, netId);
     }
 
     /**
@@ -47,19 +48,19 @@ public record SensorSpec(long netId, Band band, SensorRole role,
      */
     public static SensorSpec trackingRadar(long netId, double baseRange) {
         return new SensorSpec(netId, Band.RADAR, SensorRole.TRACKING, baseRange,
-                0.012, 1.0, 0.5, 2, 0.01, true, true);
+                0.012, 1.0, 0.5, 2, 0.01, true, true, netId);
     }
 
     /** A geophone: no bearing at all, a range that does not degrade with distance, and a slow ear. */
     public static SensorSpec seismicArray(long netId, double baseRange) {
         return new SensorSpec(netId, Band.SEISMIC, SensorRole.SURVEILLANCE, baseRange,
-                0.0, 0.0, 0.0, 40, 0.0, true, false);
+                0.0, 0.0, 0.0, 40, 0.0, true, false, netId);
     }
 
     /** A thermal imager: a very narrow beam, a short reach, and a fast frame. */
     public static SensorSpec thermalImager(long netId, double baseRange) {
         return new SensorSpec(netId, Band.THERMAL, SensorRole.TRACKING, baseRange,
-                0.008, 0.0, 2.0, 10, 0.0, true, false);
+                0.008, 0.0, 2.0, 10, 0.0, true, false, netId);
     }
 
     /**
@@ -71,37 +72,42 @@ public record SensorSpec(long netId, Band band, SensorRole role,
      */
     public static SensorSpec sonarArray(long netId, double baseRange) {
         return new SensorSpec(netId, Band.SONAR, SensorRole.SURVEILLANCE, baseRange,
-                0.02, 1.5, 0.0, 20, 0.0, true, false);
+                0.02, 1.5, 0.0, 20, 0.0, true, false, netId);
     }
 
     public SensorSpec withNet(long id) {
         return new SensorSpec(id, band, role, baseRange, beamWidth, rangeError,
-                mastHeight, sweepTicks, notchThreshold, emitting, radiating);
+                mastHeight, sweepTicks, notchThreshold, emitting, radiating, iff == netId ? id : iff);
+    }
+
+    public SensorSpec withIff(long side) {
+        return new SensorSpec(netId, band, role, baseRange, beamWidth, rangeError,
+                mastHeight, sweepTicks, notchThreshold, emitting, radiating, side);
     }
 
     public SensorSpec withMast(double height) {
         return new SensorSpec(netId, band, role, baseRange, beamWidth, rangeError,
-                height, sweepTicks, notchThreshold, emitting, radiating);
+                height, sweepTicks, notchThreshold, emitting, radiating, iff);
     }
 
     public SensorSpec withBeamWidth(double width) {
         return new SensorSpec(netId, band, role, baseRange, width, rangeError,
-                mastHeight, sweepTicks, notchThreshold, emitting, radiating);
+                mastHeight, sweepTicks, notchThreshold, emitting, radiating, iff);
     }
 
     public SensorSpec withSweep(int ticks) {
         return new SensorSpec(netId, band, role, baseRange, beamWidth, rangeError,
-                mastHeight, Math.max(1, ticks), notchThreshold, emitting, radiating);
+                mastHeight, Math.max(1, ticks), notchThreshold, emitting, radiating, iff);
     }
 
     public SensorSpec withEmitting(boolean on) {
         return new SensorSpec(netId, band, role, baseRange, beamWidth, rangeError,
-                mastHeight, sweepTicks, notchThreshold, on, radiating && on);
+                mastHeight, sweepTicks, notchThreshold, on, radiating && on, iff);
     }
 
     /** A set that is radiating is necessarily switched on, so this turns both on together. */
     public SensorSpec withRadiating(boolean on) {
         return new SensorSpec(netId, band, role, baseRange, beamWidth, rangeError,
-                mastHeight, sweepTicks, notchThreshold, emitting || on, on);
+                mastHeight, sweepTicks, notchThreshold, emitting || on, on, iff);
     }
 }

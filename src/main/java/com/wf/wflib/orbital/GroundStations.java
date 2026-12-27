@@ -12,8 +12,6 @@ import java.util.List;
 
 final class GroundStations {
 
-    static final String JAMMER_LABEL = "jammer";
-
     private GroundStations() {
     }
 
@@ -56,12 +54,12 @@ final class GroundStations {
                 continue;
             }
             for (GridNode node : net.grid().nodes()) {
-                if (!JAMMER_LABEL.equals(node.label()) || !node.online()) {
+                if (!node.jamming() || !node.online()) {
                     continue;
                 }
                 double dx = node.pos().getX() + 0.5 - x;
                 double dz = node.pos().getZ() + 0.5 - z;
-                if (dx * dx + dz * dz <= OrbitalConfig.JAMMER_RANGE * OrbitalConfig.JAMMER_RANGE) {
+                if (dx * dx + dz * dz <= OrbitalConfig.jammerRange() * OrbitalConfig.jammerRange()) {
                     return true;
                 }
             }

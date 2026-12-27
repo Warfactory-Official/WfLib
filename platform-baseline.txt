@@ -1347,6 +1347,7 @@ src/main/java/com/wf/wflib/recon/TelemetryPacket.java:net.minecraft.network.Regi
 src/main/java/com/wf/wflib/recon/TelemetryPacket.java:net.minecraft.network.codec.StreamCodec
 src/main/java/com/wf/wflib/recon/TelemetryPacket.java:net.minecraft.network.protocol.common.custom.CustomPacketPayload
 src/main/java/com/wf/wflib/recon/api/PortableJammerItem.java:net.minecraft.world.InteractionResultHolder
+src/main/java/com/wf/wflib/recon/api/ReconConfig.java:net.neoforged.neoforge.common.ModConfigSpec
 src/main/java/com/wf/wflib/recon/api/ReconContent.java:net.minecraft.core.component.DataComponentType
 src/main/java/com/wf/wflib/recon/api/ReconContent.java:net.neoforged.neoforge.registries.DeferredHolder
 src/main/java/com/wf/wflib/recon/api/ScopeFrame.java:net.minecraft.network.RegistryFriendlyByteBuf
@@ -1365,6 +1366,8 @@ src/main/java/com/wf/wflib/recon/client/ScopeClientEvents.java:net.neoforged.fml
 src/main/java/com/wf/wflib/recon/client/ScopeClientEvents.java:net.neoforged.neoforge.client.event.ClientTickEvent
 src/main/java/com/wf/wflib/recon/client/TelemetryApp.java:net.neoforged.neoforge.client.event.ClientTickEvent
 src/main/java/com/wf/wflib/recon/client/TelemetryApp.java:net.neoforged.neoforge.common.NeoForge
+src/main/java/com/wf/wflib/recon/gametest/NetworkLinkGameTest.java:net.minecraft.gametest.framework.GameTest
+src/main/java/com/wf/wflib/recon/gametest/NetworkLinkGameTest.java:net.neoforged.neoforge.gametest.PrefixGameTestTemplate
 src/main/java/com/wf/wflib/recon/gametest/PdaTelemetryGameTest.java:net.minecraft.gametest.framework.GameTest
 src/main/java/com/wf/wflib/recon/gametest/PdaTelemetryGameTest.java:net.neoforged.neoforge.gametest.PrefixGameTestTemplate
 src/main/java/com/wf/wflib/recon/telemetry/TelemetryLogRequestPacket.java:net.minecraft.network.codec.ByteBufCodecs

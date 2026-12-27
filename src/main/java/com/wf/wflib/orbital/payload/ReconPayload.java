@@ -105,7 +105,7 @@ public final class ReconPayload implements SatPayload {
         double minRcs = OrbitalConfig.minRcsFor(self.elements().altitude()) / (reach * reach * reach * reach);
         SensorSnapshot sensor = new SensorSnapshot(self.rawId(), at.x, at.y, at.z,
                 new SensorSpec(self.netId(), Band.RADAR, SensorRole.SURVEILLANCE, swath,
-                        0.0, error, 0.0, OrbitalConfig.RECON_SWEEP_TICKS, 0.0, true, true),
+                        0.0, error, 0.0, OrbitalConfig.RECON_SWEEP_TICKS, 0.0, true, true, self.netId()),
                 self.contactHops(), atmos, now);
         AABB volume = new AABB(at.x - swath, level.getMinBuildHeight(), at.z - swath,
                 at.x + swath, level.getMaxBuildHeight(), at.z + swath);

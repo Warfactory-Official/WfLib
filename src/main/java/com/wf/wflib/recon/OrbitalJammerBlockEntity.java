@@ -22,6 +22,11 @@ public class OrbitalJammerBlockEntity extends OrbitalNodeBlockEntity {
     }
 
     @Override
+    protected boolean jams() {
+        return true;
+    }
+
+    @Override
     protected boolean nodeActive() {
         return powered();
     }

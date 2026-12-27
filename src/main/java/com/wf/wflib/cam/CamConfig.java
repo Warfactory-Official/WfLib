@@ -10,10 +10,11 @@ public final class CamConfig {
     private static final ModConfigSpec.IntValue CAMERA_STREAM_RADIUS;
     private static final ModConfigSpec.IntValue CAMERA_STREAM_BUDGET;
     private static final ModConfigSpec.IntValue CAMERA_MAX_CHANNELS;
+    private static final ModConfigSpec.DoubleValue LINK_RANGE_SCALE;
 
-    public record Snapshot(int streamRadius, int streamBudget, int maxBound) {}
+    public record Snapshot(int streamRadius, int streamBudget, int maxBound, double linkRangeScale) {}
 
-    private static volatile Snapshot snapshot = new Snapshot(8, 24, 8);
+    private static volatile Snapshot snapshot = new Snapshot(8, 24, 8, 1);
 
     static {
         ModConfigSpec.Builder b = new ModConfigSpec.Builder();
@@ -49,6 +50,8 @@ public final class CamConfig {
                         "bound does not delete anything: an over-full panel keeps working and simply refuses the",
                         "next binding.")
                 .defineInRange("maxBound", 8, 1, 32);
+        LINK_RANGE_SCALE = b.comment("Multiplies the reach of every remote link: drones, cameras, TV-guided missiles")
+                .defineInRange("linkRangeScale", 1.0, 0.01, 100.0);
         SPEC = b.build();
     }
 
@@ -57,7 +60,8 @@ public final class CamConfig {
 
     public static void onLoad(ModConfigEvent event) {
         if (event.getConfig().getSpec() == SPEC) {
-            snapshot = new Snapshot(CAMERA_STREAM_RADIUS.get(), CAMERA_STREAM_BUDGET.get(), CAMERA_MAX_CHANNELS.get());
+            snapshot = new Snapshot(CAMERA_STREAM_RADIUS.get(), CAMERA_STREAM_BUDGET.get(), CAMERA_MAX_CHANNELS.get(),
+                    LINK_RANGE_SCALE.get());
         }
     }
 

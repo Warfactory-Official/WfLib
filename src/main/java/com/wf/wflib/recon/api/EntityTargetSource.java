@@ -70,7 +70,7 @@ public final class EntityTargetSource implements TargetSource {
     }
 
     /** Under, not merely in: this is what makes radar and thermal blind, and both already gate on it. */
-    private static boolean submerged(Entity entity) {
+    public static boolean submerged(Entity entity) {
         return entity.level().getFluidState(
                 BlockPos.containing(entity.getX(), entity.getEyeY(), entity.getZ())).is(FluidTags.WATER);
     }

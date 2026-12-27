@@ -42,6 +42,7 @@ import net.minecraft.world.level.material.MapColor;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModContainer;
+import net.neoforged.fml.config.ModConfig;
 import net.neoforged.fml.loading.FMLEnvironment;
 import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent;
@@ -61,6 +62,7 @@ import java.util.Map;
 import java.util.UUID;
 import com.wf.wflib.core.api.WFLib;
 import com.wf.wflib.recon.api.PortableJammerItem;
+import com.wf.wflib.recon.api.ReconConfig;
 import com.wf.wflib.recon.api.ReconContent;
 import com.wf.wflib.recon.api.ReconHubBlockEntity;
 import net.minecraft.world.level.Explosion;
@@ -200,11 +202,13 @@ public final class ReconSystem implements WFSystem {
                 ReconContent.RECON_HUB.get(), new Item.Properties()));
         ITEMS.register("portable_jammer", () -> new PortableJammerItem(
                 new Item.Properties().stacksTo(1).durability(
-                        PortableJammerItem.CHARGE_SECONDS)));
+                        PortableJammerItem.CHARGE)));
         COMPONENTS.register("active", () -> DataComponentType.<Boolean>builder()
                 .persistent(Codec.BOOL)
                 .networkSynchronized(ByteBufCodecs.BOOL)
                 .build());
+        container.registerConfig(ModConfig.Type.COMMON, ReconConfig.SPEC, "wflib/recon.toml");
+        modBus.addListener(ReconConfig::onLoad);
         BLOCKS.register(modBus);
         ITEMS.register(modBus);
         BLOCK_ENTITIES.register(modBus);

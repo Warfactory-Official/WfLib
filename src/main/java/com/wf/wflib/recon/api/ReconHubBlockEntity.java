@@ -20,9 +20,6 @@ import com.wf.wflib.platform.nbt.Nbt;
 
 public class ReconHubBlockEntity extends BlockEntity implements ReconBound, NamedNode {
 
-    public static final double LINK_RANGE = 192.0;
-    public static final double LINK_MAST = 8.0;
-
     private UUID gridId;
     private boolean named;
     private String name = "";
@@ -50,7 +47,8 @@ public class ReconHubBlockEntity extends BlockEntity implements ReconBound, Name
         }
         long netId = this.netId();
         HubIndex.register(sl, this.worldPosition, netId);
-        GridNode held = ReconNet.touchNode(sl, this.node, this.worldPosition, netId, LINK_RANGE, LINK_MAST, true,
+        GridNode held = ReconNet.touchNode(sl, this.node, this.worldPosition, netId,
+                ReconConfig.get().hubRange(), ReconConfig.get().hubMast(), true,
                 this.name.isEmpty() ? "hub" : this.name);
         if (held != null) {
             this.node = held;
@@ -63,7 +61,8 @@ public class ReconHubBlockEntity extends BlockEntity implements ReconBound, Name
 
     private void enlist() {
         if (!this.isRemoved() && this.gridId != null && this.level instanceof ServerLevel sl) {
-            this.node = ReconNet.registerNode(sl, this.worldPosition, this.netId(), LINK_RANGE, LINK_MAST, true,
+            this.node = ReconNet.registerNode(sl, this.worldPosition, this.netId(),
+                ReconConfig.get().hubRange(), ReconConfig.get().hubMast(), true,
                     this.name.isEmpty() ? "hub" : this.name);
         }
     }
@@ -173,7 +172,7 @@ public class ReconHubBlockEntity extends BlockEntity implements ReconBound, Name
         }
         this.sentAt = picture.gameTime();
         ScopeFrame frame = ScopeFrame.of(netId, this.worldPosition.getX() + 0.5,
-                this.worldPosition.getY() + LINK_MAST, this.worldPosition.getZ() + 0.5,
+                this.worldPosition.getY() + ReconConfig.get().hubMast(), this.worldPosition.getZ() + 0.5,
                 this.reach(), picture, this.events.recent(ScopeFrame.MAX_EVENTS), sl.getGameTime());
         PacketDistributor.sendToPlayersTrackingChunk(sl, new ChunkPos(this.worldPosition),
                 new ScopeFramePacket(frame));

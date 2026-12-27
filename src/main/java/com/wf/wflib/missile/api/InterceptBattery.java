@@ -120,8 +120,10 @@ public final class InterceptBattery {
                 ReconNet.unregisterSensor(sl, this.sensorAt, this.sensorNet);
                 this.sensor = null;
             }
+            UUID side = this.mount.team();
             SensorSpec spec = SensorSpec.surveillanceRadar(net, settings.range())
-                    .withMast(settings.mast()).withSweep(SWEEP_TICKS);
+                    .withMast(settings.mast()).withSweep(SWEEP_TICKS)
+                    .withIff(side == null ? net : ReconNet.netId(side));
             SensorHandle held = ReconNet.touchSensor(sl, this.sensor, at, spec);
             if (held != null) {
                 this.sensor = held;

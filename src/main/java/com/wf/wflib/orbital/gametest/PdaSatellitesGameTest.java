@@ -6,6 +6,7 @@ import com.wf.wflib.orbital.api.OrbitalNet;
 import com.wf.wflib.orbital.api.SatHandle;
 import com.wf.wflib.orbital.api.SatPayloads;
 import com.wf.wflib.orbital.api.SatSpec;
+import com.wf.wflib.orbital.OrbitalSelfTest;
 import com.wf.wflib.orbital.PdaSatellites;
 import com.wf.wflib.orbital.SatStatusPacket;
 import com.wf.wflib.pda.api.Uplink;
@@ -42,6 +43,15 @@ public class PdaSatellitesGameTest {
             }
         }
         return false;
+    }
+
+    @GameTest(templateNamespace = WFLib.MODID, template = TEMPLATE)
+    public static void orbitalSelfTestPasses(GameTestHelper helper) {
+        List<String> failures = OrbitalSelfTest.run(helper.getLevel());
+        if (!failures.isEmpty()) {
+            helper.fail(String.join("; ", failures));
+        }
+        helper.succeed();
     }
 
     @GameTest(templateNamespace = WFLib.MODID, template = TEMPLATE, timeoutTicks = 80)

@@ -1,5 +1,6 @@
 package com.wf.wflib.cam.api;
 
+import com.wf.wflib.recon.api.ReconOwners;
 import com.wf.wflib.missile.api.MissileEntity;
 import com.wf.wflib.cam.FeedHosts;
 import com.wf.wflib.missile.api.TvGuidance;
@@ -365,8 +366,9 @@ public final class CameraNet {
         Entity body = feedId > 0 ? level.getEntity(feedId) : null;
         float link = 0.0f;
         for (Anchor anchor : audience) {
-            link = Math.max(link, body != null ? Datalink.quality(level, spec, anchor.pos(), body, eye)
-                    : Datalink.quality(level, spec, anchor.pos(), eye));
+            link = Math.max(link, body != null ? Datalink.quality(level, spec, anchor.pos(), body, eye,
+                    ReconOwners.owningEntity(anchor.player()))
+                    : Datalink.quality(level, spec, anchor.pos(), eye, ReconOwners.owningEntity(anchor.player())));
         }
 
         source.bill(spec.drawFor(cam.mode), PUBLISH_INTERVAL);

@@ -15,7 +15,9 @@ import net.neoforged.neoforge.common.util.FakePlayerFactory;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import org.jetbrains.annotations.Nullable;
 
+import java.util.Map;
 import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
 import com.wf.wflib.core.api.WFLib;
 import com.wf.wflib.platform.ids.Ids;
 
@@ -27,13 +29,16 @@ public class PdaUplinkGameTest {
     /** Player name `pda_<hex team>_<n>` => side = that team. Tests use their own team: arenas share a world. */
 
     /** Mod construction (R16): the registry is frozen by the time a test runs. */
+    /** Ground held in a test. */
+    public static final Map<BlockPos, UUID> CLAIMS = new ConcurrentHashMap<>();
+
     public static void register() {
         ReconOwners.SOURCES.register(Ids.of(WFLib.MODID, "pda_gametest"), 100,
                 new OwnerSource() {
             @Override
             @Nullable
             public UUID owningAt(ServerLevel level, BlockPos pos) {
-                return null;
+                return CLAIMS.get(pos);
             }
 
             @Override

@@ -76,7 +76,7 @@ public final class RadarPropagator implements Propagator {
         double pz = bx;
 
         ContactClass hint = snr >= CLASSIFY_SNR ? target.kind() : ContactClass.UNKNOWN;
-        boolean friendly = target.iffCode() != 0L && target.iffCode() == spec.netId();
+        boolean friendly = target.iffCode() != 0L && target.iffCode() == spec.iff();
         return Plot.single(Band.RADAR,
                 target.x() + px * crossJitter + bx * rangeJitter,
                 target.y() + uy * rangeJitter,

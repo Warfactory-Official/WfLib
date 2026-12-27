@@ -1,5 +1,6 @@
 package com.wf.wflib.drone.api;
 
+import com.wf.wflib.recon.api.ReconOwners;
 import com.wf.wflib.build.api.BuildPilot;
 import com.wf.wflib.build.api.WorkBases;
 import com.wf.wflib.stream.api.DetachedAnchors;
@@ -376,7 +377,8 @@ public class DroneEntity extends Entity implements OBBEntity, InterceptTarget, C
 
     private void tickLink(ServerLevel level, @Nullable LivingEntity pilot) {
         float link = pilot == null || this.camera == null ? 1.0f
-                : Datalink.quality(level, this.camera, Datalink.operatorAt(pilot), this, this.getEyePosition());
+                : Datalink.quality(level, this.camera, Datalink.operatorAt(pilot), this, this.getEyePosition(),
+                        ReconOwners.owningEntity(pilot));
         float shown = this.entityData.get(LINK);
         if (Math.abs(link - shown) >= LINK_QUANTUM || link == 1.0f && shown != 1.0f) {
             this.entityData.set(LINK, link);

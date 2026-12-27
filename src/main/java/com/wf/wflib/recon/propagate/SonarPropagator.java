@@ -72,7 +72,7 @@ public final class SonarPropagator implements Propagator {
             return null;
         }
         ContactClass hint = look.snr() >= CLASSIFY_SNR ? target.kind() : ContactClass.UNKNOWN;
-        boolean friendly = target.iffCode() != 0L && target.iffCode() == sensor.spec().netId();
+        boolean friendly = target.iffCode() != 0L && target.iffCode() == sensor.spec().iff();
         return plot(sensor, target.x(), target.y(), target.z(), look, hint, friendly,
                 sensor.sensorId() * 0x9E3779B97F4A7C15L ^ target.sourceId(), gameTime);
     }

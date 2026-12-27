@@ -2,6 +2,8 @@ package com.wf.wflib.missile.api;
 
 import com.wf.wflib.grenade.api.SightBlocker;
 import com.wf.wflib.recon.api.Band;
+import com.wf.wflib.recon.api.EntityTargetSource;
+import com.wf.wflib.recon.api.Interference;
 import com.wf.wflib.recon.api.SignatureProviders;
 import com.wf.wflib.sim.api.SimTargets;
 import com.wf.wflib.cam.api.CameraSource;
@@ -162,13 +164,13 @@ public final class MissileSeeker {
             } else if (this.launcher(level) instanceof TargetIlluminator) {
                 lock = null;
             }
-            if (lock != null && lock.distanceToSqr(this.missile) <= this.radarRange * this.radarRange) {
+            if (lock != null && this.radarVisible(level, lock)) {
                 this.radarOn = true;
                 this.missile.recordEvent(WFEventType.OPERATOR, "radar on");
             }
             return lock;
         }
-        Entity held = lock != null && this.inCone(lock) && this.radarVisible(lock) ? lock : null;
+        Entity held = lock != null && this.inCone(lock) && this.radarVisible(level, lock) ? lock : null;
         if (held == null) {
             held = this.scan(level);
         }
@@ -189,8 +191,7 @@ public final class MissileSeeker {
         double bestAngle = Double.MAX_VALUE;
         AABB box = this.missile.getBoundingBox().inflate(this.radarRange);
         for (Entity e : level.getEntities(this.missile, box, e -> e.isAlive() && !e.isSpectator())) {
-            if (e.getVehicle() != null || e == this.launcher(level) || !this.radarVisible(e)
-                    || e.distanceToSqr(this.missile) > this.radarRange * this.radarRange
+            if (e.getVehicle() != null || e == this.launcher(level) || !this.radarVisible(level, e)
                     || e instanceof MissileEntity other && this.missile.isFriendly(other)) {
                 continue;
             }
@@ -203,8 +204,11 @@ public final class MissileSeeker {
         return best;
     }
 
-    private boolean radarVisible(Entity e) {
-        return SignatureProviders.of(e).radarRcs() > 0.0f;
+    /** Jamming shortens {@link #radarRange} to its burn-through range; water hides. */
+    private boolean radarVisible(ServerLevel level, Entity e) {
+        double reach = this.radarRange * Interference.radarReach(level, e.position());
+        return e.distanceToSqr(this.missile) <= reach * reach && SignatureProviders.of(e).radarRcs() > 0.0f
+                && !EntityTargetSource.submerged(e);
     }
 
     /**

@@ -112,6 +112,12 @@ public final class Interference implements TargetSource {
         return f;
     }
 
+    /** Fraction of a radar's normal range at which it sees something at {@code at} through jamming. */
+    public static double radarReach(ServerLevel level, Vec3 at) {
+        float f = factorAt(level, Band.RADAR, at);
+        return f >= 1.0f ? 1.0 : Math.pow(Math.max(0.0f, f), 0.25);
+    }
+
     /** {@code snapshot} plus every area that reaches it; heat contacts are never their own glare. */
     public static TargetSnapshot apply(List<Area> areas, TargetSnapshot snapshot) {
         if (areas.isEmpty() || SourceIds.isHeat(snapshot.sourceId())) {

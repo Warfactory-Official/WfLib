@@ -4,6 +4,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayDeque;
@@ -24,12 +25,10 @@ public final class ReconGrid {
     public static final int NODE_TIMEOUT = 60;
     /** Ticks between unforced relinks. */
     public static final int RELINK_INTERVAL = 100;
-    /** Links a node may sit behind the hub. */
+    /** Most links a node may sit behind the hub; {@link ReconConfig} {@code maxHops} lowers it. */
     public static final int MAX_HOPS = 8;
     /** Blocks a link may span, unless a node asks for less. */
     public static final double DEFAULT_LINK_RANGE = 128.0;
-    /** Blocks the ground must rise above the link line before it blocks it. */
-    public static final double LINK_MARGIN = 2.0;
     /** Blocks between height samples along a link. */
     private static final int SAMPLE = 8;
 
@@ -134,6 +133,13 @@ public final class ReconGrid {
         }
     }
 
+    void hold(BlockPos pos) {
+        GridNode node = nodes.get(pos.asLong());
+        if (node != null) {
+            node.hold();
+        }
+    }
+
     public boolean isQuiet() {
         return nodes.isEmpty();
     }
@@ -145,7 +151,7 @@ public final class ReconGrid {
         boolean dropped = false;
         for (Iterator<Map.Entry<Long, GridNode>> it = nodes.entrySet().iterator(); it.hasNext(); ) {
             GridNode node = it.next().getValue();
-            if (gameTime - node.lastRefresh() > NODE_TIMEOUT) {
+            if (!node.held() && gameTime - node.lastRefresh() > NODE_TIMEOUT) {
                 node.kill();
                 it.remove();
                 dropped = true;
@@ -172,7 +178,7 @@ public final class ReconGrid {
         int roots = 0;
         for (GridNode node : nodes.values()) {
             if (node.root()) {
-                node.route(0, 0L);
+                node.route(0, 0L, node.id());
                 frontier.add(node);
                 roots++;
             } else {
@@ -183,7 +189,7 @@ public final class ReconGrid {
 
         while (!frontier.isEmpty()) {
             GridNode from = frontier.poll();
-            if (from.pendingHops() >= MAX_HOPS) {
+            if (from.pendingHops() >= ReconConfig.get().maxHops()) {
                 continue;
             }
             for (Iterator<GridNode> it = unvisited.iterator(); it.hasNext(); ) {
@@ -191,10 +197,14 @@ public final class ReconGrid {
                 if (!from.withinRange(to) || !clearBetween(level, from, to)) {
                     continue;
                 }
-                to.route(from.pendingHops() + 1, from.id());
+                to.route(from.pendingHops() + 1, from.id(), from.pendingCluster());
                 it.remove();
                 frontier.add(to);
             }
+        }
+
+        if (roots > 1) {
+            mergeClusters(level);
         }
 
         int online = 0;
@@ -219,23 +229,65 @@ public final class ReconGrid {
         this.onlineCount = online;
     }
 
-    /** Surface line of sight between two nodes, as a height-profile walk. */
+    /** The search tests no link between nodes two hubs already claimed; one such link joins both halves. */
+    private void mergeClusters(ServerLevel level) {
+        List<GridNode> online = new ArrayList<>(nodes.size());
+        for (GridNode node : nodes.values()) {
+            if (node.pendingHops() >= 0) {
+                online.add(node);
+            }
+        }
+        for (int i = 0; i < online.size(); i++) {
+            GridNode a = online.get(i);
+            for (int j = i + 1; j < online.size(); j++) {
+                GridNode b = online.get(j);
+                long from = b.pendingCluster();
+                long into = a.pendingCluster();
+                if (from == into || !a.withinRange(b) || !clearBetween(level, a, b)) {
+                    continue;
+                }
+                for (GridNode node : online) {
+                    if (node.pendingCluster() == from) {
+                        node.joinCluster(into);
+                    }
+                }
+            }
+        }
+    }
+
     private static boolean clearBetween(ServerLevel level, GridNode from, GridNode to) {
-        double x0 = from.pos().getX() + 0.5;
-        double z0 = from.pos().getZ() + 0.5;
-        double y0 = from.eyeY();
-        double dx = (to.pos().getX() + 0.5) - x0;
-        double dz = (to.pos().getZ() + 0.5) - z0;
-        double dy = to.eyeY() - y0;
+        return clear(level, Vec3.ZERO.add(from.pos().getX() + 0.5, from.eyeY(), from.pos().getZ() + 0.5),
+                Vec3.ZERO.add(to.pos().getX() + 0.5, to.eyeY(), to.pos().getZ() + 0.5));
+    }
+
+    /** Surface line of sight, as a height-profile walk; unloaded ground is taken as clear. */
+    static boolean clear(ServerLevel level, Vec3 from, Vec3 to) {
+        ReconConfig.Snapshot config = ReconConfig.get();
+        if (!config.terrain()) {
+            return true;
+        }
+        double x0 = from.x;
+        double z0 = from.z;
+        double y0 = from.y;
+        double dx = to.x - x0;
+        double dz = to.z - z0;
+        double dy = to.y - y0;
         int steps = (int) Math.ceil(Math.sqrt(dx * dx + dz * dz) / SAMPLE);
         if (steps <= 1) {
             return true;
         }
+        LevelChunk chunk = null;
+        int cx = Integer.MIN_VALUE;
+        int cz = 0;
         for (int i = 1; i < steps; i++) {
             double t = (double) i / steps;
             int sx = (int) Math.floor(x0 + dx * t);
             int sz = (int) Math.floor(z0 + dz * t);
-            LevelChunk chunk = level.getChunkSource().getChunkNow(sx >> 4, sz >> 4);
+            if (sx >> 4 != cx || sz >> 4 != cz) {
+                cx = sx >> 4;
+                cz = sz >> 4;
+                chunk = level.getChunkSource().getChunkNow(cx, cz);
+            }
             if (chunk == null) {
                 continue;
             }
@@ -245,7 +297,7 @@ public final class ReconGrid {
             // through the sea - while OCEAN_FLOOR counts a leaf canopy as ground.
             int ground = Math.min(chunk.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, sx & 15, sz & 15),
                     chunk.getHeight(Heightmap.Types.OCEAN_FLOOR, sx & 15, sz & 15));
-            if (ground - LINK_MARGIN > y0 + dy * t) {
+            if (ground - config.terrainMargin() > y0 + dy * t) {
                 return false;
             }
         }

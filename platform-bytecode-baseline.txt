@@ -4268,6 +4268,7 @@ com.wf.wflib.recon.ReconSystem -> net.minecraft.network.codec.ByteBufCodecs
 com.wf.wflib.recon.ReconSystem -> net.minecraft.world.level.Explosion#center
 com.wf.wflib.recon.ReconSystem -> net.minecraft.world.level.Explosion#radius
 com.wf.wflib.recon.ReconSystem -> net.neoforged.bus.api.IEventBus#addListener
+com.wf.wflib.recon.ReconSystem -> net.neoforged.fml.ModContainer#registerConfig
 com.wf.wflib.recon.ReconSystem -> net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent
 com.wf.wflib.recon.ReconSystem -> net.neoforged.neoforge.common.NeoForge
 com.wf.wflib.recon.ReconSystem -> net.neoforged.neoforge.common.util.TriState
@@ -4301,6 +4302,8 @@ com.wf.wflib.recon.api.PortableJammerItem -> net.minecraft.world.item.ItemStack#
 com.wf.wflib.recon.api.PortableJammerItem -> net.minecraft.world.level.Level#getGameTime
 com.wf.wflib.recon.api.PortableJammerItem -> net.minecraft.world.level.Level#playSound
 com.wf.wflib.recon.api.PortableJammerItem -> net.neoforged.neoforge.registries.DeferredHolder
+com.wf.wflib.recon.api.ReconConfig -> net.neoforged.fml.config.ModConfig#getSpec
+com.wf.wflib.recon.api.ReconConfig -> net.neoforged.neoforge.common.ModConfigSpec
 com.wf.wflib.recon.api.ReconContent -> net.minecraft.core.component.DataComponentType
 com.wf.wflib.recon.api.ReconContent -> net.neoforged.neoforge.registries.DeferredHolder
 com.wf.wflib.recon.api.ReconHubBlockEntity -> net.minecraft.world.level.ChunkPos#<init>
@@ -4372,6 +4375,9 @@ com.wf.wflib.recon.debug.ReconDebug -> net.neoforged.neoforge.registries.Deferre
 com.wf.wflib.recon.example.ExampleCountermeasureProvider -> net.minecraft.world.entity.Entity#getTags
 com.wf.wflib.recon.example.ExampleSignatureProvider -> net.minecraft.world.entity.Entity#getTags
 com.wf.wflib.recon.example.decoy.DecoyTargetSource -> net.minecraft.world.level.Level#getGameTime
+com.wf.wflib.recon.gametest.NetworkLinkGameTest -> net.minecraft.gametest.framework.GameTest
+com.wf.wflib.recon.gametest.NetworkLinkGameTest -> net.neoforged.neoforge.gametest.PrefixGameTestTemplate
+com.wf.wflib.recon.gametest.NetworkLinkGameTest -> net.neoforged.neoforge.registries.DeferredHolder
 com.wf.wflib.recon.gametest.PdaTelemetryGameTest -> net.minecraft.gametest.framework.GameTest
 com.wf.wflib.recon.gametest.PdaTelemetryGameTest -> net.minecraft.gametest.framework.GameTestHelper#fail
 com.wf.wflib.recon.gametest.PdaTelemetryGameTest -> net.minecraft.world.item.ItemStack#<init>

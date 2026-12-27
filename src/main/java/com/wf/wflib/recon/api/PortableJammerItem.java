@@ -18,15 +18,12 @@ import java.util.List;
 
 /**
  * Carried RF jammer. On (use) and anywhere in the inventory: {@link Interference} RADAR area around the carrier
- * (radar returns x {@link #FACTOR}, datalinks with either end inside cut). Durability = seconds of charge; anvil +
+ * (radar returns x {@link ReconConfig} factor, datalinks with either end inside cut). Durability = charge; anvil +
  * redstone block recharges.
  */
 public class PortableJammerItem extends Item {
 
-    public static final int CHARGE_SECONDS = 180;
-    public static final double RADIUS = 32.0;
-    /** Radar range ~ rcs^1/4 => x0.1 reach (burn-through inside ~1/10 of normal range). */
-    public static final float FACTOR = 1.0e-4f;
+    public static final int CHARGE = 180;
 
     public PortableJammerItem(Properties properties) {
         super(properties);
@@ -53,10 +50,11 @@ public class PortableJammerItem extends Item {
         if (!(level instanceof ServerLevel server) || !on(stack)) {
             return;
         }
+        ReconConfig.Snapshot config = ReconConfig.get();
         long now = server.getGameTime();
         Interference.put(server, carrier.getUUID(), new Interference.Area(Band.RADAR, Interference.Scope.TARGET,
-                carrier.position(), RADIUS, FACTOR, now + 2, 0.0f));
-        if (now % 20 == 0) {
+                carrier.position(), config.jammerRadius(), config.jammerFactor(), now + 2, 0.0f));
+        if (now % config.jammerDrain() == 0) {
             stack.setDamageValue(stack.getDamageValue() + 1);
             if (stack.getDamageValue() >= stack.getMaxDamage() - 1) {
                 stack.set(ReconContent.ACTIVE.get(), false);

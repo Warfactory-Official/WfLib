@@ -1,5 +1,7 @@
 package com.wf.wflib.cam.api;
 
+import com.wf.wflib.recon.api.ReconLink;
+
 /**
  * One camera's state, as the wire carries it.
  *
@@ -36,7 +38,7 @@ public record CameraFeed(int feedId, byte kind, double x, double y, double z,
     /** Satellite spot ({@code SpotFeeds}): orthographic, straight down; fov = half-height in blocks. */
     public static final byte ORBITAL = 4;
     /** Link at or below => signal-loss card; a TV round stops obeying its operator. */
-    public static final float USABLE_LINK = 0.05f;
+    public static final float USABLE_LINK = ReconLink.USABLE;
 
     /** Ticks a client keeps drawing a feed after the last update before declaring signal loss. */
     public static final int STALE_TICKS = 40;

@@ -1,10 +1,10 @@
 package com.wf.wflib.pda.api;
 
-import com.wf.wflib.core.api.OrderedRegistry;
+import com.wf.wflib.recon.api.ReconConfig;
 import com.wf.wflib.recon.api.ReconNet;
 import com.wf.wflib.recon.api.ReconOwners;
 import com.wf.wflib.recon.api.GridNode;
-import com.wf.wflib.recon.api.ReconGrid;
+import com.wf.wflib.recon.api.ReconLink;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 
@@ -13,7 +13,7 @@ import java.util.Map;
 import java.util.UUID;
 
 /**
- * A PDA's link into its owner's recon net: ground = within {@link GridNode#linkRange()} of an online node of that
+ * A PDA's link into its owner's recon net: ground = within {@link GridNode#linkRange()} and {@link ReconConfig} {@code pdaRange} of an online node of that
  * net; relay = under the swath of an in-contact relay satellite on it. Own net only, no operator override. Cached
  * {@link #CACHE_TICKS} per player.
  */
@@ -21,15 +21,6 @@ public final class Uplink {
     public enum Link {
         NONE, GROUND, RELAY
     }
-
-    /** Something that carries a PDA's link from above (a relay satellite). */
-    @FunctionalInterface
-    public interface Relay {
-        boolean overhead(ServerLevel level, long netId, ServerPlayer player);
-    }
-
-    public static final OrderedRegistry<Relay> RELAYS =
-            OrderedRegistry.create("pda.uplink_relays");
 
     static final int CACHE_TICKS = 10;
     private static final Map<UUID, Cached> CACHE = new HashMap<>();
@@ -63,27 +54,11 @@ public final class Uplink {
     }
 
     static Link resolve(ServerLevel level, long netId, ServerPlayer player) {
-        ReconGrid grid = ReconNet.grid(level, netId);
-        if (grid != null) {
-            double x = player.getX();
-            double y = player.getEyeY();
-            double z = player.getZ();
-            for (GridNode node : grid.nodes()) {
-                if (!node.online()) {
-                    continue;
-                }
-                double dx = node.pos().getX() + 0.5 - x;
-                double dy = node.eyeY() - y;
-                double dz = node.pos().getZ() + 0.5 - z;
-                if (dx * dx + dy * dy + dz * dz <= node.linkRange() * node.linkRange()) {
-                    return Link.GROUND;
-                }
-            }
-        }
-        for (Relay relay : RELAYS.values()) {
-            if (relay.overhead(level, netId, player)) {
-                return Link.RELAY;
-            }
+        double range = ReconConfig.get().pdaRange();
+        ReconLink.Access access = ReconLink.access(level, netId, player.getEyePosition(),
+                range > 0 ? range : Double.MAX_VALUE, false, null);
+        if (access != null) {
+            return access.node() == null ? Link.RELAY : Link.GROUND;
         }
         return Link.NONE;
     }

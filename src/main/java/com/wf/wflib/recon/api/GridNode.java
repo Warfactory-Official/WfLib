@@ -20,9 +20,13 @@ public final class GridNode {
     private volatile int hops = -1;
     private volatile long uplink;
     private volatile int downstream;
+    private volatile long cluster;
     private int pendingHops = -1;
     private long pendingUplink;
     private int pendingDownstream;
+    private long pendingCluster;
+    private volatile boolean held;
+    private volatile boolean jamming;
 
     GridNode(long netId, BlockPos pos, double linkRange, double mastHeight, boolean root, String label, long gameTime) {
         this.id = pos.asLong();
@@ -89,6 +93,32 @@ public final class GridNode {
         return downstream;
     }
 
+    /**
+     * @return shared by exactly the online nodes that can pass a signal to each other; several hubs on one net need
+     *      not be connected.
+     */
+    public long cluster() {
+        return cluster;
+    }
+
+    /** Denies other networks their satellites overhead. */
+    public boolean jamming() {
+        return jamming;
+    }
+
+    void setJamming(boolean jamming) {
+        this.jamming = jamming;
+    }
+
+    /** Owner unloaded, not gone: no timeout until it refreshes or unregisters. */
+    void hold() {
+        this.held = true;
+    }
+
+    boolean held() {
+        return held;
+    }
+
     long lastRefresh() {
         return lastRefresh;
     }
@@ -99,6 +129,7 @@ public final class GridNode {
         this.root = root;
         this.label = label;
         this.lastRefresh = gameTime;
+        this.held = false;
     }
 
     long netId() {
@@ -130,9 +161,18 @@ public final class GridNode {
         this.pendingDownstream = 0;
     }
 
-    void route(int hops, long uplink) {
+    void route(int hops, long uplink, long cluster) {
         this.pendingHops = hops;
         this.pendingUplink = uplink;
+        this.pendingCluster = cluster;
+    }
+
+    long pendingCluster() {
+        return pendingCluster;
+    }
+
+    void joinCluster(long cluster) {
+        this.pendingCluster = cluster;
     }
 
     void addDownstream() {
@@ -150,6 +190,7 @@ public final class GridNode {
     void commitRoute() {
         this.uplink = pendingUplink;
         this.downstream = pendingDownstream;
+        this.cluster = pendingCluster;
         this.hops = pendingHops;
     }
 

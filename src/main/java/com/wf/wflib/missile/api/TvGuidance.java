@@ -1,5 +1,6 @@
 package com.wf.wflib.missile.api;
 
+import com.wf.wflib.recon.api.ReconOwners;
 import com.wf.wflib.pda.api.Pda;
 import com.wf.wflib.cam.api.Datalink;
 import com.wf.wflib.cam.api.CameraNet;
@@ -47,7 +48,7 @@ public final class TvGuidance {
     private static boolean linked(ServerPlayer player, MissileEntity missile) {
         CameraSpec spec = missile.seeker().spec();
         return spec != null && Datalink.usable(Datalink.quality(player.serverLevel(), spec, player.getEyePosition(),
-                missile, missile.position()));
+                missile, missile.position(), ReconOwners.owningEntity(player)));
     }
 
     /** @return unit line of sight the operator is ordering, or null with nobody (entitled, in range) on the stick. */

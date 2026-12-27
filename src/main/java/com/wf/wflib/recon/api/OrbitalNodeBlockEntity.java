@@ -15,7 +15,6 @@ import com.wf.wflib.platform.nbt.Nbt;
 
 public abstract class OrbitalNodeBlockEntity extends BlockEntity implements ReconBound, NamedNode {
 
-    public static final double LINK_RANGE = 128.0;
     private static final int RESOLVE_INTERVAL = 100;
 
     @Nullable
@@ -32,6 +31,10 @@ public abstract class OrbitalNodeBlockEntity extends BlockEntity implements Reco
 
     protected abstract String nodeLabel();
 
+    protected boolean jams() {
+        return false;
+    }
+
     protected boolean nodeActive() {
         return true;
     }
@@ -43,7 +46,7 @@ public abstract class OrbitalNodeBlockEntity extends BlockEntity implements Reco
         if (--this.resolveIn <= 0) {
             long fallback = ReconNet.netId(ReconOwners.owningAt(sl, this.worldPosition));
             long resolved = this.bound != null ? SourceIds.of(this.bound)
-                    : HubIndex.netFor(sl, this.worldPosition, LINK_RANGE * ReconGrid.MAX_HOPS, fallback);
+                    : HubIndex.netFor(sl, this.worldPosition, ReconConfig.get().stationRange() * ReconConfig.get().maxHops(), fallback);
             if (resolved != this.netId) {
                 ReconNet.unregisterNode(sl, this.worldPosition, this.netId);
                 this.netId = resolved;
@@ -51,10 +54,12 @@ public abstract class OrbitalNodeBlockEntity extends BlockEntity implements Reco
             this.resolveIn = RESOLVE_INTERVAL;
         }
         if (nodeActive()) {
-            GridNode held = ReconNet.touchNode(sl, this.node, this.worldPosition, netId(), LINK_RANGE, 0.0, false,
+            GridNode held = ReconNet.touchNode(sl, this.node, this.worldPosition, netId(),
+                    ReconConfig.get().stationRange(), ReconConfig.get().stationMast(), false,
                     this.name.isEmpty() ? nodeLabel() : this.name);
             if (held != null) {
                 this.node = held;
+                held.setJamming(jams());
             } else {
                 ChunkTicketOps.run(sl, this::enlist);
             }
@@ -66,7 +71,8 @@ public abstract class OrbitalNodeBlockEntity extends BlockEntity implements Reco
 
     private void enlist() {
         if (!this.isRemoved() && this.level instanceof ServerLevel sl && nodeActive()) {
-            this.node = ReconNet.registerNode(sl, this.worldPosition, netId(), LINK_RANGE, 0.0, false,
+            this.node = ReconNet.registerNode(sl, this.worldPosition, netId(),
+                    ReconConfig.get().stationRange(), ReconConfig.get().stationMast(), false,
                     this.name.isEmpty() ? nodeLabel() : this.name);
         }
     }

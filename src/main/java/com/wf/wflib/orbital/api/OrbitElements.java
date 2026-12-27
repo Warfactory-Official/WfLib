@@ -19,7 +19,8 @@ import com.wf.wflib.platform.nbt.Nbt;
  * @param phase where along the track the bird was at {@code epoch}, in revolutions. 0.5 puts it exactly
  *      over {@code (trackX, trackZ)}, which is what a launch from a point uses.
  * @param periodTicks ticks for one revolution. With {@link #TRACK_LENGTH} fixed, this is the ground speed.
- * @param driftPerPass blocks the track slides sideways each revolution. Zero would re-image one strip forever.
+ * @param driftPerPass blocks the track slides sideways each revolution, wrapping within {@link #TRACK_LENGTH}
+ *      centred on the reference point. Zero would re-image one strip forever.
  */
 public record OrbitElements(long epoch, double altitude, double trackX, double trackZ,
                             double heading, double phase, double periodTicks, double driftPerPass) {
@@ -60,7 +61,7 @@ public record OrbitElements(long epoch, double altitude, double trackX, double t
         double revs = revolutions(gameTime);
         double pass = Math.floor(revs);
         double along = (revs - pass - 0.5) * TRACK_LENGTH;
-        double side = pass * driftPerPass;
+        double side = Mth.positiveModulo(pass * driftPerPass + TRACK_LENGTH / 2, TRACK_LENGTH) - TRACK_LENGTH / 2;
         double cos = Math.cos(heading);
         double sin = Math.sin(heading);
         return new Vec3(trackX + cos * along - sin * side, altitude, trackZ + sin * along + cos * side);
