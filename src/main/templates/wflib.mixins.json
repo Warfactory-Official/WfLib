@@ -54,6 +54,7 @@
     "testkit.MixinGameTestServer",
     "physics.MixinEntityDeck",
     "physics.MixinLevelRegionIndexTickEnd",
+    "physics.MixinRegionPassTickEnd",
     "physics.MixinLevelChunkCollision",
     "physics.MixinLivingEntityDeck",
     "physics.MixinPlayerDeck",
