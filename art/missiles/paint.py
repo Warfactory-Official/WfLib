@@ -185,7 +185,6 @@ def marks(s, a, n, hull, mark, dark, xs, shoulder):
 
 def paint(s):
     ppb = density(s)
-    # Block atlas: a side that is no multiple of 16 costs every block its mipmaps.
     w, h = max(48, 16*round(s.length*ppb/16)), max(32, 16*round(pi*s.diameter*ppb/.75/16))
     n, a, rng = h*3//4, np.zeros((h, w, 3)), np.random.default_rng(crc32(s.skin.encode()))
     X, Y = (lambda u: round(u*w/512)), (lambda v: round(v*h/256))
