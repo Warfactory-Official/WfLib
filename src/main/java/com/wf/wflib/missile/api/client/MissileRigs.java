@@ -36,6 +36,7 @@ import com.wf.wflib.platform.ids.Ids;
 public final class MissileRigs {
     /** The spin clip: every rotor turning, at its own signed multiple of the reference speed. */
     private static final String SPIN = "spin";
+    private static final String STOW = "stow";
 
     private static final Map<ResourceLocation, Entry> MISSILES = new ConcurrentHashMap<>();
 
@@ -83,10 +84,11 @@ public final class MissileRigs {
                 return current;
             }
             GltfAnimation spin = model.animation(SPIN);
+            GltfAnimation stow = model.animation(STOW);
             current = new Rig(model,
                     spin == null || rotorReference <= 0.0f ? null
                             : AnimationDrive.cyclic(spin, 360.0f / rotorReference),
-                    null, null);
+                    stow == null ? null : AnimationDrive.ranged(stow, 10.0f, 2.0f), null);
             rig = current;
             return current;
         }
@@ -97,7 +99,7 @@ public final class MissileRigs {
     private static GemRenderGltfModel buildMissile(ResourceLocation id, ResourceLocation body,
                                                    List<Rotor> rotors, float rotorReference)
             throws IOException {
-        ObjModelJson hull = ObjModelJson.read(body);
+        ObjModelJson hull = ObjModelJson.readFlight(body);
         Map<ResourceLocation, Material> materials = new HashMap<>();
         Material hullMaterial = materials.computeIfAbsent(hull.texture(), MissileRigs::material);
 
@@ -113,15 +115,32 @@ public final class MissileRigs {
                     .model());
         }
 
+        Map<String, RigGeometry> parts = new LinkedHashMap<>(groups(hull));
+        List<ObjModelJson.Hinge> hinges = hull.hinges();
+        int[] folds = new int[hinges.size()];
+        for (int i = 0; i < folds.length; i++) {
+            Vector3f pivot = hinges.get(i).pivot();
+            folds[i] = rig.bone(hinges.get(i).part(), root, pivot.x, pivot.y, pivot.z);
+        }
         NodeTable table = rig.table();
-
-        rig.attachAll(root, groups(hull), null);
+        Map<String, GltfAnimation> clips = new LinkedHashMap<>();
+        if (folds.length > 0) {
+            PoseDriver[] stow = new PoseDriver[folds.length];
+            for (int i = 0; i < folds.length; i++) {
+                ObjModelJson.Hinge hinge = hinges.get(i);
+                Vector3f axis = hinge.axis();
+                rig.attach(folds[i], parts, hinge.part());
+                parts.remove(hinge.part());
+                stow[i] = NodeSpin.about(table, folds[i], axis.x, axis.y, axis.z, hinge.degrees() / 360.0f);
+            }
+            clips.put(STOW, GltfAnimation.procedural(STOW, 1.0f, stow));
+        }
+        rig.attachAll(root, parts, null);
         for (int i = 0; i < rotorSlots.length; i++) {
             rig.attachAll(rotorSlots[i], groups(rotorParts[i]),
                     partMaterial(materials, rotorParts[i], hull));
         }
 
-        Map<String, GltfAnimation> clips = new LinkedHashMap<>();
         if (!rotors.isEmpty() && rotorReference > 0.0f) {
             List<PoseDriver> spin = new ArrayList<>(rotors.size());
             for (int i = 0; i < rotors.size(); i++) {

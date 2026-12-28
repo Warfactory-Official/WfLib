@@ -50,6 +50,7 @@ public class MissileVisual extends AbstractEntityVisual<Projectile> implements D
     private static final float HEADING_SMOOTHING = 0.3f;
 
     private static final int SPIN_LAYER = 0;
+    private static final int WING_LAYER = 1;
 
     /** Model-space bound as last posed; {@code bounded} = posed at least once. */
     private final Vector4f bound = new Vector4f();
@@ -71,8 +72,8 @@ public class MissileVisual extends AbstractEntityVisual<Projectile> implements D
     private final Vector3f headingScratch = new Vector3f();
     private final Matrix4f pose = new Matrix4f();
     private final BlockPos.MutableBlockPos lightPos = new BlockPos.MutableBlockPos();
-    private final GltfAnimation[] layers = new GltfAnimation[1];
-    private final float[] times = new float[1];
+    private final GltfAnimation[] layers = new GltfAnimation[2];
+    private final float[] times = new float[2];
     /**
      * Light at the missile's block, resampled once a tick rather than once a frame: it is a chunk lookup, and
      * nothing feeding it changes faster than a tick.
@@ -105,11 +106,11 @@ public class MissileVisual extends AbstractEntityVisual<Projectile> implements D
         this.attitude = MissileAttitudes.get(MissileModels.attitudeId(modelId));
         this.scale = MissileModels.scale(modelId);
 
-        prevX = entity.getX();
-        prevY = entity.getY();
-        prevZ = entity.getZ();
+        prevX = curX = entity.getX();
+        prevY = curY = entity.getY();
+        prevZ = curZ = entity.getZ();
 
-        this.lastPosTick = entity.tickCount;
+        this.lastPosTick = entity.tickCount - 1;
 
         updatePosition(0.0f);
     }
@@ -257,6 +258,12 @@ public class MissileVisual extends AbstractEntityVisual<Projectile> implements D
                 .clip();
         times[SPIN_LAYER] = current.spin() == null ? 0.0f : current.spin()
                 .timeAt(entity.tickCount + partialTick);
+
+        // The unposed mesh is fully extended. Hold the final pose without evaluating a clip.
+        float fold = current.stow() != null && entity instanceof MissileEntity missile
+                ? current.stow().timeAt(missile.launchAge(partialTick)) : 0.0f;
+        layers[WING_LAYER] = fold > 0 ? current.stow().clip() : null;
+        times[WING_LAYER] = fold * fold * (3.0f - 2.0f * fold);
 
         GemRenderGltfModel gltf = current.model();
         PoseCache.Pose posed = PoseCache.getInstance()

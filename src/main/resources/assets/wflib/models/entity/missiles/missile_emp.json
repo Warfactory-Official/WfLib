@@ -1,0 +1,42 @@
+{
+  "loader": "neoforge:obj",
+  "emissive_ambient": false,
+  "model": "wflib:raw_models/missiles/missile_emp.obj",
+  "flip_v": true,
+  "automatic_culling": false,
+  "textures": {
+    "missile_texture": "wflib:models/missiles/missile_emp",
+    "particle": "wflib:models/missiles/missile_emp"
+  },
+  "flight_model": "wflib:raw_models/missiles/missile_emp_flight.obj",
+  "hinges": [
+    {
+      "part": "wing_left",
+      "pivot": [
+        -0.439,
+        5.13,
+        0
+      ],
+      "axis": [
+        0,
+        0,
+        1
+      ],
+      "degrees": 56
+    },
+    {
+      "part": "wing_right",
+      "pivot": [
+        0.439,
+        5.13,
+        0
+      ],
+      "axis": [
+        0,
+        0,
+        1
+      ],
+      "degrees": -56
+    }
+  ]
+}

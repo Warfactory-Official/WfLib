@@ -3,8 +3,9 @@
   "emissive_ambient": false,
   "model": "wflib:raw_models/missiles/missilethermo.obj",
   "flip_v": true,
+  "automatic_culling": false,
   "textures": {
-    "missile_texture": "wflib:models/missiles/v2_rocket",
-    "particle": "wflib:models/missiles/v2_rocket"
+    "missile_texture": "wflib:models/missiles/missilethermo",
+    "particle": "wflib:models/missiles/missilethermo"
   }
 }

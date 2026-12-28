@@ -1,6 +1,8 @@
 package com.wf.wflib.missile.client;
 
 import com.wf.wflib.missile.api.MissileEntity;
+import com.wf.wflib.missile.api.MissileModels;
+import net.minecraft.resources.ResourceLocation;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
@@ -15,9 +17,10 @@ import com.wf.wflib.fx.api.FlywheelEffectManager;
 import com.wf.wflib.fx.api.InstancedTrailEffect;
 import com.wf.wflib.core.api.WFLib;
 
-/** Gives every missile a Flywheel-instanced exhaust trail as it appears on the client. */
+/** Attaches Flywheel exhaust trails to missiles on the client. */
 @EventBusSubscriber(modid = WFLib.MODID, value = Dist.CLIENT)
 public final class MissileTrailHandler {
+    private static final ResourceLocation SHAHED_136 = MissileModels.rl("shahed");
 
     /**
      * Weak so a level unload drops anything still queued without this handler tracking the level.
@@ -48,6 +51,8 @@ public final class MissileTrailHandler {
 
             if (missile.isRemoved() || !missile.isAlive()) continue;
 
+            // Wait for the synced model before excluding the propeller-driven L-16.
+            if (SHAHED_136.equals(missile.getModelId())) continue;
             FlywheelEffectManager.spawn(new InstancedTrailEffect(missile));
         }
     }

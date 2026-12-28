@@ -3,8 +3,10 @@
   "emissive_ambient": false,
   "model": "wflib:raw_models/missiles/missile_atgm.obj",
   "flip_v": true,
+  "automatic_culling": false,
   "textures": {
     "missile_texture": "wflib:models/missiles/missile_atgm",
     "particle": "wflib:models/missiles/missile_atgm"
-  }
+  },
+  "flight_model": "wflib:raw_models/missiles/missile_atgm_flight.obj"
 }

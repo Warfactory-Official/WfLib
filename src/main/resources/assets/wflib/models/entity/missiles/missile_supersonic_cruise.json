@@ -1,0 +1,70 @@
+{
+  "loader": "neoforge:obj",
+  "emissive_ambient": false,
+  "model": "wflib:raw_models/missiles/missileneon.obj",
+  "flip_v": true,
+  "automatic_culling": false,
+  "textures": {
+    "missile_texture": "wflib:models/missiles/missileneon",
+    "particle": "wflib:models/missiles/missileneon"
+  },
+  "flight_model": "wflib:raw_models/missiles/missileneon_flight.obj",
+  "hinges": [
+    {
+      "part": "fold_0",
+      "pivot": [
+        0.608112,
+        0,
+        -0.608112
+      ],
+      "axis": [
+        0,
+        1,
+        0
+      ],
+      "degrees": 112
+    },
+    {
+      "part": "fold_1",
+      "pivot": [
+        -0.608112,
+        0,
+        -0.608112
+      ],
+      "axis": [
+        0,
+        1,
+        0
+      ],
+      "degrees": 112
+    },
+    {
+      "part": "fold_2",
+      "pivot": [
+        -0.608112,
+        0,
+        0.608112
+      ],
+      "axis": [
+        0,
+        1,
+        0
+      ],
+      "degrees": 112
+    },
+    {
+      "part": "fold_3",
+      "pivot": [
+        0.608112,
+        0,
+        0.608112
+      ],
+      "axis": [
+        0,
+        1,
+        0
+      ],
+      "degrees": 112
+    }
+  ]
+}

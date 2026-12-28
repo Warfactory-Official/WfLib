@@ -261,7 +261,7 @@ public final class MissileSystem implements WFSystem {
     }
 
     private static void defineModels() {
-        // Base airframes (each has its own hand-authored model json = OBJ + default skin).
+        // Base airframes and payload variants. See art/missiles.
         MissileModels.register("abm", "missile_abm");
         MissileModels.register("atlas", "missile_atlas");
         MissileModels.register("booster", "missilebooster");
@@ -273,10 +273,12 @@ public final class MissileSystem implements WFSystem {
         MissileModels.register("neon", "missileneon");
         MissileModels.register("shuttle", "missile_shuttle");
         MissileModels.register("stealth", "missile_stealth");
+        MissileModels.attitude("stealth", "drone");
         MissileModels.register("strong", "missile_strong");
         MissileModels.register("taint", "missiletaint");
         MissileModels.register("thermo", "missilethermo");
         MissileModels.register("v2", "missile_v2");
+        MissileModels.attitude("v2", "drone");
 
         MissileModels.register("v2_bunker", "missile_v2_bu");
         MissileModels.register("v2_cluster", "missile_v2_cl");
@@ -297,18 +299,30 @@ public final class MissileSystem implements WFSystem {
         MissileModels.register("huge_cluster", "missile_huge_cl");
         MissileModels.register("huge_incendiary", "missile_huge_inc");
 
-        // Air-launched, pylon-sized: tools/small_airframes.py.
+        // Generic pylon models retained for other ordnance and add-ons.
         MissileModels.register("atgm", "missile_atgm");
         MissileModels.register("guided_rocket", "missile_guided_rocket");
-        // tools/rocket_lathe.py
-        MissileModels.register("fim92", "missile_fim92");
-        MissileModels.register("9m32m", "missile_9m32m");
-        MissileModels.register("fgm148", "missile_fgm148");
 
         MissileModels.register("atlas_doomsday", "missile_atlas_doomsday");
         MissileModels.register("atlas_doomsday_weathered", "missile_atlas_doomsday_weathered");
         MissileModels.register("atlas_tectonic", "missile_atlas_tectonic");
         MissileModels.register("atlas_thermo", "missile_atlas_thermo");
+
+        MissileModels.register("nerve", "missile_nerve");
+        MissileModels.register("agent_orange", "missile_agent_orange");
+        MissileModels.register("supersonic_cruise", "missile_supersonic_cruise");
+        MissileModels.register("emp", "missile_emp");
+        MissileModels.register("gmlrs", "missile_gmlrs");
+        MissileModels.register("gmlrs_aw", "missile_gmlrs_aw");
+        MissileModels.register("atacms", "missile_atacms");
+        MissileModels.register("torpedo", "missile_torpedo");
+        MissileModels.register("torpedo_bottom", "missile_torpedo_bottom");
+        MissileModels.register("torpedo_fast", "missile_torpedo_fast");
+        MissileModels.register("interceptor_supersonic", "missile_abm_supersonic");
+        MissileModels.register("interceptor_hypersonic", "missile_abm_hypersonic");
+        MissileModels.register("fim92", "missile_fim_92");
+        MissileModels.register("9m32m", "missile_9m32m");
+        MissileModels.register("fgm148", "missile_fgm_148");
 
         MissileModels.register("shahed", "shahed_body");
         MissileModels.rotor("shahed", "shahed_prop", Axis.Y, SHAHED_ROTOR_SPEED);

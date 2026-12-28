@@ -105,6 +105,9 @@ public class MissileEntity extends Projectile implements OBBEntity, InterceptTar
             SynchedEntityData.defineId(MissileEntity.class, EntityDataSerializers.BOOLEAN);
     private static final EntityDataAccessor<Vector3f> DUD_HEADING =
             SynchedEntityData.defineId(MissileEntity.class, EntityDataSerializers.VECTOR3);
+    private static final EntityDataAccessor<Boolean> STOWED =
+            SynchedEntityData.defineId(MissileEntity.class, EntityDataSerializers.BOOLEAN);
+    private static final int SPRING_TICKS = 10;
 
     private final MissileFlight flight = new MissileFlight(this);
     private final MissileMotor motor = new MissileMotor(this);
@@ -142,6 +145,7 @@ public class MissileEntity extends Projectile implements OBBEntity, InterceptTar
     /** Target height unknown at launch (map point): snapped to the surface once its chunk loads. */
     private boolean groundTarget;
     private boolean leavingWorld;
+    private boolean springing;
 
     public MissileEntity(EntityType<? extends Projectile> type, Level level) {
         super(type, level);
@@ -196,6 +200,9 @@ public class MissileEntity extends Projectile implements OBBEntity, InterceptTar
             // AABB wraps the oriented model each frame: culling / F3+B.
             this.refitBounds();
             return;
+        }
+        if (this.tickCount >= SPRING_TICKS && this.isStowed()) {
+            this.setStowed(false);
         }
         if (this.groundTarget) {
             this.snapGroundTarget();
@@ -543,6 +550,29 @@ public class MissileEntity extends Projectile implements OBBEntity, InterceptTar
         builder.define(DOWNED_ROLL, 0.0f);
         builder.define(DUD, false);
         builder.define(DUD_HEADING, new Vector3f(0.0f, 1.0f, 0.0f));
+        builder.define(STOWED, false);
+    }
+
+    /** Fresh launch: folded parts spring open. Ghosts, reloaded and re-entering rounds stay open. */
+    void setStowed(boolean stowed) {
+        this.entityData.set(STOWED, stowed);
+    }
+
+    public boolean isStowed() {
+        return this.entityData.get(STOWED);
+    }
+
+    @Override
+    public void onSyncedDataUpdated(EntityDataAccessor<?> key) {
+        super.onSyncedDataUpdated(key);
+        if (STOWED.equals(key) && this.entityData.get(STOWED)) {
+            this.springing = true;
+        }
+    }
+
+    /** Ticks since launch, infinite once the folded parts are open. */
+    public float launchAge(float partialTick) {
+        return this.springing && !this.isDud() ? this.tickCount + partialTick : Float.POSITIVE_INFINITY;
     }
 
     private record ModelRef(String raw, ResourceLocation id) {

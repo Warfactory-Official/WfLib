@@ -1,11 +1,42 @@
 {
   "loader": "neoforge:obj",
   "emissive_ambient": false,
-  "model": "wflib:raw_models/missiles/missile_v2.obj",
+  "model": "wflib:raw_models/missiles/missile_v2_decoy.obj",
   "flip_v": true,
   "automatic_culling": false,
   "textures": {
     "missile_texture": "wflib:models/missiles/missile_v2_decoy",
     "particle": "wflib:models/missiles/missile_v2_decoy"
-  }
+  },
+  "flight_model": "wflib:raw_models/missiles/missile_v2_decoy_flight.obj",
+  "hinges": [
+    {
+      "part": "wing_left",
+      "pivot": [
+        -0.303,
+        3.259,
+        0
+      ],
+      "axis": [
+        0,
+        0,
+        1
+      ],
+      "degrees": 42
+    },
+    {
+      "part": "wing_right",
+      "pivot": [
+        0.303,
+        3.259,
+        0
+      ],
+      "axis": [
+        0,
+        0,
+        1
+      ],
+      "degrees": -42
+    }
+  ]
 }

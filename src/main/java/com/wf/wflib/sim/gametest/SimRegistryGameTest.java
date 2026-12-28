@@ -84,6 +84,8 @@ public class SimRegistryGameTest {
             wrong = "phase " + back.flight().getPhase() + " armed " + back.fuze().isArmed();
         } else if (back.position().distanceTo(at.add(10.0, 0.0, 0.0)) > 1.0E-6) {
             wrong = "pos " + back.position();
+        } else if (!m.isStowed() || back.isStowed()) {
+            wrong = "stowed " + m.isStowed() + " -> " + back.isStowed();
         }
         if (wrong != null) {
             helper.fail("round trip lost " + wrong);

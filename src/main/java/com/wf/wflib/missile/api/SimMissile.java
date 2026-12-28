@@ -294,6 +294,7 @@ public final class SimMissile {
                 .flightSoundSpeedPitch(this.flightSoundSpeedPitch);
 
         MissileEntity m = b.build();
+        m.setStowed(false);
         m.setUUID(this.id);
         m.moveTo(spawnPos.x, spawnPos.y, spawnPos.z, m.getYRot(), m.getXRot());
         return m;

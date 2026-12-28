@@ -7,5 +7,36 @@
   "textures": {
     "missile_texture": "wflib:models/missiles/v2_rocket",
     "particle": "wflib:models/missiles/v2_rocket"
-  }
+  },
+  "flight_model": "wflib:raw_models/missiles/missile_v2_flight.obj",
+  "hinges": [
+    {
+      "part": "wing_left",
+      "pivot": [
+        -0.307,
+        3.342,
+        0
+      ],
+      "axis": [
+        0,
+        0,
+        1
+      ],
+      "degrees": 85
+    },
+    {
+      "part": "wing_right",
+      "pivot": [
+        0.307,
+        3.342,
+        0
+      ],
+      "axis": [
+        0,
+        0,
+        1
+      ],
+      "degrees": -85
+    }
+  ]
 }

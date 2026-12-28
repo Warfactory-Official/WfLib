@@ -472,6 +472,7 @@ public final class MissileBuilder {
 
     public MissileEntity build() {
         MissileEntity missile = new MissileEntity(this.type, this.level);
+        missile.setStowed(true);
         MissileFlight flight = missile.flight();
         flight.cruiseMode = this.cruiseMode;
         flight.setMedium(this.medium);
