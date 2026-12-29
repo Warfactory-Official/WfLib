@@ -3,13 +3,12 @@ package com.wf.wflib.mist.client;
 import com.wf.gemrender.particle.ParticleBuffer;
 import com.wf.gemrender.particle.ParticleEmitter;
 import com.wf.gemrender.particle.ParticleOptics;
-import com.wf.wflib.fx.api.ParticleLight;
 import net.minecraft.client.renderer.LightTexture;
-import com.wf.wflib.mist.api.MistEntity;
 import dev.engine_room.flywheel.api.visual.EffectVisual;
 import dev.engine_room.flywheel.api.visualization.VisualizationContext;
 import net.minecraft.util.Mth;
 import net.minecraft.world.level.Level;
+import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
@@ -39,8 +38,7 @@ public class InstancedMistEffect implements WFFlywheelEffect {
     /** Live effects, client thread. */
     private static final List<InstancedMistEffect> LIVE = new ArrayList<>();
 
-    private final Level level;
-    private final MistEntity source;
+    private final GasVolumeCluster source;
     private final ParticleEmitter emitter;
     private final int style;
 
@@ -49,34 +47,23 @@ public class InstancedMistEffect implements WFFlywheelEffect {
     /** Fractional emission carried between ticks. */
     private double owed;
 
-    private boolean sourceGone = false;
-
-    public InstancedMistEffect(MistEntity source) {
-        this.level = source.level();
+    public InstancedMistEffect(GasVolumeCluster source) {
         this.source = source;
 
-        AABB box = source.getBoundingBox();
-        double mx = (box.minX + box.maxX) * 0.5;
-        double my = (box.minY + box.maxY) * 0.5;
-        double mz = (box.minZ + box.maxZ) * 0.5;
-
-        int packed = ParticleLight.surface(source.level(), mx, my, mz);
-        int tint = MistClientFX.tintFor(source);
-        int blockLight = LightTexture.block(packed);
-        int skyLight = LightTexture.sky(packed);
-
+        AABB box = source.bounds();
+        Vec3 center = box.getCenter();
+        int packed = source.packedLight();
         int capacity = (int) Math.ceil(emitFor(box) * (LIFE_TICKS_MIN + LIFE_TICKS_JITTER) * RING_HEADROOM) + 1;
-        style = WFParticleStyles.mist(tint, blockLight, skyLight);
-        emitter = ParticleEmitter.create(style, capacity, mx, my, mz);
+        style = WFParticleStyles.mist(source.rgb, LightTexture.block(packed), LightTexture.sky(packed));
+        emitter = ParticleEmitter.create(style, capacity, center.x, center.y, center.z);
         LIVE.add(this);
     }
 
-    /** Live effect whose cell holds {@code at}; null => none. */
+    /** Live effect whose gas holds {@code at}; null => none. */
     @Nullable
     static InstancedMistEffect containing(Vec3 at) {
         for (InstancedMistEffect effect : LIVE) {
-            if (!effect.sourceGone && effect.source.getBoundingBox()
-                    .contains(at)) {
+            if (!effect.source.gone() && effect.source.contains(at)) {
                 return effect;
             }
         }
@@ -86,8 +73,8 @@ public class InstancedMistEffect implements WFFlywheelEffect {
     /** {@code box} grown by every live cell of the same style touching {@code near}. */
     static AABB cloud(AABB box, int style, AABB near) {
         for (InstancedMistEffect effect : LIVE) {
-            AABB cell = effect.source.getBoundingBox();
-            if (effect.style == style && !effect.sourceGone && cell.intersects(near)) {
+            AABB cell = effect.source.bounds();
+            if (effect.style == style && !effect.source.gone() && cell.intersects(near)) {
                 box = box.minmax(cell);
             }
         }
@@ -100,7 +87,7 @@ public class InstancedMistEffect implements WFFlywheelEffect {
 
     /** Steady-state density = emission rate x mean life / cell volume. */
     float extinction(float[] spriteAlpha) {
-        AABB box = source.getBoundingBox();
+        AABB box = source.bounds();
         if (!box.equals(opticsBox)) {
             double volume = box.getXsize() * box.getYsize() * box.getZsize();
             float density = (float) (emitFor(box) * MEAN_LIFE_TICKS / volume);
@@ -123,7 +110,7 @@ public class InstancedMistEffect implements WFFlywheelEffect {
 
     @Override
     public LevelAccessor level() {
-        return level;
+        return source.level();
     }
 
     @Override
@@ -133,33 +120,34 @@ public class InstancedMistEffect implements WFFlywheelEffect {
 
     @Override
     public void tickEffect() {
-        if (source.isRemoved() || !source.isAlive()) {
-            sourceGone = true;
+        source.tickEffect();
+        if (source.gone()) {
             return;
         }
 
-        AABB box = source.getBoundingBox();
-        owed += emitFor(box);
-        int emit = (int) owed;
-        owed -= emit;
-
-        for (int i = 0; i < emit; i++) {
-            double x = box.minX + level.random.nextDouble() * (box.maxX - box.minX);
-            double y = box.minY + level.random.nextDouble() * (box.maxY - box.minY);
-            double z = box.minZ + level.random.nextDouble() * (box.maxZ - box.minZ);
-
-            emitter.spawn(x, y, z,
-                    0.0, 0.4, 0.0,
-                    (LIFE_TICKS_MIN + level.random.nextInt(LIFE_TICKS_JITTER)) / 20F,
-                    BASE_SIZE,
-                    level.random.nextFloat() * Mth.TWO_PI,
-                    1.0F);
+        RandomSource random = ((Level) source.level()).random;
+        double[] boxes = source.boxes();
+        for (int b = 0; b < boxes.length; b += 6) {
+            owed += (boxes[b + 3] - boxes[b]) * (boxes[b + 4] - boxes[b + 1]) * (boxes[b + 5] - boxes[b + 2])
+                    * PARTICLE_DENSITY;
+            int emit = Math.min((int) owed, MAX_EMIT);
+            owed -= (int) owed;
+            for (int i = 0; i < emit; i++) {
+                emitter.spawn(Mth.lerp(random.nextDouble(), boxes[b], boxes[b + 3]),
+                        Mth.lerp(random.nextDouble(), boxes[b + 1], boxes[b + 4]),
+                        Mth.lerp(random.nextDouble(), boxes[b + 2], boxes[b + 5]),
+                        0.0, 0.4, 0.0,
+                        (LIFE_TICKS_MIN + random.nextInt(LIFE_TICKS_JITTER)) / 20F,
+                        BASE_SIZE,
+                        random.nextFloat() * Mth.TWO_PI,
+                        1.0F);
+            }
         }
     }
 
     @Override
     public boolean isExpired() {
-        return sourceGone && emitter.isIdle();
+        return source.gone() && emitter.isIdle();
     }
 
     @Override

@@ -58,6 +58,18 @@ public final class Nbt {
         return tag.getAllKeys();
     }
 
+    public static void remove(CompoundTag tag, String key) {
+        tag.remove(key);
+    }
+
+    public static void putIntArray(CompoundTag tag, String key, int[] value) {
+        tag.putIntArray(key, value);
+    }
+
+    public static void putLongArray(CompoundTag tag, String key, long[] value) {
+        tag.putLongArray(key, value);
+    }
+
     public static void putUUID(CompoundTag tag, String key, UUID value) {
         tag.putUUID(key, value);
     }

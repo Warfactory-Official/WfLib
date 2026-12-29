@@ -18,7 +18,8 @@ public interface UniformDecay {
     private static UniformDecay choose() {
         VectorBackend backend = VectorApi.backend();
         // UniformDecayVector first loads inside this branch; see VectorApi's linkage contract.
-        if (backend.arithmetic() && backend.masks()) {
+        // Graal boxes this kernel.
+        if (backend == VectorBackend.C2) {
             try {
                 return new UniformDecayVector();
             } catch (Throwable t) {

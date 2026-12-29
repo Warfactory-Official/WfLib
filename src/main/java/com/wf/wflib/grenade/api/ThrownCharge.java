@@ -1,7 +1,6 @@
 package com.wf.wflib.grenade.api;
 
 import com.wf.wflib.core.api.HitRouter;
-import com.wf.wflib.mist.api.MistEntity;
 import com.wf.wflib.geom.api.OBBEntity;
 import com.wf.wflib.geom.api.HostFrame;
 import com.wf.wflib.geom.api.OBB;
@@ -96,8 +95,6 @@ public class ThrownCharge extends Projectile implements WarheadCarrier, IEntityW
     private int phaseAge;
     @Nullable
     private UUID hostUuid;
-    /** Server: cells of the last smoke stage; next stage replaces them. Not saved. */
-    List<MistEntity> smokeCells = List.of();
     /** Client-only debris (a released spoon): ticks to live; 0 = a real charge. */
     private int debrisLife;
     private static final java.util.concurrent.atomic.AtomicInteger DEBRIS_IDS =

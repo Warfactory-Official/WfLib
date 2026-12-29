@@ -2,7 +2,9 @@ package com.wf.wflib.grenade.gametest;
 
 import com.wf.wflib.grenade.api.ChargeSpec;
 import com.wf.wflib.fire.api.FireLingeringEntity;
-import com.wf.wflib.mist.api.MistEntity;
+import com.wf.wflib.gas.api.VolatileApi;
+import com.wf.wflib.mist.api.MistGases;
+import com.wf.wflib.mist.api.WFFluids;
 import com.wf.wflib.fire.api.FireType;
 import com.wf.wflib.grenade.Dazed;
 import com.wf.wflib.grenade.api.GrenadeWarheads;
@@ -67,7 +69,7 @@ public class GrenadeGameTest {
             level.setBlockAndUpdate(p, Blocks.AIR.defaultBlockState());
         }
         for (var e : level.getEntities((Entity) null,
-                new AABB(o).inflate(12), e -> !(e instanceof Player))) {
+                new AABB(o).inflate(4, 8, 4), e -> !(e instanceof Player))) {
             e.discard();
         }
     }
@@ -191,16 +193,19 @@ public class GrenadeGameTest {
         ThrownCharge c = drop(level, top.add(0, 0.2, 0), Vec3.ZERO,
                 spec(GrenadeWarheads.FRAG, 1, 0.3f, false, false));
         c.tick();
-        boolean dead = !open.isAlive() || open.getHealth() <= 0;
-        float coveredHealth = covered.getHealth();
-        clear(helper, 112);
-        // Blast pressure wraps the wall; one fragment would be >= 5.
-        if (!dead || coveredHealth < full - 2) {
-            helper.fail(String.format("open dead %s (hp %.1f), covered hp %.1f of %.1f", dead, open.getHealth(),
-                    coveredHealth, full));
-            return;
-        }
-        helper.succeed();
+        // A region host routes the hits to their owner's next tick.
+        helper.runAfterDelay(2, () -> {
+            boolean dead = !open.isAlive() || open.getHealth() <= 0;
+            float coveredHealth = covered.getHealth();
+            clear(helper, 112);
+            // Blast pressure wraps the wall; one fragment would be >= 5.
+            if (!dead || coveredHealth < full - 2) {
+                helper.fail(String.format("open dead %s (hp %.1f), covered hp %.1f of %.1f", dead, open.getHealth(),
+                        coveredHealth, full));
+                return;
+            }
+            helper.succeed();
+        });
     }
 
     /** Cooked off in a hand: goes off where the holder stands. */
@@ -233,16 +238,16 @@ public class GrenadeGameTest {
         ThrownCharge c = drop(level, top.add(0, 0.1, 0), Vec3.ZERO, spec(red, 1, 0.3f, false, false));
         c.tick();
         c.tick();
-        List<MistEntity> cells = level.getEntitiesOfClass(MistEntity.class, new AABB(BlockPos.containing(top))
-                .inflate(8));
         int tint = DyeColor.RED.getTextureDiffuseColor() & 0xFFFFFF;
-        boolean tinted = !cells.isEmpty() && cells.stream().allMatch(m -> m.tint() == tint && m.blocksSight());
+        String smoke = MistGases.of(WFFluids.SMOKE.get(), tint).name();
+        boolean tinted = VolatileApi.gasesAt(level, BlockPos.containing(top.add(0, 1, 0))).gases().stream()
+                .anyMatch(gas -> gas.name().equals(smoke));
         boolean after = watcher.hasLineOfSight(target);
         boolean reacting = c.phase() == ThrownCharge.Phase.REACTING;
         clear(helper, 164);
         if (!before || after || !tinted || !reacting) {
-            helper.fail(String.format("sight before %s after %s, %d cells tinted %s, reacting %s", before, after,
-                    cells.size(), tinted, reacting));
+            helper.fail(String.format("sight before %s after %s, tinted %s, reacting %s", before, after,
+                    tinted, reacting));
             return;
         }
         helper.succeed();

@@ -1,5 +1,7 @@
 package com.wf.wflib.armor.gametest;
 
+import com.wf.wflib.core.api.HitRouter;
+
 import com.wf.wflib.armor.api.shield.ShieldItem;
 import com.wf.wflib.core.api.WFLib;
 import com.wf.wflib.grenade.api.FragRays;
@@ -104,9 +106,10 @@ public class ShieldGameTest {
         ServerLevel level = h.getLevel();
         KineticPreset p = KineticPresets.get(Ids.parse(preset));
         long key = Rounds.launch(level, p, at.position().add(0, height, 4), new Vec3(0, 0, -p.muzzleSpeed()), null, null);
-        boolean alive = Rounds.step(level, key);
+        boolean[] alive = new boolean[1];
+        HitRouter.inline(() -> alive[0] = Rounds.step(level, key));
         Rounds.destroy(level, key);
-        return alive;
+        return alive[0];
     }
 
     private static Husk husk(GameTestHelper h, int x, boolean shield) {

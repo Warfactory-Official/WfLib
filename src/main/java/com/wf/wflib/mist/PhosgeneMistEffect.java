@@ -1,9 +1,9 @@
 package com.wf.wflib.mist;
 
-import com.wf.wflib.mist.api.MistEntity;
+import net.minecraft.server.level.ServerLevel;
+
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
-import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import com.wf.wflib.mist.api.MistEffect;
 import com.wf.wflib.respiration.api.AirThreats;
@@ -19,8 +19,8 @@ public class PhosgeneMistEffect implements MistEffect {
     static final double MIN_INHALED = 0.01;
 
     @Override
-    public void affect(MistEntity mist, Entity target, double intensity) {
-        if (!(target instanceof LivingEntity living) || living.isInvulnerable()) return;
+    public void affect(ServerLevel level, LivingEntity living, double intensity) {
+        if (living.isInvulnerable()) return;
         intensity *= Respiration.inhale(living, AirThreats.BATTLE_GAS, intensity);
         if (intensity < MIN_INHALED) return;
 
@@ -31,12 +31,12 @@ public class PhosgeneMistEffect implements MistEffect {
 
         // Once a second so the i-frame window doesn't swallow the damage.
         if (living.tickCount % 20 == 0) {
-            living.hurt(mist.level().damageSources().magic(), (float) (DAMAGE * intensity));
+            living.hurt(level.damageSources().magic(), (float) (DAMAGE * intensity));
         }
     }
 
     @Override
-    public int color(MistEntity mist) {
+    public int color() {
         return 0xCFE0C0; // pale sickly green-white
     }
 }

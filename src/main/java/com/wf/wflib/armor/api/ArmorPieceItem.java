@@ -19,8 +19,10 @@ import com.wf.wflib.armor.api.exo.ExoProfiles;
 import com.wf.wflib.armor.api.exo.ExoSpec;
 import com.wf.wflib.armor.api.exo.ExoStacks;
 import com.wf.wflib.core.api.WFSystems;
+import com.wf.wflib.nvg.api.NvgBattery;
 import com.wf.wflib.nvg.api.NvgItem;
 import com.wf.wflib.nvg.api.NvgMount;
+import com.wf.wflib.nvg.api.NvgWorn;
 
 /** A garment: what it protects against comes from its {@link ArmorPreset}, not from vanilla armour points. */
 public class ArmorPieceItem extends ArmorItem {
@@ -47,10 +49,16 @@ public class ArmorPieceItem extends ArmorItem {
     @Override
     public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
         ArmorTooltip.append(stack, tooltip, flag);
+        if (WFSystems.enabled("nvg")) {
+            ItemStack nvg = NvgWorn.isGoggle(stack) ? stack : NvgWorn.mounted(stack);
+            if (!nvg.isEmpty()) {
+                NvgBattery.appendTooltip(nvg, tooltip);
+            }
+        }
         super.appendHoverText(stack, context, tooltip, flag);
     }
 
-    /** Right-click insert onto garment = fit; right-click garment with empty cursor = pop last insert. Any click with an NVG = mount. Bundle-style gesture, no screen; menu click handling is already server-authoritative. */
+    /** Right-click insert onto garment = fit; right-click garment with empty cursor = pop last insert, none => goggle battery out. Battery = goggle battery swap. Any click with an NVG = mount. Bundle-style gesture, no screen; menu click handling is already server-authoritative. */
     @Override
     public boolean overrideOtherStackedOnMe(ItemStack stack, ItemStack other, Slot slot, ClickAction action,
                                             Player player, SlotAccess access) {
@@ -64,6 +72,10 @@ public class ArmorPieceItem extends ArmorItem {
         }
         if (action != ClickAction.SECONDARY || stack.getCount() != 1 || !slot.allowModification(player)) {
             return false;
+        }
+        if (WFSystems.enabled("nvg") && !(other.isEmpty() && !ArmorStacks.inserts(stack).isEmpty())
+                && NvgBattery.click(stack, other, slot, player, access)) {
+            return true;
         }
         ArmorSpec spec = ArmorProfiles.specFor(stack);
         if (spec == null || spec.insertSlots() <= 0) {

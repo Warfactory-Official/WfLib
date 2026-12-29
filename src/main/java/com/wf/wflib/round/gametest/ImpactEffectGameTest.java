@@ -1,5 +1,7 @@
 package com.wf.wflib.round.gametest;
 
+import com.wf.wflib.core.api.HitRouter;
+
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import com.mojang.logging.LogUtils;
@@ -138,40 +140,42 @@ public class ImpactEffectGameTest {
      */
     @GameTest(templateNamespace = WFLib.MODID, template = TEMPLATE)
     public static void everyTriggerFiresOnceInFlightOrder(GameTestHelper helper) {
-        ServerLevel level = helper.getLevel();
-        Husk husk = pinnedHusk(level, centre(helper, 7.0));
-        BlockPos plank = BlockPos.containing(centre(helper, 10.0));
-        BlockPos stone = plank.above(2);
-        level.setBlockAndUpdate(plank, Blocks.OAK_PLANKS.defaultBlockState());
-        level.setBlockAndUpdate(stone, Blocks.STONE.defaultBlockState());
-        PROBED.clear();
-        long key = Rounds.launch(level, KineticPresets.get(ALL_TRIGGERS), centre(helper, 5.0),
-                new Vec3(0.0, RIFLE, 0.0), null, null);
-        boolean flying = Rounds.step(level, key);
-        List<ImpactContext> mine = PROBED.stream().filter(c -> Long.valueOf(key).equals(c.key())).toList();
-        husk.discard();
-        level.setBlockAndUpdate(plank, Blocks.AIR.defaultBlockState());
-        level.setBlockAndUpdate(stone, Blocks.AIR.defaultBlockState());
-        List<ImpactTrigger> order = mine.stream().map(ImpactContext::trigger).toList();
-        LOGGER.info("fx: triggers {}", order);
-        helper.assertFalse(flying, "stone did not stop it");
-        helper.assertTrue(order.equals(List.of(ImpactTrigger.HIT, ImpactTrigger.PIERCE_IN, ImpactTrigger.PIERCE_OUT,
-                ImpactTrigger.PIERCE_IN, ImpactTrigger.BLOCK, ImpactTrigger.END)), "order " + order);
-        ImpactContext hit = mine.get(0);
-        helper.assertTrue(hit.entity() == husk && Math.abs(hit.energy() / (0.5 * 0.004 * 800.0 * 800.0) - 1.0) < 1.0e-6,
-                "hit " + hit.entity() + " energy " + hit.energy());
-        ImpactContext in = mine.get(1);
-        ImpactContext out = mine.get(2);
-        helper.assertTrue(in.block().getBlockPos().equals(plank) && Math.abs(in.at().y - plank.getY()) < 1.0e-9
-                && Math.abs(out.at().y - (plank.getY() + 1)) < 1.0e-9 && out.velocity().equals(out.pass().velocity())
-                && out.velocity().lengthSqr() < in.velocity().lengthSqr(), "plank in " + in.at() + " out " + out.at());
-        ImpactContext stop = mine.get(4);
-        ImpactContext end = mine.get(5);
-        helper.assertTrue(stop.block().getBlockPos().equals(stone) && !stop.pass().exited()
-                && stop.at().equals(stop.pass().point()), "block " + stop.at());
-        helper.assertTrue(end.end() == RoundEnd.BLOCK && end.at().equals(stop.at()), "end " + end.end() + " "
-                + end.at());
-        helper.succeed();
+        HitRouter.inline(() -> {
+            ServerLevel level = helper.getLevel();
+            Husk husk = pinnedHusk(level, centre(helper, 7.0));
+            BlockPos plank = BlockPos.containing(centre(helper, 10.0));
+            BlockPos stone = plank.above(2);
+            level.setBlockAndUpdate(plank, Blocks.OAK_PLANKS.defaultBlockState());
+            level.setBlockAndUpdate(stone, Blocks.STONE.defaultBlockState());
+            PROBED.clear();
+            long key = Rounds.launch(level, KineticPresets.get(ALL_TRIGGERS), centre(helper, 5.0),
+                    new Vec3(0.0, RIFLE, 0.0), null, null);
+            boolean flying = Rounds.step(level, key);
+            List<ImpactContext> mine = PROBED.stream().filter(c -> Long.valueOf(key).equals(c.key())).toList();
+            husk.discard();
+            level.setBlockAndUpdate(plank, Blocks.AIR.defaultBlockState());
+            level.setBlockAndUpdate(stone, Blocks.AIR.defaultBlockState());
+            List<ImpactTrigger> order = mine.stream().map(ImpactContext::trigger).toList();
+            LOGGER.info("fx: triggers {}", order);
+            helper.assertFalse(flying, "stone did not stop it");
+            helper.assertTrue(order.equals(List.of(ImpactTrigger.HIT, ImpactTrigger.PIERCE_IN, ImpactTrigger.PIERCE_OUT,
+                    ImpactTrigger.PIERCE_IN, ImpactTrigger.BLOCK, ImpactTrigger.END)), "order " + order);
+            ImpactContext hit = mine.get(0);
+            helper.assertTrue(hit.entity() == husk && Math.abs(hit.energy() / (0.5 * 0.004 * 800.0 * 800.0) - 1.0) < 1.0e-6,
+                    "hit " + hit.entity() + " energy " + hit.energy());
+            ImpactContext in = mine.get(1);
+            ImpactContext out = mine.get(2);
+            helper.assertTrue(in.block().getBlockPos().equals(plank) && Math.abs(in.at().y - plank.getY()) < 1.0e-9
+                    && Math.abs(out.at().y - (plank.getY() + 1)) < 1.0e-9 && out.velocity().equals(out.pass().velocity())
+                    && out.velocity().lengthSqr() < in.velocity().lengthSqr(), "plank in " + in.at() + " out " + out.at());
+            ImpactContext stop = mine.get(4);
+            ImpactContext end = mine.get(5);
+            helper.assertTrue(stop.block().getBlockPos().equals(stone) && !stop.pass().exited()
+                    && stop.at().equals(stop.pass().point()), "block " + stop.at());
+            helper.assertTrue(end.end() == RoundEnd.BLOCK && end.at().equals(stop.at()), "end " + end.end() + " "
+                    + end.at());
+            helper.succeed();
+        });
     }
 
     /**
@@ -277,15 +281,17 @@ public class ImpactEffectGameTest {
 
     @GameTest(templateNamespace = WFLib.MODID, template = TEMPLATE)
     public static void igniteSetsTheTargetAlight(GameTestHelper helper) {
-        ServerLevel level = helper.getLevel();
-        Husk husk = pinnedHusk(level, centre(helper, 8.0));
-        long key = downOnto(level, helper, IGNITE_HIT, 14.0);
-        Rounds.step(level, key);
-        Rounds.destroy(level, key);
-        int fire = husk.getRemainingFireTicks();
-        husk.discard();
-        helper.assertTrue(fire == 80, "fire ticks " + fire);
-        helper.succeed();
+        HitRouter.inline(() -> {
+            ServerLevel level = helper.getLevel();
+            Husk husk = pinnedHusk(level, centre(helper, 8.0));
+            long key = downOnto(level, helper, IGNITE_HIT, 14.0);
+            Rounds.step(level, key);
+            Rounds.destroy(level, key);
+            int fire = husk.getRemainingFireTicks();
+            husk.discard();
+            helper.assertTrue(fire == 80, "fire ticks " + fire);
+            helper.succeed();
+        });
     }
 
     @GameTest(templateNamespace = WFLib.MODID, template = TEMPLATE)
@@ -328,18 +334,20 @@ public class ImpactEffectGameTest {
     /** Round (physical) then the effect's in_fire 3, i-frames ignored. */
     @GameTest(templateNamespace = WFLib.MODID, template = TEMPLATE)
     public static void damageAddsItsTypedHit(GameTestHelper helper) {
-        ServerLevel level = helper.getLevel();
-        Husk husk = pinnedHusk(level, centre(helper, 8.0));
-        HURTS.clear();
-        long key = downOnto(level, helper, DAMAGE_HIT, 14.0);
-        Rounds.step(level, key);
-        Rounds.destroy(level, key);
-        List<LivingIncomingDamageEvent> mine = HURTS.stream().filter(e -> e.getEntity() == husk).toList();
-        husk.discard();
-        helper.assertTrue(mine.size() == 2 && !mine.get(0).getSource().is(DamageTypes.IN_FIRE)
-                && mine.get(1).getSource().is(DamageTypes.IN_FIRE) && mine.get(1).getOriginalAmount() == 3.0f,
-                "hurts " + mine.stream().map(e -> e.getSource().getMsgId() + " " + e.getOriginalAmount()).toList());
-        helper.succeed();
+        HitRouter.inline(() -> {
+            ServerLevel level = helper.getLevel();
+            Husk husk = pinnedHusk(level, centre(helper, 8.0));
+            HURTS.clear();
+            long key = downOnto(level, helper, DAMAGE_HIT, 14.0);
+            Rounds.step(level, key);
+            Rounds.destroy(level, key);
+            List<LivingIncomingDamageEvent> mine = HURTS.stream().filter(e -> e.getEntity() == husk).toList();
+            husk.discard();
+            helper.assertTrue(mine.size() == 2 && !mine.get(0).getSource().is(DamageTypes.IN_FIRE)
+                    && mine.get(1).getSource().is(DamageTypes.IN_FIRE) && mine.get(1).getOriginalAmount() == 3.0f,
+                    "hurts " + mine.stream().map(e -> e.getSource().getMsgId() + " " + e.getOriginalAmount()).toList());
+            helper.succeed();
+        });
     }
 
     /** Inert round, explode effect {wflib:standard, size 3} on the planks it stops on. */
@@ -388,27 +396,29 @@ public class ImpactEffectGameTest {
     /** Same 30-damage round into a plate carrier + steel plate: the thermal one costs the plate 3x. */
     @GameTest(templateNamespace = WFLib.MODID, template = TEMPLATE)
     public static void thermalWearsThePlateFaster(GameTestHelper helper) {
-        ServerLevel level = helper.getLevel();
-        int[] lost = new int[2];
-        ResourceLocation[] ids = {PLAIN, THERMAL};
-        for (int k = 0; k < 2; k++) {
-            Villager v = helper.spawnWithNoFreeWill(EntityType.VILLAGER, new BlockPos(1, 2, 1));
-            v.setNoGravity(true);
-            ItemStack carrier = armour("plate_carrier");
-            ArmorStacks.setInserts(carrier, List.of(armour("test_steel_plate")));
-            v.setItemSlot(EquipmentSlot.CHEST, carrier);
-            int before = plate(v);
-            long key = Rounds.launch(level, KineticPresets.get(ids[k]),
-                    v.position().add(1.4, 1.0, 0.0), new Vec3(-4.0, 0.0, 0.0), null, null);
-            Rounds.step(level, key);
-            Rounds.destroy(level, key);
-            lost[k] = before - plate(v);
-            v.discard();
-        }
-        LOGGER.info("fx: plate lost plain {} thermal {}", lost[0], lost[1]);
-        helper.assertTrue(lost[0] > 0 && lost[1] == 3 * lost[0], "plate lost: plain " + lost[0] + ", thermal "
-                + lost[1]);
-        helper.succeed();
+        HitRouter.inline(() -> {
+            ServerLevel level = helper.getLevel();
+            int[] lost = new int[2];
+            ResourceLocation[] ids = {PLAIN, THERMAL};
+            for (int k = 0; k < 2; k++) {
+                Villager v = helper.spawnWithNoFreeWill(EntityType.VILLAGER, new BlockPos(1, 2, 1));
+                v.setNoGravity(true);
+                ItemStack carrier = armour("plate_carrier");
+                ArmorStacks.setInserts(carrier, List.of(armour("test_steel_plate")));
+                v.setItemSlot(EquipmentSlot.CHEST, carrier);
+                int before = plate(v);
+                long key = Rounds.launch(level, KineticPresets.get(ids[k]),
+                        v.position().add(1.4, 1.0, 0.0), new Vec3(-4.0, 0.0, 0.0), null, null);
+                Rounds.step(level, key);
+                Rounds.destroy(level, key);
+                lost[k] = before - plate(v);
+                v.discard();
+            }
+            LOGGER.info("fx: plate lost plain {} thermal {}", lost[0], lost[1]);
+            helper.assertTrue(lost[0] > 0 && lost[1] == 3 * lost[0], "plate lost: plain " + lost[0] + ", thermal "
+                    + lost[1]);
+            helper.succeed();
+        });
     }
 
     /**
@@ -418,57 +428,59 @@ public class ImpactEffectGameTest {
      */
     @GameTest(templateNamespace = WFLib.MODID, template = TEMPLATE)
     public static void armourPenFallsWithImpactEnergy(GameTestHelper helper) {
-        ServerLevel level = helper.getLevel();
-        KineticPreset preset = KineticPresets.get(PEN);
-        Vec3 start = new Vec3(centre(helper, 0.0).x, 2000.0, centre(helper, 0.0).z);
-        long flight = Rounds.launch(level, preset, start, new Vec3(PEN_SPEED, 0.0, 0.0), null, null);
-        double[] marks = {0.0, 500.0, 1000.0};
-        Vec3[] v = new Vec3[3];
-        double[] flown = new double[3];
-        v[0] = new Vec3(PEN_SPEED, 0.0, 0.0);
-        for (int k = 1, n = 0; k < 3 && n < 200; n++) {
-            helper.assertTrue(Rounds.step(level, flight), "flight ended");
-            double d = Rounds.position(level, flight).x - start.x;
-            if (d >= marks[k]) {
-                v[k] = Rounds.velocity(level, flight);
-                flown[k] = d;
-                k++;
+        HitRouter.inline(() -> {
+            ServerLevel level = helper.getLevel();
+            KineticPreset preset = KineticPresets.get(PEN);
+            Vec3 start = new Vec3(centre(helper, 0.0).x, 2000.0, centre(helper, 0.0).z);
+            long flight = Rounds.launch(level, preset, start, new Vec3(PEN_SPEED, 0.0, 0.0), null, null);
+            double[] marks = {0.0, 500.0, 1000.0};
+            Vec3[] v = new Vec3[3];
+            double[] flown = new double[3];
+            v[0] = new Vec3(PEN_SPEED, 0.0, 0.0);
+            for (int k = 1, n = 0; k < 3 && n < 200; n++) {
+                helper.assertTrue(Rounds.step(level, flight), "flight ended");
+                double d = Rounds.position(level, flight).x - start.x;
+                if (d >= marks[k]) {
+                    v[k] = Rounds.velocity(level, flight);
+                    flown[k] = d;
+                    k++;
+                }
             }
-        }
-        Rounds.destroy(level, flight);
-        Husk husk = pinnedHusk(level, centre(helper, 8.0));
-        float[] pen = new float[3];
-        double[] energy = new double[3];
-        StringBuilder log = new StringBuilder();
-        for (int k = 0; k < 3; k++) {
-            STRIKES.clear();
-            HURTS.clear();
-            long key = Rounds.launch(level, preset, centre(helper, 14.0), new Vec3(0.0, -v[k].length(), 0.0), null,
-                    null);
-            Rounds.step(level, key);
-            Rounds.destroy(level, key);
-            ProjectileStrikeEvent s = STRIKES.stream().filter(e -> Long.valueOf(key).equals(e.key())).findFirst()
-                    .orElse(null);
-            StrikeContext round = HURTS.stream().filter(e -> e.getEntity() == husk)
-                    .map(e -> StrikeContext.of(e.getSource())).filter(c -> c != null).findFirst().orElse(null);
-            helper.assertTrue(s != null && round != null, "missed at " + marks[k]);
-            pen[k] = round.threat().penetrationMm();
-            energy[k] = round.velocity().lengthSqr();
-            helper.assertTrue(s.threat().penetrationMm() == pen[k], "event " + s.threat().penetrationMm() + " source "
-                    + pen[k]);
-            log.append(String.format(Locale.ROOT, " %.0f blocks: v %.2f pen %.2f mm;", flown[k], v[k].length(),
-                    pen[k]));
-        }
-        husk.discard();
-        LOGGER.info("fx: energy-scaled pen{}", log);
-        helper.assertTrue(pen[0] == PEN_MM && pen[1] < pen[0] && pen[2] < pen[1], "pen " + pen[0] + " " + pen[1]
-                + " " + pen[2]);
-        for (int k = 1; k < 3; k++) {
-            double ratio = energy[k] / energy[0];
-            helper.assertTrue(Math.abs(pen[k] / pen[0] - ratio) < 1.0e-5, marks[k] + ": pen ratio " + pen[k] / pen[0]
-                    + ", energy ratio " + ratio);
-        }
-        helper.succeed();
+            Rounds.destroy(level, flight);
+            Husk husk = pinnedHusk(level, centre(helper, 8.0));
+            float[] pen = new float[3];
+            double[] energy = new double[3];
+            StringBuilder log = new StringBuilder();
+            for (int k = 0; k < 3; k++) {
+                STRIKES.clear();
+                HURTS.clear();
+                long key = Rounds.launch(level, preset, centre(helper, 14.0), new Vec3(0.0, -v[k].length(), 0.0), null,
+                        null);
+                Rounds.step(level, key);
+                Rounds.destroy(level, key);
+                ProjectileStrikeEvent s = STRIKES.stream().filter(e -> Long.valueOf(key).equals(e.key())).findFirst()
+                        .orElse(null);
+                StrikeContext round = HURTS.stream().filter(e -> e.getEntity() == husk)
+                        .map(e -> StrikeContext.of(e.getSource())).filter(c -> c != null).findFirst().orElse(null);
+                helper.assertTrue(s != null && round != null, "missed at " + marks[k]);
+                pen[k] = round.threat().penetrationMm();
+                energy[k] = round.velocity().lengthSqr();
+                helper.assertTrue(s.threat().penetrationMm() == pen[k], "event " + s.threat().penetrationMm() + " source "
+                        + pen[k]);
+                log.append(String.format(Locale.ROOT, " %.0f blocks: v %.2f pen %.2f mm;", flown[k], v[k].length(),
+                        pen[k]));
+            }
+            husk.discard();
+            LOGGER.info("fx: energy-scaled pen{}", log);
+            helper.assertTrue(pen[0] == PEN_MM && pen[1] < pen[0] && pen[2] < pen[1], "pen " + pen[0] + " " + pen[1]
+                    + " " + pen[2]);
+            for (int k = 1; k < 3; k++) {
+                double ratio = energy[k] / energy[0];
+                helper.assertTrue(Math.abs(pen[k] / pen[0] - ratio) < 1.0e-5, marks[k] + ": pen ratio " + pen[k] / pen[0]
+                        + ", energy ratio " + ratio);
+            }
+            helper.succeed();
+        });
     }
 
     /**

@@ -156,7 +156,8 @@ public final class NvgView {
             bind(0, nextHistory);
             tubes(composite, optics);
             List<Float> p = optics.phosphor();
-            glUniform3f(composite.loc("_nv_phosphor"), p.get(0), p.get(1), p.get(2));
+            float lit = NvgWorn.powered(worn) ? 1.0f : 0.0f;
+            glUniform3f(composite.loc("_nv_phosphor"), p.get(0) * lit, p.get(1) * lit, p.get(2) * lit);
             glUniform1f(composite.loc("_nv_fade"), warm);
             glDrawArrays(GL_TRIANGLES, 0, 3);
         } finally {

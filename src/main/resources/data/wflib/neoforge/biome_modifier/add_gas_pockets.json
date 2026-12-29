@@ -1,0 +1,10 @@
+{
+  "type": "neoforge:add_features",
+  "biomes": "#minecraft:is_overworld",
+  "features": [
+    "wflib:gas_pocket",
+    "wflib:gas_pocket_sealed",
+    "wflib:gas_geode_fill"
+  ],
+  "step": "underground_decoration"
+}

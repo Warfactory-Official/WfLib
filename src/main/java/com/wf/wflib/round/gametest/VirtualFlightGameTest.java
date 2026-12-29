@@ -1,5 +1,7 @@
 package com.wf.wflib.round.gametest;
 
+import com.wf.wflib.core.api.HitRouter;
+
 import com.mojang.authlib.GameProfile;
 import com.wf.wflib.core.api.ViewRange;
 import com.wf.wflib.round.RoundConfig;
@@ -222,7 +224,7 @@ public class VirtualFlightGameTest {
                     STRIKES.clear();
                     long key = Rounds.launch(level, KineticPresets.get(CROSSING), start, velocity, null, null);
                     try {
-                        Rounds.step(level, key);
+                        HitRouter.inline(() -> Rounds.step(level, key));
                         helper.assertTrue(terrain.peek(far.x, far.z) == null, "setup: far column decoded");
                         helper.assertTrue(STRIKES.stream().anyMatch(s -> Long.valueOf(key).equals(s.key())),
                                 "not struck; round at " + Rounds.position(level, key));

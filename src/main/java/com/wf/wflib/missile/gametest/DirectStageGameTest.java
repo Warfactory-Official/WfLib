@@ -32,7 +32,7 @@ public class DirectStageGameTest {
             Ids.of(WFLib.MODID, "test_tow"), MissileModels.rl("atgm"),
             ThreatKind.TANDEM_HEAT, 152, 1000, 4, 0, 21.5, 3440, 600, 0.1075, 18, 2, SeekerMode.OPTICAL, 30);
 
-    @GameTest(templateNamespace = WFLib.MODID, template = TEMPLATE, timeoutTicks = TICKS + 20)
+    @GameTest(templateNamespace = WFLib.MODID, template = TEMPLATE, timeoutTicks = 800)
     public static void anAtgmPastASkyAimPointFliesStraightOn(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
         BlockPos lane = helper.absolutePos(BlockPos.ZERO).offset(0, 0, LANE_ORIGIN);
@@ -55,7 +55,9 @@ public class DirectStageGameTest {
                 worst[0] = Math.min(worst[0], v.lengthSqr() < 1.0E-8 ? 1.0 : v.normalize().dot(dir));
             }
         });
-        helper.runAfterDelay(TICKS, () -> {
+        helper.startSequence()
+                .thenWaitUntil(() -> helper.assertTrue(missile.isRemoved() || missile.tickCount >= TICKS, "not ticked"))
+                .thenExecute(() -> {
             double x = missile.getX() - from.x;
             boolean removed = missile.isRemoved();
             missile.discard();

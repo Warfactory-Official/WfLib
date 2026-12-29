@@ -21,6 +21,9 @@ public final class TickOrder {
     public static final int KNOCKDOWN = 1975;
     public static final int RAGDOLL = 1970;
     public static final int SIM_EARLY = 1000;
+    /** Ignition from burning entities, then the gas step: after every mover, before anything reads exposure. */
+    public static final int GAS_IGNITION = 960;
+    public static final int GAS = 950;
     public static final int DRONE = 900;
     /** After the drones have moved, so a zone is judged on where everyone actually is this tick. */
     public static final int EXCHANGE = 800;

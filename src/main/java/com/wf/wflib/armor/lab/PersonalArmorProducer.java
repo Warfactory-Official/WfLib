@@ -40,7 +40,7 @@ public final class PersonalArmorProducer implements LabProducer {
             .measure("speed_ms", "m/s").measure("damage_base", "hp").measure("headshot_factor", "")
             .measure("damage_in", "hp").measureStr("protection_type").measureStr("outcome")
             .measure("through", "hp").measure("absorbed", "hp").measure("wear_points", "pt")
-            .measure("wear_frac_worst", "").measure("worst_condition", "")
+            .measure("wear_frac_worst", "").measure("worst_condition", "").measure("blunt", "hp")
             .build();
 
     @Override
@@ -111,6 +111,6 @@ public final class PersonalArmorProducer implements LabProducer {
                 : launcherOrigin;
         sink.row(l.id(), p.id().toString(), origin, s.range(), armor, ArmorSetups.zone(zone), s.speed(), base, headshot,
                 in, r.type().key(), r.outcome().name().toLowerCase(Locale.ROOT),
-                r.through(), r.absorbed(), wear, worst, r.worstCondition());
+                r.through(), r.absorbed(), wear, worst, r.worstCondition(), r.blunt());
     }
 }

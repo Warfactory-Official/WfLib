@@ -1,10 +1,11 @@
 package com.wf.wflib.colony.glyphid;
 
+import com.wf.wflib.platform.world.Levels;
 import com.wf.wflib.colony.ColonyConfig;
 import com.wf.wflib.explosion.api.ExplosionAEF;
 import com.wf.wflib.explosion.api.BlockAllocatorStandard;
 import com.wf.wflib.explosion.api.BlockProcessorStandard;
-import com.wf.wflib.mist.api.MistEntity;
+import com.wf.wflib.mist.api.GasCloud;
 import com.wf.wflib.mist.api.WFFluids;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.EntityDataAccessor;
@@ -94,8 +95,7 @@ public class EntityGlyphidBomb extends ThrowableProjectile {
     /** Leave a pool of acid where it landed. */
     private void splash(Vec3 at) {
         float radius = (float) ColonyConfig.acidRadius();
-        MistEntity.spawn(level(), WFFluids.GLYPHID_ACID.get(),
-                at.x, at.y, at.z, radius, POOL_HEIGHT, POOL_DURATION);
+        GasCloud.pool(level(), WFFluids.GLYPHID_ACID.get(), Levels.vec(at.x, at.y, at.z), radius, POOL_HEIGHT, POOL_DURATION);
     }
 
     /**

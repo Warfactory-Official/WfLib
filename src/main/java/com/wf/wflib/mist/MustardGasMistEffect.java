@@ -1,14 +1,15 @@
 package com.wf.wflib.mist;
 
+import net.minecraft.server.level.ServerLevel;
+
 import com.wf.wflib.damage.api.WFDamage;
 import com.wf.wflib.damage.api.WFDamageTypes;
-import com.wf.wflib.mist.api.MistEntity;
-import it.unimi.dsi.fastutil.ints.Int2LongOpenHashMap;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
-import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import com.wf.wflib.mist.api.MistEffect;
 import com.wf.wflib.mist.api.MistContact;
@@ -42,18 +43,14 @@ public class MustardGasMistEffect implements MistEffect {
      * Victim entity id to the game tick it was last affected on, so overlapping cells of the same cloud count as
      * one.
      */
-    private final Int2LongOpenHashMap lastAffected = new Int2LongOpenHashMap();
+    private final Map<Integer, Long> lastAffected = new ConcurrentHashMap<>();
     private long lastPrune = Long.MIN_VALUE;
 
-    public MustardGasMistEffect() {
-        lastAffected.defaultReturnValue(Long.MIN_VALUE);
-    }
-
     @Override
-    public void affect(MistEntity mist, Entity target, double intensity) {
-        if (!(target instanceof LivingEntity living) || living.isInvulnerable()) return;
+    public void affect(ServerLevel level, LivingEntity living, double intensity) {
+        if (living.isInvulnerable()) return;
 
-        long now = mist.level().getGameTime();
+        long now = level.getGameTime();
         if (!claim(living, now)) return;
         double inhaled = intensity * Respiration.inhale(living, AirThreats.BATTLE_GAS, intensity);
 
@@ -66,7 +63,7 @@ public class MustardGasMistEffect implements MistEffect {
         }
 
         if (now % DAMAGE_INTERVAL == 0) {
-            WFDamage.hurtIgnoringIFrames(living, gasSource(mist),
+            WFDamage.hurtIgnoringIFrames(living, gasSource(level),
                     (float) (DAMAGE * (SKIN_SHARE * intensity + (1 - SKIN_SHARE) * inhaled)));
         }
 
@@ -83,18 +80,19 @@ public class MustardGasMistEffect implements MistEffect {
     private boolean claim(LivingEntity victim, long now) {
         if (now - lastPrune >= PRUNE_INTERVAL) {
             lastPrune = now;
-            lastAffected.int2LongEntrySet().removeIf(entry -> now - entry.getLongValue() > PRUNE_INTERVAL);
+            lastAffected.values().removeIf(last -> now - last > PRUNE_INTERVAL);
         }
-        return lastAffected.put(victim.getId(), now) != now;
+        Long last = lastAffected.put(victim.getId(), now);
+        return last == null || last != now;
     }
 
-    private static DamageSource gasSource(MistEntity mist) {
-        return new DamageSource(mist.level().registryAccess()
+    private static DamageSource gasSource(ServerLevel level) {
+        return new DamageSource(level.registryAccess()
                 .lookupOrThrow(Registries.DAMAGE_TYPE).getOrThrow(WFDamageTypes.GAS));
     }
 
     @Override
-    public int color(MistEntity mist) {
+    public int color() {
         return 0xB8A038; // mustard yellow-brown
     }
 }

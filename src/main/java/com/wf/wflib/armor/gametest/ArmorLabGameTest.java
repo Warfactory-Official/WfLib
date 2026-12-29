@@ -1,5 +1,7 @@
 package com.wf.wflib.armor.gametest;
 
+import com.wf.wflib.core.api.HitRouter;
+
 import com.wf.ahf.part.HitboxPart;
 import com.wf.wflib.armor.api.ArmorResolution;
 import com.wf.wflib.armor.api.ArmorSetups;
@@ -92,7 +94,7 @@ public class ArmorLabGameTest {
             LivingIncomingDamageEvent event = new LivingIncomingDamageEvent(v, new DamageContainer(src, in));
             ArmorResolution.applyToEvent(event);
             double live = event.isCanceled() ? 0.0 : event.getAmount();
-            double lab = ((Number) r[12]).doubleValue();
+            double lab = ((Number) r[12]).doubleValue() + ((Number) r[17]).doubleValue();
             helper.assertTrue(Math.abs(live - lab) <= 1.0e-4 * Math.max(1.0, lab),
                     armor + " " + zone + " @" + speed + ": live " + live + ", lab " + lab);
             checked++;
@@ -104,42 +106,44 @@ public class ArmorLabGameTest {
     /** {@code explosive} unarmoured damage == the amount a real blast hands a real entity at that distance. */
     @GameTest(templateNamespace = WFLib.MODID, template = TEMPLATE, batch = "wflib_labs")
     public static void explosiveRowsEqualLiveBlasts(GameTestHelper helper) {
-        ServerLevel level = helper.getLevel();
-        String round = "wflib:155mm/he";
-        KineticPreset p = KineticPresets.get(Ids.parse(round));
-        float size = p.blastSize() > 0.0f ? p.blastSize() : Warheads.blastSize(p.warheadId());
-        List<Object[]> rows = rows(level, new ExplosiveProducer(), new double[0],
-                Map.of("distances", "3,8", "armor", "none"), round);
-        for (double d : new double[]{3.0, 8.0}) {
-            double lab = rows.stream().filter(r -> r[4].equals("none") && ((Number) r[3]).doubleValue() == d)
-                    .mapToDouble(r -> ((Number) r[8]).doubleValue()).findFirst().orElseThrow();
-            BlockPos o = helper.absolutePos(BlockPos.ZERO);
-            Villager v = new Villager(EntityType.VILLAGER, level);
-            v.setNoAi(true);
-            v.setNoGravity(true);
-            v.setInvulnerable(false);
-            v.moveTo(o.getX() + 0.5 + d + v.getBbWidth() / 2.0, o.getY() + 40, o.getZ() + 0.5);
-            level.addFreshEntity(v);
-            float[] seen = {-1.0f};
-            Consumer<LivingIncomingDamageEvent> probe = e -> {
-                if (e.getEntity() == v) {
-                    seen[0] = e.getAmount();
+        HitRouter.inline(() -> {
+            ServerLevel level = helper.getLevel();
+            String round = "wflib:155mm/he";
+            KineticPreset p = KineticPresets.get(Ids.parse(round));
+            float size = p.blastSize() > 0.0f ? p.blastSize() : Warheads.blastSize(p.warheadId());
+            List<Object[]> rows = rows(level, new ExplosiveProducer(), new double[0],
+                    Map.of("distances", "3,8", "armor", "none"), round);
+            for (double d : new double[]{3.0, 8.0}) {
+                double lab = rows.stream().filter(r -> r[4].equals("none") && ((Number) r[3]).doubleValue() == d)
+                        .mapToDouble(r -> ((Number) r[8]).doubleValue()).findFirst().orElseThrow();
+                BlockPos o = helper.absolutePos(BlockPos.ZERO);
+                Villager v = new Villager(EntityType.VILLAGER, level);
+                v.setNoAi(true);
+                v.setNoGravity(true);
+                v.setInvulnerable(false);
+                v.moveTo(o.getX() + 0.5 + d + v.getBbWidth() / 2.0, o.getY() + 40, o.getZ() + 0.5);
+                level.addFreshEntity(v);
+                float[] seen = {-1.0f};
+                Consumer<LivingIncomingDamageEvent> probe = e -> {
+                    if (e.getEntity() == v) {
+                        seen[0] = e.getAmount();
+                    }
+                };
+                NeoForge.EVENT_BUS.addListener(EventPriority.HIGHEST, probe);
+                try {
+                    ExplosionAEF blast = new ExplosionAEF(level, o.getX() + 0.5, v.getY() + v.getBbHeight() / 2.0,
+                            o.getZ() + 0.5, size, null);
+                    blast.setEntityProcessor(new EntityProcessorCross());
+                    blast.setPlayerProcessor(new PlayerProcessorStandard());
+                    blast.explode();
+                } finally {
+                    NeoForge.EVENT_BUS.unregister(probe);
+                    v.discard();
                 }
-            };
-            NeoForge.EVENT_BUS.addListener(EventPriority.HIGHEST, probe);
-            try {
-                ExplosionAEF blast = new ExplosionAEF(level, o.getX() + 0.5, v.getY() + v.getBbHeight() / 2.0,
-                        o.getZ() + 0.5, size, null);
-                blast.setEntityProcessor(new EntityProcessorCross());
-                blast.setPlayerProcessor(new PlayerProcessorStandard());
-                blast.explode();
-            } finally {
-                NeoForge.EVENT_BUS.unregister(probe);
-                v.discard();
+                helper.assertTrue(Math.abs(seen[0] - lab) <= 1.0e-4, "d=" + d + ": live " + seen[0] + ", lab " + lab);
             }
-            helper.assertTrue(Math.abs(seen[0] - lab) <= 1.0e-4, "d=" + d + ": live " + seen[0] + ", lab " + lab);
-        }
-        helper.succeed();
+            helper.succeed();
+        });
     }
 
     /** {@code hazards} gas rows == the armour door a real gas hit meets on a player. */

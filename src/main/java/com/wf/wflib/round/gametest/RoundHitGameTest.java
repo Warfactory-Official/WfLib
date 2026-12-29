@@ -1,5 +1,7 @@
 package com.wf.wflib.round.gametest;
 
+import com.wf.wflib.core.api.HitRouter;
+
 import com.mojang.authlib.GameProfile;
 import com.wf.ahf.hit.AhfHitSource;
 import com.wf.ahf.lagcomp.EntityHistory;
@@ -151,7 +153,7 @@ public class RoundHitGameTest {
     private static void record(ServerLevel level, long key) {
         recording = true;
         try {
-            Rounds.step(level, key);
+            HitRouter.inline(() -> Rounds.step(level, key));
         } finally {
             recording = false;
         }
@@ -500,32 +502,34 @@ public class RoundHitGameTest {
     /** Player: rig HEAD doubles, torso does not; parts ride the damage; claimed players take factor 1. */
     @GameTest(templateNamespace = WFLib.MODID, template = TEMPLATE)
     public static void aPlayerHeadshotIsTheRigHeadUnlessClaimed(GameTestHelper helper) {
-        ServerLevel level = helper.getLevel();
-        FakePlayer v = player(helper, hurtable(level));
-        try {
-            Vec3 feet = v.position();
-            Hurt head = hurt(level, HEAD, feet.add(0.0, 1.75, LANE / 2), v);
-            Hurt body = hurt(level, HEAD, feet.add(0.0, 1.0, LANE / 2), v);
-            helper.assertTrue(head != null && body != null, "no damage reached the player: " + head + ", " + body);
-            helper.assertTrue(List.of(HitboxPart.HEAD).equals(head.parts())
-                            && List.of(HitboxPart.TORSO).equals(body.parts()),
-                    "parts on the damage: head " + head.parts() + ", body " + body.parts());
-            helper.assertTrue(head.amount() == 4.0f && body.amount() == 2.0f,
-                    "head " + head.amount() + ", body " + body.amount() + " (want 4, 2)");
-            Hurt claimed;
-            setPlayerClaim(true);
+        HitRouter.inline(() -> {
+            ServerLevel level = helper.getLevel();
+            FakePlayer v = player(helper, hurtable(level));
             try {
-                claimed = hurt(level, HEAD, feet.add(0.0, 1.75, LANE / 2), v);
+                Vec3 feet = v.position();
+                Hurt head = hurt(level, HEAD, feet.add(0.0, 1.75, LANE / 2), v);
+                Hurt body = hurt(level, HEAD, feet.add(0.0, 1.0, LANE / 2), v);
+                helper.assertTrue(head != null && body != null, "no damage reached the player: " + head + ", " + body);
+                helper.assertTrue(List.of(HitboxPart.HEAD).equals(head.parts())
+                                && List.of(HitboxPart.TORSO).equals(body.parts()),
+                        "parts on the damage: head " + head.parts() + ", body " + body.parts());
+                helper.assertTrue(head.amount() == 4.0f && body.amount() == 2.0f,
+                        "head " + head.amount() + ", body " + body.amount() + " (want 4, 2)");
+                Hurt claimed;
+                setPlayerClaim(true);
+                try {
+                    claimed = hurt(level, HEAD, feet.add(0.0, 1.75, LANE / 2), v);
+                } finally {
+                    setPlayerClaim(false);
+                }
+                helper.assertTrue(claimed != null && claimed.amount() == 2.0f
+                                && List.of(HitboxPart.HEAD).equals(claimed.parts()),
+                        "claimed player head: " + claimed + " (want 2 with HEAD part)");
             } finally {
-                setPlayerClaim(false);
+                v.discard();
             }
-            helper.assertTrue(claimed != null && claimed.amount() == 2.0f
-                            && List.of(HitboxPart.HEAD).equals(claimed.parts()),
-                    "claimed player head: " + claimed + " (want 2 with HEAD part)");
-        } finally {
-            v.discard();
-        }
-        helper.succeed();
+            helper.succeed();
+        });
     }
 
     /** No part model (spider: wider than tall) => the eye band decides; a predicate claim => factor 1. */
@@ -567,20 +571,22 @@ public class RoundHitGameTest {
     /** WFLib armour on a mob: the struck part's slot, not coverage-weighted. Helmet: DT 6, DR 25%. */
     @GameTest(templateNamespace = WFLib.MODID, template = TEMPLATE)
     public static void aStruckPartResolvesItsOwnSlot(GameTestHelper helper) {
-        ServerLevel level = helper.getLevel();
-        Husk husk = pinned(helper, new Husk(EntityType.HUSK, level));
-        husk.setItemSlot(EquipmentSlot.HEAD, new ItemStack(ArmorContent.item(ArmorPreset.rl("combat_helmet"))));
-        try {
-            hurt(level, TEN, husk.position().add(0.0, 1.0, LANE / 2), husk);
-            Hurt torso = landed(husk);
-            hurt(level, TEN, husk.position().add(0.0, husk.getEyeHeight(), LANE / 2), husk);
-            Hurt head = landed(husk);
-            helper.assertTrue(torso != null && torso.amount() == 10.0f, "torso under a lone helmet: " + torso);
-            helper.assertTrue(head != null && Math.abs(head.amount() - 3.0f) < 1.0e-4f, "helmeted head: " + head);
-        } finally {
-            husk.discard();
-        }
-        helper.succeed();
+        HitRouter.inline(() -> {
+            ServerLevel level = helper.getLevel();
+            Husk husk = pinned(helper, new Husk(EntityType.HUSK, level));
+            husk.setItemSlot(EquipmentSlot.HEAD, new ItemStack(ArmorContent.item(ArmorPreset.rl("combat_helmet"))));
+            try {
+                hurt(level, TEN, husk.position().add(0.0, 1.0, LANE / 2), husk);
+                Hurt torso = landed(husk);
+                hurt(level, TEN, husk.position().add(0.0, husk.getEyeHeight(), LANE / 2), husk);
+                Hurt head = landed(husk);
+                helper.assertTrue(torso != null && torso.amount() == 10.0f, "torso under a lone helmet: " + torso);
+                helper.assertTrue(head != null && Math.abs(head.amount() - 3.0f) < 1.0e-4f, "helmeted head: " + head);
+            } finally {
+                husk.discard();
+            }
+            helper.succeed();
+        });
     }
 
     @Nullable
@@ -692,21 +698,23 @@ public class RoundHitGameTest {
     /** Opted-in preset: 0.5 m (20 v)^2 / 1000 per kJ, times the launch's scale. */
     @GameTest(templateNamespace = WFLib.MODID, template = TEMPLATE)
     public static void energyDamageScalesWithTheLaunch(GameTestHelper helper) {
-        ServerLevel level = helper.getLevel();
-        Husk husk = pinned(helper, new Husk(EntityType.HUSK, level));
-        try {
-            KineticPreset preset = KineticPresets.get(ENERGY);
-            Vec3 v = new Vec3(0.0, -preset.muzzleSpeed(), 0.0);
-            float full = energyHit(level, husk, v, 1.0f);
-            float half = energyHit(level, husk, v, 0.5f);
-            double mps = preset.muzzleSpeed() * 20.0;
-            double want = 0.5 * ENERGY_MASS * mps * mps / 1000.0 * ENERGY_PER_KJ;
-            helper.assertTrue(Math.abs(full - want) < want * 1.0e-5 && Math.abs(half - want * 0.5) < want * 1.0e-5,
-                    "energy damage " + full + " / scaled " + half + ", want " + want + " / " + want * 0.5);
-        } finally {
-            husk.discard();
-        }
-        helper.succeed();
+        HitRouter.inline(() -> {
+            ServerLevel level = helper.getLevel();
+            Husk husk = pinned(helper, new Husk(EntityType.HUSK, level));
+            try {
+                KineticPreset preset = KineticPresets.get(ENERGY);
+                Vec3 v = new Vec3(0.0, -preset.muzzleSpeed(), 0.0);
+                float full = energyHit(level, husk, v, 1.0f);
+                float half = energyHit(level, husk, v, 0.5f);
+                double mps = preset.muzzleSpeed() * 20.0;
+                double want = 0.5 * ENERGY_MASS * mps * mps / 1000.0 * ENERGY_PER_KJ;
+                helper.assertTrue(Math.abs(full - want) < want * 1.0e-5 && Math.abs(half - want * 0.5) < want * 1.0e-5,
+                        "energy damage " + full + " / scaled " + half + ", want " + want + " / " + want * 0.5);
+            } finally {
+                husk.discard();
+            }
+            helper.succeed();
+        });
     }
 
     private static float energyHit(ServerLevel level, Husk husk, Vec3 v, float scale) {

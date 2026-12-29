@@ -6,6 +6,7 @@
     "wflib:psy",
     "wflib:digamma",
     "wflib:asbestos",
-    "wflib:blacklung"
+    "wflib:blacklung",
+    "wflib:asphyxiation"
   ]
 }

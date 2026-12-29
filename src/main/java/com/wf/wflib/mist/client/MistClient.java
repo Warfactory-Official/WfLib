@@ -1,5 +1,6 @@
 package com.wf.wflib.mist.client;
 
+
 import com.wf.wflib.mist.MistSystem;
 import net.minecraft.client.renderer.entity.NoopRenderer;
 import net.neoforged.bus.api.IEventBus;
@@ -14,7 +15,6 @@ public final class MistClient {
         com.wf.wflib.mist.spray.client.SprayShader.MATERIAL.register(modBus);
         modBus.addListener(EntityRenderersEvent.RegisterRenderers.class,
                 event -> {
-                    event.registerEntityRenderer(MistSystem.MIST.get(), NoopRenderer::new);
                     event.registerEntityRenderer(MistSystem.SPRAY_CURTAIN.get(), NoopRenderer::new);
                 });
     }

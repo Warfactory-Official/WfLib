@@ -276,14 +276,14 @@ public class RadiationSimGameTest {
         }
         double[] column = new double[24];
         for (int i = 0; i < column.length; i++) column[i] = 500.0D - i * 7.0D;
-        long vector = allocationPerColumn(new UniformDecayVector(), column);
+        long vector = allocationPerColumn(UniformDecay.INSTANCE, column);
         long scalar = allocationPerColumn(new UniformDecayScalar(), column);
         VectorBackend backend = VectorApi.backend();
         if (scalar > 64L) {
             helper.fail("the scalar control allocates " + scalar + " B/column; the harness, not the kernel");
         }
-        if (backend.arithmetic() && backend.masks() && vector > 64L) {
-            helper.fail("the vector uniform decay allocates " + vector + " B/column against the scalar control's "
+        if (vector > 64L) {
+            helper.fail("the selected uniform decay allocates " + vector + " B/column against the scalar control's "
                     + scalar + " on backend " + backend);
         }
         helper.succeed();

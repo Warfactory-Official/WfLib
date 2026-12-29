@@ -1,5 +1,7 @@
 package com.wf.wflib.warhead.gametest;
 
+import com.wf.wflib.core.api.HitRouter;
+
 import com.wf.wflib.core.api.WFLib;
 import com.wf.wflib.explosion.api.BlastPayload;
 import com.wf.wflib.explosion.api.BlastTarget;
@@ -113,63 +115,71 @@ public class BlastTargetGameTest {
 
     @GameTest(templateNamespace = WFLib.MODID, template = TEMPLATE, batch = BATCH)
     public static void aTargetIsHandedTheCarriersPayloadOnceAndNotDamaged(GameTestHelper helper) {
-        Vec3 c = centre(helper);
-        TargetCow target = place(helper, new TargetCow(helper.getLevel()), c.add(3.0, 0.0, 0.0));
-        Cow plain = place(helper, EntityType.COW.create(helper.getLevel()), c.add(-3.0, 0.0, 0.0));
-        float full = target.getHealth();
-        BlastPayload payload = BlastPayload.ofSize(SIZE).withFragments(100, 2f, 1500f);
-        Warheads.STANDARD.detonate(carrier(helper.getLevel(), payload), c);
-        helper.assertTrue(target.calls == 1, "blast() calls " + target.calls);
-        helper.assertTrue(target.payload == payload, "payload is not the carrier's");
-        helper.assertTrue(target.centre.distanceTo(c) < 1e-9, "centre " + target.centre);
-        helper.assertTrue(target.getHealth() == full, "generic damage hurt the target, hp " + target.getHealth());
-        helper.assertTrue(!plain.isAlive() || plain.getHealth() < plain.getMaxHealth(),
-                "an ordinary cow at the same range was not hurt");
-        helper.succeed();
+        HitRouter.inline(() -> {
+            Vec3 c = centre(helper);
+            TargetCow target = place(helper, new TargetCow(helper.getLevel()), c.add(3.0, 0.0, 0.0));
+            Cow plain = place(helper, EntityType.COW.create(helper.getLevel()), c.add(-3.0, 0.0, 0.0));
+            float full = target.getHealth();
+            BlastPayload payload = BlastPayload.ofSize(SIZE).withFragments(100, 2f, 1500f);
+            Warheads.STANDARD.detonate(carrier(helper.getLevel(), payload), c);
+            helper.assertTrue(target.calls == 1, "blast() calls " + target.calls);
+            helper.assertTrue(target.payload == payload, "payload is not the carrier's");
+            helper.assertTrue(target.centre.distanceTo(c) < 1e-9, "centre " + target.centre);
+            helper.assertTrue(target.getHealth() == full, "generic damage hurt the target, hp " + target.getHealth());
+            helper.assertTrue(!plain.isAlive() || plain.getHealth() < plain.getMaxHealth(),
+                    "an ordinary cow at the same range was not hurt");
+            helper.succeed();
+        });
     }
 
     @GameTest(templateNamespace = WFLib.MODID, template = TEMPLATE, batch = BATCH)
     public static void aTargetIsStillPushedAwayFromTheBlast(GameTestHelper helper) {
-        Vec3 c = centre(helper);
-        TargetCow target = place(helper, new TargetCow(helper.getLevel()), c.add(2.0, 0.0, 0.0));
-        target.setDeltaMovement(Vec3.ZERO);
-        Warheads.STANDARD.detonate(carrier(helper.getLevel(), null), c);
-        helper.assertTrue(target.calls == 1, "blast() calls " + target.calls);
-        helper.assertTrue(target.getDeltaMovement().x > 0.05, "no knockback, v " + target.getDeltaMovement());
-        helper.succeed();
+        HitRouter.inline(() -> {
+            Vec3 c = centre(helper);
+            TargetCow target = place(helper, new TargetCow(helper.getLevel()), c.add(2.0, 0.0, 0.0));
+            target.setDeltaMovement(Vec3.ZERO);
+            Warheads.STANDARD.detonate(carrier(helper.getLevel(), null), c);
+            helper.assertTrue(target.calls == 1, "blast() calls " + target.calls);
+            helper.assertTrue(target.getDeltaMovement().x > 0.05, "no knockback, v " + target.getDeltaMovement());
+            helper.succeed();
+        });
     }
 
     @GameTest(templateNamespace = WFLib.MODID, template = TEMPLATE, batch = BATCH)
     public static void aSizeOnlyBlastSynthesisesTheBlastComponent(GameTestHelper helper) {
-        Vec3 c = centre(helper);
-        TargetCow target = place(helper, new TargetCow(helper.getLevel()), c.add(3.0, 0.0, 0.0));
-        Warheads.STANDARD.detonate(carrier(helper.getLevel(), null), c);
-        BlastPayload p = target.payload;
-        helper.assertTrue(p != null && p.blast() != null, "no blast component");
-        helper.assertTrue(Math.abs(p.blast().tntKg() - BlastPayload.kgForSize(SIZE)) < 1e-6,
-                "kg " + p.blast().tntKg());
-        helper.assertTrue(p.fragments() == null && p.jet() == null && p.hesh() == null && p.efp() == null
-                && p.thermal() == null, "synthesis added a component");
-        helper.succeed();
+        HitRouter.inline(() -> {
+            Vec3 c = centre(helper);
+            TargetCow target = place(helper, new TargetCow(helper.getLevel()), c.add(3.0, 0.0, 0.0));
+            Warheads.STANDARD.detonate(carrier(helper.getLevel(), null), c);
+            BlastPayload p = target.payload;
+            helper.assertTrue(p != null && p.blast() != null, "no blast component");
+            helper.assertTrue(Math.abs(p.blast().tntKg() - BlastPayload.kgForSize(SIZE)) < 1e-6,
+                    "kg " + p.blast().tntKg());
+            helper.assertTrue(p.fragments() == null && p.jet() == null && p.hesh() == null && p.efp() == null
+                    && p.thermal() == null, "synthesis added a component");
+            helper.succeed();
+        });
     }
 
     @GameTest(templateNamespace = WFLib.MODID, template = TEMPLATE, batch = BATCH)
     public static void aShapedChargeResolvesATargetInsideTheConeOnly(GameTestHelper helper) {
-        Vec3 c = centre(helper);
-        TargetCow onAxis = place(helper, new TargetCow(helper.getLevel()), c.add(4.0, 0.0, 0.0));
-        TargetCow beside = place(helper, new TargetCow(helper.getLevel()), c.add(-3.0, 0.0, 3.5));
-        BlastPayload payload = BlastPayload.ofSize(SIZE).withJet(300f, 22f);
-        Warheads.SHAPED_CHARGE.detonate(carrier(helper.getLevel(), payload), c);
-        helper.assertTrue(onAxis.calls == 1, "on-axis target calls " + onAxis.calls);
-        helper.assertTrue(onAxis.payload == payload, "payload is not the carrier's");
-        helper.assertTrue(onAxis.explosion.jetAxis() != null && onAxis.explosion.jetAxis().distanceTo(X) < 1e-9,
-                "jet axis " + onAxis.explosion.jetAxis());
-        helper.assertTrue(beside.calls == 0, "target behind the charge was resolved " + beside.calls);
-        helper.succeed();
+        HitRouter.inline(() -> {
+            Vec3 c = centre(helper);
+            TargetCow onAxis = place(helper, new TargetCow(helper.getLevel()), c.add(4.0, 0.0, 0.0));
+            TargetCow beside = place(helper, new TargetCow(helper.getLevel()), c.add(-3.0, 0.0, 3.5));
+            BlastPayload payload = BlastPayload.ofSize(SIZE).withJet(300f, 22f);
+            Warheads.SHAPED_CHARGE.detonate(carrier(helper.getLevel(), payload), c);
+            helper.assertTrue(onAxis.calls == 1, "on-axis target calls " + onAxis.calls);
+            helper.assertTrue(onAxis.payload == payload, "payload is not the carrier's");
+            helper.assertTrue(onAxis.explosion.jetAxis() != null && onAxis.explosion.jetAxis().distanceTo(X) < 1e-9,
+                    "jet axis " + onAxis.explosion.jetAxis());
+            helper.assertTrue(beside.calls == 0, "target behind the charge was resolved " + beside.calls);
+            helper.succeed();
+        });
     }
 
     /** Ruling 2: the jet owns the armour of a blast target; the round's own hit on it carries no penetration. */
-    @GameTest(templateNamespace = WFLib.MODID, template = TEMPLATE, batch = BATCH, timeoutTicks = 100)
+    @GameTest(templateNamespace = WFLib.MODID, template = TEMPLATE, batch = BATCH + "_round", timeoutTicks = 100)
     public static void aShapedChargeRoundHitsABlastTargetWithoutPenetration(GameTestHelper helper) {
         Vec3 c = centre(helper);
         TargetCow target = place(helper, new TargetCow(helper.getLevel()), c.add(4.0, 0.0, 0.0));

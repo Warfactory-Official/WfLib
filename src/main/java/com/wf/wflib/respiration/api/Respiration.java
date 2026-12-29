@@ -1,5 +1,6 @@
 package com.wf.wflib.respiration.api;
 
+import com.wf.wflib.armor.api.ArmorStacks;
 import com.wf.wflib.core.api.OrderedRegistry;
 import com.wf.wflib.backpack.BackpackSystem;
 import com.wf.wflib.backpack.api.BackpackContainer;
@@ -16,7 +17,7 @@ import java.util.WeakHashMap;
 
 /**
  * Inhaled share of a threat through the worn mask's filters. Airflow splits evenly over the filters present:
- * pass = mean(spent ? 1 : 1 - rating); no mask / no filter => 1. Players only (the mask slot is).
+ * pass = mean(spent ? 1 : 1 - rating), leaking with the mask or suit's lost {@link ArmorStacks#seal}; no mask / no filter => 1. Players only (the mask slot is).
  */
 public final class Respiration {
     /** Sync the worn mask (filter durability) at most this often while wearing. */
@@ -62,7 +63,7 @@ public final class Respiration {
                 filters++;
             }
         }
-        return filters == 0 ? 1 : sum / filters;
+        return filters == 0 ? 1 : 1 - (1 - sum / filters) * ArmorStacks.seal(WornGear.MASK.source(wearer));
     }
 
     /**

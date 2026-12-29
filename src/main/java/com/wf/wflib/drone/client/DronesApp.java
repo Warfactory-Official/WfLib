@@ -97,6 +97,7 @@ public final class DronesApp implements PdaApp {
     private static final int LEFT_W = 110;
     private static final float MAP_W = PdaShell.APP_WIDTH - LEFT_W - 2;
     private static final float MAP_H = 150;
+    private static final int KIND_STEP = 44;
     private static final DroneMapPane MAP_PANE = new DroneMapPane(MAP_W, MAP_H);
     private static final DronesApp INSTANCE = new DronesApp();
     static final Subject<DronesApp> APP = Subject.register("pda_drones", DronesApp.class, () -> INSTANCE);
@@ -107,10 +108,10 @@ public final class DronesApp implements PdaApp {
     private static final List<PdaLog.Line> REPLIES = new ArrayList<>();
     private static final int REPLY_LINES = 40;
     private static final DroneTask.Kind[] KINDS = {DroneTask.Kind.MOVE_TO, DroneTask.Kind.LOITER,
-            DroneTask.Kind.DELIVER, DroneTask.Kind.STRIKE, DroneTask.Kind.MINELAY};
-    private static final String[] NAMES = {"Go to", "Patrol", "Deliver", "Strike", "Mines"};
-    private static final String[] ORDERS = {"Fly to ", "Patrol around ", "Deliver to ", "Strike at ", "Lay mines at "};
-    private static final String[] MISSING = {"", "", "goods", "charges", "mines"};
+            DroneTask.Kind.COLLECT, DroneTask.Kind.DELIVER, DroneTask.Kind.STRIKE, DroneTask.Kind.MINELAY};
+    private static final String[] NAMES = {"Go to", "Patrol", "Pick up", "Deliver", "Strike", "Mines"};
+    private static final String[] ORDERS = {"Fly to ", "Patrol around ", "Pick up at ", "Deliver to ", "Strike at ", "Lay mines at "};
+    private static final String[] MISSING = {"", "", "cargo hook", "goods", "charges", "mines"};
     private static final int MAP = 0;
     private static final int CAMERA = 1;
     private static final int LOG = 2;
@@ -453,7 +454,7 @@ public final class DronesApp implements PdaApp {
             reply("err: no room for more stops");
             return;
         }
-        enqueue(DroneTask.Kind.MOVE_TO.at(custom));
+        enqueue((KINDS[kind] == DroneTask.Kind.COLLECT ? DroneTask.Kind.COLLECT : DroneTask.Kind.MOVE_TO).at(custom));
         custom = null;
         noteUntil = 0;
     }
@@ -881,8 +882,8 @@ public final class DronesApp implements PdaApp {
         for (int i = 0; i < KINDS.length; i++) {
             int k = i;
             String id = KINDS[i].id();
-            kinds[i] = pos(x + 4 + i * 53, mapH + 5, key(NAMES[i], "true", "pda_drones.kind_" + id,
-                    "pda_drones.offer_" + id + " ? " + PdaShell.TEXT + " : " + PdaShell.DIM, 51, 14, () -> kind = k));
+            kinds[i] = pos(x + 4 + i * KIND_STEP, mapH + 5, key(NAMES[i], "true", "pda_drones.kind_" + id,
+                    "pda_drones.offer_" + id + " ? " + PdaShell.TEXT + " : " + PdaShell.DIM, KIND_STEP - 2, 14, () -> kind = k));
         }
         float right = PdaShell.APP_WIDTH - 4;
         WidgetDef mapView = stack(

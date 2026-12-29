@@ -1,5 +1,7 @@
 package com.wf.wflib.round.gametest;
 
+import com.wf.wflib.core.api.HitRouter;
+
 import com.mojang.authlib.GameProfile;
 import com.wf.wflib.core.api.WFLib;
 import com.wf.wflib.damage.api.event.ProjectileStrikeEvent;
@@ -86,46 +88,48 @@ public class RoundThroughGameTest {
      */
     @GameTest(templateNamespace = WFLib.MODID, template = TEMPLATE, batch = BATCH)
     public static void aProceedingNonDetonatingRoundFliesOnUnchangedStrikingEachTickInside(GameTestHelper helper) {
-        ServerLevel level = helper.getLevel();
-        Vec3 at = spot(helper);
-        Minecart cart = EntityType.MINECART.create(level);
-        cart.moveTo(at.x, at.y, at.z, 0.0F, 0.0F);
-        cart.setNoGravity(true);
-        level.addFreshEntity(cart);
-        List<Seen> strikes = new ArrayList<>();
-        Consumer<ProjectileStrikeEvent> listener = e -> {
-            if (e.target() == cart) {
-                strikes.add(new Seen(e.location(), e.velocity()));
-            }
-        };
-        NeoForge.EVENT_BUS.addListener(ProjectileStrikeEvent.class, listener);
-        DETONATIONS.clear();
-        List<String> log = new ArrayList<>();
-        long key = Rounds.launch(level, KineticPresets.get(SLOW), at.add(0.0, 0.0, 3.0), new Vec3(0.0, 0.0, -SPEED),
-                null, null);
-        try {
-            for (int tick = 0; tick < 16; tick++) {
-                boolean alive = Rounds.step(level, key);
-                Vec3 p = Rounds.position(level, key), v = Rounds.velocity(level, key);
-                log.add("t" + tick + " alive=" + alive + " strikes=" + strikes.size() + " z="
-                        + (p == null ? "-" : String.format("%.2f", p.z - at.z)) + " vz="
-                        + (v == null ? "-" : String.format("%.3f", v.z)));
-                if (!alive) {
-                    break;
+        HitRouter.inline(() -> {
+            ServerLevel level = helper.getLevel();
+            Vec3 at = spot(helper);
+            Minecart cart = EntityType.MINECART.create(level);
+            cart.moveTo(at.x, at.y, at.z, 0.0F, 0.0F);
+            cart.setNoGravity(true);
+            level.addFreshEntity(cart);
+            List<Seen> strikes = new ArrayList<>();
+            Consumer<ProjectileStrikeEvent> listener = e -> {
+                if (e.target() == cart) {
+                    strikes.add(new Seen(e.location(), e.velocity()));
                 }
+            };
+            NeoForge.EVENT_BUS.addListener(ProjectileStrikeEvent.class, listener);
+            DETONATIONS.clear();
+            List<String> log = new ArrayList<>();
+            long key = Rounds.launch(level, KineticPresets.get(SLOW), at.add(0.0, 0.0, 3.0), new Vec3(0.0, 0.0, -SPEED),
+                    null, null);
+            try {
+                for (int tick = 0; tick < 16; tick++) {
+                    boolean alive = Rounds.step(level, key);
+                    Vec3 p = Rounds.position(level, key), v = Rounds.velocity(level, key);
+                    log.add("t" + tick + " alive=" + alive + " strikes=" + strikes.size() + " z="
+                            + (p == null ? "-" : String.format("%.2f", p.z - at.z)) + " vz="
+                            + (v == null ? "-" : String.format("%.3f", v.z)));
+                    if (!alive) {
+                        break;
+                    }
+                }
+                Vec3 p = Rounds.position(level, key), v = Rounds.velocity(level, key);
+                helper.assertTrue(p != null && v != null, "round ended: " + log);
+                helper.assertTrue(v.equals(new Vec3(0.0, 0.0, -SPEED)), "velocity changed: " + log);
+                helper.assertTrue(p.z < at.z - 1.5, "round did not clear the cart: " + log);
+                helper.assertTrue(DETONATIONS.isEmpty(), "detonated: " + DETONATIONS + " " + log);
+                helper.assertTrue(strikes.size() > 1, "struck " + strikes.size() + " times: " + log);
+            } finally {
+                NeoForge.EVENT_BUS.unregister(listener);
+                Rounds.destroy(level, key);
+                cart.discard();
             }
-            Vec3 p = Rounds.position(level, key), v = Rounds.velocity(level, key);
-            helper.assertTrue(p != null && v != null, "round ended: " + log);
-            helper.assertTrue(v.equals(new Vec3(0.0, 0.0, -SPEED)), "velocity changed: " + log);
-            helper.assertTrue(p.z < at.z - 1.5, "round did not clear the cart: " + log);
-            helper.assertTrue(DETONATIONS.isEmpty(), "detonated: " + DETONATIONS + " " + log);
-            helper.assertTrue(strikes.size() > 1, "struck " + strikes.size() + " times: " + log);
-        } finally {
-            NeoForge.EVENT_BUS.unregister(listener);
-            Rounds.destroy(level, key);
-            cart.discard();
-        }
-        helper.succeed();
+            helper.succeed();
+        });
     }
 
 
@@ -142,27 +146,29 @@ public class RoundThroughGameTest {
     }
 
     private static void lineUp(GameTestHelper helper, String preset, boolean through) {
-        ServerLevel level = helper.getLevel();
-        Husk near = husk(helper);
-        Husk far = husk(helper);
-        far.moveTo(near.getX(), near.getY(), near.getZ() - 2.0, 0.0F, 0.0F);
-        KineticPreset p = KineticPresets.get(Ids.parse(preset));
-        Vec3 at = near.position();
-        long key = Rounds.launch(level, p, at.add(0.0, 1.0, 3.0), new Vec3(0.0, 0.0, -p.muzzleSpeed()), null, null);
-        try {
-            boolean alive = Rounds.step(level, key);
-            Vec3 pos = Rounds.position(level, key);
-            String state = preset + " alive=" + alive + " at " + pos + " near " + near.getHealth() + " far "
-                    + far.getHealth();
-            helper.assertTrue(near.getHealth() < near.getMaxHealth(), "near untouched: " + state);
-            helper.assertTrue(far.getHealth() < far.getMaxHealth() == through, "far: " + state);
-            helper.assertTrue(!through || alive && pos.z < far.getZ() - 1.0, "did not fly on: " + state);
-        } finally {
-            Rounds.destroy(level, key);
-            near.discard();
-            far.discard();
-        }
-        helper.succeed();
+        HitRouter.inline(() -> {
+            ServerLevel level = helper.getLevel();
+            Husk near = husk(helper);
+            Husk far = husk(helper);
+            far.moveTo(near.getX(), near.getY(), near.getZ() - 2.0, 0.0F, 0.0F);
+            KineticPreset p = KineticPresets.get(Ids.parse(preset));
+            Vec3 at = near.position();
+            long key = Rounds.launch(level, p, at.add(0.0, 1.0, 3.0), new Vec3(0.0, 0.0, -p.muzzleSpeed()), null, null);
+            try {
+                boolean alive = Rounds.step(level, key);
+                Vec3 pos = Rounds.position(level, key);
+                String state = preset + " alive=" + alive + " at " + pos + " near " + near.getHealth() + " far "
+                        + far.getHealth();
+                helper.assertTrue(near.getHealth() < near.getMaxHealth(), "near untouched: " + state);
+                helper.assertTrue(far.getHealth() < far.getMaxHealth() == through, "far: " + state);
+                helper.assertTrue(!through || alive && pos.z < far.getZ() - 1.0, "did not fly on: " + state);
+            } finally {
+                Rounds.destroy(level, key);
+                near.discard();
+                far.discard();
+            }
+            helper.succeed();
+        });
     }
 
     /** A husk at the spot, round 3 blocks in front along -z at torso height. */
@@ -200,29 +206,31 @@ public class RoundThroughGameTest {
     /** STOP: the damage lands, the round ends at the strike, a round that does not detonate on bodies does not. */
     @GameTest(templateNamespace = WFLib.MODID, template = TEMPLATE, batch = BATCH)
     public static void aStoppedRoundEndsAtTheStrikeAndHurts(GameTestHelper helper) {
-        ServerLevel level = helper.getLevel();
-        Husk husk = husk(helper);
-        List<Vec3> struckAt = new ArrayList<>();
-        DETONATIONS.clear();
-        long key = fire(level, SLOW, husk.position());
-        Consumer<ProjectileStrikeEvent> listener = answering(key, husk,
-                e -> e.setOutcome(ProjectileStrikeEvent.Outcome.STOP), struckAt);
-        float health = husk.getHealth();
-        try {
-            boolean alive = true;
-            for (int tick = 0; tick < 16 && alive; tick++) {
-                alive = Rounds.step(level, key);
+        HitRouter.inline(() -> {
+            ServerLevel level = helper.getLevel();
+            Husk husk = husk(helper);
+            List<Vec3> struckAt = new ArrayList<>();
+            DETONATIONS.clear();
+            long key = fire(level, SLOW, husk.position());
+            Consumer<ProjectileStrikeEvent> listener = answering(key, husk,
+                    e -> e.setOutcome(ProjectileStrikeEvent.Outcome.STOP), struckAt);
+            float health = husk.getHealth();
+            try {
+                boolean alive = true;
+                for (int tick = 0; tick < 16 && alive; tick++) {
+                    alive = Rounds.step(level, key);
+                }
+                helper.assertTrue(!alive && Rounds.position(level, key) == null, "round flew on after STOP");
+                helper.assertTrue(struckAt.size() == 1, "struck " + struckAt);
+                helper.assertTrue(DETONATIONS.isEmpty(), "a non-detonating round went off: " + DETONATIONS);
+                helper.assertTrue(husk.getHealth() < health, "STOP landed no damage: " + husk.getHealth());
+            } finally {
+                NeoForge.EVENT_BUS.unregister(listener);
+                Rounds.destroy(level, key);
+                husk.discard();
             }
-            helper.assertTrue(!alive && Rounds.position(level, key) == null, "round flew on after STOP");
-            helper.assertTrue(struckAt.size() == 1, "struck " + struckAt);
-            helper.assertTrue(DETONATIONS.isEmpty(), "a non-detonating round went off: " + DETONATIONS);
-            helper.assertTrue(husk.getHealth() < health, "STOP landed no damage: " + husk.getHealth());
-        } finally {
-            NeoForge.EVENT_BUS.unregister(listener);
-            Rounds.destroy(level, key);
-            husk.discard();
-        }
-        helper.succeed();
+            helper.succeed();
+        });
     }
 
     /** STOP on a round that goes off on bodies: it goes off at the strike, like PROCEED. */
@@ -258,38 +266,40 @@ public class RoundThroughGameTest {
      */
     @GameTest(templateNamespace = WFLib.MODID, template = TEMPLATE, batch = BATCH)
     public static void aThroughRoundFliesOnAtTheAnsweredVelocityStruckOnce(GameTestHelper helper) {
-        ServerLevel level = helper.getLevel();
-        Husk husk = husk(helper);
-        Vec3 out = new Vec3(0.0, 0.0, -0.15);
-        List<Vec3> struckAt = new ArrayList<>();
-        DETONATIONS.clear();
-        long key = fire(level, SLOW, husk.position());
-        Consumer<ProjectileStrikeEvent> listener = answering(key, husk, e -> e.through(out), struckAt);
-        float health = husk.getHealth();
-        List<String> log = new ArrayList<>();
-        try {
-            for (int tick = 0; tick < 40; tick++) {
-                boolean alive = Rounds.step(level, key);
-                Vec3 v = Rounds.velocity(level, key), p = Rounds.position(level, key);
-                log.add("t" + tick + " " + (alive ? "z=" + String.format("%.2f", p.z - husk.getZ()) + " vz="
-                        + String.format("%.2f", v.z) : "ended") + " n=" + struckAt.size());
-                helper.assertTrue(alive, "round ended: " + log);
-                if (!struckAt.isEmpty()) {
-                    helper.assertTrue(v.equals(out), "velocity " + v + ": " + log);
+        HitRouter.inline(() -> {
+            ServerLevel level = helper.getLevel();
+            Husk husk = husk(helper);
+            Vec3 out = new Vec3(0.0, 0.0, -0.15);
+            List<Vec3> struckAt = new ArrayList<>();
+            DETONATIONS.clear();
+            long key = fire(level, SLOW, husk.position());
+            Consumer<ProjectileStrikeEvent> listener = answering(key, husk, e -> e.through(out), struckAt);
+            float health = husk.getHealth();
+            List<String> log = new ArrayList<>();
+            try {
+                for (int tick = 0; tick < 40; tick++) {
+                    boolean alive = Rounds.step(level, key);
+                    Vec3 v = Rounds.velocity(level, key), p = Rounds.position(level, key);
+                    log.add("t" + tick + " " + (alive ? "z=" + String.format("%.2f", p.z - husk.getZ()) + " vz="
+                            + String.format("%.2f", v.z) : "ended") + " n=" + struckAt.size());
+                    helper.assertTrue(alive, "round ended: " + log);
+                    if (!struckAt.isEmpty()) {
+                        helper.assertTrue(v.equals(out), "velocity " + v + ": " + log);
+                    }
                 }
+                Vec3 p = Rounds.position(level, key);
+                helper.assertTrue(p.z < husk.getZ() - 1.0, "round never left the body: " + log);
+                helper.assertTrue(struckAt.size() == 1, "struck " + struckAt.size() + " times: " + log);
+                helper.assertTrue(DETONATIONS.isEmpty(), "went off: " + DETONATIONS);
+                helper.assertTrue(husk.getHealth() < health && health - husk.getHealth() < 2.5f,
+                        "damage once, not per tick: " + health + " -> " + husk.getHealth());
+            } finally {
+                NeoForge.EVENT_BUS.unregister(listener);
+                Rounds.destroy(level, key);
+                husk.discard();
             }
-            Vec3 p = Rounds.position(level, key);
-            helper.assertTrue(p.z < husk.getZ() - 1.0, "round never left the body: " + log);
-            helper.assertTrue(struckAt.size() == 1, "struck " + struckAt.size() + " times: " + log);
-            helper.assertTrue(DETONATIONS.isEmpty(), "went off: " + DETONATIONS);
-            helper.assertTrue(husk.getHealth() < health && health - husk.getHealth() < 2.5f,
-                    "damage once, not per tick: " + health + " -> " + husk.getHealth());
-        } finally {
-            NeoForge.EVENT_BUS.unregister(listener);
-            Rounds.destroy(level, key);
-            husk.discard();
-        }
-        helper.succeed();
+            helper.succeed();
+        });
     }
 
     /**

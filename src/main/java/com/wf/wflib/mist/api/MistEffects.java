@@ -1,5 +1,7 @@
 package com.wf.wflib.mist.api;
 
+
+
 import com.wf.wflib.core.api.OrderedRegistry;
 import com.wf.wflib.core.api.WFRegistry;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -21,8 +23,10 @@ public final class MistEffects {
     private MistEffects() {
     }
 
+    /** Also registers the fluid's gas: before the first {@code RegisterEvent}. */
     public static void register(ResourceLocation fluidId, MistEffect effect) {
         BY_FLUID.register(fluidId, effect);
+        MistGases.agent(fluidId, effect.color());
     }
 
     public static void register(TagKey<Fluid> tag, MistEffect effect) {

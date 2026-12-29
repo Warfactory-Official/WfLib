@@ -1,92 +1,91 @@
 package com.wf.wflib.mist.api;
 
-import com.mojang.logging.LogUtils;
+import com.wf.wflib.gas.api.VolatileApi;
 import net.minecraft.core.BlockPos;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.phys.Vec3;
-import org.slf4j.Logger;
 
-import java.util.ArrayList;
 import java.util.List;
 
-/** Builds a wall-respecting gas cloud out of many static {@link MistEntity} box cells. */
+/** Releases a wall-respecting cloud of a fluid's gas into the simulation. */
 public final class GasCloud {
-
-    /**
-     * Flood-fill reach (blocks) from the origin along each axis; the cloud is at most a (2r+1) cube.
-     */
     public static final int DEFAULT_RADIUS = 6;
-    /** Safety cap only. */
-    public static final int DEFAULT_MAX_CELLS = 8192;
-    /**
-     * Cloud lifetime in ticks (~15s).
-     */
+    public static final int DEFAULT_MAX_CELLS = 2048;
     public static final int DEFAULT_DURATION = 300;
-    /**
-     * Each spawned cell processes entities every N ticks.
-     */
-    public static final int DEFAULT_EFFECT_INTERVAL = 1;
-    private static final Logger LOGGER = LogUtils.getLogger();
-    /**
-     * Hard cap on spawned box entities; excess filled volume is left uncovered (and logged).
-     */
-    private static final int MAX_BOXES = 220;
 
     private GasCloud() {
     }
 
-    /**
-     * Convenience: fill and spawn with the default tuning.
-     */
     public static int spawn(Level level, Fluid fluid, Vec3 center) {
         return spawn(level, fluid, center, DEFAULT_RADIUS, DEFAULT_MAX_CELLS, DEFAULT_DURATION);
     }
 
-    /**
-     * Flood-fills reachable air from {@code center}, reconstructs it as box-mode gas cells and spawns them.
-     *
-     * @return the number of gas cell entities spawned
-     */
+    /** @return blocks filled */
     public static int spawn(Level level, Fluid fluid, Vec3 center, int radius, int maxCells, int duration) {
         return spawn(level, fluid, center, radius, maxCells, duration, -1);
     }
 
-    /** @param tint per-cell RGB ({@link MistEntity#setTint}); -1 = fluid colour */
+    /**
+     * Flood-fills reachable air from {@code center}.
+     *
+     * @param tint dye RGB for smoke; -1 = the fluid's own colour
+     * @return blocks filled
+     */
     public static int spawn(Level level, Fluid fluid, Vec3 center, int radius, int maxCells, int duration, int tint) {
-        return spawnCells(level, fluid, center, radius, maxCells, duration, tint).size();
-    }
-
-    /** {@link #spawn}, returning the cells. */
-    public static List<MistEntity> spawnCells(Level level, Fluid fluid, Vec3 center, int radius, int maxCells,
-                                              int duration, int tint) {
-        if (level.isClientSide) {
-            return List.of();
+        if (!(level instanceof ServerLevel server)) {
+            return 0;
         }
         VolumetricFill.Fill fill = VolumetricFill.flood(level, BlockPos.containing(center), radius, maxCells, true);
         if (fill == null || fill.count() == 0) {
-            return List.of();
+            return 0;
         }
-
         List<int[]> boxes = VolumetricFill.decompose(fill);
-        if (boxes.size() > MAX_BOXES) {
-            LOGGER.warn("Gas cloud at {} decomposed to {} boxes (> {} cap); spawning the largest {}.",
-                    BlockPos.containing(center), boxes.size(), MAX_BOXES, MAX_BOXES);
-            boxes.sort((p, q) -> Long.compare(VolumetricFill.volume(q), VolumetricFill.volume(p)));
-            boxes = boxes.subList(0, MAX_BOXES);
-        }
-
-        List<MistEntity> cells = new ArrayList<>(boxes.size());
+        long[] cells = new long[fill.count()];
+        int filled = 0;
         for (int[] b : boxes) {
-            double wx = fill.minX() + b[0];
-            double wy = fill.minY() + b[1];
-            double wz = fill.minZ() + b[2];
-            float sx = b[3] - b[0] + 1;
-            float sy = b[4] - b[1] + 1;
-            float sz = b[5] - b[2] + 1;
-            cells.add(MistEntity.spawnBox(level, fluid, wx, wy, wz, sx, sy, sz, duration, DEFAULT_EFFECT_INTERVAL,
-                    tint));
+            for (int x = b[0]; x <= b[3]; x++) {
+                for (int y = b[1]; y <= b[4]; y++) {
+                    for (int z = b[2]; z <= b[5]; z++) {
+                        cells[filled++] = BlockPos.asLong(fill.minX() + x, fill.minY() + y, fill.minZ() + z);
+                    }
+                }
+            }
         }
-        return cells;
+        release(server, fluid, center, radius, cells, duration, tint);
+        return filled;
+    }
+
+    /** A puddle: the passable blocks of a disc {@code radius} wide and {@code height} tall, standing on {@code base}. */
+    public static int pool(Level level, Fluid fluid, Vec3 base, float radius, float height, int duration) {
+        if (!(level instanceof ServerLevel server)) {
+            return 0;
+        }
+        it.unimi.dsi.fastutil.longs.LongArrayList cells = new it.unimi.dsi.fastutil.longs.LongArrayList();
+        int reach = net.minecraft.util.Mth.ceil(radius);
+        BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
+        BlockPos origin = BlockPos.containing(base);
+        for (int x = -reach; x <= reach; x++) {
+            for (int z = -reach; z <= reach; z++) {
+                if (x * x + z * z > radius * radius + 0.5F) {
+                    continue;
+                }
+                for (int y = 0; y < Math.max(1, Math.round(height)); y++) {
+                    pos.setWithOffset(origin, x, y, z);
+                    if (level.isLoaded(pos) && level.getBlockState(pos).getCollisionShape(level, pos).isEmpty()) {
+                        cells.add(pos.asLong());
+                    }
+                }
+            }
+        }
+        release(server, fluid, base, radius, cells.toLongArray(), duration, -1);
+        return cells.size();
+    }
+
+    private static void release(ServerLevel level, Fluid fluid, Vec3 center, float radius, long[] cells, int duration,
+                                int tint) {
+        VolatileApi.release(level, MistGases.of(fluid, tint), cells, duration);
+        MistReleases.add(level, fluid, center, radius, duration);
     }
 }

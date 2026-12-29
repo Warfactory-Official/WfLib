@@ -53,6 +53,7 @@ import com.wf.wflib.radiation.gametest.HazardGameTest;
 import com.wf.wflib.radiation.gametest.NeutronActivationGameTest;
 import com.wf.wflib.ragdoll.gametest.RagdollGameTest;
 import com.wf.wflib.knockdown.gametest.KnockdownGameTest;
+import com.wf.wflib.rail.gametest.HardRockBoreGameTest;
 import com.wf.wflib.recon.gametest.NetworkLinkGameTest;
 import com.wf.wflib.recon.gametest.PdaTelemetryGameTest;
 import com.wf.wflib.resistance.gametest.ResistanceGameTest;
@@ -64,6 +65,7 @@ import com.wf.wflib.round.gametest.PenTableGameTest;
 import com.wf.wflib.round.gametest.RicochetGameTest;
 import com.wf.wflib.round.gametest.RocketGameTest;
 import com.wf.wflib.round.gametest.RoundGameTest;
+import com.wf.wflib.gas.gametest.GasGameTest;
 import com.wf.wflib.mist.gametest.SprayGameTest;
 import com.wf.wflib.round.gametest.RoundHitGameTest;
 import com.wf.wflib.round.gametest.RoundLabGameTest;
@@ -132,6 +134,7 @@ public final class SystemGameTests {
             Map.entry("resistance", List.of(ResistanceGameTest.class)),
             Map.entry("grenade", List.of(GrenadeGameTest.class)),
             Map.entry("fire", List.of(FireVisualsGameTest.class, FireBurnGameTest.class, MeltingGameTest.class, FoamGameTest.class)),
+            Map.entry("gas", List.of(GasGameTest.class)),
             Map.entry("mist", List.of(SprayGameTest.class)),
             Map.entry("ammo", List.of(AmmoGameTest.class)),
             Map.entry("magazine", List.of(MagazineGameTest.class)),
@@ -156,6 +159,7 @@ public final class SystemGameTests {
             Map.entry("artifact", List.of(ArtifactGameTest.class)),
             Map.entry("mine", List.of(NavalMineGameTest.class)),
             Map.entry("world", List.of(SiteGameTest.class)),
+            Map.entry("rail", List.of(HardRockBoreGameTest.class)),
             Map.entry("compat", List.of(ItemMassGameTest.class)),
             Map.entry("armor", List.of(ArmorGameTest.class,
                     ExoGameTest.class,

@@ -45,6 +45,22 @@ public final class Levels {
         return level.getGameTime();
     }
 
+    public static long chunkKey(int chunkX, int chunkZ) {
+        return ChunkPos.asLong(chunkX, chunkZ);
+    }
+
+    public static long chunkKey(ChunkPos pos) {
+        return pos.toLong();
+    }
+
+    public static ChunkPos chunk(long key) {
+        return new ChunkPos(key);
+    }
+
+    public static Vec3 vec(double x, double y, double z) {
+        return new Vec3(x, y, z);
+    }
+
     public static BlockPos spawn(ServerLevel level) {
         return level.getSharedSpawnPos();
     }

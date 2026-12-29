@@ -185,6 +185,11 @@ public final class ProtectionType {
         return parent == null ? 0 : parent.depth() + 1;
     }
 
+    /** Bullets, blades and their subtypes. */
+    public boolean punctures() {
+        return this == KINETIC || this == SHARP || parent != null && parent.punctures();
+    }
+
     public WearPath wearPath() {
         return wearPath;
     }

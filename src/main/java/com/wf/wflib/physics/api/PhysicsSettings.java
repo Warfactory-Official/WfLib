@@ -33,6 +33,10 @@ public record PhysicsSettings(boolean asyncStep, boolean nativeNarrowphase, int 
         return new PhysicsSettings(async, nativeNarrowphase, threads, regionStep);
     }
 
+    public PhysicsSettings withNativeNarrowphase(boolean enabled) {
+        return new PhysicsSettings(asyncStep, enabled, threads, regionStep);
+    }
+
     public PhysicsSettings withRegionStep(RegionStep mode) {
         return new PhysicsSettings(asyncStep, nativeNarrowphase, threads, mode);
     }

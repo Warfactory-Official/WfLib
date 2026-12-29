@@ -130,6 +130,6 @@ public final class NvgClient {
         if (ScreenSensor.amplifying()) {
             return Lights.IrView.MERGED;
         }
-        return viewing() ? Lights.IrView.SPLIT : Lights.IrView.OFF;
+        return viewing() && NvgWorn.powered(worn()) ? Lights.IrView.SPLIT : Lights.IrView.OFF;
     }
 }

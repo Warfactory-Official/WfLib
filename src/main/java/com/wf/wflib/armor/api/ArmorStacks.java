@@ -61,6 +61,12 @@ public final class ArmorStacks {
         return (double) condition(stack, spec) / spec.maxCondition();
     }
 
+    /** Share of a {@link ArmorSpec#sealed()} piece still airtight = condition; 1 for anything else. */
+    public static double seal(ItemStack stack) {
+        ArmorSpec spec = ArmorProfiles.specFor(stack);
+        return spec != null && spec.sealed() ? conditionFraction(stack) : 1.0D;
+    }
+
     /**
      * Spends {@code points} of condition. Server-side only: this writes a component, and a component
      * written on a worn stack is an equipment-sync packet.

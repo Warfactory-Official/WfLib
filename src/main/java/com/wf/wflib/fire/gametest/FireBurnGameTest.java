@@ -18,35 +18,37 @@ public class FireBurnGameTest {
     private static final BlockPos AT = new BlockPos(1, 2, 1);
 
     /** NORMAL 2 + PHOSPHORUS 5 per 20 t, both running. */
-    @GameTest(templateNamespace = WFLib.MODID, template = "empty", batch = "fire_burn", timeoutTicks = 60)
+    @GameTest(templateNamespace = WFLib.MODID, template = "empty", batch = "fire_burn", timeoutTicks = 400)
     public static void twoKindsBurnAtOnce(GameTestHelper helper) {
         Mob golem = helper.spawnWithNoFreeWill(EntityType.IRON_GOLEM, AT);
         float full = golem.getHealth();
         WFFire.ignite(golem, FireType.NORMAL, 100);
         WFFire.ignite(golem, FireType.PHOSPHORUS, 100);
-        helper.runAfterDelay(25, () -> {
+        int start = golem.tickCount;
+        helper.startSequence().thenWaitUntil(() -> helper.assertTrue(golem.tickCount - start >= 25, "not ticked"))
+                .thenExecute(() -> {
             WFFireData fire = WFFire.get(golem);
             helper.assertTrue(fire.getTicks(FireType.NORMAL) <= 76 && fire.getTicks(FireType.PHOSPHORUS) <= 76,
                     "both count down: " + fire.getTicks(FireType.NORMAL) + " / " + fire.getTicks(FireType.PHOSPHORUS));
             helper.assertTrue(full - golem.getHealth() >= 7F, "2 + 5 dealt: " + (full - golem.getHealth()));
             golem.discard();
-            helper.succeed();
-        });
+                }).thenSucceed();
     }
 
     /** Water: NORMAL out, PHOSPHORUS burns on. */
-    @GameTest(templateNamespace = WFLib.MODID, template = "empty", batch = "fire_water", timeoutTicks = 40)
+    @GameTest(templateNamespace = WFLib.MODID, template = "empty", batch = "fire_water", timeoutTicks = 400)
     public static void waterPutsOutOnlyWhatItCan(GameTestHelper helper) {
         helper.setBlock(AT, Blocks.WATER);
         Mob pig = helper.spawnWithNoFreeWill(EntityType.PIG, AT);
         WFFire.ignite(pig, FireType.NORMAL, 200);
         WFFire.ignite(pig, FireType.PHOSPHORUS, 200);
-        helper.runAfterDelay(5, () -> {
+        int start = pig.tickCount;
+        helper.startSequence().thenWaitUntil(() -> helper.assertTrue(pig.tickCount - start >= 5, "not ticked"))
+                .thenExecute(() -> {
             WFFireData fire = WFFire.get(pig);
             helper.assertTrue(!fire.isBurning(FireType.NORMAL), "normal fire survived water");
             helper.assertTrue(fire.isBurning(FireType.PHOSPHORUS), "phosphorus put out by water");
             pig.discard();
-            helper.succeed();
-        });
+                }).thenSucceed();
     }
 }
