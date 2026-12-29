@@ -1,0 +1,16 @@
+{
+  "name": "wflib",
+  "mod": "../..",
+  "golemCore": null,
+  "scenarios": "scenarios",
+  "fixtures": "fixtures",
+  "out": "../../run-spacecore/harness-out",
+  "world": "harness",
+  "defaultNodes": ["1.21.1-neoforge"],
+  "maxClients": 1,
+  "retentionHours": 48,
+  "nodes": [
+    { "name": "1.21.1-neoforge", "minecraft": "1.21.1", "loader": "neoforge", "port": 47631, "packFormat": 34, "java": 21 }
+  ],
+  "optionsTemplate": "options-template.txt"
+}

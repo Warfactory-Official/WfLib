@@ -1,5 +1,6 @@
 package com.wf.wflib.world.gen;
 
+import com.wf.wflib.world.api.PlanetShapes;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 
@@ -64,7 +65,11 @@ public final class AnomalyRules {
             String land = ZONE_PREFIX + "caves_land";
             r.zones.put(land, Dj.obj("type", "land", "falloff", 64.0));
             double half = c.size / 2.0;
-            JsonObject spec = Dj.obj("min_x", -half, "min_z", -half, "max_x", half, "max_z", half, "count", ca.count,
+            double[] b = { -half, -half, half, half };
+            if (c.isPlanet() && PlanetShapes.available()) {
+                b = java.util.Arrays.stream(c.planet().bounds()).asDoubleStream().toArray();
+            }
+            JsonObject spec = Dj.obj("min_x", b[0], "min_z", b[1], "max_x", b[2], "max_z", b[3], "count", ca.count,
                     "artefacts", ca.artefacts, "zone", land);
             if (ca.tiers != null && !ca.tiers.isEmpty()) {
                 spec.add("tiers", doubles(ca.tiers));

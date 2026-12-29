@@ -28,6 +28,8 @@ import java.util.Map;
 import java.util.Set;
 import java.util.TreeMap;
 import com.wf.wflib.world.api.GoFmt;
+import com.wf.wflib.world.api.PlanetShape;
+import com.wf.wflib.world.api.PlanetShapes;
 
 /** wfworld {@code world.json}: Go {@code world.Config}, same keys, defaults, presets and strict parse. */
 public final class WfConfig {
@@ -167,6 +169,11 @@ public final class WfConfig {
     /** wflib only, omitted when empty. */
     @Nullable
     public List<SpawnArea> spawns;
+
+    /** wflib only, omitted when null: a round world of this many blocks per cube face; {@link #size} then unused. */
+    @SerializedName("planet_face")
+    @Nullable
+    public Integer planetFace;
 
     public String namespace = "wfworld";
     @SerializedName("pack_description")
@@ -322,6 +329,10 @@ public final class WfConfig {
         if (c.bands == null) {
             c.bands = new ArrayList<>();
         }
+        if (c.planetFace != null) {
+            // Faces are whole chunks.
+            c.planetFace = Math.max(MIN_PLANET_FACE, Math.round(c.planetFace / 16f) * 16);
+        }
         AnomalyRules.materialize(c);
         return c;
     }
@@ -333,6 +344,9 @@ public final class WfConfig {
         }
         if (empty(spawns)) {
             o.remove("spawns");
+        }
+        if (planetFace == null) {
+            o.remove("planet_face");
         }
         JsonObject r = o.getAsJsonObject("resources");
         if (empty(resources.anomalyCaves)) {
@@ -385,6 +399,20 @@ public final class WfConfig {
 
     public static WfConfig defaults() {
         return new WfConfig();
+    }
+
+    public static final int PLANET_FACE = 40_000, MIN_PLANET_FACE = 8_000;
+
+    /** Defaults of a round world: continents half again as wide as the flat map's. */
+    public static WfConfig planetDefaults() {
+        return defaults().onPlanet(PLANET_FACE);
+    }
+
+    /** These terrain settings on a planet: three times the continents, for its six faces have several times the land. */
+    public WfConfig onPlanet(int face) {
+        planetFace = face;
+        continents = Math.min(12, continents * 3);
+        return this;
     }
 
     /** Go {@code world.Presets}. */
@@ -501,7 +529,23 @@ public final class WfConfig {
 
     // ---------- derived ----------
 
+    public boolean isPlanet() {
+        return planetFace != null;
+    }
+
+    /** @throws IllegalStateException for a flat world, or without Space Core */
+    public PlanetShape planet() {
+        if (planetFace == null) {
+            throw new IllegalStateException("not a planet");
+        }
+        return PlanetShapes.forFace(planetFace);
+    }
+
+    /** Blocks from the equator to a pole on a planet; else half the zone. */
     public double zoneRadius() {
+        if (planetFace != null) {
+            return planetFace * Math.sqrt(6 / (4 * Math.PI)) * Math.PI / 2;
+        }
         return size / 2.0;
     }
 
@@ -519,6 +563,9 @@ public final class WfConfig {
 
     /** Nominal, before jitter: n discs cover land_fraction of the usable zone. */
     public double continentRadius() {
+        if (planetFace != null) {
+            return planetFace * Math.sqrt(6 * landFraction / (Math.PI * Math.max(1, continents)));
+        }
         double usable = zoneRadius() * (1.0 - edgeMargin);
         double f = landFraction;
         if (square()) {

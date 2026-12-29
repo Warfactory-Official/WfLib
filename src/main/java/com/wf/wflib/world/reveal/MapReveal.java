@@ -1,5 +1,6 @@
 package com.wf.wflib.world.reveal;
 
+import com.wf.wflib.world.api.PlanetShapes;
 import org.jetbrains.annotations.Nullable;
 import com.wf.wflib.core.api.WFLib;
 import com.wf.wflib.world.WorldSystem;
@@ -151,7 +152,8 @@ public final class MapReveal {
                 || !(server.overworld().getChunkSource().getGenerator() instanceof NoiseBasedChunkGenerator)) {
             return;
         }
-        var zone = MapSnapshot.zone(server.registryAccess());
+        var zone = MapSnapshot.zone(server.registryAccess(),
+                PlanetShapes.of(server.overworld().getChunkSource().getGenerator()));
         if (zone.isEmpty()) {
             WorldSystem.LOGGER.info("map reveal: no zone_distance density function, not a wfworld world");
             return;
@@ -164,7 +166,7 @@ public final class MapReveal {
                     return;
                 }
                 publish(server, build(server, MapSnapshot.ROUGH_SPACING, zone.get(), stopped), stopped);
-                byte[] fine = build(server, MapSnapshot.SPACING, zone.get(), stopped);
+                byte[] fine = build(server, MapSnapshot.spacing(zone.get()), zone.get(), stopped);
                 if (fine != null) {
                     save(file, fine);
                     publish(server, fine, stopped);
@@ -195,7 +197,8 @@ public final class MapReveal {
             AtomicBoolean stopped) throws IOException {
         long started = System.nanoTime();
         MapSnapshot snapshot = MapSnapshot.build(PreviewCommands.engine(server.overworld()), spacing, zone,
-                PreviewRoads.of(server.registryAccess(), Level.OVERWORLD), PreviewNet.POOL, stopped::get);
+                PreviewRoads.of(server.registryAccess(), Level.OVERWORLD), PreviewNet.POOL, stopped::get,
+                PlanetShapes.of(server.overworld().getChunkSource().getGenerator()));
         if (snapshot == null) {
             return null;
         }

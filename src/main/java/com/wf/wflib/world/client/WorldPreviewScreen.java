@@ -9,6 +9,7 @@ import com.wf.wflib.world.preview.PreviewRoads;
 import com.wf.wflib.world.preview.PreviewTile;
 
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.Screen;
@@ -332,23 +333,52 @@ public class WorldPreviewScreen extends Screen {
         backend.pump();
         g.fill(0, 0, width, height, 0xFF101214);
         PreviewBackend.Info info = backend.info();
+        // They style the flat map's tiles.
+        for (AbstractWidget w : List.of(layerButton, shadeButton, fieldButton, yBox, gridButton, qualityButton)) {
+            w.visible = !round();
+        }
         if (info != null) {
-            drawMap(g, info);
-            if (roads) {
-                drawRoads(g, info);
+            if (round()) {
+                drawRound(g, info, mouseX, mouseY);
+            } else {
+                drawMap(g, info);
+                if (roads) {
+                    drawRoads(g, info);
+                }
+                if (grid) {
+                    drawGrid(g);
+                }
+                drawMarkers(g);
+                drawOverlays(g, info, mouseX, mouseY);
+                drawProfile(g, info);
             }
-            if (grid) {
-                drawGrid(g);
-            }
-            drawMarkers(g);
-            drawOverlays(g, info, mouseX, mouseY);
-            drawProfile(g, info);
             hover(info, mouseX, mouseY);
         }
         g.fill(0, 0, width, TOP, 0xC0000000);
         super.render(g, mouseX, mouseY, partialTick);
         drawInfo(g, info, mouseX, mouseY);
         drawPanels(g, mouseX, mouseY, partialTick);
+    }
+
+    /** A planet as a ball in place of the flat map. */
+    protected boolean round() {
+        return false;
+    }
+
+    protected void drawRound(GuiGraphics g, PreviewBackend.Info info, int mouseX, int mouseY) {}
+
+    /** A key that moves the flat map, for the ball. */
+    protected boolean turnKey(int keyCode) {
+        return false;
+    }
+
+    /** World {x, z} under the mouse, null where there is no ground. */
+    protected double @Nullable [] pointed(double mouseX, double mouseY) {
+        return new double[] { wx(mouseX), wz(mouseY) };
+    }
+
+    protected boolean roadsShown() {
+        return roads;
     }
 
     /** Map-space overlays above tiles/roads/grid. */
@@ -779,12 +809,13 @@ public class WorldPreviewScreen extends Screen {
     }
 
     private void hover(PreviewBackend.Info info, int mouseX, int mouseY) {
-        if (!onMap(mouseX, mouseY)) {
+        double[] at = onMap(mouseX, mouseY) ? pointed(mouseX, mouseY) : null;
+        if (at == null) {
             return;
         }
         int cell = info.cellWidth();
-        int x = Math.floorDiv((int) Math.floor(wx(mouseX)), cell) * cell;
-        int z = Math.floorDiv((int) Math.floor(wz(mouseY)), cell) * cell;
+        int x = Math.floorDiv((int) Math.floor(at[0]), cell) * cell;
+        int z = Math.floorDiv((int) Math.floor(at[1]), cell) * cell;
         if (x != hoverX || z != hoverZ) {
             hoverX = x;
             hoverZ = z;
@@ -814,8 +845,9 @@ public class WorldPreviewScreen extends Screen {
             if (hoverX != Integer.MIN_VALUE && onMap(mouseX, mouseY)) {
                 int h = heightAt(info, hoverX, hoverZ);
                 String b = biomeAt(info, hoverX, hoverZ);
-                lines.add(String.format("x %d  z %d  %s  %s", hoverX, hoverZ, h == Integer.MIN_VALUE ? "y ?"
-                        : (h < info.minY() ? "void" : "y " + h), b != null ? b : ""));
+                lines.add(round() ? String.format("x %d  z %d", hoverX, hoverZ) : String.format("x %d  z %d  %s  %s",
+                        hoverX, hoverZ, h == Integer.MIN_VALUE ? "y ?" : (h < info.minY() ? "void" : "y " + h),
+                        b != null ? b : ""));
                 if (inspected != null) {
                     double[] c = inspected.climate();
                     lines.add(String.format("exact y %d %s  T %.3f V %.3f C %.3f E %.3f D %.3f W %.3f",
@@ -833,14 +865,14 @@ public class WorldPreviewScreen extends Screen {
                     tiles.size(), pending.size(), tileBackend, tileCount == 0 ? 0.0 : tileMicros / 1e3 / tileCount,
                     backend.executor()));
             lines.add("§8" + info.program());
-            if (layer == Layer.FIELD) {
+            if (layer == Layer.FIELD && !round()) {
                 lines.add(String.format("§7field range %.4f .. %.4f (black = 0 contour)", fieldMin, fieldMax));
             }
             if (error != null) {
                 lines.add("§c" + error);
             }
             lines.addAll(extraInfo());
-            lines.add("§8drag pan, wheel zoom, right-drag profile" + (teleport ? ", middle-click teleport" : ""));
+            lines.add("§8" + (round() ? "drag turns, wheel zooms, right-drag moves the light" : "drag pan, wheel zoom, right-drag profile") + (teleport ? ", middle-click teleport" : ""));
         }
         int y = height - 4 - lines.size() * 10;
         int w = 0;
@@ -941,6 +973,9 @@ public class WorldPreviewScreen extends Screen {
     public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
         if (getFocused() instanceof EditBox && keyCode != GLFW.GLFW_KEY_ESCAPE) {
             return super.keyPressed(keyCode, scanCode, modifiers);
+        }
+        if (round() && turnKey(keyCode)) {
+            return true;
         }
         double step = 64 * bpp;
         switch (keyCode) {

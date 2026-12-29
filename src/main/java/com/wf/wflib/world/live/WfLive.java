@@ -1,5 +1,7 @@
 package com.wf.wflib.world.live;
 
+import com.wf.wflib.world.api.PlanetShape;
+import com.wf.wflib.world.api.PlanetShapes;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.mojang.serialization.JsonOps;
@@ -13,6 +15,7 @@ import com.wf.wflib.world.api.AllocationSystems;
 import com.wf.wflib.world.gen.Climate;
 import com.wf.wflib.world.gen.Layout;
 import com.wf.wflib.world.gen.ResourcesGen;
+import com.wf.wflib.world.gen.PlanetRoads;
 import com.wf.wflib.world.gen.RoadRouter;
 import com.wf.wflib.world.gen.Relief;
 import com.wf.wflib.world.gen.Validate;
@@ -125,7 +128,7 @@ public final class WfLive {
             throw new IllegalStateException("overworld is not noise-generated ("
                     + base.stem.generator().getClass().getSimpleName() + "): pick a noise world type, e.g. Warfactory");
         }
-        var key = generator.generatorSettings().unwrapKey()
+        var key = PlanetShapes.settings(generator).unwrapKey()
                 .orElseThrow(() -> new IllegalStateException("inline noise settings: no registry entry to rebuild"));
         NoiseGeneratorSettings settings = registries.registryOrThrow(Registries.NOISE_SETTINGS).getOrThrow(key);
         // Private registries: wraps stay applied (field views see wrapped functions), no restore.
@@ -133,10 +136,16 @@ public final class WfLive {
         try {
             compat.wrapFunctions(registries);
             settings = compat.wrapRouter(registries, base.dimension(), settings);
+            if (cfg.isPlanet()) {
+                settings = PlanetShapes.onSphere(cfg.planet(), settings);
+            }
         } catch (ReflectiveOperationException e) {
             throw new IllegalStateException("lithostitched emulation: " + e, e);
         }
         RandomState rs = RandomState.create(settings, registries.lookupOrThrow(Registries.NOISE), cfg.worldSeed);
+        if (cfg.isPlanet()) {
+            PlanetShapes.bind(rs, cfg.planet());
+        }
         return new Terrain(terrainKey(cfg), pack, registries, settings, rs, (System.nanoTime() - started) / 1_000_000L);
     }
 
@@ -263,9 +272,11 @@ public final class WfLive {
             height = new double[topo.length];
             land = new boolean[topo.length];
             double lift = cfg.lift();
+            PlanetShape planet = cfg.isPlanet() ? cfg.planet() : null;
             for (int i = 0; i < topo.length; i++) {
                 height[i] = Relief.surfaceY(topo[i]) + lift;
-                land[i] = continents[i] >= -0.11;
+                land[i] = continents[i] >= -0.11 && (cfg.planetFace == null
+                        || planet.onFace((int) Math.floor(p[0][i]), (int) Math.floor(p[1][i])));
             }
             millis = (System.nanoTime() - started) / 1_000_000L;
         }
@@ -329,8 +340,19 @@ public final class WfLive {
     }
 
     public Eval overview(int n) {
+        if (cfg.isPlanet()) {
+            double[] m = planetView(cfg);
+            return window(m[0] - m[2], m[1] - m[2], 2 * m[2] / (n - 1), n);
+        }
         double[] a = square(cfg.zoneRadius() * EXTENT, n);
         return new Eval(a, a, true);
+    }
+
+    /** {centre x, centre z, half-width} of a square round all six faces. */
+    public static double[] planetView(WfConfig cfg) {
+        int[] b = cfg.planet().bounds();
+        return new double[] { (b[0] + b[2]) / 2.0, (b[1] + b[3]) / 2.0,
+                Math.max(b[2] - b[0], b[3] - b[1]) / 2.0 * 1.03 };
     }
 
     /** n^2 points step apart from (x0, z0) (Go terrain.Window). */
@@ -395,12 +417,27 @@ public final class WfLive {
 
     /** Network over the export's routing grid (Go World.Network at RoadResolution). */
     public RoadRouter.Network roads() {
+        if (cfg.roads && cfg.isPlanet()) {
+            return planetRoads();
+        }
         if (!cfg.roads) {
             return RoadRouter.build(cfg, new double[0], new double[0], new boolean[0]);
         }
         double[] a = square(cfg.zoneRadius() * EXTENT, ROAD_RESOLUTION);
         Eval e = new Eval(a, a, false);
         return RoadRouter.build(cfg, e.xs, e.height, e.land);
+    }
+
+    private RoadRouter.Network planetRoads() {
+        PlanetRoads.Lattice g = new PlanetRoads.Lattice(cfg.planet());
+        double[][] f = engine.points(evalIds().subList(1, 3), g.x, g.z, SAMPLE_Y);
+        double[] height = new double[g.x.length];
+        boolean[] land = new boolean[height.length];
+        for (int i = 0; i < height.length; i++) {
+            height[i] = Relief.surfaceY(f[1][i]) + cfg.lift();
+            land[i] = f[0][i] >= -0.11;
+        }
+        return PlanetRoads.build(cfg, g, height, land);
     }
 
     /** The finished pack: roads routed, README, layout.json, config copy. */

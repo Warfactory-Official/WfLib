@@ -1,6 +1,5 @@
 package com.wf.wflib.mixin.world.server;
 
-import com.wf.wflib.platform.ids.Ids;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.llamalad7.mixinextras.sugar.Local;
@@ -31,7 +30,7 @@ public abstract class MixinServerMain {
             @Local LevelStorageSource.LevelStorageAccess storage) {
         CompletableFuture<WorldStem> first = original.call(load);
         if (!WFSystems.enabled("world") || storage.hasWorldData() || first.isCompletedExceptionally()
-                || !Ids.of(DefaultPack.WARFACTORY).toString().equals(settings.getProperties().properties.getProperty("level-type"))) {
+                || !DefaultPack.isLevelType(settings.getProperties().properties.getProperty("level-type"))) {
             return first;
         }
         WorldStem stem = first.join();

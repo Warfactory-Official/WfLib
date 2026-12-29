@@ -1,5 +1,7 @@
 package com.wf.wflib.world.live;
 
+import com.wf.wflib.world.api.PlanetShape;
+import com.wf.wflib.world.api.PlanetShapes;
 import com.wf.wflib.world.WorldSystem;
 
 import com.google.gson.JsonArray;
@@ -65,6 +67,10 @@ public final class WfBase implements AutoCloseable {
     private final PackResources vanilla;
     private final PackResources lithosphere;
 
+    /** Null: flat. The world type decides; a config of the other kind is not taken over. */
+    @Nullable
+    public final PlanetShape planet;
+
     /** all: selected packs bottom..top; owned => closed with this. */
     public WfBase(String label, RegistryAccess.Frozen context, List<PackResources> all, boolean owned,
             LevelStem stem, @Nullable MinecraftServer server) {
@@ -72,6 +78,7 @@ public final class WfBase implements AutoCloseable {
         this.context = context;
         this.stem = stem;
         this.owned = owned ? all : List.of();
+        this.planet = PlanetShapes.of(stem.generator());
         List<PackResources> base = new ArrayList<>();
         WfConfig found = null;
         String from = "defaults";
@@ -82,7 +89,13 @@ public final class WfBase implements AutoCloseable {
             }
             if (found == null) {
                 found = readConfig(p);
+                if (found != null && found.isPlanet() != (planet != null)) {
+                    found = null;
+                }
                 if (found != null) {
+                    if (planet != null) {
+                        found.planetFace = planet.faceSize();
+                    }
                     from = p.packId();
                 }
             }
@@ -130,7 +143,22 @@ public final class WfBase implements AutoCloseable {
         }
         this.defaultResources = server != null ? null
                 : DefaultResources.of(ResourceGenerators.REGISTRY.values(), catalog, catalogIds);
-        this.initial = found != null ? found : withDefaultResources(WfConfig.defaults());
+        this.initial = found != null ? found : withDefaultResources(defaults());
+    }
+
+    /** False for a generated pack of the other kind of world: a flat map on a planet or the other way round. */
+    public static boolean fits(PackResources pack, LevelStem stem) {
+        WfConfig c = GENERATED.contains(pack.packId()) ? readConfig(pack) : null;
+        return c == null || c.isPlanet() == (PlanetShapes.of(stem.generator()) != null);
+    }
+
+    public WfConfig defaults() {
+        if (planet == null) {
+            return WfConfig.defaults();
+        }
+        WfConfig c = WfConfig.planetDefaults();
+        c.planetFace = planet.faceSize();
+        return c;
     }
 
     /** {@code c} (a preset or the defaults) with the new-world resource rules; unchanged when there are none. */

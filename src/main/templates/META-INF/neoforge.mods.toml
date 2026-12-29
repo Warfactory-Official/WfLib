@@ -105,3 +105,11 @@ type = "optional"
 versionRange = "[1.8.1,)"
 ordering = "NONE"
 side = "BOTH"
+
+# Optional integration: the "Warfactory Star System" world type puts the wfworld generator on a cube planet.
+[[dependencies.wflib]]
+modId = "spacecore"
+type = "optional"
+versionRange = "[1.0.0,)"
+ordering = "AFTER"
+side = "BOTH"

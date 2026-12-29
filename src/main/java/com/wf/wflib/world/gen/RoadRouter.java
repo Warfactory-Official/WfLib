@@ -33,6 +33,10 @@ public final class RoadRouter {
         public double length, waterLength, longestBridge, maxGrade, climb;
         public boolean inTree, passage;
         public String kind;
+        /** Planet: {@link com.wf.wflib.world.road.RoadNetwork.Seam} of a piece over a cube edge. */
+        public int[] seam;
+        /** Planet: length of the road this piece was cut from; 0 = a whole road. */
+        double routeLength;
     }
 
     public static final class Network {
@@ -40,12 +44,23 @@ public final class RoadRouter {
         public final List<Link> links;
         public final int components;
         public final int landmasses;
+        /** Whole roads with their figures; == {@link #links} unless those are pieces cut at cube edges. */
+        final List<Link> routes;
 
         Network(List<Node> nodes, List<Link> links, int components, int landmasses) {
             this.nodes = nodes;
             this.links = links;
             this.components = components;
             this.landmasses = landmasses;
+            this.routes = links;
+        }
+
+        Network(List<Node> nodes, List<Link> pieces, List<Link> routes, int components, int landmasses) {
+            this.nodes = nodes;
+            this.links = pieces;
+            this.components = components;
+            this.landmasses = landmasses;
+            this.routes = routes;
         }
 
         static Network empty() {
@@ -54,7 +69,7 @@ public final class RoadRouter {
 
         private double sum(String kind) {
             double t = 0.0;
-            for (Link l : links) {
+            for (Link l : routes) {
                 if (kind == null || l.kind.equals(kind)) {
                     t += l.length;
                 }
@@ -64,7 +79,7 @@ public final class RoadRouter {
 
         double waterLength() {
             double t = 0.0;
-            for (Link l : links) {
+            for (Link l : routes) {
                 t += l.waterLength;
             }
             return t;
@@ -72,7 +87,7 @@ public final class RoadRouter {
 
         double longestBridge() {
             double m = 0.0;
-            for (Link l : links) {
+            for (Link l : routes) {
                 m = Math.max(m, l.longestBridge);
             }
             return m;
@@ -80,18 +95,18 @@ public final class RoadRouter {
 
         double maxGrade() {
             double m = 0.0;
-            for (Link l : links) {
+            for (Link l : routes) {
                 m = Math.max(m, l.maxGrade);
             }
             return m;
         }
 
         List<Link> of(String kind) {
-            return links.stream().filter(l -> l.kind.equals(kind)).toList();
+            return routes.stream().filter(l -> l.kind.equals(kind)).toList();
         }
 
         List<Link> crossings() {
-            return links.stream().filter(l -> l.passage).toList();
+            return routes.stream().filter(l -> l.passage).toList();
         }
 
         /** "a-b" (a < b) -> passages; sorted. */
@@ -173,7 +188,7 @@ public final class RoadRouter {
             }
             for (Link l : links) {
                 JsonObject e = Dj.obj("kind", l.kind);
-                if (l.kind.equals("paved")) {
+                if (l.kind.equals("paved") || l.routeLength > 0) {
                     if (l.a >= 0) {
                         e.addProperty("from", l.a);
                     }
@@ -183,6 +198,16 @@ public final class RoadRouter {
                 }
                 e.addProperty("loop", !l.inTree);
                 e.addProperty("sea_passage", l.passage);
+                if (l.routeLength > 0) {
+                    e.addProperty("route_length", round(l.routeLength));
+                }
+                if (l.seam != null) {
+                    JsonArray seam = new JsonArray();
+                    for (int v : l.seam) {
+                        seam.add(v);
+                    }
+                    e.add("seam", seam);
+                }
                 JsonArray flat = new JsonArray();
                 for (double[] p : l.points) {
                     flat.add(round(p[0]));
@@ -343,7 +368,7 @@ public final class RoadRouter {
     }
 
     /** numpy linear-interpolation quantile. */
-    private static double quantile(double[] v, double q) {
+    static double quantile(double[] v, double q) {
         double[] s = v.clone();
         Arrays.sort(s);
         double pos = q * (s.length - 1);
@@ -506,7 +531,7 @@ public final class RoadRouter {
     }
 
     /** Corners -> quadratic Bezier, cut clamped to 45% of each arm so the curve stays in the corridor. */
-    private static List<double[]> fillet(List<double[]> pts, double radius, int quality) {
+    static List<double[]> fillet(List<double[]> pts, double radius, int quality) {
         if (radius <= 0 || quality < 2 || pts.size() < 3) {
             return new ArrayList<>(pts);
         }
@@ -538,7 +563,7 @@ public final class RoadRouter {
         return out;
     }
 
-    private static double polylineLength(double[][] pts) {
+    static double polylineLength(double[][] pts) {
         double t = 0.0;
         for (int i = 1; i < pts.length; i++) {
             t += GoMath.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]);
@@ -547,7 +572,7 @@ public final class RoadRouter {
     }
 
     /** Douglas-Peucker. */
-    private static List<double[]> simplify(List<double[]> pts, double eps) {
+    static List<double[]> simplify(List<double[]> pts, double eps) {
         if (pts.size() < 3) {
             return new ArrayList<>(pts);
         }
@@ -620,7 +645,7 @@ public final class RoadRouter {
         return labels;
     }
 
-    private static final class Dsu {
+    static final class Dsu {
         final int[] d;
 
         Dsu(int n) {
@@ -648,14 +673,14 @@ public final class RoadRouter {
         }
     }
 
-    private record Edge(double w, int i, int j) {}
+    record Edge(double w, int i, int j) {}
 
-    private static void sortEdges(List<Edge> e) {
+    static void sortEdges(List<Edge> e) {
         e.sort((a, b) -> a.w != b.w ? Double.compare(a.w, b.w) : a.i != b.i ? Integer.compare(a.i, b.i) :
                 Integer.compare(a.j, b.j));
     }
 
-    private record Planned(int i, int j, boolean inTree, boolean passage) {}
+    record Planned(int i, int j, boolean inTree, boolean passage) {}
 
     /** axis: grid x (== z) coordinates; height, land row-major n^2. */
     public static Network build(WfConfig c, double[] axis, double[] height, boolean[] land) {
@@ -784,13 +809,27 @@ public final class RoadRouter {
         return longest;
     }
 
-    private interface PairCost {
+    interface PairCost {
         double at(int i, int j);
     }
 
     /** Spanning tree over landmasses, then road_crossings disjoint passages per linked pair. */
-    private static List<Planned> planCrossings(WfConfig c, List<Node> nodes, int masses, PairCost straight,
+    static List<Planned> planCrossings(WfConfig c, List<Node> nodes, int masses, PairCost straight,
             PairCost water) {
+        return planCrossings(c, nodes, masses, straight, water, (a, b) -> {
+            Node ai = nodes.get(a.i), aj = nodes.get(a.j), bi = nodes.get(b.i), bj = nodes.get(b.j);
+            double x = (ai.x + aj.x) / 2 - (bi.x + bj.x) / 2, z = (ai.z + aj.z) / 2 - (bi.z + bj.z) / 2;
+            return x * x + z * z < c.roadSpacing * c.roadSpacing;
+        });
+    }
+
+    /** Whether two passages land in the same place. */
+    interface Near {
+        boolean test(Edge a, Edge b);
+    }
+
+    static List<Planned> planCrossings(WfConfig c, List<Node> nodes, int masses, PairCost straight,
+            PairCost water, Near nearby) {
         if (masses < 2) {
             return List.of();
         }
@@ -849,18 +888,16 @@ public final class RoadRouter {
             left.put(p[1], byMass.get(p[1]).size());
             // Reuse only once a landmass has no fresh junction: a one-junction island still gets redundant passages.
             java.util.function.IntPredicate blocked = i -> used.contains(i) && left.get(nodes.get(i).landmass) > 0;
-            List<double[]> mids = new ArrayList<>();
+            List<Edge> mids = new ArrayList<>();
             int taken = 0;
             for (Edge o : opts) {
                 if (blocked.test(o.i) || blocked.test(o.j)) {
                     continue;
                 }
                 // A second passage must land elsewhere, not reach the same strait by a long detour.
-                double[] mid = { (nodes.get(o.i).x + nodes.get(o.j).x) / 2, (nodes.get(o.i).z + nodes.get(o.j).z) / 2 };
                 boolean near = false;
-                for (double[] q : mids) {
-                    if ((mid[0] - q[0]) * (mid[0] - q[0]) + (mid[1] - q[1]) * (mid[1] - q[1]) <
-                            c.roadSpacing * c.roadSpacing) {
+                for (Edge q : mids) {
+                    if (nearby.test(o, q)) {
                         near = true;
                         break;
                     }
@@ -877,7 +914,7 @@ public final class RoadRouter {
                         left.merge(nodes.get(k).landmass, -1, Integer::sum);
                     }
                 }
-                mids.add(mid);
+                mids.add(o);
                 taken++;
                 if (taken >= want) {
                     break;

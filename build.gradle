@@ -104,13 +104,13 @@ repositories {
         url = 'https://repo.warfactory.co/releases'
         content { includeGroup 'com.flansmod.warforge' }
     }
-    mavenLocal { content { includeGroup 'com.flansmod.warforge'; includeGroup 'com.wf.wfweight' } }
+    mavenLocal { content { includeGroup 'com.flansmod.warforge'; includeGroup 'com.wf.wfweight'; includeGroup 'com.golem.spacecore' } }
 
     // --- GemRender + AHF + wfweight: Warfactory's self-hosted Maven, snapshots channel --------
     maven {
         name = 'Warfactory Snapshots'
         url = 'https://repo.warfactory.co/snapshots'
-        content { includeGroup 'com.wf.gemrender'; includeGroup 'com.wf.ahf'; includeGroup 'com.wf.wfweight'; includeGroup 'com.flansmod.warforge' }
+        content { includeGroup 'com.wf.gemrender'; includeGroup 'com.wf.ahf'; includeGroup 'com.wf.wfweight'; includeGroup 'com.flansmod.warforge'; includeGroup 'com.golem.spacecore' }
         // Anonymous reads work on this server; only `publish` needs credentials. A present-but-null
         // credentials block makes Gradle refuse anonymous reads too, so omit it entirely when unset.
         def warfactoryUser = project.findProperty('warfactoryUser') ?: System.getenv('WARFACTORY_MAVEN_USER')
@@ -121,6 +121,22 @@ repositories {
                 password = warfactoryToken
             }
         }
+    }
+
+    // --- Golem Core and Lamia UI: GitHub release downloads, what Space Core runs on -----------
+    ivy {
+        name = 'Golem Core releases'
+        url = 'https://github.com/Warfactory-Official/Golem-Core/releases/download'
+        patternLayout { artifact 'v[revision]/[module]-[revision]+[classifier].[ext]' }
+        metadataSources { artifact() }
+        content { includeGroup 'github.golem-core' }
+    }
+    ivy {
+        name = 'Lamia UI releases'
+        url = 'https://github.com/Bruv-Network/Lamia-UI/releases/download'
+        patternLayout { artifact 'v[revision]/[module]-[revision]+[classifier].[ext]' }
+        metadataSources { artifact() }
+        content { includeGroup 'github.lamia-ui' }
     }
 
     // --- Repos for the compile-only integrations (kept from the Forge build; re-enable with the
@@ -199,6 +215,7 @@ neoForge {
             // Game tests: own directory; run/server.properties names the 5.5 GB benchmark world => hang.
             gameDirectory = rootProject.file(
                     project.hasProperty('labs') ? "${run_dir}-labs"
+                            : project.hasProperty('harness.spec') ? "${run_dir}-spacecore"
                             : project.hasProperty('withWarforge') ? "${run_dir}-warforge"
                             : delegate.name == 'gameTestServer' ? "${run_dir}-gametest" : run_dir)
             systemProperty 'forge.logging.markers', 'REGISTRIES'
@@ -406,6 +423,19 @@ dependencies {
     if (project.hasProperty('withWarforge')) {
         localRuntime("com.flansmod.warforge:warforge-remaintained-${minecraft_version}-neoforge:${warforge_version}-SNAPSHOT") { transitive = false }
         localRuntime "com.lowdragmc.ldlib2:ldlib2-neoforge-${minecraft_version}:${ldlib2_version}:all"
+    }
+
+    // --- Space Core (compile-only optional integration: the Warfactory planet) ----------------
+    //     compat/spacecore only, loaded when the mod is there. It and what it needs (Golem Core, Lamia UI)
+    //     are on the dev runs; not with `-PnoSpaceCore`, nor in labs, whose figures are compared over time.
+    def spaceCore = "com.golem.spacecore:spacecore-neoforge-${minecraft_version}:${spacecore_version}-SNAPSHOT"
+    compileOnly(spaceCore) { transitive = false }
+    testImplementation(spaceCore) { transitive = false }
+    if (!project.hasProperty('noSpaceCore') && !project.hasProperty('labs')) {
+        localRuntime(spaceCore) { transitive = false }
+        // The Golem harness (devtools/harness) needs the build that listens to it.
+        localRuntime "github.golem-core:golemcore-neoforge:${golemcore_version}:${project.hasProperty('harness.spec') ? "${minecraft_version}-dev" : minecraft_version}"
+        localRuntime "github.lamia-ui:lamiaui-neoforge:${lamiaui_version}:${minecraft_version}"
     }
 
     // --- Unit tests -------------------------------------------------------------------------
@@ -647,3 +677,8 @@ tasks.register('physicsBench', JavaExec) {
 }
 
 apply from: "${repoRoot}/gradle/platform-boundary.gradle"
+
+// Launch capture for the Golem harness (-Pharness.spec=<file>); copied from Space Core.
+if (project.hasProperty('harness.spec')) {
+    apply from: rootProject.file('gradle/mod/harness-spec.gradle.kts')
+}

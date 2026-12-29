@@ -90,7 +90,7 @@ public final class PreviewEngine {
     /** Wire every registry DF now: holders mutated later (lithostitched wrap undo) no longer reach field views. */
     public void captureRegistryFields() {
         src.registries().registry(Registries.DENSITY_FUNCTION).ifPresent(r -> r.entrySet().forEach(e ->
-                captured.put(e.getKey().location().toString(), e.getValue().mapAll(src.wiring()))));
+                captured.put(e.getKey().location().toString(), src.onSphere(e.getValue()).mapAll(src.wiring()))));
     }
 
     public PreviewEngine(PreviewSource src) {
@@ -154,7 +154,7 @@ public final class PreviewEngine {
         var registry = src.registries().registryOrThrow(Registries.DENSITY_FUNCTION);
         var holder = registry.getHolder(Ids.parse(id))
                 .orElseThrow(() -> new IllegalArgumentException("unknown density function " + id));
-        return lowering.lower(holder.value().mapAll(src.wiring()), false);
+        return lowering.lower(src.onSphere(holder.value()).mapAll(src.wiring()), false);
     }
 
     public synchronized List<ResourceLocation> palette() {
@@ -323,6 +323,12 @@ public final class PreviewEngine {
         double f = alloc != null ? alloc.at(x, z, new AllocationLayer.Labels())
                 : w.vm.p.hasField ? w.field(fieldY == SURFACE ? cy : fieldY) : Double.NaN;
         return new Column(x, z, h, biome, climate, f, allocation != null ? allocation.describe(x, z) : List.of());
+    }
+
+    /** Top solid y at the terrain cell corner nearest to a column, exact there; ~1/900 of the generator's own answer. Any thread. */
+    public int height(int x, int z) {
+        return worker(program(NO_FIELD)).column(Math.floorDiv(x + cellWidth / 2, cellWidth) * cellWidth,
+                Math.floorDiv(z + cellWidth / 2, cellWidth) * cellWidth);
     }
 
     /** One thread's column kernel. */

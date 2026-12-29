@@ -125,8 +125,26 @@ wfworld generator + editor, `wflib:warfactory` preset, rock layers (deeprock), r
 - Own site per cell; `round(known * count)` known.
 - Darts salted by system + targets: other rules do not move them.
 
+## Planet (`wflib:warfactory_planet`, Space Core; user 2026-12-29)
+- Rulings: whole sphere, only the start overworld; own world type beside the flat one; 40,000 blocks per cube face; this editor is the main one, "Star system..." opens Space Core's; land frozen once the world exists.
+- Preset loads only with `spacecore` (`compat/spacecore/`); `world.api.PlanetShape` = all that world code knows of it. Without the mod every world is flat, code paths unchanged.
+- Generator `wflib:planet` = `CubePlanetChunkGenerator` subclass, no Space Core recipe: a recipe presses terrain over y200 (`HeightFit`), and its designer could edit it. `LandLock` keeps size / recipe / start out of the system editor.
+- Settings go on the sphere lazily, renewed at `createLevels` HEAD: lithostitched rewrites functions after the generator is read. `wrap_noise_router` runs later still (`ChunkMap`) and would stay flat => planet packs bake those into `noise_router`.
+- Config `planet_face` (omitted when flat; `size`, `zone_shape`, `edge_margin` unused). World type decides flat / planet: a pack of the other kind is ignored and regenerated.
+- `wflib:planet_skeleton`: caps, centre = level column, 3D warp (2D tears at cube edges). `wflib:planet_latitude`. No `zone_distance`: extent = `PlanetShape.bounds`.
+- Functions read outside the router: `PlanetShapes.onSphere(randomState, f)`; RandomState bound in `createState` / by the preview.
+- Resources: noise, cells, circle, warp zones and count spacing on the ball; `rect` = one face's coordinates. Counts = whole planet. Cells centred off a face hold nothing.
+- Roads (`PlanetRoads`): lattice of six faces; routes cut at edges, `seam` pieces (240 blocks, square to the edge) laid on both faces from one profile (`RoadTopology.Piece.copyOf`), ranked before all roads. None within 3 cells of a cube corner. `route_length` = whole road, for `road_type` lengths.
+- Road terrain on planets = preview engine at the nearest cell corner (0.1 ms a column; generator 95 ms => a chunk waited 15-38 s for the whole road through it). Flat worlds still probe by the generator (67 ms a column).
+- Map reveal: 16-block samples (<= 45M), gaps unpainted; 12-thread host: 64-block picture 60 s, full 580 s.
+- `/wflib_preview planet`: land share, heights, steps over edges vs mid-face, road surface over edges, `wflib/planet.png`. Seed 1337: 52.8 % land (flat 48.7 %), top y392 (y367), edge steps mean 0.31 vs 0.39 mid-face; 64 chunks 11.5 s vs flat 10 s.
+- Editor preview (ruling, user): Space Core's globe. `world.api.client.PlanetGlobe` (seam) <- `SpaceCoreGlobe` <- `LandClient.ground()`; samples `WarfactoryPlanetGenerator.preview`, not preview tiles. View `real` = block colours; density / richness / zone lit up as marks. Screen place -> direction -> `PlanetShape.column`, so placing, inspector, shift-click work as on the flat map. "Globe" off = six faces laid flat, for chunk paint and profiles. Tracks hidden above 60 blocks a pixel.
+- Client check: `devtools/harness` (Golem harness), scenarios `WarfactoryPlanet` (create, reopen), `WarfactoryGlobe` (preview; makes no world). Dev runs have Space Core (`-PnoSpaceCore` = without; never in `-Plabs`).
+- Space Core <= the snapshot of 2026-12-29 crashes here (`TerrainText`) and can hang at cube edges with Lithium; needs the build with `LandLock` and `LandClient.ground`.
+- Gaps: preview GPU path unused (sphere noise = `JAVA` ops => CPU).
+
 ## Dedicated server, new world
-- `level-type=wflib\:warfactory` in `server.properties`, no generated pack selected => default pack generated at `level-seed` on first start.
+- `level-type=wflib\:warfactory` or `wflib\:warfactory_planet` in `server.properties`, no generated pack selected => default pack generated at `level-seed` on first start.
 - Generation failure stops the start: a server must not come up on stock terrain.
 
 ## Gaps

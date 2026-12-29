@@ -40,7 +40,7 @@ public final class Overrides {
     static Map<String, JsonElement> lithosphere(WfConfig c, RefData ref) {
         int lift = c.lift();
         Map<String, JsonElement> out = new LinkedHashMap<>();
-        if (lift == 0 && c.deeprockFloor == null) {
+        if (lift == 0 && c.deeprockFloor == null && !c.isPlanet()) {
             return out;
         }
         for (String name : LIFTED_FUNCTIONS) {
@@ -56,7 +56,7 @@ public final class Overrides {
         }
         JsonObject settings = ref.read("lithosphere", NOISE_SETTINGS_PATH).deepCopy().getAsJsonObject();
         settings.addProperty("sea_level", c.seaLevel);
-        if (liftAnchors(settings.get("surface_rule"), lift) == 0) {
+        if (liftAnchors(settings.get("surface_rule"), lift) == 0 && lift != 0) {
             throw new IllegalStateException(NOISE_SETTINGS_PATH + ": no y_above anchor to lift");
         }
         if (c.deeprockFloor != null) {

@@ -33,6 +33,21 @@ public record RoadNetwork(ResourceKey<Level> dimension, int seaLevel, List<Junct
             Link.CODEC.listOf().fieldOf("links").forGetter(RoadNetwork::links))
             .apply(i, RoadNetwork::new));
 
+    /** Quarter turn + shift that takes the points of one face's frame to the next face's: x' = a x + b z + dx, z' = c x + d z + dz. */
+    public record Seam(int a, int b, int c, int d, int dx, int dz) {
+
+        public static final Codec<Seam> CODEC = Codec.INT.listOf(6, 6).xmap(l -> new Seam(l.get(0), l.get(1), l.get(2),
+                l.get(3), l.get(4), l.get(5)), s -> List.of(s.a, s.b, s.c, s.d, s.dx, s.dz));
+
+        public double x(double x, double z) {
+            return a * x + b * z + dx;
+        }
+
+        public double z(double x, double z) {
+            return c * x + d * z + dz;
+        }
+    }
+
     /** A node of the network. Its array position is the index links refer to. */
     public record Junction(int x, int z, int landmass) {
 
@@ -47,9 +62,17 @@ public record RoadNetwork(ResourceKey<Level> dimension, int seaLevel, List<Junct
      * One routed road. {@code from} / {@code to} are junction indices where the link is a planned connection;
      * dendritic tracks carry only a {@code from}, because their far end is a dead end and their near end attaches
      * to an arbitrary point on whatever was already grown rather than to a junction.
+     *
+     * <p>{@code seam}: planet only, the piece over a cube edge. {@code from} lies on the face it is drawn on,
+     * {@code to} on the next one. {@code routeLength}: of the whole road a piece was cut from, which types match by.
      */
     public record Link(String kind, OptionalInt from, OptionalInt to, boolean loop, boolean seaPassage,
-            List<Integer> points) {
+            List<Integer> points, Optional<Seam> seam, OptionalInt routeLength) {
+
+        public Link(String kind, OptionalInt from, OptionalInt to, boolean loop, boolean seaPassage,
+                List<Integer> points) {
+            this(kind, from, to, loop, seaPassage, points, Optional.empty(), OptionalInt.empty());
+        }
 
         private static final Codec<List<Integer>> POINTS = Codec.INT.listOf().validate(list -> {
             if (list.size() < 4 || list.size() % 2 != 0) {
@@ -64,7 +87,9 @@ public record RoadNetwork(ResourceKey<Level> dimension, int seaLevel, List<Junct
                 intOptional("to", Link::to),
                 Codec.BOOL.optionalFieldOf("loop", false).forGetter(Link::loop),
                 Codec.BOOL.optionalFieldOf("sea_passage", false).forGetter(Link::seaPassage),
-                POINTS.fieldOf("points").forGetter(Link::points))
+                POINTS.fieldOf("points").forGetter(Link::points),
+                Seam.CODEC.optionalFieldOf("seam").forGetter(Link::seam),
+                intOptional("route_length", Link::routeLength))
                 .apply(i, Link::new));
 
         private static RecordCodecBuilder<Link, OptionalInt> intOptional(String name,

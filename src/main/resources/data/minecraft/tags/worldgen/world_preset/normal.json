@@ -4,6 +4,10 @@
     {
       "id": "wflib:warfactory",
       "required": false
+    },
+    {
+      "id": "wflib:warfactory_planet",
+      "required": false
     }
   ]
 }

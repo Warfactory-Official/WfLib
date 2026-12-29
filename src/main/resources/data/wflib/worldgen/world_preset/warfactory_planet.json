@@ -1,0 +1,53 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "wflib:system",
+      "system": "world"
+    },
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "spacecore"
+    }
+  ],
+  "dimensions": {
+    "minecraft:overworld": {
+      "type": "minecraft:overworld",
+      "generator": {
+        "type": "wflib:planet",
+        "biome_source": {
+          "type": "minecraft:multi_noise",
+          "preset": "minecraft:overworld"
+        },
+        "settings": "minecraft:overworld",
+        "planet": {
+          "face_size": 40000,
+          "core_radius": 0.12,
+          "anomaly_start": 2000,
+          "anomaly_full": 600
+        },
+        "standard_system": true
+      }
+    },
+    "minecraft:the_end": {
+      "type": "minecraft:the_end",
+      "generator": {
+        "type": "minecraft:noise",
+        "biome_source": {
+          "type": "minecraft:the_end"
+        },
+        "settings": "minecraft:end"
+      }
+    },
+    "minecraft:the_nether": {
+      "type": "minecraft:the_nether",
+      "generator": {
+        "type": "minecraft:noise",
+        "biome_source": {
+          "type": "minecraft:multi_noise",
+          "preset": "minecraft:nether"
+        },
+        "settings": "minecraft:nether"
+      }
+    }
+  }
+}

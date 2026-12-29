@@ -2,6 +2,8 @@ package com.wf.wflib.world.spawn;
 
 import com.wf.wflib.platform.world.Levels;
 import com.wf.wflib.world.WorldSystem;
+import com.wf.wflib.world.api.PlanetShape;
+import com.wf.wflib.world.api.PlanetShapes;
 import com.wf.wflib.world.api.SpawnAreas;
 
 import net.minecraft.core.BlockPos;
@@ -131,10 +133,14 @@ public final class SpawnSpots {
     private static BlockPos dry(ServerLevel level, SpawnAreas.Area area) {
         RandomSource random = RandomSource.create();
         var source = level.getChunkSource();
+        PlanetShape planet = PlanetShapes.of(source.getGenerator());
         for (int i = 0; i < COLUMNS; i++) {
             double angle = random.nextDouble() * 2 * Math.PI, r = Math.sqrt(random.nextDouble()) * area.radius();
             int x = (int) Math.round(area.x() + r * Math.cos(angle));
             int z = (int) Math.round(area.z() + r * Math.sin(angle));
+            if (planet != null && !planet.onFace(x, z)) {
+                continue;
+            }
             NoiseColumn column = source.getGenerator().getBaseColumn(x, z, level, source.randomState());
             for (int y = Levels.maxYExclusive(level) - 1; y >= Levels.minY(level); y--) {
                 BlockState state = column.getBlock(y);

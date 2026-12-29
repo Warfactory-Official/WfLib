@@ -72,14 +72,14 @@ public final class Layout {
     /** Skeleton land / zone area, before warp and coast noise. */
     public final double landFraction;
 
-    private Layout(List<Continent> continents, double relaxed, int attempts, double landFraction) {
+    Layout(List<Continent> continents, double relaxed, int attempts, double landFraction) {
         this.continents = continents;
         this.relaxed = relaxed;
         this.attempts = attempts;
         this.landFraction = landFraction;
     }
 
-    private static double[] radii(int n, double base, double jitter, PyRandom rng) {
+    static double[] radii(int n, double base, double jitter, PyRandom rng) {
         double[] out = new double[n];
         if (n == 1 || jitter <= 0) {
             java.util.Arrays.fill(out, base);
@@ -433,6 +433,9 @@ public final class Layout {
         int count = c.continents;
         if (count < 1) {
             throw new IllegalArgumentException("continents must be >= 1");
+        }
+        if (c.isPlanet()) {
+            return PlanetLayout.place(c, c.planet());
         }
         PyRandom rng = new PyRandom(c.layoutSeed);
         // Warp + roughness push coast outward; keep it off the zone falloff.

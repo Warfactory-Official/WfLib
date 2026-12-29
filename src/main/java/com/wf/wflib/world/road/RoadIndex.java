@@ -13,6 +13,7 @@ import net.minecraft.world.level.levelgen.RandomState;
 
 import com.mojang.logging.LogUtils;
 
+import org.jetbrains.annotations.Nullable;
 import org.slf4j.Logger;
 
 import it.unimi.dsi.fastutil.bytes.ByteArrayList;
@@ -72,17 +73,28 @@ public final class RoadIndex {
     private final Once[] probed;
     private final Once[] unpinned;
     private final Once[] resolved;
+    /** Same road in the next face's frame: piece -> the piece it copies, and back; -1 none. */
+    private final int[] copyOf;
+    private final int[] copiedBy;
     private final RoadProfile.Profile[] unpinnedProfile;
     private final RoadNodes nodes;
     private final ConcurrentHashMap<Long, Integer> junctionHeights = new ConcurrentHashMap<>();
 
-    /** One link's stations; {@code type} indexes the type list given to {@code build}, -1 junction = none. */
-    public record Source(int network, int from, int to, RoadSpec spec, int type, double[] xs, double[] zs) {
+    /**
+     * One link's stations; {@code type} indexes the type list given to {@code build}, -1 junction = none.
+     * {@code seam}: goes over a cube edge.
+     */
+    public record Source(int network, int from, int to, RoadSpec spec, int type, double[] xs, double[] zs,
+            @Nullable RoadNetwork.Seam seam) {
+
+        public Source(int network, int from, int to, RoadSpec spec, int type, double[] xs, double[] zs) {
+            this(network, from, to, spec, type, xs, zs, null);
+        }
 
         public static Source of(int network, RoadNetwork.Link link, RoadSpec spec, int type) {
             double[][] stations = RoadCurve.stations(link);
             return new Source(network, link.from().orElse(-1), link.to().orElse(-1), spec, type, stations[0],
-                    stations[1]);
+                    stations[1], link.seam().orElse(null));
         }
     }
 
@@ -119,6 +131,16 @@ public final class RoadIndex {
         this.probed = Once.array(n);
         this.unpinned = Once.array(n);
         this.resolved = Once.array(n);
+        this.copyOf = new int[n];
+        this.copiedBy = new int[n];
+        Arrays.fill(copyOf, -1);
+        Arrays.fill(copiedBy, -1);
+        for (int i = 0; i < n; i++) {
+            if (pieces.get(i).copyOf >= 0) {
+                copyOf[i] = pieces.get(i).copyOf;
+                copiedBy[copyOf[i]] = i;
+            }
+        }
         this.unpinnedProfile = new RoadProfile.Profile[n];
         this.nodes = new RoadNodes(pieces, links, junctionEnds);
     }
@@ -349,6 +371,13 @@ public final class RoadIndex {
     public static RoadIndex build(ResourceKey<Level> dimension, ChunkGenerator generator, RandomState randomState,
             LevelHeightAccessor heights, Registry<RoadNetwork> networks, Registry<RoadType> types, long seed,
             Path cacheFile) {
+        return build(dimension, generator, heights, networks, types, seed, cacheFile,
+                new GeneratorTerrain(generator, randomState, heights));
+    }
+
+    public static RoadIndex build(ResourceKey<Level> dimension, ChunkGenerator generator, LevelHeightAccessor heights,
+            Registry<RoadNetwork> networks, Registry<RoadType> types, long seed, Path cacheFile,
+            RoadProfile.Terrain terrain) {
         if (networks.size() == 0) {
             return EMPTY;
         }
@@ -370,20 +399,21 @@ public final class RoadIndex {
             }
             for (RoadNetwork.Link link : network.links()) {
                 double[][] stations = RoadCurve.stations(link);
-                int type = choose(ranked, link, stations[0].length);
+                int type = choose(ranked, link, link.routeLength().orElse(stations[0].length));
                 if (type < 0) {
                     unmatched++;
                     continue;
                 }
                 sources.add(new Source(networkOrdinal, link.from().orElse(-1), link.to().orElse(-1),
-                        ranked.get(type).spec(seaLift), type, stations[0], stations[1]));
+                        ranked.get(type).spec(seaLift), type, stations[0], stations[1],
+                        link.seam().orElse(null)));
             }
             networkOrdinal++;
         }
         if (unmatched > 0) {
             LOGGER.warn("{} road link(s) matched no wflib:road_type and were skipped", unmatched);
         }
-        return build(new GeneratorTerrain(generator, randomState, heights), sources, ranked, seed, cacheFile);
+        return build(terrain, sources, ranked, seed, cacheFile);
     }
 
     /** {@code cacheFile == null} => no probe cache. */
@@ -399,6 +429,10 @@ public final class RoadIndex {
         Arrays.sort(order, (a, b) -> {
             Source ca = sources.get(a);
             Source cb = sources.get(b);
+            // Laid down before all others and never cut or bent: both faces must get the same road.
+            if ((ca.seam() != null) != (cb.seam() != null)) {
+                return ca.seam() != null ? -1 : 1;
+            }
             int byClass = Integer.compare(cb.spec().priority(), ca.spec().priority());
             if (byClass != 0) {
                 return byClass;
@@ -430,6 +464,12 @@ public final class RoadIndex {
     private void probe(int index) {
         probed[index].run(() -> {
             LinkGeometry link = links.get(index);
+            if (copyOf[index] >= 0) {
+                probe(copyOf[index]);
+                LinkGeometry whole = links.get(copyOf[index]);
+                link.setTerrain(whole.ground, whole.water);
+                return;
+            }
             short[][] cached = cache == null ? null : cache.get(probeKeys[index]);
             if (cached != null && cached[0].length == link.stationCount()) {
                 link.setTerrain(cached[0], cached[1]);
@@ -563,6 +603,10 @@ public final class RoadIndex {
             LinkGeometry geometry = links.get(index);
             RoadTopology.Piece piece = pieces.get(index);
             probe(index);
+            if (copyOf[index] >= 0) {
+                geometry.setProfile(link(copyOf[index]).profile);
+                return;
+            }
             int last = geometry.stationCount() - 1;
             double maxRise = geometry.spec.grade().max() * RoadCurve.STATION_SPACING;
             Pins pins = new Pins();
@@ -578,6 +622,10 @@ public final class RoadIndex {
             if (piece.endJunction >= 0) {
                 pins.add(last, junctionHeight(piece.endJunction));
                 endSpan = padSpan(index, true);
+            } else if (copiedBy[index] >= 0) {
+                // Its far end is on the next face, where the copy meets the roads of that one.
+                pins.add(last, junctionHeight(pieces.get(copiedBy[index]).endJunction));
+                endSpan = padSpan(copiedBy[index], true);
             } else if (piece.endAttach >= 0) {
                 conform(geometry, last, -1, link(piece.endAttach), piece.endAttachAt, pins);
             }

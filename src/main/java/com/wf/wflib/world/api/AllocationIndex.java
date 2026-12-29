@@ -133,8 +133,16 @@ public final class AllocationIndex {
     private final int sources;
     // diagnostics (dump / at): every file's zones by name, rules in file order as {density, richness}
     private Map<String, Field> zoneFields = Map.of();
+    /** Null: flat world. Set before the index is shared. */
+    @Nullable
+    private PlanetShape planet;
     private List<Field[]> ruleFields = List.of();
     private List<ResourceAllocation.Rule> ruleSpecs = List.of();
+
+    /** Cells whose sample point is no ground of a planet hold nothing. */
+    private boolean offGround(Cell cell) {
+        return planet != null && !planet.onFace((int) Math.floor(cell.sampleX()), (int) Math.floor(cell.sampleZ()));
+    }
 
     private AllocationIndex(long seed, Map<AllocationSystem, Map<String, Target>> weights,
             Map<AllocationSystem, Target> wildcard, Map<AllocationSystem, List<AssignRule>> assign,
@@ -221,6 +229,9 @@ public final class AllocationIndex {
             return null;
         }
         Cell cell = cell(system, chunkX, chunkZ);
+        if (offGround(cell)) {
+            return null;
+        }
         var painted = paint.get(system);
         List<Pick> held = painted == null ? null : painted.get(ChunkPos.asLong(cell.x(), cell.z()));
         List<AssignRule> rules = assign.getOrDefault(system, List.of());
@@ -287,6 +298,9 @@ public final class AllocationIndex {
     /** False => {@link #picks} at the chunk holds nothing that forms a site; skips the rules that never do. */
     public boolean mayFormSite(AllocationSystem system, int chunkX, int chunkZ) {
         Cell cell = cell(system, chunkX, chunkZ);
+        if (offGround(cell)) {
+            return false;
+        }
         var painted = paint.get(system);
         List<Pick> held = painted == null ? null : painted.get(ChunkPos.asLong(cell.x(), cell.z()));
         if (held != null) {
@@ -413,7 +427,8 @@ public final class AllocationIndex {
         Set<String> decidedFeatures = new HashSet<>();
         Map<AllocationExtension<?>, List<Object>> extensions = new HashMap<>();
         List<AnomalyCaveQuota.Slot> caveSlots = new ArrayList<>();
-        Compiler compiler = new Compiler(seed, randomState, access.registryOrThrow(Registries.DENSITY_FUNCTION));
+        PlanetShape planet = PlanetShapes.of(randomState);
+        Compiler compiler = new Compiler(seed, randomState, planet, access.registryOrThrow(Registries.DENSITY_FUNCTION));
         int sources = 0;
         Map<String, Field> allZones = new HashMap<>();
         List<Field[]> allRules = new ArrayList<>();
@@ -528,7 +543,8 @@ public final class AllocationIndex {
             });
             for (var spec : allocation.anomalyCaves()) {
                 Field zone = spec.zone().map(z -> compiled(source, compiled, z)).orElse(null);
-                for (var slot : AnomalyCaveQuota.allocate(spec, seed, (x, z) -> zone == null || zone.at(x, z) >= 0.5)) {
+                for (var slot : AnomalyCaveQuota.allocate(spec, seed, (x, z) -> zone == null || zone.at(x, z) >= 0.5,
+                        planet)) {
                     caveSlots.add(new AnomalyCaveQuota.Slot(caveSlots.size(), slot.chunkX(), slot.chunkZ(),
                             slot.tier(), slot.artefacts(), slot.seed()));
                 }
@@ -558,6 +574,7 @@ public final class AllocationIndex {
         decidedFeatures.forEach(id -> featureIds.put(placed.get(Ids.parse(id)), id));
         AllocationIndex index = new AllocationIndex(seed, weights, wildcard, assign, paint, grids, features,
                 featureIds, Map.copyOf(extensions), List.copyOf(caveSlots), sources);
+        index.planet = planet;
         index.zoneFields = allZones;
         index.ruleFields = allRules;
         index.ruleSpecs = allSpecs;
@@ -578,7 +595,7 @@ public final class AllocationIndex {
                 String label = "rule " + r.targets() + " count " + r.count();
                 if (area == null) {
                     area = Optional.of(dimension).filter(Level.OVERWORLD::equals)
-                            .flatMap(d -> MapSnapshot.zone(access))
+                            .flatMap(d -> MapSnapshot.zone(access, planet))
                             .orElseThrow(() -> new IllegalStateException(label + ": needs an overworld with a "
                                     + "zone_distance density function"));
                 }
@@ -589,10 +606,10 @@ public final class AllocationIndex {
 
     private int place(AllocationSystem system, AssignRule r, MapSnapshot.Zone area, String label, int first) {
         int g = grid(system);
-        int minX = (int) Math.round(area.x() - area.half());
-        int minZ = (int) Math.round(area.z() - area.half());
-        int maxX = (int) Math.round(area.x() + area.half());
-        int maxZ = (int) Math.round(area.z() + area.half());
+        int minX = (int) Math.round(area.x() - area.halfX());
+        int minZ = (int) Math.round(area.z() - area.halfZ());
+        int maxX = (int) Math.round(area.x() + area.halfX());
+        int maxZ = (int) Math.round(area.z() + area.halfZ());
         int x1 = Math.floorDiv(minX, g * 16);
         int z1 = Math.floorDiv(minZ, g * 16);
         int w = Math.floorDiv(maxX, g * 16) - x1 + 1;
@@ -606,8 +623,10 @@ public final class AllocationIndex {
                 TRIES_PER_PLACE, c -> c * (g * 16.0) + offset, (cx, cz, x, z) -> {
                     long key = ChunkPos.asLong(cx, cz);
                     return x >= minX && x <= maxX && z >= minZ && z <= maxZ && !taken.containsKey(key)
+                            && (planet == null || planet.onFace((int) Math.floor(x), (int) Math.floor(z)))
                             && (held == null || !held.containsKey(key)) && r.density().at(x, z) > 0.0;
-                }, Math.max(r.continents().size(), 1), (x, z) -> continent(r.continents(), x, z));
+                }, Math.max(r.continents().size(), 1), (x, z) -> continent(r.continents(), x, z),
+                planet == null ? SpacedDarts.Metric.FLAT : planet::distance);
         if (cells.size() < r.count()) {
             throw new IllegalStateException(label + ": only " + cells.size() + " places fit (spacing "
                     + r.spacing() + ")");
@@ -708,7 +727,7 @@ public final class AllocationIndex {
         };
     }
 
-    private record Compiler(long seed, RandomState randomState, Registry<DensityFunction> functions) {
+    private record Compiler(long seed, RandomState randomState, @Nullable PlanetShape planet, Registry<DensityFunction> functions) {
 
         Field zone(String source, String name, Map<String, Zone> zones, Map<String, Field> compiled,
                 Set<String> visiting, boolean warped) {
@@ -743,6 +762,8 @@ public final class AllocationIndex {
         private Field build(String source, String name, Zone zone, Map<String, Zone> zones,
                 Map<String, Field> compiled, Set<String> visiting, boolean warped) {
             return switch (zone) {
+                case Zone.Circle c when planet != null -> (x, z) -> Zone.ramp(planet.distance(x, z, c.x(), c.z())
+                        - c.radius(), c.falloff());
                 case Zone.Circle c -> (x, z) -> Zone.ramp(AllocationHash.dist(x - c.x(), z - c.z()) - c.radius(),
                         c.falloff());
                 case Zone.Rect r -> (x, z) -> {
@@ -763,7 +784,8 @@ public final class AllocationIndex {
                     boolean thresholded = n.min().isPresent() || n.max().isPresent();
                     Band band = new Band(n.min(), n.max(), n.falloff());
                     yield (x, z) -> {
-                        double v = noise.getValue(x * s, 0.0, z * s);
+                        double[] p = point(x, z, s);
+                        double v = noise.getValue(p[0], p[1], p[2]);
                         return thresholded ? band.at(v) : Math.min(Math.max((v + 1.0) * 0.5, 0.0), 1.0);
                     };
                 }
@@ -776,7 +798,8 @@ public final class AllocationIndex {
                     double lo = c.min().orElse(0.0);
                     double hi = c.max().orElse(1.0);
                     yield (x, z) -> {
-                        double[] cell = AllocationHash.cell(seed, salt, c.size(), c.jitter(), x, z);
+                        double[] cell = planet == null ? AllocationHash.cell(seed, salt, c.size(), c.jitter(), x, z)
+                                : AllocationHash.cell(seed, salt, c.size(), c.jitter(), point(x, z, 1.0));
                         if (!thresholded) {
                             return cell[0];
                         }
@@ -867,6 +890,17 @@ public final class AllocationIndex {
                     NormalNoise nz = noise(source, wp.noise(), s + "/z");
                     double scale = wp.xzScale();
                     double amp = wp.amplitude();
+                    if (planet != null) {
+                        NormalNoise ny = noise(source, wp.noise(), s + "/y");
+                        yield (x, z) -> {
+                            double[] p = point(x, z, scale);
+                            double k = amp / planet.radius();
+                            double[] d = planet.direction(x, z);
+                            double[] at = planet.column(new double[] { d[0] + k * nx.getValue(p[0], p[1], p[2]),
+                                    d[1] + k * ny.getValue(p[0], p[1], p[2]), d[2] + k * nz.getValue(p[0], p[1], p[2]) });
+                            return inner.at(at[0], at[1]);
+                        };
+                    }
                     yield (x, z) -> {
                         double sx = x * scale;
                         double sz = z * scale;
@@ -874,6 +908,16 @@ public final class AllocationIndex {
                     };
                 }
             };
+        }
+
+        /** Where a noise is read: (x, 0, z) times scale; on a planet the place on its ball. */
+        private double[] point(double x, double z, double scale) {
+            if (planet == null) {
+                return new double[] { x * scale, 0.0, z * scale };
+            }
+            double[] d = planet.direction(x, z);
+            double r = planet.radius() * scale;
+            return new double[] { d[0] * r, d[1] * r, d[2] * r };
         }
 
         private NormalNoise noise(String source, Either<ResourceLocation, Zone.InlineNoise> spec, String seed) {
@@ -894,7 +938,8 @@ public final class AllocationIndex {
             Holder<DensityFunction> holder = functions
                     .getHolder(ResourceKey.create(Registries.DENSITY_FUNCTION, id))
                     .orElseThrow(() -> new IllegalStateException(source + ": unknown density function " + id));
-            DensityFunction function = holder.value().mapAll(new Wiring(randomState));
+            DensityFunction function = PlanetShapes.onSphere(randomState, holder.value())
+                    .mapAll(new Wiring(randomState));
             return (x, z) -> function.compute(new DensityFunction.SinglePointContext((int) Math.floor(x), y,
                     (int) Math.floor(z)));
         }

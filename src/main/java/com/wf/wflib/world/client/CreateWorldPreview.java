@@ -1,5 +1,7 @@
 package com.wf.wflib.world.client;
 
+import com.wf.wflib.world.api.PlanetShapes;
+import com.wf.wflib.world.api.client.StarSystems;
 import com.wf.wflib.world.WorldSystem;
 
 import com.wf.wflib.world.client.editor.WfEditorScreen;
@@ -25,7 +27,9 @@ import net.minecraft.client.gui.screens.worldselection.WorldCreationUiState;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceKey;
+import net.minecraft.server.packs.PackResources;
 import net.minecraft.server.packs.repository.PackRepository;
+import net.minecraft.world.flag.FeatureFlags;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelHeightAccessor;
 import net.minecraft.world.level.dimension.DimensionType;
@@ -57,16 +61,25 @@ public final class CreateWorldPreview {
     /** Create to resume once the applied pack reloaded; vanilla re-shows the screen on success, consumer = failure. */
     private static final Map<CreateWorldScreen, Runnable> RESUME = new WeakHashMap<>();
 
+    /** The editor a star system was opened from: shown again in place of the Create World screen. */
+    private static final Map<CreateWorldScreen, WfEditorScreen> BACK = new WeakHashMap<>();
+
     private CreateWorldPreview() {}
 
     public static void onPresetEditors(RegisterPresetEditorsEvent event) {
         event.register(DefaultPack.WARFACTORY, (screen, ctx) -> editor(screen));
+        event.register(DefaultPack.WARFACTORY_PLANET, (screen, ctx) -> editor(screen));
     }
 
     /** Re-shown screens only reposition (no Init): resume on opening, after the reload's setSettings. */
     @SubscribeEvent
     public static void onOpening(ScreenEvent.Opening event) {
         if (event.getNewScreen() instanceof CreateWorldScreen screen) {
+            WfEditorScreen back = BACK.remove(screen);
+            if (back != null) {
+                event.setNewScreen(back);
+                return;
+            }
             Runnable resume = RESUME.remove(screen);
             if (resume != null && screen.getUiState().getSettings().dataConfiguration().dataPacks().getEnabled()
                     .contains("file/" + WfBase.PACK_DIR)) {
@@ -100,7 +113,11 @@ public final class CreateWorldPreview {
             return viewer(screen);
         }
         base.initialAt(ctx.options().seed());
-        return new WfEditorScreen(screen, base, (cfg, pack) -> apply(screen, cfg, pack));
+        WfEditorScreen editor = new WfEditorScreen(screen, base, (cfg, pack) -> apply(screen, cfg, pack));
+        return StarSystems.available() ? editor.withStarSystem(e -> {
+            BACK.put(screen, e);
+            e.leaveFor(StarSystems.editor(screen));
+        }) : editor;
     }
 
     /**
@@ -111,8 +128,7 @@ public final class CreateWorldPreview {
         var ui = screen.getUiState();
         var preset = ui.getWorldType().preset();
         WorldCreationContext ctx = ui.getSettings();
-        if (preset == null || !preset.is(DefaultPack.WARFACTORY) || ctx.dataConfiguration().dataPacks().getEnabled().stream()
-                .anyMatch(WfBase.GENERATED::contains)) {
+        if (preset == null || !DefaultPack.isOurs(preset) || generated(screen, ctx)) {
             return false;
         }
         Minecraft mc = Minecraft.getInstance();
@@ -138,6 +154,27 @@ public final class CreateWorldPreview {
         return true;
     }
 
+    /** A generated pack of this world type's kind is selected: a flat map's does not fit a planet, nor the other way. */
+    private static boolean generated(CreateWorldScreen screen, WorldCreationContext ctx) {
+        if (ctx.dataConfiguration().dataPacks().getEnabled().stream().noneMatch(WfBase.GENERATED::contains)) {
+            return false;
+        }
+        LevelStem stem = ctx.selectedDimensions().dimensions().get(LevelStem.OVERWORLD);
+        List<PackResources> all = screen.getDataPackSelectionSettings(ctx.dataConfiguration()).getSecond().openAllSelected();
+        try {
+            return all.stream().allMatch(p -> WfBase.fits(p, stem));
+        } finally {
+            all.forEach(PackResources::close);
+        }
+    }
+
+    /** One of our world types with no experimental game feature switched on. */
+    public static boolean supported(CreateWorldScreen screen) {
+        var preset = screen.getUiState().getWorldType().preset();
+        return preset != null && DefaultPack.isOurs(preset) && !FeatureFlags.isExperimental(
+                screen.getUiState().getSettings().dataConfiguration().enabledFeatures());
+    }
+
     private static WfBase base(CreateWorldScreen screen, WorldCreationContext ctx) {
         PackRepository repo = screen.getDataPackSelectionSettings(ctx.dataConfiguration()).getSecond();
         LevelStem stem = ctx.selectedDimensions().dimensions().get(LevelStem.OVERWORLD);
@@ -152,6 +189,9 @@ public final class CreateWorldPreview {
         DefaultPack.write(dir, pack);
         var ui = screen.getUiState();
         ui.setSeed(Long.toString(cfg.worldSeed));
+        if (cfg.isPlanet()) {
+            ui.updateDimensions((registries, world) -> PlanetShapes.resized(world, cfg.planetFace));
+        }
         PackRepository repo = screen.getDataPackSelectionSettings(ui.getSettings().dataConfiguration()).getSecond();
         repo.reload();
         List<String> ids = new ArrayList<>(repo.getSelectedIds());
@@ -196,8 +236,13 @@ public final class CreateWorldPreview {
         try {
             var biomes = generator.getBiomeSource();
             compat.wrapFunctions(registries);
+            var planet = PlanetShapes.of(generator);
+            if (planet != null) {
+                settings = PlanetShapes.onSphere(planet, PlanetShapes.settings(generator).value());
+            }
             settings = compat.wrapRouter(registries, dimension, settings);
             RandomState randomState = RandomState.create(settings, registries.lookupOrThrow(Registries.NOISE), seed);
+            PlanetShapes.bind(randomState, planet);
             biomes = LithostitchedCompat.injectBiomes(registries, stemKey, settings, randomState, seed, biomes);
             DimensionType type = stem.type().value();
             PreviewEngine engine = new PreviewEngine(new PreviewSource("new world, seed " + seed, seed, settings,

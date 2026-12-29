@@ -620,6 +620,8 @@
   "screen.wflib.worldgen_preview.generating": "Generating Warfactory terrain...",
   "screen.wflib.worldgen_preview.failed": "Warfactory terrain not generated",
   "generator.wflib.warfactory": "Warfactory",
+  "generator.wflib.warfactory_planet": "Warfactory Star System",
+  "screen.wflib.planet.land_lock": "This planet's land is set in the Warfactory world editor, before the world is created.",
   "item.wflib.building_blueprint": "Building Blueprint",
   "item.wflib.building_blueprint.named": "Blueprint: %s",
   "wflib.blueprint.hint": "Use on two corners of a building, then use in the air",

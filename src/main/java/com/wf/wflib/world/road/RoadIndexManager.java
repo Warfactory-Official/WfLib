@@ -1,6 +1,8 @@
 package com.wf.wflib.world.road;
 
 import com.wf.wflib.world.WorldSystem;
+import com.wf.wflib.world.api.PlanetShapes;
+import com.wf.wflib.world.preview.PreviewCommands;
 
 import net.minecraft.core.Registry;
 import net.minecraft.resources.ResourceKey;
@@ -71,6 +73,18 @@ public final class RoadIndexManager {
                 .resolve("wflib_road_terrain_" + dimension + ".bin");
     }
 
+    /**
+     * The preview's heights: a chunk waits for the whole road through it, thousands of columns at 95 ms each by the
+     * generator. Flat worlds keep the generator's answer: roads there are laid by it.
+     */
+    private static RoadProfile.Terrain planetTerrain(ServerLevel level) {
+        int sea = level.getChunkSource().getGenerator().getSeaLevel() - 1;
+        return (x, z) -> {
+            int ground = PreviewCommands.engine(level).height(x, z);
+            return (long) ground << 32 | Math.max(ground, sea) & 0xFFFFFFFFL;
+        };
+    }
+
     private static RoadIndex build(ServerLevel level) {
         Optional<Registry<RoadNetwork>> networks = level.registryAccess().registry(RoadRegistries.ROAD_NETWORK);
         Optional<Registry<RoadType>> types = level.registryAccess().registry(RoadRegistries.ROAD_TYPE);
@@ -79,14 +93,13 @@ public final class RoadIndexManager {
         }
         try {
             long started = System.nanoTime();
-            RoadIndex index = RoadIndex.build(level.dimension(),
-                    level.getChunkSource().getGenerator(),
-                    level.getChunkSource().randomState(),
-                    level,
-                    networks.get(),
-                    types.get(),
-                    level.getSeed(),
-                    cacheFile(level));
+            var generator = level.getChunkSource().getGenerator();
+            var random = level.getChunkSource().randomState();
+            RoadIndex index = PlanetShapes.of(generator) == null
+                    ? RoadIndex.build(level.dimension(), generator, random, level, networks.get(), types.get(),
+                            level.getSeed(), cacheFile(level))
+                    : RoadIndex.build(level.dimension(), generator, level, networks.get(), types.get(),
+                            level.getSeed(), cacheFile(level), planetTerrain(level));
             if (!index.isEmpty()) {
                 WorldSystem.LOGGER.info("Roads in {}: {} link(s), {} station(s), indexed in {} ms; terrain probed lazily",
                         level.dimension().location(), index.linkCount(), index.stationCount(),

@@ -74,6 +74,11 @@ public record PreviewSource(String label, long seed, NoiseGeneratorSettings sett
         return noise.getCellWidth();
     }
 
+    /** A registry function as this world reads it, noises unwired. */
+    DensityFunction onSphere(DensityFunction function) {
+        return com.wf.wflib.world.api.PlanetShapes.onSphere(randomState, function);
+    }
+
     /** {@code RandomState}'s private noise wiring, for registry functions outside the router. */
     DensityFunction.Visitor wiring() {
         boolean legacy = settings.useLegacyRandomSource();

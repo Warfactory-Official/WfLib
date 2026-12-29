@@ -44,8 +44,42 @@ final class Modifiers {
     }
 
     private static JsonObject wrapRouter(String target, Object wrapper) {
-        return Dj.obj("type", "lithostitched:wrap_noise_router", "priority", 1000, "dimension", "minecraft:overworld",
+        return Dj.obj("type", WRAP_ROUTER, "priority", 1000, "dimension", "minecraft:overworld",
                 "target", target, "wrapper_function", wrapper);
+    }
+
+    static final String WRAP_ROUTER = "lithostitched:wrap_noise_router";
+
+    /**
+     * Router wraps written into {@code noise_router}: lithostitched applies them as the level's noises are wired, when a
+     * planet's generator has put its router on the sphere already, so theirs would stay flat.
+     */
+    static void bake(Fields f, JsonObject noiseSettings) {
+        JsonObject router = noiseSettings.getAsJsonObject("noise_router");
+        for (JsonElement m : worldgen(f).values()) {
+            JsonObject mod = m.getAsJsonObject();
+            if (mod.get("type").getAsString().equals(WRAP_ROUTER)) {
+                String target = mod.get("target").getAsString();
+                router.add(target, unmarked(mod.get("wrapper_function"), router.get(target)));
+            }
+        }
+    }
+
+    private static JsonElement unmarked(JsonElement wrapper, JsonElement original) {
+        if (wrapper instanceof JsonArray a) {
+            JsonArray out = new JsonArray();
+            a.forEach(e -> out.add(unmarked(e, original)));
+            return out;
+        }
+        if (!(wrapper instanceof JsonObject o)) {
+            return wrapper;
+        }
+        if (o.equals(Dj.marker())) {
+            return original;
+        }
+        JsonObject out = new JsonObject();
+        o.entrySet().forEach(e -> out.add(e.getKey(), unmarked(e.getValue(), original)));
+        return out;
     }
 
     /** Registry wraps freeze references at application time => priorities order them, continents first. */

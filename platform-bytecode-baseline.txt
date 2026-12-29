@@ -1344,6 +1344,10 @@ com.wf.wflib.compat.gt.gametest.GregtechEMPGameTest -> net.minecraft.world.item.
 com.wf.wflib.compat.gt.gametest.GregtechEMPGameTest -> net.minecraft.world.phys.Vec3#<init>
 com.wf.wflib.compat.gt.gametest.GregtechEMPGameTest -> net.neoforged.neoforge.event.RegisterGameTestsEvent#register
 com.wf.wflib.compat.gt.gametest.GregtechEMPGameTest -> net.neoforged.neoforge.gametest.PrefixGameTestTemplate
+com.wf.wflib.compat.spacecore.SpaceCoreCompat -> net.neoforged.neoforge.registries.DeferredRegister#create
+com.wf.wflib.compat.spacecore.SpaceCoreCompat -> net.neoforged.neoforge.registries.DeferredRegister#register
+com.wf.wflib.compat.spacecore.SpaceCoreGlobe -> net.minecraft.client.gui.GuiGraphics
+com.wf.wflib.compat.spacecore.SpaceCoreGlobe -> net.minecraft.world.phys.Vec3#<init>
 com.wf.wflib.compat.warforge.WarforgeApi -> net.minecraft.world.level.ChunkPos#<init>
 com.wf.wflib.compat.warforge.WarforgeVeinAllocation -> net.minecraft.resources.ResourceKey#location
 com.wf.wflib.compat.wfweight.BackpackWeight -> net.minecraft.world.item.ItemStack#remove
@@ -5509,7 +5513,9 @@ com.wf.wflib.world.api.AllocationSystem -> net.minecraft.resources.ResourceKey#l
 com.wf.wflib.world.api.AllocationSystems -> com.mojang.serialization.DataResult#error
 com.wf.wflib.world.api.Deeprock -> net.neoforged.neoforge.registries.DeferredHolder
 com.wf.wflib.world.api.PlacedFeatures -> net.minecraft.core.RegistryAccess#registryOrThrow
+com.wf.wflib.world.api.PlanetShapes -> net.minecraft.world.level.levelgen.NoiseRouter#initialDensityWithoutJaggedness
 com.wf.wflib.world.api.RockLayers -> net.minecraft.core.RegistryAccess#registryOrThrow
+com.wf.wflib.world.api.client.PlanetGlobe -> net.minecraft.client.gui.GuiGraphics
 com.wf.wflib.world.client.BiomeColors -> net.minecraft.core.Holder#is
 com.wf.wflib.world.client.BiomeColors -> net.minecraft.core.Registry#getHolder
 com.wf.wflib.world.client.BiomeColors -> net.minecraft.core.RegistryAccess#registry
@@ -5518,7 +5524,6 @@ com.wf.wflib.world.client.CreateWorldPreview -> net.minecraft.client.Minecraft#f
 com.wf.wflib.world.client.CreateWorldPreview -> net.minecraft.client.Minecraft#getToasts
 com.wf.wflib.world.client.CreateWorldPreview -> net.minecraft.client.gui.components.toasts.SystemToast#add
 com.wf.wflib.world.client.CreateWorldPreview -> net.minecraft.client.gui.screens.GenericMessageScreen
-com.wf.wflib.world.client.CreateWorldPreview -> net.minecraft.core.Holder#is
 com.wf.wflib.world.client.CreateWorldPreview -> net.minecraft.core.Registry#getHolder
 com.wf.wflib.world.client.CreateWorldPreview -> net.minecraft.core.RegistryAccess#registryOrThrow
 com.wf.wflib.world.client.CreateWorldPreview -> net.minecraft.resources.ResourceKey#location
@@ -5568,6 +5573,7 @@ com.wf.wflib.world.density.ContinentSkeleton -> com.mojang.serialization.Codec#l
 com.wf.wflib.world.density.WFDensityFunctions -> net.neoforged.bus.api.IEventBus#addListener
 com.wf.wflib.world.density.WFDensityFunctions -> net.neoforged.neoforge.registries.DeferredRegister#create
 com.wf.wflib.world.density.WFDensityFunctions -> net.neoforged.neoforge.registries.DeferredRegister#register
+com.wf.wflib.world.live.DefaultPack -> net.minecraft.core.Holder#is
 com.wf.wflib.world.live.MemoryPack -> net.minecraft.server.packs.PackLocationInfo
 com.wf.wflib.world.live.WfBase -> net.minecraft.core.Registry#getOrThrow
 com.wf.wflib.world.live.WfBase -> net.minecraft.core.RegistryAccess#registryOrThrow

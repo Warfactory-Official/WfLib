@@ -6,6 +6,7 @@ import com.wf.wflib.platform.ids.Ids;
 import com.wf.wflib.world.WorldSystem;
 import com.wf.wflib.world.gen.WfConfig;
 import com.wf.wflib.world.gen.WfPack;
+import net.minecraft.core.Holder;
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
@@ -27,6 +28,19 @@ public final class DefaultPack {
 
     public static final ResourceKey<WorldPreset> WARFACTORY = ResourceKey.create(Registries.WORLD_PRESET,
             Ids.of(WFLib.MODID, "warfactory"));
+
+    /** On a cube planet, with Space Core. */
+    public static final ResourceKey<WorldPreset> WARFACTORY_PLANET = ResourceKey.create(Registries.WORLD_PRESET,
+            Ids.of(WFLib.MODID, "warfactory_planet"));
+
+    public static boolean isOurs(Holder<WorldPreset> preset) {
+        return preset.is(WARFACTORY) || preset.is(WARFACTORY_PLANET);
+    }
+
+    /** {@code level-type} of a server.properties. */
+    public static boolean isLevelType(String type) {
+        return Ids.of(WARFACTORY).toString().equals(type) || Ids.of(WARFACTORY_PLANET).toString().equals(type);
+    }
 
     public record Built(WfConfig config, WfPack pack) {}
 

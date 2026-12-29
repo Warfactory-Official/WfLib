@@ -60,17 +60,27 @@ public record SpawnAreas(List<Area> areas) {
         return (int) Long.remainderUnsigned(h ^ h >>> 33, count);
     }
 
+    /** Blocks along the ground of a planet, straight on a flat world. */
+    private static double between(ServerLevel level, double x1, double z1, double x2, double z2) {
+        PlanetShape planet = PlanetShapes.of(level.getChunkSource().getGenerator());
+        return planet == null ? Math.hypot(x1 - x2, z1 - z2) : planet.distance(x1, z1, x2, z2);
+    }
+
+    private static double distance(ServerLevel level, Area a, double x, double z) {
+        return Math.max(0, between(level, a.x, a.z, x, z) - a.radius);
+    }
+
     /** Blocks to the nearest area's edge; to the world spawn without areas. */
     public static double distance(ServerLevel level, double x, double z) {
         BlockPos s = Levels.spawn(level);
-        return of(level).stream().mapToDouble(a -> a.distance(x, z)).min()
-                .orElseGet(() -> Math.hypot(x - s.getX(), z - s.getZ()));
+        return of(level).stream().mapToDouble(a -> distance(level, a, x, z)).min()
+                .orElseGet(() -> between(level, x, z, s.getX(), s.getZ()));
     }
 
     /** Centre of the nearest area (y = world spawn's); the world spawn without areas. */
     public static BlockPos nearest(ServerLevel level, double x, double z) {
         BlockPos s = Levels.spawn(level);
-        return of(level).stream().min(Comparator.comparingDouble(a -> a.distance(x, z)))
+        return of(level).stream().min(Comparator.comparingDouble(a -> distance(level, a, x, z)))
                 .map(a -> new BlockPos(a.x, s.getY(), a.z)).orElse(s);
     }
 }

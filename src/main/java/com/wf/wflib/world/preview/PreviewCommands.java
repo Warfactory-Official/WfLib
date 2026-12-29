@@ -60,6 +60,7 @@ public final class PreviewCommands {
                         .executes(c -> selftest(c, 256))
                         .then(Commands.argument("points", IntegerArgumentType.integer(1, 100_000))
                                 .executes(c -> selftest(c, IntegerArgumentType.getInteger(c, "points")))))
+                .then(Commands.literal("planet").executes(PlanetCheck::run))
                 .then(Commands.literal("bench")
                         .executes(c -> bench(c, 0))
                         .then(Commands.argument("level", IntegerArgumentType.integer(0, 12))
@@ -116,7 +117,10 @@ public final class PreviewCommands {
                 DensityFunction df = field.startsWith("router/")
                         ? PreviewEngine.ROUTER.get(field.substring(7)).apply(router)
                         : level.registryAccess().registryOrThrow(Registries.DENSITY_FUNCTION)
-                                .get(Ids.parse(field)).mapAll(engine.src.wiring());
+                                .get(Ids.parse(field));
+                if (!field.startsWith("router/")) {
+                    df = engine.src.onSphere(df).mapAll(engine.src.wiring());
+                }
                 int bad = 0;
                 double maxDiff = 0;
                 String first = "";
@@ -166,7 +170,7 @@ public final class PreviewCommands {
         return 1;
     }
 
-    private static void reply(CommandContext<CommandSourceStack> ctx, String s) {
+    static void reply(CommandContext<CommandSourceStack> ctx, String s) {
         WorldSystem.LOGGER.info("[preview] {}", s);
         ctx.getSource().sendSuccess(() -> Component.literal(s), false);
     }

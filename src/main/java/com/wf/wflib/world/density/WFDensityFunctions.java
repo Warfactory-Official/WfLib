@@ -25,6 +25,8 @@ public final class WFDensityFunctions {
     static {
         TYPES.register("continent_skeleton", () -> ContinentSkeleton.DATA_CODEC);
         TYPES.register("distance", () -> Distance.DATA_CODEC);
+        TYPES.register("planet_skeleton", () -> PlanetSkeleton.DATA_CODEC);
+        TYPES.register("planet_latitude", () -> PlanetLatitude.DATA_CODEC);
         CONDITIONS.register("rock_layer", () -> RockLayerCondition.DATA_CODEC);
     }
 

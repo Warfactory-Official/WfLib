@@ -1,5 +1,6 @@
 package com.wf.wflib.world.reveal;
 
+import com.wf.wflib.world.api.PlanetShape;
 import com.wf.wflib.world.density.Distance;
 import com.wf.wflib.world.preview.PreviewEngine;
 import com.wf.wflib.world.preview.PreviewRoads;
@@ -9,6 +10,8 @@ import net.minecraft.core.RegistryAccess;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.levelgen.DensityFunction;
+
+import org.jetbrains.annotations.Nullable;
 
 import java.io.DataInputStream;
 import java.io.DataOutputStream;
@@ -35,6 +38,10 @@ public final class MapSnapshot {
     public static final int SPACING = 8;
     /** First picture while the {@link #SPACING} one is built: 1/64 of the work. Multiple of {@link #SPACING}. */
     public static final int ROUGH_SPACING = 64;
+    /** Samples a snapshot may have; more ground (a planet's six faces) => coarser. The flat 40,000 zone at 8 blocks has 26M. */
+    private static final long MOST = 45_000_000L;
+    /** Biome of samples that are no ground: between a planet's faces. Not painted. */
+    public static final ResourceLocation VOID = Ids.withDefaultNamespace("the_void");
     private static final int MAGIC = 0x57464D53;
     private static final int VERSION = 1;
 
@@ -69,8 +76,21 @@ public final class MapSnapshot {
         this.biome = biome;
     }
 
-    /** Land zone: centre + half-width in blocks. */
-    public record Zone(double x, double z, double half) {}
+    /** Land zone: centre + half-widths in blocks. On a planet the rectangle of all six faces. */
+    public record Zone(double x, double z, double halfX, double halfZ) {
+
+        public Zone(double x, double z, double half) {
+            this(x, z, half, half);
+        }
+    }
+
+    public static Optional<Zone> zone(RegistryAccess registries, @Nullable PlanetShape planet) {
+        if (planet == null) {
+            return zone(registries);
+        }
+        int[] b = planet.bounds();
+        return Optional.of(new Zone((b[0] + b[2]) / 2.0, (b[1] + b[3]) / 2.0, (b[2] - b[0]) / 2.0, (b[3] - b[1]) / 2.0));
+    }
 
     /** The pack's {@code <ns>:zone_distance} density function (wfworld output); absent => not a wfworld world. */
     public static Optional<Zone> zone(RegistryAccess registries) {
@@ -100,14 +120,28 @@ public final class MapSnapshot {
      */
     public static MapSnapshot build(PreviewEngine engine, int wanted, Zone zone, List<PreviewRoads.Line> roads,
             ForkJoinPool pool, BooleanSupplier cancelled) {
+        return build(engine, wanted, zone, roads, pool, cancelled, null);
+    }
+
+    /** {@link #SPACING}, or the finest power of two at which {@code zone} has no more than {@link #MOST} samples. */
+    public static int spacing(Zone zone) {
+        int s = SPACING;
+        while (4.0 * zone.halfX() * zone.halfZ() / s / s > MOST) {
+            s *= 2;
+        }
+        return s;
+    }
+
+    public static MapSnapshot build(PreviewEngine engine, int wanted, Zone zone, List<PreviewRoads.Line> roads,
+            ForkJoinPool pool, BooleanSupplier cancelled, @Nullable PlanetShape planet) {
         int spacing = spacing(engine, wanted);
         int level = Integer.numberOfTrailingZeros(spacing / engine.cellWidth);
         // Extent from the SPACING tiles at every spacing: toRough() must match the rough build cell for cell.
         int unit = PreviewTile.SIZE * spacing(engine, SPACING);
-        int x0 = Math.floorDiv((int) Math.floor(zone.x() - zone.half()), unit) * unit;
-        int z0 = Math.floorDiv((int) Math.floor(zone.z() - zone.half()), unit) * unit;
-        int width = (Math.floorDiv((int) Math.ceil(zone.x() + zone.half()), unit) + 1) * unit - x0;
-        int depth = (Math.floorDiv((int) Math.ceil(zone.z() + zone.half()), unit) + 1) * unit - z0;
+        int x0 = Math.floorDiv((int) Math.floor(zone.x() - zone.halfX()), unit) * unit;
+        int z0 = Math.floorDiv((int) Math.floor(zone.z() - zone.halfZ()), unit) * unit;
+        int width = (Math.floorDiv((int) Math.ceil(zone.x() + zone.halfX()), unit) + 1) * unit - x0;
+        int depth = (Math.floorDiv((int) Math.ceil(zone.z() + zone.halfZ()), unit) + 1) * unit - z0;
         width /= spacing;
         depth /= spacing;
         int i0 = x0 / spacing;
@@ -118,6 +152,9 @@ public final class MapSnapshot {
             for (int tx = Math.floorDiv(i0, PreviewTile.SIZE); tx * PreviewTile.SIZE < i0 + width; tx++) {
                 if (cancelled.getAsBoolean()) {
                     return null;
+                }
+                if (planet != null && offGround(planet, tx, tz, spacing)) {
+                    continue;
                 }
                 PreviewTile t = engine.tile(level, tx, tz, PreviewEngine.NO_FIELD, PreviewEngine.SURFACE, pool);
                 int baseI = tx * PreviewTile.SIZE - i0;
@@ -140,8 +177,24 @@ public final class MapSnapshot {
         for (int k = 0; k < biome.length; k++) {
             biome[k] = remap[biome[k]];
         }
+        if (planet != null) {
+            sorted = new ArrayList<>(sorted);
+            sorted.add(VOID);
+            for (int k = 0; k < biome.length; k++) {
+                if (!planet.onFace(x0 + k % width * spacing, z0 + k / width * spacing)) {
+                    biome[k] = (short) (sorted.size() - 1);
+                }
+            }
+        }
         return new MapSnapshot(x0, z0, spacing, width, depth, engine.src.seaLevel(),
                 sorted, roads, height, biome);
+    }
+
+    /** Faces are far larger than a tile: one with no corner on any has none of their ground. */
+    private static boolean offGround(PlanetShape planet, int tx, int tz, int spacing) {
+        int size = PreviewTile.SIZE * spacing, x = tx * size, z = tz * size, last = size - spacing;
+        return !planet.onFace(x, z) && !planet.onFace(x + last, z) && !planet.onFace(x, z + last)
+                && !planet.onFace(x + last, z + last);
     }
 
     private static int spacing(PreviewEngine engine, int wanted) {

@@ -7,6 +7,8 @@ import com.wf.wflib.compat.wfweight.CarryWeight;
 import com.wf.wflib.compat.wfweight.ItemWeights;
 import com.wf.wflib.core.api.WFSystem;
 import com.wf.wflib.core.api.WFSystems;
+import com.wf.wflib.compat.spacecore.SpaceCoreClient;
+import com.wf.wflib.compat.spacecore.SpaceCoreCompat;
 import com.wf.wflib.compat.warforge.WarforgeVeinAllocation;
 import com.wf.wflib.compat.warforge.WarforgeVeinSystem;
 import com.wf.wflib.world.api.AllocationSystems;
@@ -35,9 +37,19 @@ public final class CompatSystem implements WFSystem {
     }
 
     @Override
+    public void registerClient(IEventBus modBus) {
+        if (ModList.get().isLoaded("spacecore")) {
+            SpaceCoreClient.init();
+        }
+    }
+
+    @Override
     public void register(IEventBus modBus, ModContainer container) {
         container.registerConfig(ModConfig.Type.COMMON, CompatConfig.SPEC, "wflib/compat.toml");
         modBus.addListener(CompatConfig::onLoad);
+        if (ModList.get().isLoaded("spacecore")) {
+            SpaceCoreCompat.init(modBus);
+        }
         if (ModList.get().isLoaded("wfweight") && WFSystems.enabled("labs") && WFSystems.enabled("armor")) {
             WeightLabs.register();
         }

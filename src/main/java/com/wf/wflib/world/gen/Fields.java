@@ -80,6 +80,14 @@ public final class Fields {
         return m;
     }
 
+    /** Plus the third axis a planet's warp has. */
+    static Map<String, NoiseDef> planetNoises(Map<String, NoiseDef> flat) {
+        Map<String, NoiseDef> m = new TreeMap<>(flat);
+        m.put("warp_y", flat.get("warp_x"));
+        m.put("warp_fine_y", flat.get("warp_fine_x"));
+        return m;
+    }
+
     /** First-octave wavelength on the ground = 1 / (2^first_octave * xz_scale). */
     static double scaleForWavelength(int firstOctave, double wavelength) {
         return 1.0 / (Math.max(1.0, wavelength) * Math.scalb(1.0, firstOctave));
@@ -127,7 +135,8 @@ public final class Fields {
         double unit = SKELETON_SCALE * ct.radius();
         double br = 0.0;
         for (Layout.Disc d : solids) {
-            br = Math.max(br, GoMath.hypot(d.x() - ct.x(), d.z() - ct.z()) + d.r());
+            br = Math.max(br, (c.isPlanet() ? c.planet().distance(d.x(), d.z(), ct.x(), ct.z())
+                    : GoMath.hypot(d.x() - ct.x(), d.z() - ct.z())) + d.r());
         }
         double fr = far(c);
         JsonObject o = Dj.obj("solids", discs(solids), "scale", 1.0 / unit, "bound",
@@ -141,7 +150,8 @@ public final class Fields {
     private static JsonObject skeleton(WfConfig c, List<Layout.Continent> cts) {
         JsonArray l = new JsonArray();
         cts.forEach(ct -> l.add(skeletonContinent(ct, c)));
-        return Dj.obj("type", "wflib:continent_skeleton", "continents", l);
+        return c.isPlanet() ? Dj.obj("type", "wflib:planet_skeleton", "continents", l, "warp_x", 0.0, "warp_y", 0.0,
+                "warp_z", 0.0) : Dj.obj("type", "wflib:continent_skeleton", "continents", l);
     }
 
     /** lithostitched:sqrt FORBIDDEN: no equals => NoiseChunk memo never shares, every inlined copy retained (OOM). */
@@ -199,9 +209,13 @@ public final class Fields {
         Fields f = new Fields(c, layout);
         String ns = c.namespace;
         Map<String, NoiseDef> defs = packNoises();
+        if (c.isPlanet()) {
+            defs = planetNoises(defs);
+        }
+        Map<String, NoiseDef> known = defs;
         ToIntFunction<String> octave = id -> {
             if (id.startsWith(ns + ":")) {
-                NoiseDef d = defs.get(id.substring(ns.length() + 1));
+                NoiseDef d = known.get(id.substring(ns.length() + 1));
                 if (d != null) {
                     return d.firstOctave;
                 }
@@ -215,7 +229,16 @@ public final class Fields {
         f.set("skeleton", skeleton(c, layout.continents));
 
         JsonElement[] w = warp(c, defs, octave);
-        JsonElement u = Dj.shift(f.ref("skeleton"), w[0], w[1]);
+        JsonElement u;
+        if (c.isPlanet()) {
+            JsonObject warped = skeleton(c, layout.continents);
+            warped.add("warp_x", w[0]);
+            warped.add("warp_y", w[2]);
+            warped.add("warp_z", w[1]);
+            u = warped;
+        } else {
+            u = Dj.shift(f.ref("skeleton"), w[0], w[1]);
+        }
         if (c.naturalRelief > 0) {
             f.set(Relief.INLAND, Dj.flatCache(Dj.cache2d(u)));
             u = new JsonPrimitive(f.ref(Relief.INLAND));
@@ -226,13 +249,18 @@ public final class Fields {
             u = Dj.add(u, Dj.mul(Dj.noise(ns + ":coast", sc), k));
         }
         JsonObject warped = shoreSpline(u, c);
-        JsonObject zone = zoneFalloff(c);
-        f.set("landmask", Dj.flatCache(Dj.cache2d(Dj.min(warped, zone))));
-        f.set("zone_falloff", zone);
+        if (c.isPlanet()) {
+            f.set("landmask", Dj.flatCache(Dj.cache2d(warped)));
+            f.set("latitude", Dj.flatCache(Dj.cache2d(Dj.obj("type", "wflib:planet_latitude"))));
+        } else {
+            JsonObject zone = zoneFalloff(c);
+            f.set("landmask", Dj.flatCache(Dj.cache2d(Dj.min(warped, zone))));
+            f.set("zone_falloff", zone);
 
-        f.set("latitude", Climate.latitude(c.zoneRadius()));
-        f.set("zone_distance", Dj.flatCache(Dj.cache2d(Dj.clamp(distance(1.0 / c.zoneRadius(), c.square()), 0.0,
-                8.0))));
+            f.set("latitude", Climate.latitude(c.zoneRadius()));
+            f.set("zone_distance", Dj.flatCache(Dj.cache2d(Dj.clamp(distance(1.0 / c.zoneRadius(), c.square()), 0.0,
+                    8.0))));
+        }
         if (c.relative()) {
             f.set(RockGen.SURFACE_PATH, RockGen.surfaceField(c));
         }
@@ -244,11 +272,11 @@ public final class Fields {
         // matters near the coast (bays, islets).
         JsonObject original = Dj.clamp(Dj.marker(), DEEP_OCEAN, DEEP_INLAND);
         JsonObject mixed = Dj.add(f.ref("landmask"), Dj.mul(original, c.coastDetail));
-        f.continents = Dj.clamp(Dj.min(mixed, f.ref("zone_falloff")), DEEP_OCEAN, 1.2);
+        f.continents = Dj.clamp(c.isPlanet() ? mixed : Dj.min(mixed, f.ref("zone_falloff")), DEEP_OCEAN, 1.2);
         return f;
     }
 
-    /** X and Z use different noises so the warp does not smear along a diagonal. */
+    /** {x, z, y}; y on a planet only. Different noises so the warp does not smear along a diagonal. */
     private static JsonElement[] warp(WfConfig c, Map<String, NoiseDef> defs, ToIntFunction<String> octave) {
         String ns = c.namespace;
         double sx = scaleForWavelength(octave.applyAsInt(ns + ":warp_x"), c.warpWavelength);
@@ -260,6 +288,14 @@ public final class Fields {
             wx = Dj.add(wx, Dj.mul(Dj.noise(ns + ":warp_fine_x", sx), k));
             wz = Dj.add(wz, Dj.mul(Dj.noise(ns + ":warp_fine_z", sx), k));
         }
-        return new JsonElement[] { wx, wz };
+        if (!c.isPlanet()) {
+            return new JsonElement[] { wx, wz };
+        }
+        JsonElement wy = Dj.mul(Dj.noise(ns + ":warp_y", scaleForWavelength(octave.applyAsInt(ns + ":warp_y"),
+                c.warpWavelength)), c.warpAmplitude / defs.get("warp_x").std());
+        if (c.warp2Amplitude > 0) {
+            wy = Dj.add(wy, Dj.mul(Dj.noise(ns + ":warp_fine_y", sx), k));
+        }
+        return new JsonElement[] { wx, wz, wy };
     }
 }

@@ -43,6 +43,7 @@ import org.lwjgl.glfw.GLFW;
 import java.lang.reflect.Field;
 import java.lang.reflect.Modifier;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
@@ -50,11 +51,15 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Random;
 import java.util.Set;
 import java.util.TreeMap;
 import java.util.function.Consumer;
 import com.wf.wflib.platform.ids.Ids;
+import com.wf.wflib.world.api.AllocationIndex;
+import com.wf.wflib.world.api.PlanetShape;
+import com.wf.wflib.world.api.client.PlanetGlobe;
 
 /** wfworld editor: Go preview page's controls over the exact in-game preview. */
 public final class WfEditorScreen extends WorldPreviewScreen {
@@ -64,6 +69,7 @@ public final class WfEditorScreen extends WorldPreviewScreen {
     /** Go page SLIDERS: key, label, lo, hi, step, integer. */
     private static final Object[][] SLIDERS = {
             { "size", "Zone size", 4000, 200000, 1, true },
+            { "planet_face", "Planet face", WfConfig.MIN_PLANET_FACE, 100000, 16, true },
             { "continents", "Continents", 1, 12, 1, true },
             { "land_fraction", "Land fraction", 0.05, 0.85, 0.005, false },
             { "coast_detail", "Coast detail", 0, 0.6, 0.005, false },
@@ -80,7 +86,7 @@ public final class WfEditorScreen extends WorldPreviewScreen {
             { "temp_dither", "Temp dither", 0, 0.5, 0.005, false },
             { "moist_dither", "Moist dither", 0, 0.5, 0.005, false },
             { "orographic", "Orographic", 0, 1, 0.01, false } };
-    private static final Set<String> SHOWN_ELSEWHERE = Set.of("size", "continents", "land_fraction", "coast_detail",
+    private static final Set<String> SHOWN_ELSEWHERE = Set.of("size", "planet_face", "continents", "land_fraction", "coast_detail",
             "warp_amplitude", "shelf_width", "river_width", "ridges_floor", "mountain_amplitude", "mountain_coverage",
             "natural_relief", "cliff_amplitude", "land_relief", "land_height", "temp_dither", "moist_dither", "orographic", "world_seed",
             "layout_seed", "roads", "zone_shape", "road_seed", "bands", "temperature", "moisture", "resources",
@@ -90,6 +96,8 @@ public final class WfEditorScreen extends WorldPreviewScreen {
     private static final int SPAWN_COLOUR = 0xFF40F0A0;
     private static final List<String> GRIDS = List.of("256", "384", "512", "768");
     private static final List<String> VIEWS = List.of("biomes", "classes", "terrain", "density", "richness", "zone");
+    /** Adds the planet as it looks from space. */
+    private static final List<String> PLANET_VIEWS = List.of("real", "biomes", "classes", "terrain", "density", "richness", "zone");
 
     private final Screen parent;
     private final WfSession session;
@@ -167,6 +175,32 @@ public final class WfEditorScreen extends WorldPreviewScreen {
         void apply(WfConfig cfg, com.wf.wflib.world.gen.WfPack pack);
     }
 
+    /** Null on a flat world, or while nothing was built. */
+    @Nullable
+    private PlanetGlobe globe;
+    /** Planet: globe, else the six faces laid flat (chunk painting, profiles). */
+    private boolean round = true;
+    /** What the mouse button that went down on the globe turns; -1 none. */
+    private int turning = -1;
+    /** Road links as directions, for {@link #roadsOf}. */
+    private List<double[][]> roadPaths = List.of();
+    @Nullable
+    private RoadRouter.Network roadsOf;
+
+    /** Create World on a planet: opens the star system editor, which comes back to this screen. */
+    @Nullable
+    private Consumer<WfEditorScreen> starSystem;
+
+    public WfEditorScreen withStarSystem(Consumer<WfEditorScreen> open) {
+        starSystem = open;
+        return this;
+    }
+
+    /** Another screen over this one, which stays as it is. */
+    public void leaveFor(Screen child) {
+        openChild(child);
+    }
+
     public WfEditorScreen(Screen parent, WfBase base, @Nullable CreateWorldApply apply) {
         this(parent, new WfSession(base), base.initial, apply);
     }
@@ -208,10 +242,16 @@ public final class WfEditorScreen extends WorldPreviewScreen {
         boolean engineChanged = shown == null || shown.live() != s.live();
         if (shown == null) {
             // Go preview frames ±EXTENT*R.
-            view(new double[] { 0, 0, 2 * WfLive.EXTENT * s.cfg().zoneRadius()
-                    / Math.max(1, Math.min(width - mapLeft(), height - TOP)) });
+            double[] m = s.cfg().isPlanet() ? WfLive.planetView(s.cfg())
+                    : new double[] { 0, 0, WfLive.EXTENT * s.cfg().zoneRadius() };
+            view(new double[] { m[0], m[1], 2 * m[2] / Math.max(1, Math.min(width - mapLeft(), height - TOP)) });
         }
         shown = s;
+        if (s.cfg().isPlanet() && globe == null) {
+            globe = PlanetGlobe.Provider.create();
+            view = "real";
+            rebuild();
+        }
         if (engineChanged) {
             WfLive live = s.live();
             swapBackend(new LocalBackend(() -> live.engine, true));
@@ -234,7 +274,7 @@ public final class WfEditorScreen extends WorldPreviewScreen {
 
     private void applyView() {
         switch (view) {
-            case "biomes" -> show(Layer.BIOMES, null);
+            case "real", "biomes" -> show(Layer.BIOMES, null);
             case "terrain", "classes" -> show(Layer.TERRAIN, null);
             case "density", "richness" -> {
                 if (edit >= 0 && shown != null && shown.live().allocation != null) {
@@ -254,10 +294,11 @@ public final class WfEditorScreen extends WorldPreviewScreen {
             }
             default -> {}
         }
-        shade(view.equals("biomes") && !shadeBiomes ? 0 : shadeAmount);
+        shade((view.equals("biomes") || view.equals("real")) && !shadeBiomes ? 0 : shadeAmount);
         if (view.equals("classes")) {
             paintClasses();
         }
+        showGlobe();
     }
 
     /** Go biome-class map: overview classes, hillshaded (Go hillshade, zf 6k) when Shade biomes. */
@@ -498,6 +539,9 @@ public final class WfEditorScreen extends WorldPreviewScreen {
         panel.field("Preset", Panel.cycle("", presets, "(current)", v -> {
             WfConfig p = WfConfig.presets().get(v);
             if (p != null) {
+                if (cfg.isPlanet()) {
+                    p.onPlanet(cfg.planetFace);
+                }
                 WfConfig old = cfg;
                 cfg = session.base.withDefaultResources(p).copy();
                 cfg.worldSeed = old.worldSeed;
@@ -537,15 +581,25 @@ public final class WfEditorScreen extends WorldPreviewScreen {
             shadeAmount = (float) v;
             applyView();
         }));
-        panel.row(Panel.toggle("Shade biomes", shadeBiomes, v -> {
+        AbstractWidget shadeToggle = Panel.toggle("Shade biomes", shadeBiomes, v -> {
             shadeBiomes = v;
             applyView();
-        }),
-                Panel.cycle("Zone", List.of("square", "circle"), cfg.zoneShape, v -> {
-                    cfg.zoneShape = v;
-                    changed();
-                }));
-        panel.field("View", Panel.cycle("", VIEWS, view, v -> {
+        });
+        if (cfg.isPlanet()) {
+            panel.row(shadeToggle);
+            if (starSystem != null) {
+                panel.row(Panel.button("Star system...", b -> starSystem.accept(this)));
+            }
+        } else {
+            panel.row(shadeToggle, Panel.cycle("Zone", List.of("square", "circle"), cfg.zoneShape, v -> {
+                cfg.zoneShape = v;
+                changed();
+            }));
+        }
+        if (globe != null) {
+            panel.row(Panel.toggle("Globe", round, v -> round = v));
+        }
+        panel.field("View", Panel.cycle("", cfg.isPlanet() ? PLANET_VIEWS : VIEWS, view, v -> {
             view = v;
             applyView();
         }));
@@ -559,6 +613,9 @@ public final class WfEditorScreen extends WorldPreviewScreen {
         for (Object[] s : SLIDERS) {
             String key = (String) s[0];
             boolean integer = (Boolean) s[5];
+            if (key.equals(cfg.isPlanet() ? "size" : "planet_face")) {
+                continue;
+            }
             panel.row(Panel.slider((String) s[1], ((Number) s[2]).doubleValue(), ((Number) s[3]).doubleValue(),
                     ((Number) s[4]).doubleValue(), tree.get(key).getAsDouble(), integer, v -> {
                         setKey(key, integer ? new JsonPrimitive((long) v) : new JsonPrimitive(v));
@@ -587,7 +644,7 @@ public final class WfEditorScreen extends WorldPreviewScreen {
         for (int i = 0; i < cfg.bands.size(); i++) {
             WfConfig.Band b = cfg.bands.get(i);
             int at = i;
-            String thick = GoFmt.comma((edges[i + 1] - edges[i]) * cfg.size / 2.0) + " blk";
+            String thick = GoFmt.comma((edges[i + 1] - edges[i]) * cfg.zoneRadius()) + " blk";
             panel.row(Panel.slider(b.name + " (" + thick + ")", 0.01, 0.6, 0.005, Mth.clamp(b.width, 0.01, 0.6),
                     false, v -> {
                         b.width = v;
@@ -956,6 +1013,10 @@ public final class WfEditorScreen extends WorldPreviewScreen {
             }), name, Panel.button("×", b -> deleteRule(at)));
         }
         List<String> systems = new ArrayList<>(ResourcesGen.systems().keySet());
+        // The default one comes with an ore mod.
+        if (!systems.isEmpty() && !systems.contains(newSystem)) {
+            newSystem = systems.getFirst();
+        }
         panel.cols(new int[] { 80, panel.inner() - 104, 22 }, Panel.cycle("", systems, newSystem, v -> newSystem = v),
                 Panel.edit(newTarget, "target id", v -> newTarget = v), Panel.button("…", b -> pickTarget(newSystem,
                         newTarget, v -> {
@@ -1608,6 +1669,12 @@ public final class WfEditorScreen extends WorldPreviewScreen {
         openChild(new FieldSelectScreen(Component.literal("Load config from " + dir()), this, files, "", name -> {
             try {
                 cfg = WfConfig.parse(java.nio.file.Files.readString(dir().resolve(name)));
+                // The world type says whether it is a planet, not the file.
+                if (session.base.planet == null) {
+                    cfg.planetFace = null;
+                } else if (!cfg.isPlanet()) {
+                    cfg.onPlanet(session.base.planet.faceSize());
+                }
                 resetResources();
                 status = "loaded " + name;
                 rebuild();
@@ -1719,8 +1786,8 @@ public final class WfEditorScreen extends WorldPreviewScreen {
         if (s != null) {
             double[] st = s.stats();
             WfConfig c = s.cfg();
-            out.add(String.format(Locale.ROOT, "§7%d continent(s), %s across, layout %d, level seed %d · land %.1f%% " +
-                    "of view · river %.2f%%", c.continents, GoFmt.comma(c.size), c.layoutSeed, c.worldSeed,
+            out.add(String.format(Locale.ROOT, "§7%d continent(s), %s blocks across" + (c.isPlanet() ? " each face" : "") + ", layout %d, level seed %d · land %.1f%% " +
+                    "of view · river %.2f%%", c.continents, GoFmt.comma(c.isPlanet() ? c.planetFace : c.size), c.layoutSeed, c.worldSeed,
                     s.landPct(), s.riverPct()));
             if (st[0] > 0) {
                 out.add(String.format(Locale.ROOT, "§7median y%.0f, 95th y%.0f, peak y%.0f · grade %s typical, %s " +
@@ -1779,11 +1846,12 @@ public final class WfEditorScreen extends WorldPreviewScreen {
             return;
         }
         WfConfig c = s.cfg();
-        double r = c.size / 2.0;
+        double r = c.zoneRadius();
         if (view.equals("classes") && classTex != null) {
             double[] xs = s.overview().xs;
             double half = (xs[1] - xs[0]) / 2;
-            blitWorld(g, classId, xs[0] - half, xs[0] - half, xs[xs.length - 1] + half, xs[xs.length - 1] + half,
+            double[] zs = s.overview().zs;
+            blitWorld(g, classId, xs[0] - half, zs[0] - half, xs[xs.length - 1] + half, zs[zs.length - 1] + half,
                     s.overview().n);
             int lx = mapLeft() + 6, ly = TOP + 4;
             for (String[] b : WfLive.BIOMES) {
@@ -1801,12 +1869,15 @@ public final class WfEditorScreen extends WorldPreviewScreen {
         if (view.equals("terrain") && tint != null) {
             double[] xs = s.overview().xs;
             double half = (xs[1] - xs[0]) / 2;
-            blitWorld(g, tintId, xs[0] - half, xs[0] - half, xs[xs.length - 1] + half, xs[xs.length - 1] + half,
+            double[] zs = s.overview().zs;
+            blitWorld(g, tintId, xs[0] - half, zs[0] - half, xs[xs.length - 1] + half, zs[zs.length - 1] + half,
                     s.overview().n);
         }
         // zone outline
         int red = 0x88D02020;
-        if (c.square()) {
+        if (c.isPlanet()) {
+            drawPlanet(g, c, red);
+        } else if (c.square()) {
             dashedRect(g, -r, -r, r, r, red);
         } else {
             int seg = 128;
@@ -1817,7 +1888,7 @@ public final class WfEditorScreen extends WorldPreviewScreen {
             }
         }
         // climate bands
-        if (c.temperature == null || c.temperature.isEmpty()) {
+        if (!c.isPlanet() && (c.temperature == null || c.temperature.isEmpty())) {
             double[] e = Climate.bandEdges(c.bands);
             for (int i = 0; i < c.bands.size(); i++) {
                 for (int sgn : new int[] { 1, -1 }) {
@@ -1873,6 +1944,222 @@ public final class WfEditorScreen extends WorldPreviewScreen {
             circle(g, drag[0], drag[1], dragTo, 2, spawnPlacing ? SPAWN_COLOUR : anomPlacing ? 0xFFFF40FF
                     : 0xFF000000 | LAYER_COLOURS[Math.floorMod(edit, LAYER_COLOURS.length)]);
         }
+    }
+
+    /** Everything between the faces blacked out, face outlines, climate band edges as circles of latitude. */
+    private void drawPlanet(GuiGraphics g, WfConfig c, int outline) {
+        PlanetShape planet = c.planet();
+        int[] b = planet.bounds();
+        int n = planet.faceSize(), gap = (b[2] - b[0] - 3 * n) / 2, black = 0xFF101014;
+        double far = 40.0 * n;
+        area(g, -far, -far, far, b[1], black);
+        area(g, -far, b[3], far, far, black);
+        area(g, -far, b[1], b[0], b[3], black);
+        area(g, b[2], b[1], far, b[3], black);
+        area(g, b[0], b[1] + n, b[2], b[1] + n + gap, black);
+        for (int i = 0; i < 2; i++) {
+            double x = b[0] + n + i * (n + gap);
+            area(g, x, b[1], x + gap, b[3], black);
+        }
+        for (int f = 0; f < 6; f++) {
+            int[] o = planet.faceOrigin(f);
+            dashedRect(g, o[0], o[1], o[0] + n, o[1] + n, outline);
+        }
+        if (c.temperature != null && !c.temperature.isEmpty()) {
+            return;
+        }
+        double[] e = Climate.bandEdges(c.bands);
+        for (int i = 0; i < c.bands.size() - 1; i++) {
+            for (int sign = -1; sign <= 1; sign += 2) {
+                double lat = sign * e[i + 1] * Math.PI / 2;
+                double[] was = null;
+                for (int k = 0; k <= 720; k++) {
+                    double lon = k * Math.PI / 360;
+                    double[] at = planet.column(new double[] { Math.sin(lat), Math.cos(lat) * Math.cos(lon),
+                            Math.cos(lat) * Math.sin(lon) });
+                    // Longer than any step on one face: over an edge.
+                    if (was != null && Math.hypot(at[0] - was[0], at[1] - was[1]) < n / 20.0) {
+                        line(g, sx(was[0]), sz(was[1]), sx(at[0]), sz(at[1]), 1, 0x70000000);
+                    }
+                    was = at;
+                }
+            }
+        }
+        g.flush();
+    }
+
+    /** Fill in level coordinates, clipped to the map. */
+    private void area(GuiGraphics g, double x0, double z0, double x1, double z1, int argb) {
+        int a = (int) Math.max(mapLeft(), sx(x0)), b = (int) Math.max(TOP, sz(z0));
+        int c = (int) Math.min(width, sx(x1)), d = (int) Math.min(height, sz(z1));
+        if (a < c && b < d) {
+            g.fill(a, b, c, d, argb);
+        }
+    }
+
+    // ---------- globe ----------
+
+    private void showGlobe() {
+        WfSession.Snapshot s = shown;
+        if (globe == null || s == null || !s.cfg().isPlanet()) {
+            return;
+        }
+        WfLive live = s.live();
+        AllocationIndex index = live.allocation;
+        PlanetGlobe.Amount marks = null;
+        if (index != null) {
+            int rule = ruleOffset() + edit;
+            if ((view.equals("density") || view.equals("richness")) && edit >= 0 && rule < index.ruleCount()) {
+                int part = view.equals("density") ? 0 : 1;
+                marks = new LayerGlow(s.cfg().planet(), (x, z) -> index.rule(rule, x, z)[part]);
+            } else if (view.equals("zone") && selZone != null && index.zoneNames().contains(selZone)) {
+                String zone = selZone;
+                marks = (x, z) -> index.zone(zone, x, z);
+            }
+        }
+        globe.layer(switch (view) {
+            case "biomes", "classes" -> PlanetGlobe.Layer.BIOMES;
+            case "terrain" -> PlanetGlobe.Layer.HEIGHTS;
+            default -> PlanetGlobe.Layer.REAL;
+        });
+        globe.show(new PlanetGlobe.Land(live.terrain.key(), s.cfg().planet(), live.terrain.registries(),
+                live.terrain.settings(), live.source.biomes(), live.terrain.randomState(), s.cfg().worldSeed),
+                s.gen() + "|" + view + "|" + edit + "|" + selZone, marks);
+    }
+
+    @Override
+    protected boolean round() {
+        return round && globe != null;
+    }
+
+    @Override
+    protected double @Nullable [] pointed(double mouseX, double mouseY) {
+        if (!round()) {
+            return super.pointed(mouseX, mouseY);
+        }
+        double[] d = globe.direction(mouseX, mouseY);
+        return d == null || shown == null ? null : shown.cfg().planet().column(d);
+    }
+
+    @Override
+    protected void drawRound(GuiGraphics g, PreviewBackend.Info info, int mouseX, int mouseY) {
+        WfSession.Snapshot s = shown;
+        globe.frame();
+        globe.draw(g, mapLeft(), TOP, width, height);
+        if (s == null || !s.cfg().isPlanet()) {
+            return;
+        }
+        PlanetShape planet = s.cfg().planet();
+        if (roadsShown() && s.cfg().roads) {
+            drawRoundRoads(g, s, planet);
+        }
+        WfConfig c = s.cfg();
+        if (c.temperature == null || c.temperature.isEmpty()) {
+            double[] e = Climate.bandEdges(c.bands);
+            for (int i = 0; i < c.bands.size() - 1; i++) {
+                for (int sign = -1; sign <= 1; sign += 2) {
+                    ring(g, new double[] { sign, 0, 0 }, (1 - e[i + 1]) * Math.PI / 2, 1, 0x60000000);
+                }
+            }
+        }
+        for (int i = 0; i < cfg.spawns().size(); i++) {
+            WfConfig.SpawnArea a = cfg.spawns.get(i);
+            double[] at = planet.direction((double) a.x, (double) a.z);
+            ring(g, at, a.radius / planet.radius(), 2, SPAWN_COLOUR);
+            float[] p = globe.place(at);
+            if (p != null) {
+                g.drawString(font, "spawn " + i, (int) p[0] + 6, (int) p[1] - 4, SPAWN_COLOUR, true);
+            }
+        }
+        if (drag != null) {
+            ring(g, planet.direction(drag[0], drag[1]), dragTo / planet.radius(), 2, spawnPlacing ? SPAWN_COLOUR
+                    : anomPlacing ? 0xFFFF40FF : 0xFF000000 | LAYER_COLOURS[Math.floorMod(edit, LAYER_COLOURS.length)]);
+        }
+        g.flush();
+    }
+
+    private void drawRoundRoads(GuiGraphics g, WfSession.Snapshot s, PlanetShape planet) {
+        if (roadsOf != s.roads()) {
+            roadsOf = s.roads();
+            roadPaths = roadsOf.links.stream().map(l -> Arrays.stream(l.points)
+                    // The far end of a piece over a cube edge has the coordinates of the face it left.
+                    .map(p -> Objects.requireNonNullElse(planet.real(p[0], p[1]), p))
+                    .map(p -> planet.direction(p[0], p[1])).toArray(double[][]::new)).toList();
+        }
+        float w = (float) Mth.clamp(6.0 / globe.blocksPerPixel(), 1.0, 3.0);
+        for (int i = 0; i < roadPaths.size(); i++) {
+            RoadRouter.Link l = roadsOf.links.get(i);
+            boolean track = l.kind.equals("track");
+            // From afar tracks are a haze over the land.
+            if (track && globe.blocksPerPixel() > 60) {
+                continue;
+            }
+            int argb = track ? 0xE08C6B4F : l.passage ? 0xF0E07B39 : 0xF0B83030;
+            float[] was = null;
+            for (double[] d : roadPaths.get(i)) {
+                float[] p = globe.place(d);
+                if (p != null && was != null && (Math.abs(p[0] - was[0]) + Math.abs(p[1] - was[1]) < 1.5)) {
+                    continue;
+                }
+                if (p != null && was != null && inView(p) && inView(was)) {
+                    line(g, was[0], was[1], p[0], p[1], track ? w * 0.6F : w, argb);
+                }
+                was = p;
+            }
+        }
+    }
+
+    private boolean inView(float[] p) {
+        return p[0] >= mapLeft() && p[0] <= width && p[1] >= TOP && p[1] <= height;
+    }
+
+    /** Circle on the ground, {@code angle} radians round a direction. */
+    private void ring(GuiGraphics g, double[] at, double angle, float w, int argb) {
+        double[] other = Math.abs(at[0]) < 0.8 ? new double[] { 1, 0, 0 } : new double[] { 0, 1, 0 };
+        double[] u = { at[1] * other[2] - at[2] * other[1], at[2] * other[0] - at[0] * other[2],
+                at[0] * other[1] - at[1] * other[0] };
+        double n = Math.sqrt(u[0] * u[0] + u[1] * u[1] + u[2] * u[2]);
+        u = new double[] { u[0] / n, u[1] / n, u[2] / n };
+        double[] v = { at[1] * u[2] - at[2] * u[1], at[2] * u[0] - at[0] * u[2], at[0] * u[1] - at[1] * u[0] };
+        float[] was = null;
+        for (int k = 0; k <= 180; k++) {
+            double t = k * Math.PI / 90, cos = Math.cos(angle), a = Math.sin(angle) * Math.cos(t);
+            double b = Math.sin(angle) * Math.sin(t);
+            float[] p = globe.place(new double[] { at[0] * cos + u[0] * a + v[0] * b, at[1] * cos + u[1] * a + v[1] * b,
+                    at[2] * cos + u[2] * a + v[2] * b });
+            if (p != null && was != null && inView(p) && inView(was)) {
+                line(g, was[0], was[1], p[0], p[1], w, argb);
+            }
+            was = p;
+        }
+    }
+
+    private double blocksPerPixel() {
+        return round() ? globe.blocksPerPixel() : bpp();
+    }
+
+    @Override
+    protected boolean turnKey(int keyCode) {
+        double step = 24;
+        switch (keyCode) {
+            case GLFW.GLFW_KEY_LEFT, GLFW.GLFW_KEY_A -> globe.drag(step, 0);
+            case GLFW.GLFW_KEY_RIGHT, GLFW.GLFW_KEY_D -> globe.drag(-step, 0);
+            case GLFW.GLFW_KEY_UP, GLFW.GLFW_KEY_W -> globe.drag(0, step);
+            case GLFW.GLFW_KEY_DOWN, GLFW.GLFW_KEY_S -> globe.drag(0, -step);
+            default -> {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    private boolean pressGlobe(double mouseX, double mouseY, int button) {
+        double[] at = pointed(mouseX, mouseY);
+        if (at == null || !mapPressed(at[0], at[1], button)) {
+            turning = button;
+        }
+        setFocused(null);
+        return true;
     }
 
     private void circle(GuiGraphics g, double x, double z, double r, int step, int argb) {
@@ -2360,6 +2647,9 @@ public final class WfEditorScreen extends WorldPreviewScreen {
             }
             return true;
         }
+        if (round() && onMap(mouseX, mouseY)) {
+            return pressGlobe(mouseX, mouseY, button);
+        }
         return super.mouseClicked(mouseX, mouseY, button);
     }
 
@@ -2384,17 +2674,33 @@ public final class WfEditorScreen extends WorldPreviewScreen {
             }
             return true;
         }
+        if (round()) {
+            double[] at = pointed(mouseX, mouseY);
+            if (drag != null) {
+                return at == null || mapDragged(at[0], at[1], button);
+            }
+            if (turning == GLFW.GLFW_MOUSE_BUTTON_LEFT) {
+                globe.drag(dragX, dragY);
+            } else if (turning >= 0) {
+                globe.dragLight(dragX, dragY);
+            }
+            return turning >= 0;
+        }
         return super.mouseDragged(mouseX, mouseY, button, dragX, dragY);
     }
 
     @Override
     public boolean mouseReleased(double mouseX, double mouseY, int button) {
+        turning = -1;
         if (stroke != null) {
             paintChunks(new ArrayList<>(stroke.values()));
             stroke = null;
             rebuild();
             changed();
             return true;
+        }
+        if (round()) {
+            return mapReleased(0, 0, button);
         }
         return super.mouseReleased(mouseX, mouseY, button);
     }
@@ -2404,6 +2710,10 @@ public final class WfEditorScreen extends WorldPreviewScreen {
         if (panel.contains(mouseX, mouseY)) {
             panel.scroll -= scrollY * 24;
             panel.layout();
+            return true;
+        }
+        if (round() && onMap(mouseX, mouseY)) {
+            globe.zoom(scrollY);
             return true;
         }
         return super.mouseScrolled(mouseX, mouseY, scrollX, scrollY);
@@ -2441,8 +2751,8 @@ public final class WfEditorScreen extends WorldPreviewScreen {
         if (drag == null) {
             return false;
         }
-        double d = Math.hypot(x - drag[0], z - drag[1]);
-        dragTo = d / bpp() < 4 ? Math.max(1, newRadius()) : Math.round(d);
+        double d = cfg.isPlanet() ? cfg.planet().distance(x, z, drag[0], drag[1]) : Math.hypot(x - drag[0], z - drag[1]);
+        dragTo = d / blocksPerPixel() < 4 ? Math.max(1, newRadius()) : Math.round(d);
         return true;
     }
 
@@ -2508,6 +2818,10 @@ public final class WfEditorScreen extends WorldPreviewScreen {
 
     private void close() {
         session.close();
+        if (globe != null) {
+            globe.close();
+            globe = null;
+        }
         if (tint != null) {
             minecraft.getTextureManager().release(tintId);
             tint = null;

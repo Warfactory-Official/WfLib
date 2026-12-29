@@ -11,7 +11,7 @@ behaviour is registered through a small registry and is meant to be extended by 
 | | |
 |---|---|
 | Minecraft | 1.21.1 |
-| Loader | NeoForge 21.1.248+ |
+| Loader | NeoForge 21.1.259+ |
 | Java | 21 |
 | Rendering | GemRender (skinned/rigged glTF models) + [Flywheel](https://github.com/Jozufozu/Flywheel) 1.0.6 (client) |
 | License | GPL-3.0 |

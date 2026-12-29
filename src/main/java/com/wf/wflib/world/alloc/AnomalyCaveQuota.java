@@ -2,6 +2,10 @@ package com.wf.wflib.world.alloc;
 
 import net.minecraft.util.Mth;
 
+import com.wf.wflib.world.api.PlanetShape;
+
+import org.jetbrains.annotations.Nullable;
+
 import java.util.ArrayList;
 import java.util.List;
 
@@ -26,6 +30,12 @@ public final class AnomalyCaveQuota {
     private AnomalyCaveQuota() {}
 
     public static List<Slot> allocate(ResourceAllocation.AnomalyCaveSpec spec, long worldSeed, Land land) {
+        return allocate(spec, worldSeed, land, null);
+    }
+
+    /** On a planet: spaced along the ground, clear of cube edges and corners. */
+    public static List<Slot> allocate(ResourceAllocation.AnomalyCaveSpec spec, long worldSeed, Land land,
+            @Nullable PlanetShape planet) {
         int x1 = Math.min(spec.minX(), spec.maxX());
         int x2 = Math.max(spec.minX(), spec.maxX());
         int z1 = Math.min(spec.minZ(), spec.maxZ());
@@ -35,13 +45,16 @@ public final class AnomalyCaveQuota {
         int w = (x2 >> 4) - cx1 + 1;
         int h = (z2 >> 4) - cz1 + 1;
         double spacing = spec.spacing() > 0 ? spec.spacing()
-                : 0.5 * Math.sqrt((double) (x2 - x1) * (z2 - z1) / Math.max(1, spec.count()));
+                : 0.5 * Math.sqrt((planet != null ? 6.0 * planet.faceSize() * planet.faceSize()
+                        : (double) (x2 - x1) * (z2 - z1)) / Math.max(1, spec.count()));
         long salt = ((long) x1 * 73856093L) ^ ((long) z1 * 19349663L) ^ ((long) x2 * 83492791L)
                 ^ ((long) z2 * 49979687L) ^ ((long) spec.count() * 1610612741L);
         long base = mix(worldSeed ^ salt ^ 0x41C64E6DL);
 
         List<int[]> chunks = SpacedDarts.place(base, cx1, cz1, w, h, spec.count(), spacing,
-                (long) spec.count() * TRIES_PER_FIELD, c -> c * 16 + 8.0, (cx, cz, bx, bz) -> land.at(bx, bz));
+                (long) spec.count() * TRIES_PER_FIELD, c -> c * 16 + 8.0,
+                (cx, cz, bx, bz) -> (planet == null || planet.allowsStructure(cx, cz)) && land.at(bx, bz), 1,
+                (x, z) -> 0, planet == null ? SpacedDarts.Metric.FLAT : planet::distance);
         if (chunks.size() < spec.count()) {
             throw new IllegalStateException("anomaly_caves: only " + chunks.size() + " of " + spec.count()
                     + " fields fit (spacing " + spacing + ", land)");

@@ -78,7 +78,7 @@ public record RockLayers(ResourceKey<Level> dimension, DensityFunction surface, 
 
     public DensityFunction surface(RandomState randomState) {
         return WIRED.computeIfAbsent(randomState, k -> new ConcurrentHashMap<>())
-                .computeIfAbsent(this, l -> l.surface.mapAll(new MemoWiring(new AllocationIndex.Wiring(randomState),
+                .computeIfAbsent(this, l -> PlanetShapes.onSphere(randomState, l.surface).mapAll(new MemoWiring(new AllocationIndex.Wiring(randomState),
                         new HashMap<>())));
     }
 

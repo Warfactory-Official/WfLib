@@ -44,6 +44,8 @@ final class RoadTopology {
         int endAttachAt;
         /** (station, partner, partner station) triples. */
         final IntArrayList crossings = new IntArrayList();
+        /** Piece this is the same road as, in the frame of the face past a cube edge; -1 none. */
+        int copyOf = -1;
 
         Piece(RoadIndex.Source origin, double[] xs, double[] zs) {
             this.origin = origin;
@@ -74,9 +76,42 @@ final class RoadTopology {
     static List<Piece> build(List<RoadIndex.Source> ranked) {
         RoadTopology topology = new RoadTopology();
         for (RoadIndex.Source candidate : ranked) {
-            topology.add(candidate);
+            if (candidate.seam() != null) {
+                topology.addSeam(candidate);
+            } else {
+                topology.add(candidate);
+            }
         }
         return topology.kept;
+    }
+
+    /** Whole and unbent on both faces: {@code from} joins roads on this one, {@code to} on the next. */
+    private void addSeam(RoadIndex.Source c) {
+        int n = c.xs().length;
+        Piece here = new Piece(c, c.xs(), c.zs());
+        here.startJunction = c.from() >= 0 ? junctionKey(c.network(), c.from()) : -1;
+        double[] xs = new double[n];
+        double[] zs = new double[n];
+        for (int i = 0; i < n; i++) {
+            xs[i] = c.seam().x(c.xs()[i], c.zs()[i]);
+            zs[i] = c.seam().z(c.xs()[i], c.zs()[i]);
+        }
+        Piece there = new Piece(c, xs, zs);
+        there.endJunction = c.to() >= 0 ? junctionKey(c.network(), c.to()) : -1;
+        there.copyOf = kept.size();
+        keep(here);
+        keep(there);
+    }
+
+    private void keep(Piece piece) {
+        int index = kept.size();
+        kept.add(piece);
+        for (int s = 0; s < piece.stationCount(); s++) {
+            grid.computeIfAbsent(cellKey(Math.floorDiv((int) Math.floor(piece.xs[s]), CELL),
+                    Math.floorDiv((int) Math.floor(piece.zs[s]), CELL)), key -> new LongArrayList(4))
+                    .add(((long) index << 32) | s);
+        }
+        maxOuter = Math.max(maxOuter, piece.origin.spec().outerHalfWidth());
     }
 
     private static final class Track {
@@ -263,14 +298,7 @@ final class RoadTopology {
             }
         }
 
-        int index = kept.size();
-        kept.add(piece);
-        for (int s = 0; s < count; s++) {
-            grid.computeIfAbsent(cellKey(Math.floorDiv((int) Math.floor(xs[s]), CELL),
-                    Math.floorDiv((int) Math.floor(zs[s]), CELL)), key -> new LongArrayList(4))
-                    .add(((long) index << 32) | s);
-        }
-        maxOuter = Math.max(maxOuter, outer);
+        keep(piece);
     }
 
     /** {@code connector}: flat xz from just past {@code station} to the partner centreline, empty when none. */

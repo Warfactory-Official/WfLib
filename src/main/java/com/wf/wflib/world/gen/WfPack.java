@@ -53,7 +53,7 @@ public final class WfPack {
         p.put("pack.mcmeta", Dj.obj("pack", Dj.obj("pack_format", PACK_FORMAT, "supported_formats", formats,
                 "description", c.packDescription)));
         f.functions.forEach((path, fn) -> p.put("data/" + ns + "/worldgen/density_function/" + path + ".json", fn));
-        Fields.packNoises().forEach((name, d) -> {
+        (c.isPlanet() ? Fields.planetNoises(Fields.packNoises()) : Fields.packNoises()).forEach((name, d) -> {
             if (c.naturalRelief == 0 && (name.equals("ranges") || name.equals("spurs"))) {
                 return;
             }
@@ -64,11 +64,18 @@ public final class WfPack {
             p.put("data/" + ns + "/worldgen/noise/" + name + ".json", Dj.obj("firstOctave", d.firstOctave(),
                     "amplitudes", amps));
         });
-        Modifiers.worldgen(f).forEach((name, m) -> p.put("data/" + ns + "/lithostitched/worldgen_modifier/" + name +
-                ".json", m));
+        Modifiers.worldgen(f).forEach((name, m) -> {
+            if (!c.isPlanet() || !m.getAsJsonObject().get("type").getAsString().equals(Modifiers.WRAP_ROUTER)) {
+                p.put("data/" + ns + "/lithostitched/worldgen_modifier/" + name + ".json", m);
+            }
+        });
         Modifiers.injectors(f).forEach((name, inj) -> p.put("data/" + ns + "/lithostitched/biome_injector/" + name +
                 ".json", inj));
-        Overrides.lithosphere(c, ref).forEach(p::put);
+        Map<String, JsonElement> lithosphere = Overrides.lithosphere(c, ref);
+        if (c.isPlanet()) {
+            Modifiers.bake(f, lithosphere.get(Overrides.NOISE_SETTINGS_PATH).getAsJsonObject());
+        }
+        lithosphere.forEach(p::put);
         Overrides.structures(c, ref).forEach(p::put);
         if (c.relative()) {
             p.put("data/" + ns + "/wflib/rock_layers/" + RockGen.ROCK_LAYERS_NAME + ".json", RockGen.json(c));

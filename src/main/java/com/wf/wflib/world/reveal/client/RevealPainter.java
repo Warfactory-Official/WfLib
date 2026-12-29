@@ -22,6 +22,8 @@ public final class RevealPainter {
     private final int[] surface;
     private final int[] water;
     private final int[] biome;
+    /** Palette index of what is no ground, -1 none. */
+    private final int nowhere;
     /** What clients painted before this snapshot arrived; null while this is that picture. */
     @Nullable
     private final RevealPainter rough;
@@ -32,6 +34,7 @@ public final class RevealPainter {
         this.surface = surface;
         this.water = water;
         this.biome = biome;
+        this.nowhere = s.palette.indexOf(MapSnapshot.VOID);
         this.rough = s.toRough().map(r -> new RevealPainter(hash, r, surface, water, biome)).orElse(null);
     }
 
@@ -103,7 +106,7 @@ public final class RevealPainter {
         return any;
     }
 
-    /** 0xRRGGBB, or -1 outside the sampled area. */
+    /** 0xRRGGBB, or -1 outside the sampled area and between a planet's faces. */
     int color(int bx, int bz, Kind kind) {
         double fx = (bx - s.originX) / (double) s.spacing;
         double fz = (bz - s.originZ) / (double) s.spacing;
@@ -112,6 +115,9 @@ public final class RevealPainter {
         }
         int b = s.biome.get(Math.min(s.width - 1, (int) Math.round(fx)),
                 Math.min(s.depth - 1, (int) Math.round(fz)));
+        if (b == nowhere) {
+            return -1;
+        }
         if (kind == Kind.BIOME) {
             return biome[b];
         }

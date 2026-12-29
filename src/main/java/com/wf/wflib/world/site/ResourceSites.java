@@ -1,5 +1,6 @@
 package com.wf.wflib.world.site;
 
+import com.wf.wflib.world.api.PlanetShapes;
 import com.wf.wflib.core.api.WFLib;
 import com.wf.wflib.world.WorldSystem;
 import com.wf.wflib.world.api.AllocationIndex;
@@ -50,17 +51,18 @@ public final class ResourceSites {
         if (index.siteSystems().isEmpty()) {
             return;
         }
-        var zone = MapSnapshot.zone(server.registryAccess());
+        var zone = MapSnapshot.zone(server.registryAccess(),
+                PlanetShapes.of(server.overworld().getChunkSource().getGenerator()));
         if (zone.isEmpty()) {
             WorldSystem.LOGGER.warn("resource sites: rules carry 'known' but no zone_distance density function "
                     + "gives the world size; no sites");
             return;
         }
         var z = zone.get();
-        int minX = (int) Math.floor(z.x() - z.half()) >> 4;
-        int minZ = (int) Math.floor(z.z() - z.half()) >> 4;
-        int maxX = (int) Math.ceil(z.x() + z.half()) >> 4;
-        int maxZ = (int) Math.ceil(z.z() + z.half()) >> 4;
+        int minX = (int) Math.floor(z.x() - z.halfX()) >> 4;
+        int minZ = (int) Math.floor(z.z() - z.halfZ()) >> 4;
+        int maxX = (int) Math.ceil(z.x() + z.halfX()) >> 4;
+        int maxZ = (int) Math.ceil(z.z() + z.halfZ()) >> 4;
         long seed = server.overworld().getSeed();
         Thread worker = new Thread(() -> {
             long started = System.nanoTime();

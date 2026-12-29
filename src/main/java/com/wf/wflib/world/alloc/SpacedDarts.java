@@ -22,6 +22,15 @@ public final class SpacedDarts {
         boolean test(int cellX, int cellZ, double x, double z);
     }
 
+    /** Blocks between two points. */
+    @FunctionalInterface
+    public interface Metric {
+
+        Metric FLAT = (x1, z1, x2, z2) -> Math.sqrt((x1 - x2) * (x1 - x2) + (z1 - z2) * (z1 - z2));
+
+        double between(double x1, double z1, double x2, double z2);
+    }
+
     /** Region index of a point, {@code 0 .. regions - 1}. */
     @FunctionalInterface
     public interface Region {
@@ -43,6 +52,11 @@ public final class SpacedDarts {
     /** Each cell goes to a region holding the fewest; a region without room in {@code tries} darts drops out. */
     public static List<int[]> place(long base, int x1, int z1, int w, int h, int count, double spacing, long tries,
             Point point, Accept accept, int regions, Region region) {
+        return place(base, x1, z1, w, h, count, spacing, tries, point, accept, regions, region, Metric.FLAT);
+    }
+
+    public static List<int[]> place(long base, int x1, int z1, int w, int h, int count, double spacing, long tries,
+            Point point, Accept accept, int regions, Region region, Metric metric) {
         List<int[]> out = new ArrayList<>(count);
         int[] held = new int[regions];
         int fewest = 0;
@@ -67,9 +81,17 @@ public final class SpacedDarts {
             double z = point.at(cz);
             boolean clear = true;
             for (int[] c : out) {
-                double dx = point.at(c[0]) - x;
-                double dz = point.at(c[1]) - z;
-                if (dx * dx + dz * dz < spacing * spacing) {
+                double cxAt = point.at(c[0]);
+                double czAt = point.at(c[1]);
+                boolean near;
+                if (metric == Metric.FLAT) {
+                    double dx = cxAt - x;
+                    double dz = czAt - z;
+                    near = dx * dx + dz * dz < spacing * spacing;
+                } else {
+                    near = metric.between(cxAt, czAt, x, z) < spacing;
+                }
+                if (near) {
                     clear = false;
                     break;
                 }
