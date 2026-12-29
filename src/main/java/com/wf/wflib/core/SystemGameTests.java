@@ -83,6 +83,7 @@ import com.wf.wflib.warhead.gametest.BlastTargetGameTest;
 import com.wf.wflib.warhead.gametest.ClusterSlopeGameTest;
 import com.wf.wflib.warhead.gametest.ShapedChargeGameTest;
 import com.wf.wflib.warhead.gametest.ThermobaricGameTest;
+import com.wf.wflib.world.site.gametest.SiteGameTest;
 import net.neoforged.neoforge.event.RegisterGameTestsEvent;
 
 import java.util.List;
@@ -154,6 +155,7 @@ public final class SystemGameTests {
                     BoltGameTest.class)),
             Map.entry("artifact", List.of(ArtifactGameTest.class)),
             Map.entry("mine", List.of(NavalMineGameTest.class)),
+            Map.entry("world", List.of(SiteGameTest.class)),
             Map.entry("compat", List.of(ItemMassGameTest.class)),
             Map.entry("armor", List.of(ArmorGameTest.class,
                     ExoGameTest.class,

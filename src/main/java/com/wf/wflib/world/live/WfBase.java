@@ -7,6 +7,7 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import com.wf.wflib.world.alloc.ResourceCommands;
+import com.wf.wflib.world.api.ResourceGenerators;
 import com.wf.wflib.world.road.WorldgenPackProvider;
 import com.wf.wflib.world.gen.WfConfig;
 import com.wf.wflib.world.gen.WfPack;
@@ -50,13 +51,16 @@ public final class WfBase implements AutoCloseable {
     final List<PackResources> packs;
     private final List<PackResources> owned;
     public final LevelStem stem;
-    /** Config of the topmost generated pack; defaults when none. */
+    /** Config of the topmost generated pack; else defaults, with {@link #defaultResources} for a new world. */
     public final WfConfig initial;
     /** Where {@link #initial} came from. */
     public final String initialSource;
     /** Resource catalog: canonical system -> entries {id, weight, dimensions}. */
     public final JsonObject catalog;
     public final Map<String, Set<String>> catalogIds = new TreeMap<>();
+    /** New world only, see {@link DefaultResources}. */
+    @Nullable
+    private final JsonObject defaultResources;
     final com.wf.wflib.world.gen.Overrides.RefData ref;
     private final PackResources vanilla;
     private final PackResources lithosphere;
@@ -89,7 +93,6 @@ public final class WfBase implements AutoCloseable {
             }
         }
         this.packs = List.copyOf(base);
-        this.initial = found != null ? found : WfConfig.defaults();
         this.initialSource = from;
         this.vanilla = base.stream().filter(p -> p.packId().equals("vanilla")).findFirst()
                 .orElseThrow(() -> new IllegalStateException("vanilla data pack not selected"));
@@ -125,6 +128,17 @@ public final class WfBase implements AutoCloseable {
             }
             catalogIds.put(e.getKey(), ids);
         }
+        this.defaultResources = server != null ? null
+                : DefaultResources.of(ResourceGenerators.REGISTRY.values(), catalog, catalogIds);
+        this.initial = found != null ? found : withDefaultResources(WfConfig.defaults());
+    }
+
+    /** {@code c} (a preset or the defaults) with the new-world resource rules; unchanged when there are none. */
+    public WfConfig withDefaultResources(WfConfig c) {
+        if (defaultResources != null) {
+            DefaultResources.apply(c, defaultResources);
+        }
+        return c;
     }
 
     /** Integrated server: its selected packs and full registries (what-if editing; the world is unchanged). */
@@ -155,6 +169,15 @@ public final class WfBase implements AutoCloseable {
         } catch (IOException e) {
             throw new UncheckedIOException(e);
         }
+    }
+
+    /** {@link #initial} at a level seed; without a generated pack its layout and roads follow the seed too. */
+    public WfConfig initialAt(long seed) {
+        if (initialSource.equals("defaults")) {
+            return initial.reseed(seed);
+        }
+        initial.worldSeed = seed;
+        return initial;
     }
 
     /** wfworld.json (written by this editor) or layout.json's config (wfworld build). */

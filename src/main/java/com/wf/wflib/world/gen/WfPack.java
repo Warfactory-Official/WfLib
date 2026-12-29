@@ -54,6 +54,9 @@ public final class WfPack {
                 "description", c.packDescription)));
         f.functions.forEach((path, fn) -> p.put("data/" + ns + "/worldgen/density_function/" + path + ".json", fn));
         Fields.packNoises().forEach((name, d) -> {
+            if (c.naturalRelief == 0 && (name.equals("ranges") || name.equals("spurs"))) {
+                return;
+            }
             JsonArray amps = new JsonArray();
             for (double a : d.amplitudes()) {
                 amps.add(a);
@@ -180,7 +183,8 @@ public final class WfPack {
         w.accept("\n### Relief\n");
         boolean changed = false;
         Object[][] knobs = { { "mountain_amplitude", c.mountainAmplitude, 1.0 },
-                { "mountain_coverage", c.mountainCoverage, 1.0 }, { "cliff_amplitude", c.cliffAmplitude, 1.0 },
+                { "mountain_coverage", c.mountainCoverage, 1.0 },
+                { "natural_relief", c.naturalRelief, 0.0 }, { "cliff_amplitude", c.cliffAmplitude, 1.0 },
                 { "land_relief", c.landRelief, 1.0 }, { "land_height", c.landHeight, 0.0 },
                 { "sea_level", (double) c.seaLevel, Relief.STOCK_SEA_LEVEL_Y }, { "ocean_depth", c.oceanDepth, 0.0 } };
         for (Object[] k : knobs) {

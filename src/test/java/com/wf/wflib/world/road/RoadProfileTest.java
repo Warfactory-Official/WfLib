@@ -126,6 +126,13 @@ class RoadProfileTest {
     }
 
     @Test
+    void minDeckFollowsTheSea() {
+        RoadType.Water water = RoadWorld.road().water();
+        assertEquals(water.minDeckY() + 57, water.lifted(57).minDeckY());
+        assertEquals(water, water.lifted(0));
+    }
+
+    @Test
     void pinsHoldExactlyAndGradeHoldsAroundThem() {
         RoadSpec spec = RoadWorld.road();
         RoadIndex.LinkGeometry link = line(spec, 500, i -> 70 + (int) (10 * Math.sin(i / 40.0)));

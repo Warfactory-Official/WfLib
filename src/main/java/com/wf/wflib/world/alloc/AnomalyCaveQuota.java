@@ -40,30 +40,11 @@ public final class AnomalyCaveQuota {
                 ^ ((long) z2 * 49979687L) ^ ((long) spec.count() * 1610612741L);
         long base = mix(worldSeed ^ salt ^ 0x41C64E6DL);
 
-        List<int[]> chunks = new ArrayList<>(spec.count());
-        long tries = (long) spec.count() * TRIES_PER_FIELD;
-        for (long k = 0; chunks.size() < spec.count(); k++) {
-            if (k >= tries) {
-                throw new IllegalStateException("anomaly_caves: only " + chunks.size() + " of " + spec.count()
-                        + " fields fit (spacing " + spacing + ", land)");
-            }
-            long hash = mix(base + k * 0x9E3779B97F4A7C15L);
-            int cx = cx1 + (int) Math.floorMod(hash, (long) w);
-            int cz = cz1 + (int) Math.floorMod(hash >>> 24, (long) h);
-            double bx = cx * 16 + 8.0;
-            double bz = cz * 16 + 8.0;
-            boolean clear = true;
-            for (int[] c : chunks) {
-                double dx = c[0] * 16 + 8.0 - bx;
-                double dz = c[1] * 16 + 8.0 - bz;
-                if (dx * dx + dz * dz < spacing * spacing) {
-                    clear = false;
-                    break;
-                }
-            }
-            if (clear && land.at(bx, bz)) {
-                chunks.add(new int[] {cx, cz});
-            }
+        List<int[]> chunks = SpacedDarts.place(base, cx1, cz1, w, h, spec.count(), spacing,
+                (long) spec.count() * TRIES_PER_FIELD, c -> c * 16 + 8.0, (cx, cz, bx, bz) -> land.at(bx, bz));
+        if (chunks.size() < spec.count()) {
+            throw new IllegalStateException("anomaly_caves: only " + chunks.size() + " of " + spec.count()
+                    + " fields fit (spacing " + spacing + ", land)");
         }
 
         int[] tier = new int[spec.count()];

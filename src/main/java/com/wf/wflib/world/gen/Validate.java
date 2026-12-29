@@ -57,6 +57,9 @@ public final class Validate {
             p.add(String.format("warp_amplitude %s exceeds 60%% of continent radius %s; continents may tear apart",
                     GoFmt.f(c.warpAmplitude, 0), GoFmt.f(cr, 0)));
         }
+        if (c.naturalRelief < 0 || c.naturalRelief > 1) {
+            p.add(String.format("natural_relief %s must be in [0, 1]", GoFmt.g(c.naturalRelief)));
+        }
         relief(p, "mountain_amplitude", c.mountainAmplitude, 4.0);
         relief(p, "mountain_coverage", c.mountainCoverage, 2.0);
         relief(p, "cliff_amplitude", c.cliffAmplitude, 4.0);

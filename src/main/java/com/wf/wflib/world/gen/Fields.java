@@ -3,6 +3,7 @@ package com.wf.wflib.world.gen;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
+import com.google.gson.JsonPrimitive;
 
 import java.math.BigDecimal;
 import java.util.ArrayList;
@@ -74,6 +75,8 @@ public final class Fields {
         m.put("warp_fine_x", new NoiseDef(-12, fine));
         m.put("warp_fine_z", new NoiseDef(-12, fine));
         m.put("coast", new NoiseDef(-12, coast));
+        m.put("ranges", new NoiseDef(-12, new double[] { 1, 0.7, 0.5, 0.35 }));
+        m.put("spurs", new NoiseDef(-10, new double[] { 1, 1.2, 1.3, 1.3, 1.2, 1 }));
         return m;
     }
 
@@ -213,6 +216,10 @@ public final class Fields {
 
         JsonElement[] w = warp(c, defs, octave);
         JsonElement u = Dj.shift(f.ref("skeleton"), w[0], w[1]);
+        if (c.naturalRelief > 0) {
+            f.set(Relief.INLAND, Dj.flatCache(Dj.cache2d(u)));
+            u = new JsonPrimitive(f.ref(Relief.INLAND));
+        }
         if (c.coastRoughness > 0) {
             double sc = scaleForWavelength(octave.applyAsInt(ns + ":coast"), c.coastRoughnessWavelength);
             double k = c.coastRoughness / (SKELETON_SCALE * c.continentRadius() * defs.get("coast").std());

@@ -25,6 +25,8 @@ import com.wf.wflib.world.road.RoadIndexManager;
 import com.wf.wflib.world.road.RoadRegistries;
 import com.wf.wflib.world.road.WorldgenPackProvider;
 import com.wf.wflib.world.rock.PlayerUnbreakable;
+import com.wf.wflib.world.sea.SeaLevel;
+import com.wf.wflib.world.site.ResourceSites;
 import com.wf.wflib.world.spawn.SpawnSpots;
 
 import net.minecraft.core.registries.Registries;
@@ -124,6 +126,8 @@ public final class WorldSystem implements WFSystem {
                 e -> e.dataPackRegistry(SpawnAreas.KEY, SpawnAreas.CODEC));
         modBus.addListener(WorldgenPackProvider::addPackFinders);
         modBus.addListener(PreviewNet::register);
+        modBus.addListener(ResourceSites::register);
+        modBus.addListener(SeaLevel::register);
         RevealConfig.register(container);
         modBus.addListener(MapReveal::register);
         modBus.addListener(FMLCommonSetupEvent.class, e -> e.enqueueWork(() -> {
@@ -141,6 +145,9 @@ public final class WorldSystem implements WFSystem {
         NeoForge.EVENT_BUS.register(PreviewCommands.class);
         NeoForge.EVENT_BUS.addListener(PreviewNet::onLogout);
         NeoForge.EVENT_BUS.register(MapReveal.INSTANCE);
+        NeoForge.EVENT_BUS.register(ResourceSites.INSTANCE);
+        NeoForge.EVENT_BUS.addListener(SeaLevel::onServerAboutToStart);
+        NeoForge.EVENT_BUS.addListener(SeaLevel::onLogin);
         NeoForge.EVENT_BUS.register(SpawnSpots.INSTANCE);
     }
 

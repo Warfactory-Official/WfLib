@@ -1,5 +1,8 @@
 package com.wf.wflib.platform.world;
 
+import net.minecraft.world.level.dimension.LevelStem;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.core.RegistryAccess;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Item;
 import net.minecraft.core.particles.ParticleTypes;
@@ -74,5 +77,9 @@ public final class Levels {
     public static void crumbs(ServerLevel level, Item item, Vec3 at, int count, double spread, double speed) {
         level.sendParticles(new ItemParticleOption(ParticleTypes.ITEM, new ItemStack(item)), at.x, at.y, at.z, count,
                 spread, spread / 3, spread, speed);
+    }
+
+    public static LevelStem overworldStem(RegistryAccess access) {
+        return access.registryOrThrow(Registries.LEVEL_STEM).getOrThrow(LevelStem.OVERWORLD);
     }
 }

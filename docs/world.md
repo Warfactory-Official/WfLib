@@ -7,7 +7,7 @@ wfworld generator + editor, `wflib:warfactory` preset, rock layers (deeprock), r
 
 ## Ownership
 - wflib: everything but ore distribution. `world.api` = dependent seams.
-- Dependent registers at construction: `AllocationSystems` (ore generators), `AllocationExtensions` (extra allocation lists), `ResourceGenerators` (editor Generate tabs), `RoadClearing.EXTRA` (post-road decoration).
+- Dependent registers at construction: `AllocationSystems` (ore generators), `AllocationExtensions` (extra allocation lists), `ResourceGenerators` (editor Generate tabs, new-world `defaultResources`), `RoadClearing.EXTRA` (post-road decoration).
 - Mixins on a dependent's generator read `AllocationIndexManager.get(level)`; absolute ore heights remap via `RockLayers.oreY`.
 - Parity test with real systems lives in the dependent (Go fixtures name its systems).
 
@@ -39,7 +39,11 @@ wfworld generator + editor, `wflib:warfactory` preset, rock layers (deeprock), r
 - No `mushroom_fields`: generator (Go + Java) wraps router `continents` with `max(marker, -1.04)` (vanilla mushroom band [-1.2, -1.05]); router only => terrain unchanged. Go Python-parity test exempts the file; `TestMatchesJava` dumps recaptured (`mc-harness` `wf_density_recapture.mjs`).
 - Viewer fallback: engine built inside the wrap window, `captureRegistryFields` wires every registry DF before `restore` => field views wrapped; biome injectors applied.
 - Biome injectors: `LithostitchedCompat.injectBiomes` = `BiomeInjectorManager` per stem (unwraps a live `InjectorBiomeSource` first). Harness: `injectors` fixture config, preview biomes == created world at 1154 points (21 river).
-- Starting config: top generated pack's `wfworld.json`, else `layout.json` config (wfworld build), else defaults.
+- Starting config: top generated pack's `wfworld.json`, else `layout.json` config (wfworld build), else defaults: 4 continents, layout + road seeds from the level seed.
+- New world (no generated pack): defaults + `DefaultResources` (first supplying generator); preset choice reapplies them. In-game what-if: none.
+- Targets absent from the instance catalog (incl. no `veins.toml`) pruned; a system left without target assigns keeps its stock roll.
+- Generator throws / invalid => log error, no resource rules; allocation compile fails in Create => same.
+- `land_fraction` 0.38: 4 separate landmasses on 11 / 12 seeds; 0.45 merges them.
 
 ## Divergences from Go preview
 | Go | wflib |
@@ -101,8 +105,31 @@ wfworld generator + editor, `wflib:warfactory` preset, rock layers (deeprock), r
 - Colony safe radius/tier = distance to nearest area edge; Black Site origin = random area.
 - Spots found ahead (2/area): column search + chunk generation otherwise stall the tick.
 
+## Resource sites (`world/site/`; user 2026-12-28)
+- Ruling: known sites on every player's map from join; unknown = finder's advantage; world creator picks; more known than unknown.
+- Schema: assign rule `known` 0..1 = chance per site; paint `known` bool. Absent => no sites. Generators write 0.7 (`alloc_params.json` `known`).
+- Site: cells of one rule + target within 8 chunks (>= 1 cell). Roll = hash(seed, system, target, first cell).
+- Scan: overworld, `zone_distance` square, once per world, background thread (half the cores). Saved `data/wflib_sites.dat`. `wf2_auto.json` 2420² chunks, 24 threads host: 1.3–1.6 s, 233–275 sites (deposit + fluid rules, seeds 1–3).
+- Trap: saved sites do not follow later allocation edits => delete `wflib_sites.dat` (drops overrides) to rescan.
+- Unknown sites: never in a non-op packet (level < 2).
+- `/wflib_resources sites list [known|unknown]`, `sites set <id>|nearest known|unknown|auto`.
+- Names: lang `wflib.resource.<ns>.<path>`, else title-cased path minus `_deposit`.
+- Not covered: `deposit_nodes` / `deposit_regions`, weight rules, stock rolls.
+- Site = allocation, not placed blocks: generator refusals unreflected.
+
+## Exact counts (user 2026-12-28)
+- Ruling: uranium 4, lithium 3 per world, 6000 blocks apart; random draw gave 9 / 1 / 4 uranium on seeds 1–3.
+- Assign rule, exclusive system: `count`, `spacing` (blocks). Candidates = cells in the `zone_distance` square, density > 0, unpainted. Paint > count > probability.
+- Cells spread evenly over continents (user 2026-12-29): each rule alone, counts differ by <= 1; barren continent => share passes on. Allocation key `continents`, written by the generators; absent => anywhere.
+- Too few places, or no `zone_distance` => level load fails.
+- Own site per cell; `round(known * count)` known.
+- Darts salted by system + targets: other rules do not move them.
+
+## Dedicated server, new world
+- `level-type=wflib\:warfactory` in `server.properties`, no generated pack selected => default pack generated at `level-seed` on first start.
+- Generation failure stops the start: a server must not come up on stock terrain.
+
 ## Gaps
-- Dedicated server: no Create screen => preset default pack not generated; ship `wf_worldgen` (`-Dwflib.worldgenPack`).
 - README still names GT vein remap (Go parity text) even without an ore dependent.
 - FastNoise configs unbound.
 - Sample spacing >= cellWidth; corners only => exact.

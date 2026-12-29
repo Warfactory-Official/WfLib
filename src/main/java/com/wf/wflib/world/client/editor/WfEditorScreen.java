@@ -73,6 +73,7 @@ public final class WfEditorScreen extends WorldPreviewScreen {
             { "ridges_floor", "Ridges floor", 0, 0.9, 0.005, false },
             { "mountain_amplitude", "Mtn height", 0, 3, 0.01, false },
             { "mountain_coverage", "Mtn coverage", 0, 2, 0.01, false },
+            { "natural_relief", "Natural ranges", 0, 1, 0.01, false },
             { "cliff_amplitude", "Sea cliffs", 0, 3, 0.01, false },
             { "land_relief", "Land relief", 0.2, 2.5, 0.01, false },
             { "land_height", "Land height", -120, 200, 1, false },
@@ -81,7 +82,7 @@ public final class WfEditorScreen extends WorldPreviewScreen {
             { "orographic", "Orographic", 0, 1, 0.01, false } };
     private static final Set<String> SHOWN_ELSEWHERE = Set.of("size", "continents", "land_fraction", "coast_detail",
             "warp_amplitude", "shelf_width", "river_width", "ridges_floor", "mountain_amplitude", "mountain_coverage",
-            "cliff_amplitude", "land_relief", "land_height", "temp_dither", "moist_dither", "orographic", "world_seed",
+            "natural_relief", "cliff_amplitude", "land_relief", "land_height", "temp_dither", "moist_dither", "orographic", "world_seed",
             "layout_seed", "roads", "zone_shape", "road_seed", "bands", "temperature", "moisture", "resources",
             "anomalies", "spawns");
     private static final int[] LAYER_COLOURS = { 0xe6194b, 0x3cb44b, 0x4363d8, 0xf58231, 0x911eb4, 0x42d4f4,
@@ -139,6 +140,8 @@ public final class WfEditorScreen extends WorldPreviewScreen {
     private String winSystem = "";
     private boolean painting, erasing, chunksOpen, chartsOpen, layoutOpen;
     private String paintTarget = "";
+    private static final List<String> SITE_CHOICES = List.of("none", "known", "unknown");
+    private String paintSite = SITE_CHOICES.getFirst();
     private double paintRich = 1;
     private int brush = 1;
     @Nullable
@@ -495,9 +498,11 @@ public final class WfEditorScreen extends WorldPreviewScreen {
         panel.field("Preset", Panel.cycle("", presets, "(current)", v -> {
             WfConfig p = WfConfig.presets().get(v);
             if (p != null) {
-                long seed = cfg.worldSeed;
-                cfg = p.copy();
-                cfg.worldSeed = seed;
+                WfConfig old = cfg;
+                cfg = session.base.withDefaultResources(p).copy();
+                cfg.worldSeed = old.worldSeed;
+                cfg.layoutSeed = old.layoutSeed;
+                cfg.roadSeed = old.roadSeed;
                 resetResources();
                 rebuild();
                 changed();
@@ -1062,6 +1067,9 @@ public final class WfEditorScreen extends WorldPreviewScreen {
             } else {
                 r.remove("mode");
                 r.remove("select");
+                r.remove("known");
+                r.remove("count");
+                r.remove("spacing");
                 if (r.has("mix")) {
                     r.add("targets", strings(ruleTargets(r)));
                     r.remove("mix");
@@ -1117,6 +1125,24 @@ public final class WfEditorScreen extends WorldPreviewScreen {
                 }
                 changed();
             }));
+            panel.field("known chance", Panel.number(r.has("known") ? r.get("known").getAsDouble() : 0,
+                    !r.has("known"), "no map sites", v -> {
+                        setNum(r, "known", v == null ? null : Math.min(Math.max(v, 0), 1));
+                        changed();
+                    }));
+            panel.field("exact count", Panel.number(r.has("count") ? r.get("count").getAsDouble() : 0,
+                    !r.has("count"), "by probability", v -> {
+                        setNum(r, "count", v == null ? null : (double) Math.clamp(Math.round(v), 1, 10_000));
+                        if (v == null) {
+                            r.remove("spacing");
+                        }
+                        changed();
+                    }));
+            panel.field("spacing", Panel.number(r.has("spacing") ? r.get("spacing").getAsDouble() : 0,
+                    !r.has("spacing"), "0", v -> {
+                        setNum(r, "spacing", v == null || !r.has("count") ? null : Math.max(v, 0));
+                        changed();
+                    }));
         }
         panel.field(assign ? "base prob." : "base density", Panel.number(r.has("base") ? r.get("base").getAsDouble() :
                 1, false, "", v -> {
@@ -1446,8 +1472,13 @@ public final class WfEditorScreen extends WorldPreviewScreen {
             }
         }), Panel.cycle("brush", List.of("1", "3", "5", "9"), Integer.toString(brush),
                 v -> brush = Integer.parseInt(v)));
+        panel.field("map site", Panel.cycle("", SITE_CHOICES, paintSite, v -> paintSite = v));
         panel.hint("Colour = target assigned before the stock roll (paint, then assign rules); outlined = painted; " +
                 "dark = forced empty; clear = stock roll. Brightness = richness. Window: chunk " + winCx + ", " + winCz);
+    }
+
+    private static String siteChoice(JsonObject paint) {
+        return !paint.has("known") ? SITE_CHOICES.getFirst() : paint.get("known").getAsBoolean() ? "known" : "unknown";
     }
 
     /** Go paintChunks: exclusive systems keep one entry per chunk; features one per (chunk, target). */
@@ -1473,13 +1504,16 @@ public final class WfEditorScreen extends WorldPreviewScreen {
         }
         if (!erasing) {
             JsonObject e = list.stream().filter(p -> sysName(str(p, "system")).equals(system) && str(p, "target")
-                    .equals(target) && (p.has("richness") ? p.get("richness").getAsDouble() : 1) == richness)
-                    .findFirst().orElse(null);
+                    .equals(target) && (p.has("richness") ? p.get("richness").getAsDouble() : 1) == richness
+                    && siteChoice(p).equals(paintSite)).findFirst().orElse(null);
             if (e == null) {
                 e = new JsonObject();
                 e.addProperty("system", system);
                 e.addProperty("target", target);
                 e.addProperty("richness", richness);
+                if (!paintSite.equals(SITE_CHOICES.getFirst())) {
+                    e.addProperty("known", paintSite.equals("known"));
+                }
                 e.add("chunks", new JsonArray());
                 list.add(e);
             }

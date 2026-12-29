@@ -43,12 +43,13 @@ public record RoadType(
             Theme.CODEC.listOf().optionalFieldOf("themes", List.of()).forGetter(RoadType::themes))
             .apply(i, RoadType::new));
 
-    public RoadSpec spec() {
+    /** @param seaLift sea level above the stock y63 */
+    public RoadSpec spec(int seaLift) {
         Markings marks = deck.markings().orElse(null);
         return new RoadSpec(match.priority(), deck.width(), deck.shoulder(), deck.clearance(),
                 deck.vegetationMargin(), marks == null ? 0 : marks.width(), marks == null ? 0 : marks.dash(),
                 marks == null ? 0 : marks.gap(), earthworks.baseDepth(), earthworks.margin(), earthworks.batter(),
-                earthworks.cutBatter().orElse(earthworks.batter()), grade, water, bridge.railing().isPresent(),
+                earthworks.cutBatter().orElse(earthworks.batter()), grade, water.lifted(seaLift), bridge.railing().isPresent(),
                 bridge.railingHeight(), bridge.pierSpacing(), bridge.pierRadius(), bridge.minHeight(),
                 bridge.archRise(), bridge.truss().isPresent() ? bridge.trussLength() : 0,
                 tunnel.light().isPresent(), tunnel.lightSpacing(), tunnel.height(), tunnel.minCover(),
@@ -151,7 +152,8 @@ public record RoadType(
     }
 
     /**
-     * Deck >= water + {@code clearance}; wet runs >= {@code sea_crossing_length} also >= {@code min_deck_y}; wet
+     * Deck >= water + {@code clearance}; wet runs >= {@code sea_crossing_length} also >= {@code min_deck_y} (as at sea
+     * level 63; moves with the sea); wet
      * runs < {@code ford_length} are filled: deck >= water + 1, no bridge.
      */
     public record Water(int minDeckY, int clearance, int seaCrossingLength, int fordLength) {
@@ -165,6 +167,10 @@ public record RoadType(
                 .apply(i, Water::new));
 
         static final Water DEFAULT = new Water(90, 4, 48, 0);
+
+        Water lifted(int seaLift) {
+            return new Water(minDeckY + seaLift, clearance, seaCrossingLength, fordLength);
+        }
     }
 
     /**

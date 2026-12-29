@@ -12,6 +12,8 @@ import com.google.gson.annotations.SerializedName;
 import com.wf.wflib.world.api.AllocationExtension;
 import com.wf.wflib.world.api.AllocationExtensions;
 
+import net.minecraft.world.level.levelgen.RandomSupport;
+
 import org.jetbrains.annotations.Nullable;
 
 import java.lang.reflect.Field;
@@ -34,13 +36,13 @@ public final class WfConfig {
             .create();
 
     public int size = 40_000;
-    public int continents = 1;
+    public int continents = 4;
     @SerializedName("layout_seed")
     public long layoutSeed = 1337;
     @SerializedName("world_seed")
     public long worldSeed;
     @SerializedName("land_fraction")
-    public double landFraction = 0.45;
+    public double landFraction = 0.38;
     @SerializedName("min_separation")
     public double minSeparation = 1.18;
     @SerializedName("radius_jitter")
@@ -78,6 +80,8 @@ public final class WfConfig {
     public double mountainAmplitude = 1;
     @SerializedName("mountain_coverage")
     public double mountainCoverage = 1;
+    @SerializedName("natural_relief")
+    public double naturalRelief = 1;
     @SerializedName("cliff_amplitude")
     public double cliffAmplitude = 1;
     @SerializedName("land_relief")
@@ -85,9 +89,9 @@ public final class WfConfig {
     @SerializedName("land_height")
     public double landHeight;
     @SerializedName("sea_level")
-    public int seaLevel = (int) Relief.STOCK_SEA_LEVEL_Y;
+    public int seaLevel = 120;
     @SerializedName("ocean_depth")
-    public double oceanDepth;
+    public double oceanDepth = 80;
     @SerializedName("deeprock_floor")
     @Nullable
     public Integer deeprockFloor = -32;
@@ -369,6 +373,14 @@ public final class WfConfig {
 
     public WfConfig copy() {
         return parse(json());
+    }
+
+    /** Go {@code Config.Reseed}. */
+    public WfConfig reseed(long seed) {
+        worldSeed = seed;
+        layoutSeed = Long.remainderUnsigned(RandomSupport.mixStafford13(seed), 1_000_000);
+        roadSeed = Long.remainderUnsigned(RandomSupport.mixStafford13(seed ^ 1), 1_000_000);
+        return this;
     }
 
     public static WfConfig defaults() {

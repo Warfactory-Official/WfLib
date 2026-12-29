@@ -24,6 +24,7 @@ import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.IdentityHashMap;
@@ -31,6 +32,10 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.stream.IntStream;
+import com.wf.wflib.world.alloc.SpacedDarts;
+import com.wf.wflib.world.reveal.MapSnapshot;
+import net.minecraft.world.level.levelgen.RandomSupport;
 import com.wf.wflib.world.alloc.AllocationHash;
 import com.wf.wflib.world.alloc.AnomalyCaveQuota;
 import com.wf.wflib.world.alloc.ResourceAllocation;
@@ -84,14 +89,19 @@ public final class AllocationIndex {
         }
     }
 
-    /** What a system cell holds before the stock roll; target "" => forced empty; rule -1 => painted. */
-    public record Pick(String target, double richness, boolean painted, int rule) {}
+    /**
+     * What a system cell holds before the stock roll; target "" => forced empty; rule -1 => painted.
+     * {@code known} = chance a map site of this pick is known; < 0 => forms no site. {@code quota} >= 0 => cell of a
+     * {@code count} rule, unique per index, its own site.
+     */
+    public record Pick(String target, double richness, boolean painted, int rule, double known, int quota) {}
 
     /** System cell of a chunk and the block point its fields are sampled at. */
     public record Cell(int x, int z, double sampleX, double sampleZ) {}
 
     private record AssignRule(int index, List<String> targets, double[] shares, Field density, Field richness,
-            @Nullable Field select) {
+            @Nullable Field select, double known, int count, double spacing, double bound,
+            List<Field> continents) {
 
         String pick(long seed, AllocationSystem system, Cell cell) {
             double s = select != null ? select.at(cell.sampleX(), cell.sampleZ())
@@ -106,11 +116,14 @@ public final class AllocationIndex {
         }
     }
 
+    private static final int TRIES_PER_PLACE = 20_000;
+
     private final long seed;
     private final Map<AllocationSystem, Map<String, Target>> weights;
     private final Map<AllocationSystem, Target> wildcard;
     private final Map<AllocationSystem, List<AssignRule>> assign;
     private final Map<AllocationSystem, Long2ObjectOpenHashMap<List<Pick>>> paint;
+    private final Map<AllocationSystem, Long2ObjectOpenHashMap<List<Pick>>> quota = new HashMap<>();
     private final Map<AllocationSystem, Integer> grids;
     private final IdentityHashMap<PlacedFeature, Target> features;
     private final IdentityHashMap<PlacedFeature, String> featureIds;
@@ -215,14 +228,21 @@ public final class AllocationIndex {
             if (held != null) {
                 return held;
             }
+            List<Pick> placed = quota(system, cell);
+            if (placed != null) {
+                return placed;
+            }
             double u = AllocationHash.unit(AllocationHash.hash(seed, AllocationHash.salt(system.id()), cell.x(),
                     cell.z()));
             double acc = 0.0;
             for (AssignRule r : rules) {
+                if (r.count() > 0) {
+                    continue;
+                }
                 double p = Math.min(r.density().at(cell.sampleX(), cell.sampleZ()), 1.0);
                 if (u < acc + p) {
                     return List.of(new Pick(r.pick(seed, system, cell), r.richness().at(cell.sampleX(),
-                            cell.sampleZ()), false, r.index()));
+                            cell.sampleZ()), false, r.index(), r.known(), -1));
                 }
                 acc += p;
                 if (acc >= 1.0) {
@@ -240,11 +260,84 @@ public final class AllocationIndex {
                 double u = AllocationHash.unit(AllocationHash.hash(seed, AllocationHash.salt(system.id() + "/" + t),
                         cell.x(), cell.z()));
                 if (u < Math.min(r.density().at(cell.sampleX(), cell.sampleZ()), 1.0)) {
-                    out.add(new Pick(t, r.richness().at(cell.sampleX(), cell.sampleZ()), false, r.index()));
+                    out.add(new Pick(t, r.richness().at(cell.sampleX(), cell.sampleZ()), false, r.index(),
+                            r.known(), -1));
                 }
             }
         }
         return out.isEmpty() ? null : out;
+    }
+
+    /** Systems with a rule or paint that forms map sites, by id. */
+    public List<AllocationSystem> siteSystems() {
+        Set<AllocationSystem> out = new HashSet<>();
+        assign.forEach((system, rules) -> {
+            if (rules.stream().anyMatch(r -> r.known() >= 0.0)) {
+                out.add(system);
+            }
+        });
+        paint.forEach((system, cells) -> {
+            if (cells.values().stream().anyMatch(l -> l.stream().anyMatch(q -> q.known() >= 0.0))) {
+                out.add(system);
+            }
+        });
+        return out.stream().sorted(Comparator.comparing(AllocationSystem::id)).toList();
+    }
+
+    /** False => {@link #picks} at the chunk holds nothing that forms a site; skips the rules that never do. */
+    public boolean mayFormSite(AllocationSystem system, int chunkX, int chunkZ) {
+        Cell cell = cell(system, chunkX, chunkZ);
+        var painted = paint.get(system);
+        List<Pick> held = painted == null ? null : painted.get(ChunkPos.asLong(cell.x(), cell.z()));
+        if (held != null) {
+            for (Pick p : held) {
+                if (p.known() >= 0.0) {
+                    return true;
+                }
+            }
+            if (system.exclusive()) {
+                return false;
+            }
+        }
+        List<AssignRule> rules = assign.getOrDefault(system, List.of());
+        double reach = 1.0;
+        if (system.exclusive()) {
+            List<Pick> placed = quota(system, cell);
+            if (placed != null) {
+                return placed.getFirst().known() >= 0.0;
+            }
+            double u = AllocationHash.unit(AllocationHash.hash(seed, AllocationHash.salt(system.id()), cell.x(),
+                    cell.z()));
+            double acc = 0.0;
+            reach = 0.0;
+            for (AssignRule r : rules) {
+                acc += r.bound();
+                if (r.known() >= 0.0 && r.count() == 0 && u < acc) {
+                    reach = 1.0;
+                    break;
+                }
+            }
+        }
+        if (reach == 0.0) {
+            return false;
+        }
+        for (AssignRule r : rules) {
+            if (r.count() == 0 && r.known() >= 0.0 && r.density().at(cell.sampleX(), cell.sampleZ()) > 0.0) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    @Nullable
+    private List<Pick> quota(AllocationSystem system, Cell cell) {
+        var cells = quota.get(system);
+        return cells == null ? null : cells.get(ChunkPos.asLong(cell.x(), cell.z()));
+    }
+
+    /** Cell edge of {@code system} in chunks, as compiled. */
+    public int grid(AllocationSystem system) {
+        return grids.getOrDefault(system, 1);
     }
 
     /** Every file's {@code extension} entries for this level, compiled. */
@@ -348,10 +441,22 @@ public final class AllocationIndex {
             for (String name : allocation.zones().keySet()) {
                 compiler.zone(source, name, allocation.zones(), compiled, new HashSet<>(), false);
             }
+            List<Field> continents = allocation.continents().stream()
+                    .map(id -> compiler.sample(source, id, 0)).toList();
             for (int i = 0; i < allocation.rules().size(); i++) {
                 ResourceAllocation.Rule rule = allocation.rules().get(i);
                 Field density = chain(source, rule, rule.base(), compiled, false);
                 Field richness = chain(source, rule, rule.richness(), compiled, true);
+                if (rule.known().isPresent() && !rule.assign()) {
+                    throw new IllegalStateException(source + ": rule " + rule.targets() + ": known needs mode assign");
+                }
+                if (rule.count().isPresent() && (!rule.assign() || !rule.system().exclusive())) {
+                    throw new IllegalStateException(source + ": rule " + rule.targets()
+                            + ": count needs mode assign and an exclusive system");
+                }
+                if (rule.spacing().isPresent() && rule.count().isEmpty()) {
+                    throw new IllegalStateException(source + ": rule " + rule.targets() + ": spacing needs count");
+                }
                 allRules.add(new Field[] { density, richness });
                 allSpecs.add(rule);
                 if (rule.assign()) {
@@ -365,8 +470,17 @@ public final class AllocationIndex {
                         }
                     }
                     Field select = rule.select().map(z -> compiled(source, compiled, z)).orElse(null);
+                    double bound = 0.0;
+                    if (rule.count().isEmpty()) {
+                        bound = rule.base();
+                        for (var layer : rule.layers()) {
+                            bound = Math.max(bound, layer.weight());
+                        }
+                    }
                     assign.computeIfAbsent(rule.system(), s -> new ArrayList<>()).add(new AssignRule(i,
-                            rule.targets(), cumulative(rule), density, richness, select));
+                            rule.targets(), cumulative(rule), density, richness, select,
+                            rule.known().orElse(-1.0), rule.count().orElse(0), rule.spacing().orElse(0.0),
+                            Math.clamp(bound, 0.0, 1.0), continents));
                     continue;
                 }
                 for (String target : rule.targets()) {
@@ -390,7 +504,8 @@ public final class AllocationIndex {
                         decidedFeatures.add(spec.target());
                     }
                 }
-                Pick pick = new Pick(spec.target(), spec.richness(), true, -1);
+                double known = spec.target().isEmpty() ? -1.0 : spec.known().map(k -> k ? 1.0 : 0.0).orElse(-1.0);
+                Pick pick = new Pick(spec.target(), spec.richness(), true, -1, known, -1);
                 var cells = paint.computeIfAbsent(spec.system(), s -> new Long2ObjectOpenHashMap<>());
                 int g = grids.getOrDefault(spec.system(), 1);
                 for (List<Integer> chunk : spec.chunks()) {
@@ -446,7 +561,83 @@ public final class AllocationIndex {
         index.zoneFields = allZones;
         index.ruleFields = allRules;
         index.ruleSpecs = allSpecs;
+        index.placeQuotas(access, dimension);
         return index;
+    }
+
+    /** {@code count} rules, file order; painted and already taken cells are no candidates. */
+    private void placeQuotas(RegistryAccess access, ResourceKey<Level> dimension) {
+        MapSnapshot.Zone area = null;
+        int placed = 0;
+        for (AllocationSystem system : assign.keySet().stream()
+                .sorted(Comparator.comparing(AllocationSystem::id)).toList()) {
+            for (AssignRule r : assign.get(system)) {
+                if (r.count() == 0) {
+                    continue;
+                }
+                String label = "rule " + r.targets() + " count " + r.count();
+                if (area == null) {
+                    area = Optional.of(dimension).filter(Level.OVERWORLD::equals)
+                            .flatMap(d -> MapSnapshot.zone(access))
+                            .orElseThrow(() -> new IllegalStateException(label + ": needs an overworld with a "
+                                    + "zone_distance density function"));
+                }
+                placed = place(system, r, area, label, placed);
+            }
+        }
+    }
+
+    private int place(AllocationSystem system, AssignRule r, MapSnapshot.Zone area, String label, int first) {
+        int g = grid(system);
+        int minX = (int) Math.round(area.x() - area.half());
+        int minZ = (int) Math.round(area.z() - area.half());
+        int maxX = (int) Math.round(area.x() + area.half());
+        int maxZ = (int) Math.round(area.z() + area.half());
+        int x1 = Math.floorDiv(minX, g * 16);
+        int z1 = Math.floorDiv(minZ, g * 16);
+        int w = Math.floorDiv(maxX, g * 16) - x1 + 1;
+        int h = Math.floorDiv(maxZ, g * 16) - z1 + 1;
+        double offset = system.sampleCentre() ? g * 8.0 : 8.0;
+        String name = system.id() + "/" + String.join(",", r.targets());
+        long base = RandomSupport.mixStafford13(seed ^ AllocationHash.salt("count/" + name));
+        var held = paint.get(system);
+        var taken = quota.computeIfAbsent(system, s -> new Long2ObjectOpenHashMap<>());
+        List<int[]> cells = SpacedDarts.place(base, x1, z1, w, h, r.count(), Math.max(r.spacing(), 1.0),
+                TRIES_PER_PLACE, c -> c * (g * 16.0) + offset, (cx, cz, x, z) -> {
+                    long key = ChunkPos.asLong(cx, cz);
+                    return x >= minX && x <= maxX && z >= minZ && z <= maxZ && !taken.containsKey(key)
+                            && (held == null || !held.containsKey(key)) && r.density().at(x, z) > 0.0;
+                }, Math.max(r.continents().size(), 1), (x, z) -> continent(r.continents(), x, z));
+        if (cells.size() < r.count()) {
+            throw new IllegalStateException(label + ": only " + cells.size() + " places fit (spacing "
+                    + r.spacing() + ")");
+        }
+        long salt = AllocationHash.salt("count-known/" + name);
+        List<Integer> order = new ArrayList<>(IntStream.range(0, cells.size()).boxed().toList());
+        order.sort((a, b) -> Long.compareUnsigned(AllocationHash.hash(seed, salt, a, 0),
+                AllocationHash.hash(seed, salt, b, 0)));
+        Set<Integer> shown = new HashSet<>(order.subList(0,
+                (int) Math.round(Math.max(r.known(), 0.0) * r.count())));
+        for (int i = 0; i < cells.size(); i++) {
+            Cell cell = cell(system, cells.get(i)[0] * g, cells.get(i)[1] * g);
+            double k = r.known() < 0.0 ? -1.0 : shown.contains(i) ? 1.0 : 0.0;
+            taken.put(ChunkPos.asLong(cell.x(), cell.z()), List.of(new Pick(r.pick(seed, system, cell),
+                    r.richness().at(cell.sampleX(), cell.sampleZ()), false, r.index(), k, first + i)));
+        }
+        return first + cells.size();
+    }
+
+    private static int continent(List<Field> continents, double x, double z) {
+        int best = 0;
+        double top = Double.NEGATIVE_INFINITY;
+        for (int i = 0; i < continents.size(); i++) {
+            double v = continents.get(i).at(x, z);
+            if (v > top) {
+                top = v;
+                best = i;
+            }
+        }
+        return best;
     }
 
     /** Cell geometry the pack was authored against must be the live geometry, or every cell lands elsewhere. */
@@ -609,8 +800,8 @@ public final class AllocationIndex {
                     yield switch (cb.type()) {
                         case "intersect" -> (x, z) -> {
                             double m = 1.0;
-                            for (Field p : parts) {
-                                m = Math.min(m, p.at(x, z));
+                            for (int k = 0; k < parts.length && m > 0.0; k++) {
+                                m = Math.min(m, parts[k].at(x, z));
                             }
                             return m;
                         };
@@ -623,8 +814,8 @@ public final class AllocationIndex {
                         };
                         case "multiply" -> (x, z) -> {
                             double m = 1.0;
-                            for (Field p : parts) {
-                                m *= p.at(x, z);
+                            for (int k = 0; k < parts.length && m != 0.0; k++) {
+                                m *= parts[k].at(x, z);
                             }
                             return m;
                         };
@@ -694,15 +885,18 @@ public final class AllocationIndex {
         }
 
         private Field density(String source, Zone.Density d) {
-            Holder<DensityFunction> holder = functions
-                    .getHolder(ResourceKey.create(Registries.DENSITY_FUNCTION, d.function()))
-                    .orElseThrow(() -> new IllegalStateException(source + ": unknown density function " +
-                            d.function()));
-            DensityFunction function = holder.value().mapAll(new Wiring(randomState));
+            Field raw = sample(source, d.function(), d.y());
             Band band = new Band(d.min(), d.max(), d.falloff());
-            int y = d.y();
-            return (x, z) -> band.at(function.compute(new DensityFunction.SinglePointContext((int) Math.floor(x), y,
-                    (int) Math.floor(z))));
+            return (x, z) -> band.at(raw.at(x, z));
+        }
+
+        Field sample(String source, ResourceLocation id, int y) {
+            Holder<DensityFunction> holder = functions
+                    .getHolder(ResourceKey.create(Registries.DENSITY_FUNCTION, id))
+                    .orElseThrow(() -> new IllegalStateException(source + ": unknown density function " + id));
+            DensityFunction function = holder.value().mapAll(new Wiring(randomState));
+            return (x, z) -> function.compute(new DensityFunction.SinglePointContext((int) Math.floor(x), y,
+                    (int) Math.floor(z)));
         }
     }
 

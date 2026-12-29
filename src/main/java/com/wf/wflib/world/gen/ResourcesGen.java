@@ -266,6 +266,14 @@ public final class ResourcesGen {
                 if (rule.has("select")) {
                     out.add("select", rule.get("select"));
                 }
+                if (rule.has("known")) {
+                    out.addProperty("known", num(rule.get("known"), 0));
+                }
+                for (String key : List.of("count", "spacing")) {
+                    if (rule.has(key)) {
+                        out.addProperty(key, num(rule.get(key), 0));
+                    }
+                }
             }
             rules.add(out);
         }
@@ -276,6 +284,11 @@ public final class ResourcesGen {
         JsonObject grids = new JsonObject();
         c.resourceGrids().forEach(grids::addProperty);
         out.add("grids", grids);
+        if (layout.continents.size() > 1 && r.rules.stream().anyMatch(x -> x.has("count"))) {
+            JsonArray continents = new JsonArray();
+            layout.continents.forEach(x -> continents.add(c.namespace + ":continent/" + x.index()));
+            out.add("continents", continents);
+        }
         r.extensions.forEach((key, entries) -> {
             if (!entries.isEmpty()) {
                 out.add(key, WfConfig.array(entries));
@@ -293,6 +306,9 @@ public final class ResourcesGen {
                 e.add("target", t == null || t.isJsonNull() ? new JsonPrimitive("") : t);
                 e.addProperty("richness", num(p.get("richness"), 1));
                 e.add("chunks", p.get("chunks") == null ? JsonNull.INSTANCE : p.get("chunks"));
+                if (p.has("known")) {
+                    e.add("known", p.get("known"));
+                }
                 paint.add(e);
             }
             out.add("paint", paint);
@@ -449,8 +465,8 @@ public final class ResourcesGen {
             }
             List<String> extra = new ArrayList<>();
             for (String k : new TreeMap<>(rule.asMap()).keySet()) {
-                if (!List.of("system", "targets", "base", "layers", "name", "mode", "richness", "mix", "select")
-                        .contains(k)) {
+                if (!List.of("system", "targets", "base", "layers", "name", "mode", "richness", "mix", "select",
+                        "known", "count", "spacing").contains(k)) {
                     extra.add(k);
                 }
             }
@@ -474,7 +490,7 @@ public final class ResourcesGen {
                 }
             }
             if (!assign) {
-                for (String k : List.of("mix", "select")) {
+                for (String k : List.of("mix", "select", "known", "count", "spacing")) {
                     if (rule.has(k)) {
                         add.accept(String.format("%s: %s needs mode assign", label, k));
                     }
@@ -507,6 +523,26 @@ public final class ResourcesGen {
             }
             if (rule.has("select") && !r.zones.containsKey(sprint(rule.get("select")))) {
                 add.accept(String.format("%s: unknown select zone %s", label, GoFmt.q(sprint(rule.get("select")))));
+            }
+            if (rule.has("known") && !(num(rule.get("known"), -1) >= 0 && num(rule.get("known"), -1) <= 1)) {
+                add.accept(String.format("%s: known must be a number in [0, 1]", label));
+            }
+            if (rule.has("count")) {
+                double n = num(rule.get("count"), -1);
+                if (!(n >= 1 && n <= 10000 && n == Math.rint(n))) {
+                    add.accept(String.format("%s: count must be an integer in [1, 10000]", label));
+                }
+                if (!exclusive(system)) {
+                    add.accept(String.format("%s: count needs an exclusive system", label));
+                }
+            }
+            if (rule.has("spacing")) {
+                if (!(num(rule.get("spacing"), -1) >= 0)) {
+                    add.accept(String.format("%s: spacing must be >= 0", label));
+                }
+                if (!rule.has("count")) {
+                    add.accept(String.format("%s: spacing needs count", label));
+                }
             }
             if (num(rule.get("base"), 1) < 0) {
                 add.accept(String.format("%s: base must be >= 0", label));
@@ -543,12 +579,15 @@ public final class ResourcesGen {
                 continue;
             }
             for (String k : new TreeMap<>(pt.asMap()).keySet()) {
-                if (!List.of("system", "target", "richness", "chunks").contains(k)) {
+                if (!List.of("system", "target", "richness", "chunks", "known").contains(k)) {
                     add.accept(String.format("%s: unknown key %s", label, GoFmt.q(k)));
                 }
             }
             if (pt.get("target") instanceof JsonPrimitive t && t.isString() && !t.getAsString().isEmpty()) {
                 check.check(label, system, List.of(t.getAsString()));
+            }
+            if (pt.has("known") && !(pt.get("known") instanceof JsonPrimitive b && b.isBoolean())) {
+                add.accept(String.format("%s: known must be true or false", label));
             }
             if (num(pt.get("richness"), 1) < 0) {
                 add.accept(String.format("%s: richness must be >= 0", label));

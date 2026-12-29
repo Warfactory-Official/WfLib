@@ -40,10 +40,13 @@ import com.wf.wflib.world.api.AllocationSystems;
  * <p>Rule density at a point: {@code m = base}; per layer in order {@code m = lerp(m, weight, zone(x, z))}; richness
  * likewise from {@code richness} over layers that set one. Weight rules on one target multiply; assign rules and
  * paint decide system cells before the stock roll (paint > assign > weight).
+ *
+ * <p>{@code continents}: one density function per landmass, highest value owns the point; {@code count} rules spread
+ * their cells evenly over them.
  */
 public record ResourceAllocation(ResourceKey<Level> dimension, Map<String, Zone> zones, List<Rule> rules,
         List<Paint> paint, Map<String, Integer> grids, List<AnomalyCaveSpec> anomalyCaves,
-        Map<String, List<JsonElement>> extensions) {
+        Map<String, List<JsonElement>> extensions, List<ResourceLocation> continents) {
 
     public static final ResourceKey<Registry<ResourceAllocation>> REGISTRY =
             ResourceKey.createRegistryKey(WorldSystem.id("resource_allocation"));
@@ -60,7 +63,9 @@ public record ResourceAllocation(ResourceKey<Level> dimension, Map<String, Zone>
                     .forGetter(ResourceAllocation::grids),
             AnomalyCaveSpec.CODEC.listOf().optionalFieldOf("anomaly_caves", List.of())
                     .forGetter(ResourceAllocation::anomalyCaves),
-            EXTENSIONS.forGetter(ResourceAllocation::extensions))
+            EXTENSIONS.forGetter(ResourceAllocation::extensions),
+            ResourceLocation.CODEC.listOf().optionalFieldOf("continents", List.of())
+                    .forGetter(ResourceAllocation::continents))
             .apply(i, ResourceAllocation::new));
 
     /** {@link AllocationExtension} keys present, entries as JSON. */
@@ -120,10 +125,14 @@ public record ResourceAllocation(ResourceKey<Level> dimension, Map<String, Zone>
     /**
      * {@code assign}: density = probability a system cell is held by this rule (earlier rules first); target by
      * cumulative {@code shares} against the {@code select} zone's value, or a hash when absent. Target {@code *}
-     * (weight only) = every target of the system.
+     * (weight only) = every target of the system. {@code known} ({@code assign} only): picks form map sites, each known
+     * to every player with this chance; absent => no sites. {@code count} ({@code assign}, exclusive system): exactly
+     * this many cells inside {@code zone_distance} where density > 0, {@code spacing} blocks apart, instead of the
+     * density draw; each cell its own site, {@code round(known * count)} of them known.
      */
     public record Rule(AllocationSystem system, List<String> targets, boolean assign, double base, double richness,
-            List<Layer> layers, Optional<List<Double>> shares, Optional<String> select) {
+            List<Layer> layers, Optional<List<Double>> shares, Optional<String> select, Optional<Double> known,
+            Optional<Integer> count, Optional<Double> spacing) {
 
         public static final Codec<Rule> CODEC = RecordCodecBuilder.create(i -> i.group(
                 AllocationSystems.CODEC.fieldOf("system").forGetter(Rule::system),
@@ -135,19 +144,28 @@ public record ResourceAllocation(ResourceKey<Level> dimension, Map<String, Zone>
                 Codec.DOUBLE.optionalFieldOf("richness", 1.0).forGetter(Rule::richness),
                 Layer.CODEC.listOf().optionalFieldOf("layers", List.of()).forGetter(Rule::layers),
                 Codec.DOUBLE.listOf().optionalFieldOf("shares").forGetter(Rule::shares),
-                Codec.STRING.optionalFieldOf("select").forGetter(Rule::select))
-                .apply(i, (system, targets, mode, base, richness, layers, shares, select) -> new Rule(system,
-                        targets, mode.equals("assign"), base, richness, layers, shares, select)));
+                Codec.STRING.optionalFieldOf("select").forGetter(Rule::select),
+                Codec.doubleRange(0.0, 1.0).optionalFieldOf("known").forGetter(Rule::known),
+                Codec.intRange(1, 10_000).optionalFieldOf("count").forGetter(Rule::count),
+                Codec.doubleRange(0.0, 1.0e8).optionalFieldOf("spacing").forGetter(Rule::spacing))
+                .apply(i, (system, targets, mode, base, richness, layers, shares, select, known, count, spacing) ->
+                        new Rule(system, targets, mode.equals("assign"), base, richness, layers, shares, select,
+                                known, count, spacing)));
     }
 
-    /** Hand-assigned chunks; target "" => cell forced empty. Exclusive systems: one paint per cell, last wins. */
-    public record Paint(AllocationSystem system, String target, double richness, List<List<Integer>> chunks) {
+    /**
+     * Hand-assigned chunks; target "" => cell forced empty. Exclusive systems: one paint per cell, last wins.
+     * {@code known} absent => no map site.
+     */
+    public record Paint(AllocationSystem system, String target, double richness, List<List<Integer>> chunks,
+            Optional<Boolean> known) {
 
         public static final Codec<Paint> CODEC = RecordCodecBuilder.create(i -> i.group(
                 AllocationSystems.CODEC.fieldOf("system").forGetter(Paint::system),
                 Codec.STRING.optionalFieldOf("target", "").forGetter(Paint::target),
                 Codec.DOUBLE.optionalFieldOf("richness", 1.0).forGetter(Paint::richness),
-                Codec.INT.listOf(2, 2).listOf().fieldOf("chunks").forGetter(Paint::chunks))
+                Codec.INT.listOf(2, 2).listOf().fieldOf("chunks").forGetter(Paint::chunks),
+                Codec.BOOL.optionalFieldOf("known").forGetter(Paint::known))
                 .apply(i, Paint::new));
     }
 

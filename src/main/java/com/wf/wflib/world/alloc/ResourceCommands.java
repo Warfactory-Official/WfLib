@@ -40,13 +40,14 @@ import com.wf.wflib.world.api.AllocationIndex;
 import com.wf.wflib.world.api.AllocationSystem;
 import com.wf.wflib.world.api.AllocationSystems;
 import com.wf.wflib.world.api.AllocationIndexManager;
+import com.wf.wflib.world.site.SiteCommands;
 
 /**
  * {@code /wflib_resources at [pos]}: every weight rule's density / richness at a column, each system's paint /
  * assign pick for its chunk, plus each system's stock roll there. {@code catalog}:
  * every allocatable target -> {@code <server dir>/resource_catalog.json}. {@code dump <chunkX> <chunkZ> <n>}: zones,
  * rules and picks over an n^2 chunk window -> {@code <server dir>/resource_dump.json}. Both read by
- * {@code worldgen-workspace}.
+ * {@code worldgen-workspace}. {@code sites}: {@link SiteCommands}.
  */
 public final class ResourceCommands {
 
@@ -59,6 +60,7 @@ public final class ResourceCommands {
         event.getDispatcher().register(Commands.literal("wflib_resources")
                 .requires(source -> source.hasPermission(2))
                 .then(Commands.literal("catalog").executes(ResourceCommands::catalog))
+                .then(SiteCommands.node())
                 .then(Commands.literal("dump")
                         .then(Commands.argument("chunkX", IntegerArgumentType.integer())
                                 .then(Commands.argument("chunkZ", IntegerArgumentType.integer())

@@ -1,5 +1,6 @@
 package com.wf.wflib.platform.ids;
 
+import net.minecraft.resources.ResourceKey;
 import com.mojang.brigadier.StringReader;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.wf.wflib.platform.threading.AnyThread;
@@ -35,5 +36,9 @@ public final class Ids {
 
     public static ResourceLocation readNonEmpty(StringReader reader) throws CommandSyntaxException {
         return ResourceLocation.readNonEmpty(reader);
+    }
+
+    public static ResourceLocation of(ResourceKey<?> key) {
+        return key.location();
     }
 }

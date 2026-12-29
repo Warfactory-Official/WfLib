@@ -1,7 +1,6 @@
 package com.wf.wflib.world.client;
 
 import com.wf.wflib.world.WorldSystem;
-import com.wf.wflib.core.api.WFLib;
 
 import com.wf.wflib.world.client.editor.WfEditorScreen;
 import com.wf.wflib.world.preview.LithostitchedCompat;
@@ -10,9 +9,9 @@ import com.wf.wflib.world.preview.PreviewSource;
 import com.wf.wflib.world.road.WorldgenPackProvider;
 import com.wf.wflib.world.gen.WfConfig;
 import com.wf.wflib.world.gen.WfPack;
+import com.wf.wflib.world.live.DefaultPack;
 import com.wf.wflib.world.live.WfBase;
 
-import com.wf.wflib.world.live.WfLive;
 
 import net.minecraft.Util;
 import net.minecraft.client.Minecraft;
@@ -34,35 +33,26 @@ import net.minecraft.world.level.dimension.LevelStem;
 import net.minecraft.world.level.levelgen.NoiseBasedChunkGenerator;
 import net.minecraft.world.level.levelgen.NoiseGeneratorSettings;
 import net.minecraft.world.level.levelgen.RandomState;
-import net.minecraft.world.level.levelgen.presets.WorldPreset;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.neoforge.client.event.RegisterPresetEditorsEvent;
 import net.neoforged.neoforge.client.event.ScreenEvent;
 
-import java.io.IOException;
-import java.io.UncheckedIOException;
-import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Collections;
-import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.WeakHashMap;
 import java.util.concurrent.CompletableFuture;
-import java.util.stream.Stream;
-import com.wf.wflib.platform.ids.Ids;
 
 /**
- * Create World: {@link #WARFACTORY} preselected once per screen; its Customize and the "Preview" button open the wfworld
+ * Create World: {@link #DefaultPack.WARFACTORY} preselected once per screen; its Customize and the "Preview" button open the wfworld
  * editor over the selected datapacks. Apply writes the pack to the screen's temp datapack dir (copied into the world
  * on create) as {@code file/wfworld}, replacing {@code wf_worldgen}; Create without either generates the default.
  */
 public final class CreateWorldPreview {
 
-    public static final ResourceKey<WorldPreset> WARFACTORY = ResourceKey.create(Registries.WORLD_PRESET,
-            Ids.of(WFLib.MODID, "warfactory"));
     private static final Set<CreateWorldScreen> DEFAULTED = Collections.newSetFromMap(new WeakHashMap<>());
     /** Create to resume once the applied pack reloaded; vanilla re-shows the screen on success, consumer = failure. */
     private static final Map<CreateWorldScreen, Runnable> RESUME = new WeakHashMap<>();
@@ -70,7 +60,7 @@ public final class CreateWorldPreview {
     private CreateWorldPreview() {}
 
     public static void onPresetEditors(RegisterPresetEditorsEvent event) {
-        event.register(WARFACTORY, (screen, ctx) -> editor(screen));
+        event.register(DefaultPack.WARFACTORY, (screen, ctx) -> editor(screen));
     }
 
     /** Re-shown screens only reposition (no Init): resume on opening, after the reload's setSettings. */
@@ -90,7 +80,7 @@ public final class CreateWorldPreview {
         if (event.getScreen() instanceof CreateWorldScreen screen) {
             if (DEFAULTED.add(screen)) {
                 var ui = screen.getUiState();
-                ui.getSettings().worldgenLoadContext().registryOrThrow(Registries.WORLD_PRESET).getHolder(WARFACTORY)
+                ui.getSettings().worldgenLoadContext().registryOrThrow(Registries.WORLD_PRESET).getHolder(DefaultPack.WARFACTORY)
                         .ifPresent(p -> ui.setWorldType(new WorldCreationUiState.WorldTypeEntry(p)));
             }
             event.addListener(Button.builder(Component.translatable("screen.wflib.worldgen_preview.button"),
@@ -109,12 +99,7 @@ public final class CreateWorldPreview {
             WorldSystem.LOGGER.warn("wfworld editor unavailable, opening viewer", e);
             return viewer(screen);
         }
-        WfConfig initial = base.initial;
-        long seed = ctx.options().seed();
-        String typed = screen.getUiState().getSeed();
-        if (!typed.isBlank()) {
-            initial.worldSeed = seed;
-        }
+        base.initialAt(ctx.options().seed());
         return new WfEditorScreen(screen, base, (cfg, pack) -> apply(screen, cfg, pack));
     }
 
@@ -126,7 +111,7 @@ public final class CreateWorldPreview {
         var ui = screen.getUiState();
         var preset = ui.getWorldType().preset();
         WorldCreationContext ctx = ui.getSettings();
-        if (preset == null || !preset.is(WARFACTORY) || ctx.dataConfiguration().dataPacks().getEnabled().stream()
+        if (preset == null || !preset.is(DefaultPack.WARFACTORY) || ctx.dataConfiguration().dataPacks().getEnabled().stream()
                 .anyMatch(WfBase.GENERATED::contains)) {
             return false;
         }
@@ -135,10 +120,7 @@ public final class CreateWorldPreview {
         long seed = ctx.options().seed();
         CompletableFuture.supplyAsync(() -> {
             try (WfBase base = base(screen, ctx)) {
-                WfConfig cfg = base.initial;
-                cfg.worldSeed = seed;
-                WfLive live = WfLive.build(base, cfg, WfLive.terrain(base, cfg));
-                return Map.entry(cfg, live.export(live.roads()));
+                return DefaultPack.build(base, seed);
             }
         }, Util.backgroundExecutor()).whenCompleteAsync((built, failure) -> {
             if (failure != null) {
@@ -151,7 +133,7 @@ public final class CreateWorldPreview {
                 return;
             }
             RESUME.put(screen, create);
-            apply(screen, built.getKey(), built.getValue());
+            apply(screen, built.config(), built.pack());
         }, mc);
         return true;
     }
@@ -167,22 +149,7 @@ public final class CreateWorldPreview {
 
     private static void apply(CreateWorldScreen screen, WfConfig cfg, WfPack pack) {
         Path dir = screen.getTempDataPackDir().resolve(WfBase.PACK_DIR);
-        try {
-            if (Files.exists(dir)) {
-                try (Stream<Path> s = Files.walk(dir)) {
-                    for (Path p : s.sorted(Comparator.reverseOrder()).toList()) {
-                        Files.delete(p);
-                    }
-                }
-            }
-            for (Map.Entry<String, byte[]> e : pack.files.entrySet()) {
-                Path f = dir.resolve(e.getKey());
-                Files.createDirectories(f.getParent());
-                Files.write(f, e.getValue());
-            }
-        } catch (IOException e) {
-            throw new UncheckedIOException(e);
-        }
+        DefaultPack.write(dir, pack);
         var ui = screen.getUiState();
         ui.setSeed(Long.toString(cfg.worldSeed));
         PackRepository repo = screen.getDataPackSelectionSettings(ui.getSettings().dataConfiguration()).getSecond();

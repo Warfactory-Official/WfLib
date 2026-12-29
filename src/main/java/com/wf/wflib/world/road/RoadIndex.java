@@ -1,5 +1,6 @@
 package com.wf.wflib.world.road;
 
+import com.wf.wflib.world.sea.SeaLevel;
 import com.wf.wflib.core.api.Hardware;
 import net.minecraft.core.Registry;
 import net.minecraft.resources.ResourceKey;
@@ -358,6 +359,7 @@ public final class RoadIndex {
         }
         ranked.sort((a, b) -> Integer.compare(b.match().priority(), a.match().priority()));
 
+        int seaLift = generator.getSeaLevel() - SeaLevel.STOCK;
         List<Source> sources = new ArrayList<>();
         int unmatched = 0;
         int networkOrdinal = 0;
@@ -374,7 +376,7 @@ public final class RoadIndex {
                     continue;
                 }
                 sources.add(new Source(networkOrdinal, link.from().orElse(-1), link.to().orElse(-1),
-                        ranked.get(type).spec(), type, stations[0], stations[1]));
+                        ranked.get(type).spec(seaLift), type, stations[0], stations[1]));
             }
             networkOrdinal++;
         }
