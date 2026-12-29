@@ -11,8 +11,8 @@ import it.unimi.dsi.fastutil.ints.Int2DoubleMap;
 import it.unimi.dsi.fastutil.ints.Int2DoubleOpenHashMap;
 import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap;
 import it.unimi.dsi.fastutil.ints.IntArrayList;
-import it.unimi.dsi.fastutil.longs.Long2IntMap;
-import it.unimi.dsi.fastutil.longs.Long2IntOpenHashMap;
+import it.unimi.dsi.fastutil.longs.Long2LongMap;
+import it.unimi.dsi.fastutil.longs.Long2LongOpenHashMap;
 import it.unimi.dsi.fastutil.longs.Long2ObjectMap;
 import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
 import it.unimi.dsi.fastutil.longs.LongArrayList;
@@ -121,7 +121,7 @@ public class ExplosionNukeRayParallelized implements BombForkJoinPool.IJobCancel
     final ConcurrentHashMap<Long, MpscIntArrayListCollector> waitingRoom;
     final ConcurrentHashMap<Long, ConcurrentLinkedQueue<ResumeItem>> postLoadQueues;
     final ConcurrentLinkedQueue<Long> chunkLoadQueue = new ConcurrentLinkedQueue<>();
-    final Long2IntOpenHashMap sectionMaskByChunk;
+    final Long2LongOpenHashMap sectionMaskByChunk;
     private final Long2ObjectOpenHashMap<CompletableFuture<?>> lightingByChunk = new Long2ObjectOpenHashMap<>();
     final int algorithm;
     final int rayCount;
@@ -174,8 +174,8 @@ public class ExplosionNukeRayParallelized implements BombForkJoinPool.IJobCancel
         this.worldMinY = world.getMinBuildHeight();
         this.worldHeight = (world.getHeight() + 15) & ~15;
         this.subchunkPerChunk = worldHeight >> 4;
-        if (subchunkPerChunk > Integer.SIZE) {
-            throw new IllegalStateException("Nuke section masks are 32 bits; level has " + subchunkPerChunk + " sections");
+        if (subchunkPerChunk > Long.SIZE) {
+            throw new IllegalStateException("Nuke section masks are 64 bits; level has " + subchunkPerChunk + " sections");
         }
         this.bitsetSize = 16 * worldHeight * 16;
 
@@ -191,7 +191,7 @@ public class ExplosionNukeRayParallelized implements BombForkJoinPool.IJobCancel
         aggMap = new ConcurrentHashMap<>(chunkCap);
         waitingRoom = new ConcurrentHashMap<>(subChunkCap);
         postLoadQueues = new ConcurrentHashMap<>(subChunkCap);
-        sectionMaskByChunk = new Long2IntOpenHashMap(estimatedChunkCount);
+        sectionMaskByChunk = new Long2LongOpenHashMap(estimatedChunkCount);
         sectionMaskByChunk.defaultReturnValue(0);
 
         initializeAndStartWorkers();
@@ -258,12 +258,12 @@ public class ExplosionNukeRayParallelized implements BombForkJoinPool.IJobCancel
         return x;
     }
 
-    static int emptySubMask(EmptySubMaskCache cache, LevelChunkSection[] sections) {
+    static long emptySubMask(EmptySubMaskCache cache, LevelChunkSection[] sections) {
         int slot = (System.identityHashCode(sections) * 0x9E3775CD) >>> (32 - EMPTY_CACHE_SHIFT);
         if (cache.arrays[slot] == sections) return cache.masks[slot];
-        int mask = 0;
+        long mask = 0;
         for (int i = 0; i < sections.length; i++) {
-            if (sections[i].hasOnlyAir()) mask |= (1 << i);
+            if (sections[i].hasOnlyAir()) mask |= 1L << i;
         }
         cache.arrays[slot] = sections;
         cache.masks[slot] = mask;
@@ -273,7 +273,7 @@ public class ExplosionNukeRayParallelized implements BombForkJoinPool.IJobCancel
     static final class EmptySubMaskCache {
         long epoch;
         final LevelChunkSection[][] arrays = new LevelChunkSection[1 << EMPTY_CACHE_SHIFT][];
-        final int[] masks = new int[1 << EMPTY_CACHE_SHIFT];
+        final long[] masks = new long[1 << EMPTY_CACHE_SHIFT];
     }
 
     static DecodedSection resolveDecoded(DecodedSection[] cache, LevelChunkSection section) {
@@ -595,13 +595,13 @@ public class ExplosionNukeRayParallelized implements BombForkJoinPool.IJobCancel
 
     void secondPass() {
         if (sectionMaskByChunk.isEmpty()) return;
-        var iterator = sectionMaskByChunk.long2IntEntrySet().fastIterator();
+        var iterator = sectionMaskByChunk.long2LongEntrySet().fastIterator();
         while (iterator.hasNext()) {
-            Long2IntMap.Entry e = iterator.next();
+            Long2LongMap.Entry e = iterator.next();
             long packed = e.getLongKey();
             LevelChunk chunk = world.getChunkSource().getChunkNow(ChunkPos.getX(packed), ChunkPos.getZ(packed));
             if (chunk == null) continue;
-            CompletableFuture<?> lighting = NukeChunks.updateLight(world, chunk, LongList.of(), e.getIntValue());
+            CompletableFuture<?> lighting = NukeChunks.updateLight(world, chunk, LongList.of(), e.getLongValue());
             CompletableFuture<?> carved = lightingByChunk.remove(packed);
             if (carved != null && carved != lighting) lighting = CompletableFuture.allOf(carved, lighting);
             NukeChunks.broadcastWholesaleResend(world, packed, lighting);
@@ -780,11 +780,11 @@ public class ExplosionNukeRayParallelized implements BombForkJoinPool.IJobCancel
         private final long chunkPos;
         private final @Nullable ChunkAgg aggregate;
         private @Nullable Int2ObjectOpenHashMap<BitSet> masks;
-        private final int observed;
+        private final long observed;
         private final Long2ObjectOpenHashMap<BlockState> modified = new Long2ObjectOpenHashMap<>();
         private final LongArrayList neighbors = new LongArrayList();
-        private final Long2IntOpenHashMap neighborMask = new Long2IntOpenHashMap();
-        private int selfMask;
+        private final Long2LongOpenHashMap neighborMask = new Long2LongOpenHashMap();
+        private long selfMask;
         private boolean transferred;
 
         NukeCarveWork(long chunkPos, Int2ObjectOpenHashMap<BitSet> masks) {
@@ -792,8 +792,8 @@ public class ExplosionNukeRayParallelized implements BombForkJoinPool.IJobCancel
             this.chunkPos = chunkPos;
             this.aggregate = null;
             this.masks = masks;
-            int observed = 0;
-            for (var iterator = masks.keySet().iterator(); iterator.hasNext(); ) observed |= 1 << iterator.nextInt();
+            long observed = 0;
+            for (var iterator = masks.keySet().iterator(); iterator.hasNext(); ) observed |= 1L << iterator.nextInt();
             this.observed = observed;
         }
 
@@ -801,18 +801,18 @@ public class ExplosionNukeRayParallelized implements BombForkJoinPool.IJobCancel
             super(chunkPos);
             this.chunkPos = chunkPos;
             this.aggregate = aggregate;
-            int observed = 0;
+            long observed = 0;
             for (var iterator = aggregate.damage.keySet().iterator(); iterator.hasNext(); ) {
-                observed |= 1 << ((worldHeight - 1 - (iterator.nextInt() >>> 8)) >>> 4);
+                observed |= 1L << ((worldHeight - 1 - (iterator.nextInt() >>> 8)) >>> 4);
             }
             for (var iterator = aggregate.passLen.keySet().iterator(); iterator.hasNext(); ) {
-                observed |= 1 << ((worldHeight - 1 - (iterator.nextInt() >>> 8)) >>> 4);
+                observed |= 1L << ((worldHeight - 1 - (iterator.nextInt() >>> 8)) >>> 4);
             }
             this.observed = observed;
         }
 
         @Override
-        protected int observedSections() {
+        protected long observedSections() {
             return observed;
         }
 
@@ -829,14 +829,14 @@ public class ExplosionNukeRayParallelized implements BombForkJoinPool.IJobCancel
                 local.clear();
                 edges.clear();
                 boolean carved = NukeChunks.carveSnapshot(world, cx, cz, subY, snapshot, entry.getValue(), edges, local);
-                if (carved || !local.isEmpty() || snapshot.sections[subY].hasOnlyAir()) selfMask |= 1 << subY;
+                if (carved || !local.isEmpty() || snapshot.sections[subY].hasOnlyAir()) selfMask |= 1L << subY;
                 modified.putAll(local);
                 for (LongIterator it = edges.iterator(); it.hasNext(); ) {
                     long pos = it.nextLong();
                     neighbors.add(pos);
                     long neighbor = ChunkPos.asLong(BlockPos.getX(pos) >> 4, BlockPos.getZ(pos) >> 4);
                     neighborMask.put(neighbor,
-                            neighborMask.get(neighbor) | (1 << ((BlockPos.getY(pos) - worldMinY) >>> 4)));
+                            neighborMask.get(neighbor) | (1L << ((BlockPos.getY(pos) - worldMinY) >>> 4)));
                 }
             }
         }
@@ -900,12 +900,12 @@ public class ExplosionNukeRayParallelized implements BombForkJoinPool.IJobCancel
     }
 
     void chunkFixup(long cpLong, Long2ObjectOpenHashMap<BlockState> modified, LongArrayList neighborNotifies,
-                    int selfMask, Long2IntOpenHashMap neighborMask) {
+                    long selfMask, Long2LongOpenHashMap neighborMask) {
         sectionMaskByChunk.put(cpLong, sectionMaskByChunk.get(cpLong) | selfMask);
-        var iterator = neighborMask.long2IntEntrySet().fastIterator();
+        var iterator = neighborMask.long2LongEntrySet().fastIterator();
         while (iterator.hasNext()) {
-            Long2IntMap.Entry e = iterator.next();
-            sectionMaskByChunk.put(e.getLongKey(), sectionMaskByChunk.get(e.getLongKey()) | e.getIntValue());
+            Long2LongMap.Entry e = iterator.next();
+            sectionMaskByChunk.put(e.getLongKey(), sectionMaskByChunk.get(e.getLongKey()) | e.getLongValue());
         }
         BlockPos.MutableBlockPos p = TL_POS.get();
         BlockState air = Blocks.AIR.defaultBlockState();
@@ -926,8 +926,8 @@ public class ExplosionNukeRayParallelized implements BombForkJoinPool.IJobCancel
             }
             // Section replacement bypasses LevelChunk.setBlockState => MixinLevelChunk never sees it.
             if (BlockChangeWatchers.isWatching()) {
-                for (int mask = selfMask; mask != 0; mask &= mask - 1) {
-                    p.set(ChunkPos.getX(cpLong) << 4, worldMinY + (Integer.numberOfTrailingZeros(mask) << 4),
+                for (long mask = selfMask; mask != 0; mask &= mask - 1) {
+                    p.set(ChunkPos.getX(cpLong) << 4, worldMinY + (Long.numberOfTrailingZeros(mask) << 4),
                             ChunkPos.getZ(cpLong) << 4);
                     BlockChangeWatchers.onBlockChanged(world, p);
                 }
@@ -1104,7 +1104,7 @@ public class ExplosionNukeRayParallelized implements BombForkJoinPool.IJobCancel
         LevelChunkSection[] sections = null;
         int lastCX = Integer.MIN_VALUE, lastCZ = Integer.MIN_VALUE;
         int chunkMinX = 0, chunkMaxX = 0, chunkMinZ = 0, chunkMaxZ = 0;
-        int emptySubMask = 0;
+        long emptySubMask = 0;
         long bitsetCPLong = Long.MIN_VALUE;
         ConcurrentBitSet currentBits = null;
         int loopCount = 0;

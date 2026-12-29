@@ -167,14 +167,14 @@ public final class NukeChunks {
     }
 
     public static CompletableFuture<?> updateLight(ServerLevel level, LevelChunk chunk, LongList positions,
-                                                   int sectionMaskFromBottom) {
+                                                   long sectionMaskFromBottom) {
         ThreadedLevelLightEngine lightEngine = level.getChunkSource().getLightEngine();
         int cx = chunk.getPos().x;
         int cz = chunk.getPos().z;
         int minSectionY = level.getMinSection();
         LevelChunkSection[] sections = chunk.getSections();
-        for (int mask = sectionMaskFromBottom; mask != 0; mask &= mask - 1) {
-            int subY = Integer.numberOfTrailingZeros(mask);
+        for (long mask = sectionMaskFromBottom; mask != 0; mask &= mask - 1) {
+            int subY = Long.numberOfTrailingZeros(mask);
             lightEngine.updateSectionStatus(SectionPos.of(cx, subY + minSectionY, cz), sections[subY].hasOnlyAir());
         }
         var skyLightSources = chunk.getSkyLightSources();

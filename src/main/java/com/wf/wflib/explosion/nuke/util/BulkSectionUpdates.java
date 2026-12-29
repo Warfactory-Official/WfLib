@@ -145,7 +145,7 @@ public final class BulkSectionUpdates implements AutoCloseable {
             this.chunkPos = chunkPos;
         }
 
-        protected abstract int observedSections();
+        protected abstract long observedSections();
 
         protected abstract void calculate(SectionSnapshot snapshot);
 

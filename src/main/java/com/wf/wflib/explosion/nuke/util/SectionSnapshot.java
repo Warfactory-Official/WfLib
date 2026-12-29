@@ -8,19 +8,19 @@ public final class SectionSnapshot {
     private final LevelChunk chunk;
     private final LevelChunkSection[] original;
     private final long[] generations;
-    private final int observed;
+    private final long observed;
     public final LevelChunkSection[] sections;
-    private int changed;
+    private long changed;
 
-    private SectionSnapshot(LevelChunk chunk, int observed) {
+    private SectionSnapshot(LevelChunk chunk, long observed) {
         this.chunk = chunk;
         this.observed = observed;
         LevelChunkSection[] live = chunk.getSections();
         this.original = new LevelChunkSection[live.length];
         this.generations = new long[live.length];
         this.sections = new LevelChunkSection[live.length];
-        for (int mask = observed; mask != 0; mask &= mask - 1) {
-            int index = Integer.numberOfTrailingZeros(mask);
+        for (long mask = observed; mask != 0; mask &= mask - 1) {
+            int index = Long.numberOfTrailingZeros(mask);
             LevelChunkSection source = live[index];
             original[index] = source;
             generations[index] = ((GenerationSection) source).wflib$generation();
@@ -33,14 +33,14 @@ public final class SectionSnapshot {
         return new LevelChunkSection(source.getStates().copy(), source.getBiomes());
     }
 
-    public static SectionSnapshot capture(LevelChunk chunk, int observed) {
+    public static SectionSnapshot capture(LevelChunk chunk, long observed) {
         int length = chunk.getSections().length;
-        int available = length >= Integer.SIZE ? -1 : (1 << length) - 1;
+        long available = length >= Long.SIZE ? -1 : (1L << length) - 1;
         return new SectionSnapshot(chunk, observed & available);
     }
 
     public void changed(int index) {
-        changed |= 1 << index;
+        changed |= 1L << index;
     }
 
     public LevelChunk chunk() {
@@ -51,15 +51,15 @@ public final class SectionSnapshot {
         ServerLevel level = (ServerLevel) chunk.getLevel();
         if (NukeChunks.liveChunkNow(level, chunk.getPos().toLong()) != chunk) return false;
         LevelChunkSection[] live = chunk.getSections();
-        for (int mask = observed; mask != 0; mask &= mask - 1) {
-            int index = Integer.numberOfTrailingZeros(mask);
+        for (long mask = observed; mask != 0; mask &= mask - 1) {
+            int index = Long.numberOfTrailingZeros(mask);
             if (live[index] != original[index]
                     || ((GenerationSection) live[index]).wflib$generation() != generations[index]) {
                 return false;
             }
         }
-        for (int mask = changed; mask != 0; mask &= mask - 1) {
-            int index = Integer.numberOfTrailingZeros(mask);
+        for (long mask = changed; mask != 0; mask &= mask - 1) {
+            int index = Long.numberOfTrailingZeros(mask);
             if (!NukeChunks.casSectionAt(original[index], sections[index], live, index)) {
                 throw new IllegalStateException("Section " + index + " of " + chunk.getPos() + " replaced mid-publish");
             }
