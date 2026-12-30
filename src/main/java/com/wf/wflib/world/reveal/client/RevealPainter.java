@@ -80,15 +80,19 @@ public final class RevealPainter {
      * {@code (x0, z0)}) inside the sampled area; true if any.
      */
     public boolean fill(int x0, int z0, int size, int step, Kind kind, int[] abgr) {
+        if (!covers(x0, z0, size * step)) {
+            return false;
+        }
         boolean[] mine = new boolean[size * size];
         boolean any = false;
+        Cells cells = new Cells(x0, z0, size * step);
         for (int pz = 0; pz < size; pz++) {
             for (int px = 0; px < size; px++) {
                 int k = pz * size + px;
                 if ((abgr[k] >>> 24) != 0) {
                     continue;
                 }
-                int rgb = color(x0 + px * step, z0 + pz * step, kind);
+                int rgb = color(x0 + px * step, z0 + pz * step, kind, cells);
                 if (rgb < 0) {
                     continue;
                 }
@@ -107,7 +111,7 @@ public final class RevealPainter {
     }
 
     /** 0xRRGGBB, or -1 outside the sampled area and between a planet's faces. */
-    int color(int bx, int bz, Kind kind) {
+    private int color(int bx, int bz, Kind kind, Cells cells) {
         double fx = (bx - s.originX) / (double) s.spacing;
         double fz = (bz - s.originZ) / (double) s.spacing;
         if (fx < 0 || fz < 0 || fx > s.width - 1 || fz > s.depth - 1) {
@@ -121,31 +125,55 @@ public final class RevealPainter {
         if (kind == Kind.BIOME) {
             return biome[b];
         }
-        double h = height(fx, fz);
+        double h = cells.height(fx, fz);
         int waterTop = s.seaLevel - 1;
         int rgb;
         if (h < waterTop) {
             rgb = mix(water[b], DEEP, Math.min(1.0, (waterTop - h) / 40.0));
         } else {
             double step = 1.0 / s.spacing;
-            double slope = (h - height(fx - step, fz)) + (h - height(fx, fz - step));
+            double slope = (h - cells.height(fx - step, fz)) + (h - cells.height(fx, fz - step));
             rgb = scale(surface[b], Math.clamp(1.0 + slope * 0.08, 0.6, 1.3));
         }
         return kind == Kind.NIGHT ? night(rgb) : rgb;
     }
 
-    private double height(double fx, double fz) {
-        fx = Math.clamp(fx, 0, s.width - 1);
-        fz = Math.clamp(fz, 0, s.depth - 1);
-        int i = Math.min(s.width - 2, (int) fx);
-        int j = Math.min(s.depth - 2, (int) fz);
-        double u = fx - i;
-        double v = fz - j;
-        double a = s.height.get(i, j);
-        double b = s.height.get(i + 1, j);
-        double c = s.height.get(i, j + 1);
-        double d = s.height.get(i + 1, j + 1);
-        return (a * (1 - u) + b * u) * (1 - v) + (c * (1 - u) + d * u) * v;
+    /** The heights round a square, unpacked: a pixel reads twelve. */
+    private final class Cells {
+
+        private final int i0;
+        private final int j0;
+        private final int across;
+        private final short[] height;
+
+        Cells(int x0, int z0, int blocks) {
+            i0 = Math.clamp(Math.floorDiv(x0 - s.originX, s.spacing) - 1, 0, s.width - 2);
+            j0 = Math.clamp(Math.floorDiv(z0 - s.originZ, s.spacing) - 1, 0, s.depth - 2);
+            int i1 = Math.clamp(Math.floorDiv(x0 + blocks - s.originX, s.spacing) + 1, i0 + 1, s.width - 1);
+            int j1 = Math.clamp(Math.floorDiv(z0 + blocks - s.originZ, s.spacing) + 1, j0 + 1, s.depth - 1);
+            across = i1 - i0 + 1;
+            height = new short[across * (j1 - j0 + 1)];
+            for (int j = j0; j <= j1; j++) {
+                for (int i = i0; i <= i1; i++) {
+                    height[(j - j0) * across + i - i0] = s.height.get(i, j);
+                }
+            }
+        }
+
+        double height(double fx, double fz) {
+            fx = Math.clamp(fx, 0, s.width - 1);
+            fz = Math.clamp(fz, 0, s.depth - 1);
+            int i = Math.min(s.width - 2, (int) fx);
+            int j = Math.min(s.depth - 2, (int) fz);
+            double u = fx - i;
+            double v = fz - j;
+            int at = (j - j0) * across + i - i0;
+            double a = height[at];
+            double b = height[at + 1];
+            double c = height[at + across];
+            double d = height[at + across + 1];
+            return (a * (1 - u) + b * u) * (1 - v) + (c * (1 - u) + d * u) * v;
+        }
     }
 
     private static void drawLine(PreviewRoads.Line line, int x0, int z0, int size, int step, int rgb, int[] abgr,

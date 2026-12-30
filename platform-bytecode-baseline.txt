@@ -3256,6 +3256,7 @@ com.wf.wflib.mixin.world.ChunkStatusTasksRoadSweepMixin -> net.minecraft.util.St
 com.wf.wflib.mixin.world.ChunkStatusTasksRoadSweepMixin -> net.minecraft.world.level.chunk.status.ChunkStatusTasks
 com.wf.wflib.mixin.world.ChunkStatusTasksRoadSweepMixin -> net.minecraft.world.level.chunk.status.ChunkStep
 com.wf.wflib.mixin.world.ChunkStatusTasksRoadSweepMixin -> net.minecraft.world.level.chunk.status.WorldGenContext
+com.wf.wflib.mixin.world.client.journeymap.MixinMapRendererReveal -> net.minecraft.client.gui.GuiGraphics
 com.wf.wflib.mixin.xray.MixinGameRendererXrScreen -> net.minecraft.client.DeltaTracker
 com.wf.wflib.nameplate.NameplateSystem -> net.neoforged.bus.api.IEventBus#addListener
 com.wf.wflib.nameplate.client.NameplateVisibility -> net.minecraft.client.renderer.entity.EntityRenderDispatcher#distanceToSqr
@@ -5629,9 +5630,6 @@ com.wf.wflib.world.reveal.client.RevealClient -> net.neoforged.neoforge.network.
 com.wf.wflib.world.reveal.client.RevealColors -> net.minecraft.core.Holder#is
 com.wf.wflib.world.reveal.client.RevealColors -> net.minecraft.core.Registry#getHolder
 com.wf.wflib.world.reveal.client.RevealColors -> net.minecraft.core.RegistryAccess#registryOrThrow
-com.wf.wflib.world.reveal.client.journeymap.JourneyMapReveal -> com.mojang.blaze3d.platform.NativeImage#getPixelRGBA
-com.wf.wflib.world.reveal.client.journeymap.JourneyMapReveal -> com.mojang.blaze3d.platform.NativeImage#setPixelRGBA
-com.wf.wflib.world.reveal.client.xaero.XaeroRevealLayer -> com.mojang.blaze3d.platform.NativeImage#setPixelRGBA
 com.wf.wflib.world.reveal.client.xaero.XaeroRevealLayer -> com.mojang.blaze3d.systems.RenderSystem#disableBlend
 com.wf.wflib.world.reveal.client.xaero.XaeroRevealLayer -> com.mojang.blaze3d.systems.RenderSystem#disableCull
 com.wf.wflib.world.reveal.client.xaero.XaeroRevealLayer -> com.mojang.blaze3d.systems.RenderSystem#enableBlend

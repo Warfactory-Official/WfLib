@@ -49,6 +49,9 @@ public class WFMixinPlugin implements IMixinConfigPlugin {
         if (mixinClassName.endsWith("MixinSoundPhysics")) {
             return isModLoaded("sound_physics_remastered");
         }
+        if (mixinClassName.endsWith("MixinNoiseChunkPlan")) {
+            return !isModLoaded("c2me");
+        }
         if (mixinClassName.contains(".compat.")) {
             return isModLoaded("gtceu");
         }

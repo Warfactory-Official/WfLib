@@ -5,7 +5,6 @@ import org.jetbrains.annotations.Nullable;
 import com.wf.wflib.core.api.WFLib;
 import com.wf.wflib.world.WorldSystem;
 import com.wf.wflib.world.preview.PreviewCommands;
-import com.wf.wflib.world.preview.PreviewNet;
 import com.wf.wflib.world.preview.PreviewRoads;
 import com.wf.wflib.world.reveal.client.RevealClient;
 
@@ -38,7 +37,10 @@ import java.util.Arrays;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.ForkJoinPool;
+import java.util.concurrent.ForkJoinWorkerThread;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.function.Supplier;
 import com.wf.wflib.platform.ids.Ids;
 
 /**
@@ -165,17 +167,26 @@ public final class MapReveal {
                     publish(server, Files.readAllBytes(file), stopped);
                     return;
                 }
-                publish(server, build(server, MapSnapshot.ROUGH_SPACING, zone.get(), stopped), stopped);
-                byte[] fine = build(server, MapSnapshot.spacing(zone.get()), zone.get(), stopped);
-                if (fine != null) {
-                    save(file, fine);
-                    publish(server, fine, stopped);
+                ForkJoinPool pool = pool();
+                try {
+                    var builder = new MapSnapshot.Builder(PreviewCommands.engine(server.overworld()), zone.get(),
+                            PreviewRoads.of(server.registryAccess(), Level.OVERWORLD), pool, stopped::get,
+                            PlanetShapes.of(server.overworld().getChunkSource().getGenerator()));
+                    publish(server, bytes(builder::rough), stopped);
+                    byte[] fine = bytes(builder::fine);
+                    if (fine != null) {
+                        save(file, fine);
+                        publish(server, fine, stopped);
+                    }
+                } finally {
+                    pool.shutdown();
                 }
             } catch (IOException | RuntimeException e) {
                 WorldSystem.LOGGER.error("map reveal: snapshot failed", e);
             }
         }, "wflib-map-reveal");
         worker.setDaemon(true);
+        worker.setPriority(Thread.MIN_PRIORITY);
         worker.start();
     }
 
@@ -192,13 +203,21 @@ public final class MapReveal {
         });
     }
 
-    /** Null once {@code stopped}. */
-    private static byte @Nullable [] build(MinecraftServer server, int spacing, MapSnapshot.Zone zone,
-            AtomicBoolean stopped) throws IOException {
+    /** Half the cores, lowest priority: chunks go first. Linux ignores the priority unless told otherwise. */
+    private static ForkJoinPool pool() {
+        return new ForkJoinPool(Math.max(1, Runtime.getRuntime().availableProcessors() / 2), p -> {
+            ForkJoinWorkerThread t = ForkJoinPool.defaultForkJoinWorkerThreadFactory.newThread(p);
+            t.setName("wflib-map-reveal-" + t.getPoolIndex());
+            t.setDaemon(true);
+            t.setPriority(Thread.MIN_PRIORITY);
+            return t;
+        }, null, false);
+    }
+
+    /** Null once stopped. */
+    private static byte @Nullable [] bytes(Supplier<@Nullable MapSnapshot> picture) throws IOException {
         long started = System.nanoTime();
-        MapSnapshot snapshot = MapSnapshot.build(PreviewCommands.engine(server.overworld()), spacing, zone,
-                PreviewRoads.of(server.registryAccess(), Level.OVERWORLD), PreviewNet.POOL, stopped::get,
-                PlanetShapes.of(server.overworld().getChunkSource().getGenerator()));
+        MapSnapshot snapshot = picture.get();
         if (snapshot == null) {
             return null;
         }

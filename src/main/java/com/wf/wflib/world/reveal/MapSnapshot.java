@@ -23,6 +23,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.concurrent.ForkJoinPool;
 import java.util.function.BooleanSupplier;
+import java.util.stream.IntStream;
 import java.util.zip.Deflater;
 import java.util.zip.DeflaterOutputStream;
 import java.util.zip.Inflater;
@@ -31,7 +32,8 @@ import com.wf.wflib.platform.ids.Ids;
 
 /**
  * Terrain of the land zone sampled every {@link #spacing} blocks: sample (i, j) = block
- * {@code (originX + i*spacing, originZ + j*spacing)}. Height = top solid y ({@link PreviewTile}).
+ * {@code (originX + i*spacing, originZ + j*spacing)}. Height = top solid y ({@link PreviewTile}). Smooth ground between
+ * {@link #ROUGH_SPACING} samples is filled in, not sampled ({@link SurfaceGrid}).
  */
 public final class MapSnapshot {
 
@@ -114,15 +116,6 @@ public final class MapSnapshot {
         return Optional.empty();
     }
 
-    /**
-     * Tiles at the level nearest {@code wanted}; {@code cancelled} polled per tile => null. Palette sorted: engine
-     * palette order = parallel first-seen => same world, different bytes.
-     */
-    public static MapSnapshot build(PreviewEngine engine, int wanted, Zone zone, List<PreviewRoads.Line> roads,
-            ForkJoinPool pool, BooleanSupplier cancelled) {
-        return build(engine, wanted, zone, roads, pool, cancelled, null);
-    }
-
     /** {@link #SPACING}, or the finest power of two at which {@code zone} has no more than {@link #MOST} samples. */
     public static int spacing(Zone zone) {
         int s = SPACING;
@@ -132,69 +125,114 @@ public final class MapSnapshot {
         return s;
     }
 
-    public static MapSnapshot build(PreviewEngine engine, int wanted, Zone zone, List<PreviewRoads.Line> roads,
-            ForkJoinPool pool, BooleanSupplier cancelled, @Nullable PlanetShape planet) {
-        int spacing = spacing(engine, wanted);
-        int level = Integer.numberOfTrailingZeros(spacing / engine.cellWidth);
-        // Extent from the SPACING tiles at every spacing: toRough() must match the rough build cell for cell.
-        int unit = PreviewTile.SIZE * spacing(engine, SPACING);
-        int x0 = Math.floorDiv((int) Math.floor(zone.x() - zone.halfX()), unit) * unit;
-        int z0 = Math.floorDiv((int) Math.floor(zone.z() - zone.halfZ()), unit) * unit;
-        int width = (Math.floorDiv((int) Math.ceil(zone.x() + zone.halfX()), unit) + 1) * unit - x0;
-        int depth = (Math.floorDiv((int) Math.ceil(zone.z() + zone.halfZ()), unit) + 1) * unit - z0;
-        width /= spacing;
-        depth /= spacing;
-        int i0 = x0 / spacing;
-        int j0 = z0 / spacing;
-        short[] height = new short[width * depth];
-        short[] biome = new short[width * depth];
-        for (int tz = Math.floorDiv(j0, PreviewTile.SIZE); tz * PreviewTile.SIZE < j0 + depth; tz++) {
-            for (int tx = Math.floorDiv(i0, PreviewTile.SIZE); tx * PreviewTile.SIZE < i0 + width; tx++) {
-                if (cancelled.getAsBoolean()) {
-                    return null;
+    /** Both pictures of one world: {@link #rough} first, whose samples {@link #fine} goes on from. */
+    public static final class Builder {
+
+        private final PreviewEngine engine;
+        private final List<PreviewRoads.Line> roads;
+        @Nullable
+        private final PlanetShape planet;
+        private final int x0;
+        private final int z0;
+        private final int spacing;
+        private final int step;
+        private final SurfaceGrid grid;
+
+        /** {@code cancelled} polled per row. */
+        public Builder(PreviewEngine engine, Zone zone, List<PreviewRoads.Line> roads, ForkJoinPool pool,
+                BooleanSupplier cancelled, @Nullable PlanetShape planet) {
+            this.engine = engine;
+            this.roads = roads;
+            this.planet = planet;
+            this.spacing = spacing(engine, spacing(zone));
+            this.step = Math.max(1, ROUGH_SPACING / spacing);
+            int unit = PreviewTile.SIZE * spacing(engine, SPACING);
+            x0 = Math.floorDiv((int) Math.floor(zone.x() - zone.halfX()), unit) * unit;
+            z0 = Math.floorDiv((int) Math.floor(zone.z() - zone.halfZ()), unit) * unit;
+            int width = (Math.floorDiv((int) Math.ceil(zone.x() + zone.halfX()), unit) + 1) * unit - x0;
+            int depth = (Math.floorDiv((int) Math.ceil(zone.z() + zone.halfZ()), unit) + 1) * unit - z0;
+            // Water: top solid block under seaLevel - 1.
+            grid = new SurfaceGrid(width / spacing, depth / spacing, engine.src.seaLevel() - 1, new SurfaceGrid.Ground() {
+                @Override
+                public boolean wanted(int i, int j) {
+                    return planet == null || nearFace(planet, x0 + i * spacing, z0 + j * spacing);
                 }
-                if (planet != null && offGround(planet, tx, tz, spacing)) {
-                    continue;
+
+                @Override
+                public int at(int i, int j) {
+                    return engine.surface(x0 + i * spacing, z0 + j * spacing);
                 }
-                PreviewTile t = engine.tile(level, tx, tz, PreviewEngine.NO_FIELD, PreviewEngine.SURFACE, pool);
-                int baseI = tx * PreviewTile.SIZE - i0;
-                int baseJ = tz * PreviewTile.SIZE - j0;
-                for (int j = Math.max(0, -baseJ); j < Math.min(PreviewTile.SIZE, depth - baseJ); j++) {
-                    for (int i = Math.max(0, -baseI); i < Math.min(PreviewTile.SIZE, width - baseI); i++) {
-                        int at = (baseJ + j) * width + baseI + i;
-                        height[at] = (short) t.heightAt(i, j);
-                        biome[at] = t.biome[j * PreviewTile.SIZE + i];
+            }, pool, cancelled);
+        }
+
+        /** Every {@link #ROUGH_SPACING} blocks == {@link #toRough} of the fine one. Null once cancelled. */
+        @Nullable
+        public MapSnapshot rough() {
+            return grid.coarse(step) ? picture(step, false) : null;
+        }
+
+        /** After {@link #rough}. Null once cancelled. */
+        @Nullable
+        public MapSnapshot fine() {
+            return grid.refine(step) ? picture(1, true) : null;
+        }
+
+        /** {@code last}: {@code every} 1, uses the grid up. Palette sorted, only what is there: the engine's order = parallel first-seen => same world, other bytes. */
+        private MapSnapshot picture(int every, boolean last) {
+            int w = (grid.width + every - 1) / every;
+            int d = (grid.depth + every - 1) / every;
+            // In place: a planet's cells are 150 MB.
+            short[] height = last ? grid.height : new short[w * d];
+            short[] biome = last ? grid.biome : new short[w * d];
+            List<ResourceLocation> names = engine.palette();
+            boolean[] seen = new boolean[names.size()];
+            boolean gaps = false;
+            for (int j = 0; j < d; j++) {
+                for (int i = 0; i < w; i++) {
+                    int from = j * every * grid.width + i * every;
+                    int to = j * w + i;
+                    height[to] = grid.height[from];
+                    short b = grid.biome[from];
+                    if (planet != null && !planet.onFace(x0 + i * every * spacing, z0 + j * every * spacing)) {
+                        b = SurfaceGrid.NONE;
+                    }
+                    biome[to] = b;
+                    if (b == SurfaceGrid.NONE) {
+                        gaps = true;
+                    } else {
+                        seen[b] = true;
                     }
                 }
             }
-        }
-        List<ResourceLocation> palette = new ArrayList<>(engine.palette());
-        List<ResourceLocation> sorted = palette.stream().sorted().toList();
-        short[] remap = new short[palette.size()];
-        for (int k = 0; k < remap.length; k++) {
-            remap[k] = (short) sorted.indexOf(palette.get(k));
-        }
-        for (int k = 0; k < biome.length; k++) {
-            biome[k] = remap[biome[k]];
-        }
-        if (planet != null) {
-            sorted = new ArrayList<>(sorted);
-            sorted.add(VOID);
+            List<ResourceLocation> sorted = new ArrayList<>(IntStream.range(0, seen.length).filter(k -> seen[k])
+                    .mapToObj(names::get).sorted().toList());
+            short[] remap = new short[seen.length];
+            for (int k = 0; k < remap.length; k++) {
+                remap[k] = (short) sorted.indexOf(names.get(k));
+            }
+            if (gaps) {
+                sorted.add(VOID);
+            }
             for (int k = 0; k < biome.length; k++) {
-                if (!planet.onFace(x0 + k % width * spacing, z0 + k / width * spacing)) {
-                    biome[k] = (short) (sorted.size() - 1);
+                biome[k] = biome[k] == SurfaceGrid.NONE ? (short) (sorted.size() - 1) : remap[biome[k]];
+            }
+            return new MapSnapshot(x0, z0, spacing * every, w, d, engine.src.seaLevel(), sorted, roads, height, biome);
+        }
+    }
+
+    /** On a face or a rough sample off one: slopes at an edge read the ground past it. */
+    private static boolean nearFace(PlanetShape planet, int x, int z) {
+        if (planet.onFace(x, z)) {
+            return true;
+        }
+        for (int dz = -ROUGH_SPACING; dz <= ROUGH_SPACING; dz += ROUGH_SPACING) {
+            for (int dx = -ROUGH_SPACING; dx <= ROUGH_SPACING; dx += ROUGH_SPACING) {
+                if (planet.onFace(x + dx, z + dz)) {
+                    return true;
                 }
             }
         }
-        return new MapSnapshot(x0, z0, spacing, width, depth, engine.src.seaLevel(),
-                sorted, roads, height, biome);
-    }
-
-    /** Faces are far larger than a tile: one with no corner on any has none of their ground. */
-    private static boolean offGround(PlanetShape planet, int tx, int tz, int spacing) {
-        int size = PreviewTile.SIZE * spacing, x = tx * size, z = tz * size, last = size - spacing;
-        return !planet.onFace(x, z) && !planet.onFace(x + last, z) && !planet.onFace(x, z + last)
-                && !planet.onFace(x + last, z + last);
+        return false;
     }
 
     private static int spacing(PreviewEngine engine, int wanted) {
@@ -232,7 +270,8 @@ public final class MapSnapshot {
         head.writeInt(MAGIC);
         head.writeInt(VERSION);
         head.flush();
-        Deflater deflater = new Deflater(Deflater.BEST_COMPRESSION);
+        // One thread. BEST_COMPRESSION: a minute more on 26M samples for a tenth off.
+        Deflater deflater = new Deflater(6);
         try {
             DeflaterOutputStream zip = new DeflaterOutputStream(raw, deflater, 1 << 16);
             DataOutputStream out = new DataOutputStream(zip);

@@ -4,6 +4,7 @@ import com.wf.wflib.world.WorldSystem;
 import com.wf.wflib.world.reveal.MapReveal;
 import com.wf.wflib.world.reveal.MapSnapshot;
 import com.wf.wflib.world.reveal.client.journeymap.JourneyMapReveal;
+import com.wf.wflib.world.reveal.client.journeymap.JourneyMapUnderlay;
 
 import net.minecraft.Util;
 import net.minecraft.client.Minecraft;
@@ -22,6 +23,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.Executor;
 
 /** Receives the server's snapshot once per hash ({@code <gamedir>/wflib/map_snapshots/}), paints map mods from it. */
 public final class RevealClient {
@@ -38,6 +40,10 @@ public final class RevealClient {
     @Nullable
     public static RevealPainter painter() {
         return painter;
+    }
+
+    public static Executor background() {
+        return Util.backgroundExecutor();
     }
 
     static Path cache(long hash) {
@@ -129,5 +135,8 @@ public final class RevealClient {
     public void onLoggingOut(ClientPlayerNetworkEvent.LoggingOut event) {
         painter = null;
         buffer = null;
+        if (ModList.get().isLoaded("journeymap")) {
+            JourneyMapUnderlay.clear();
+        }
     }
 }

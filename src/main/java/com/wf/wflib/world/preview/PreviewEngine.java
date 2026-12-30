@@ -331,6 +331,18 @@ public final class PreviewEngine {
                 Math.floorDiv(z + cellWidth / 2, cellWidth) * cellWidth);
     }
 
+    /** Height and biome at a terrain cell corner: {@code height << 16 | palette index}. Any thread. */
+    public int surface(int x, int z) {
+        Worker w = worker(program(NO_FIELD));
+        int h = w.column(x, z);
+        int y = climateY(h);
+        w.climate(y);
+        return h << 16 | paletteIndex(w.biome(x, y, z)) & 0xFFFF;
+    }
+
+    /** Blocks over the estimated surface a height scan starts at. */
+    private static final int HEADROOM = 64;
+
     /** One thread's column kernel. */
     final class Worker {
 
@@ -345,7 +357,11 @@ public final class PreviewEngine {
                     src.settings().spawnTarget());
         }
 
-        /** {@code NoiseBasedChunkGenerator.iterateNoiseColumn} at a cell corner: top y with density > 0. */
+        /**
+         * {@code NoiseBasedChunkGenerator.iterateNoiseColumn} at a cell corner: top y with density > 0. Scan from
+         * {@link #HEADROOM} over the surface the climate's depth tells, higher while there is rock: most of a column is
+         * sky. Not seen: rock afloat above that.
+         */
         int column(int x, int z) {
             double[] r = vm.r;
             r[0] = x;
@@ -355,10 +371,14 @@ public final class PreviewEngine {
             int k = vm.p.interpSlots;
             int bottom = Math.floorDiv(minY, cellHeight);
             int cells = Math.floorDiv(height, cellHeight);
-            r[1] = (bottom + cells) * cellHeight;
-            vm.run(VmProgram.CORNER);
-            System.arraycopy(vm.out, 0, vm.hi, 0, k);
-            for (int cell = cells - 1; cell >= 0; cell--) {
+            int over = Math.max(1, HEADROOM / cellHeight);
+            int top = Math.clamp(estimate() + over, 1, cells);
+            corner((bottom + top) * cellHeight, vm.hi);
+            while (top < cells && solid((bottom + top) * cellHeight)) {
+                top = Math.min(cells, top + over);
+                corner((bottom + top) * cellHeight, vm.hi);
+            }
+            for (int cell = top - 1; cell >= 0; cell--) {
                 int y0 = (bottom + cell) * cellHeight;
                 r[1] = y0;
                 vm.run(VmProgram.CORNER);
@@ -374,6 +394,43 @@ public final class PreviewEngine {
                 System.arraycopy(vm.lo, 0, vm.hi, 0, k);
             }
             return minY - 1;
+        }
+
+        private void corner(int y, double[] into) {
+            vm.r[1] = y;
+            vm.run(VmProgram.CORNER);
+            System.arraycopy(vm.out, 0, into, 0, vm.p.interpSlots);
+        }
+
+        /** Rock at the corner last put in {@code vm.hi}. */
+        private boolean solid(int y) {
+            System.arraycopy(vm.hi, 0, vm.lo, 0, vm.p.interpSlots);
+            vm.r[1] = y;
+            vm.t = 0;
+            vm.run(VmProgram.BLOCK);
+            return vm.out[0] > 0.0;
+        }
+
+        /** Cells below y where depth is 0, depth being a straight line in y; all of them where it is not one. */
+        private int estimate() {
+            int all = Math.floorDiv(height, cellHeight);
+            int low = minY + height / 4;
+            int step = height / 8;
+            double a = depth(low);
+            double b = depth(low + step);
+            double c = depth(low + 2 * step);
+            double fall = a - c;
+            if (!(fall > 1e-6) || Math.abs(a + c - 2 * b) > 1e-3 * fall) {
+                return all;
+            }
+            double y = low + 2 * step * (a / fall);
+            return (int) Math.clamp(Math.floor((y - minY) / cellHeight), 0, all);
+        }
+
+        private double depth(int y) {
+            vm.r[1] = y;
+            vm.run(VmProgram.CLIMATE);
+            return vm.out[4];
         }
 
         double[] climate(int y) {

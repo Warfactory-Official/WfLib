@@ -7,6 +7,7 @@ import com.mojang.blaze3d.vertex.BufferUploader;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.Tesselator;
 import com.mojang.blaze3d.vertex.VertexFormat;
+import com.wf.wflib.platform.gfx.Pixels;
 import com.wf.wflib.world.reveal.client.RevealClient;
 import com.wf.wflib.world.reveal.client.RevealPainter;
 
@@ -108,13 +109,7 @@ public final class XaeroRevealLayer {
         CompletableFuture.runAsync(() -> {
             int[] abgr = new int[px * px];
             painter.fill(x0, z0, px, step, RevealPainter.Kind.DAY, abgr);
-            NativeImage image = new NativeImage(px, px, true);
-            for (int z = 0; z < px; z++) {
-                for (int x = 0; x < px; x++) {
-                    image.setPixelRGBA(x, z, abgr[z * px + x]);
-                }
-            }
-            DONE.add(new Done(painter.hash, key, image));
+            DONE.add(new Done(painter.hash, key, Pixels.image(px, abgr)));
         }, Util.backgroundExecutor());
     }
 

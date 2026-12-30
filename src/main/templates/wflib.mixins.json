@@ -61,6 +61,7 @@
     "physics.MixinPlayerDeck",
     "physics.MixinServerGamePacketListenerImplDeck",
     "world.MixinBiomeSnowLine",
+    "world.MixinNoiseChunkPlan",
     "world.MixinLevelSeaLevel",
     "world.MixinMinecraftServerSpawnAreas",
     "world.server.MixinServerMain",
@@ -74,7 +75,10 @@
   "client": [
     "flag.MixinPoleFlagRenderer",
     "world.client.journeymap.MixinLodChainRegistryReveal",
+    "world.client.journeymap.MixinLodRegionCacheReveal",
+    "world.client.journeymap.MixinMapRendererReveal",
     "world.client.journeymap.MixinRegionImageHandlerReveal",
+    "world.client.journeymap.MixinRegionTileReveal",
     "world.client.xaero.minimap.MixinMinimapFBORendererReveal",
     "world.client.xaero.worldmap.MixinGuiMapReveal",
     "cam.MixinCameraOverhaulGate",

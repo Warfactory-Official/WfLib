@@ -62,16 +62,20 @@ wfworld generator + editor, `wflib:warfactory` preset, rock layers (deeprock), r
 ## Map reveal (`world/reveal/`; user 2026-12-13)
 - Ruling: new world => every player's map fully revealed (JourneyMap default, Xaero too); snapshot of generated terrain, no live updates. 1 sample / 8 blocks. `wflib/world.toml` `revealMap` (SERVER, per world) default on. No pregen: preview VM columns, no chunks.
 - Extent = `<ns>:zone_distance` -> `wflib:distance` (half-width = 1/scale); absent => no reveal.
-- New world: 64-block snapshot first (not saved, not cached), then the 8-block one. JM saves fill into its PNGs => `dropRough` clears pixels equal to the rough picture, recomputed from the fine samples.
-- Server: preview tiles (`PreviewNet.POOL`) -> `<world>/wflib/map_snapshot.bin` (built once, read after; palette sorted => stable hash) -> `Offer(hash)` per login -> chunks 256 KiB, window 4 acked; logout => stream dropped. Build cancel token per server session. Client cache `<gamedir>/wflib/map_snapshots/<hash>.bin`.
-- JM: draws only listed regions => `listImageFileNamesForMapType` + `LodChainRegistry.getKnownFilenames` RETURN add snapshot regions (overworld `day|night|biome`); `readRegionImage` RETURN fills alpha-0 pixels (LOD reads same path). No files written; JM persists composite on its own saves. Install => `flushToDisk(true)` (false skips edits < 10 s => lost on clear) + `InvalidateLodsTask` + `RegionImageCache.clear`.
+- New world, one pass coarse to fine (`SurfaceGrid`): the 64-block samples = first picture (not saved, not cached), then the ones halfway, down to 8 blocks. Filled in, not worked out, where the corners round a sample agree: one biome, all water or all land 4+ blocks over the shore, heights within 8 blocks. Then filled samples beside a shore or biome border are worked out, on from there until none is left: else narrow rivers break up. Cells do not depend on thread order => stable hash.
+- Own threads `wflib-map-reveal-*`: half the cores, lowest priority (Linux ignores priorities by default).
+- Rough picture on clients: JM saves fill into its PNGs => `dropRough` clears pixels equal to the rough picture, recomputed from the fine samples.
+- Server: `PreviewEngine.surface` -> `<world>/wflib/map_snapshot.bin` (built once, read after; palette sorted => stable hash) -> `Offer(hash)` per login -> chunks 256 KiB, window 4 acked; logout => stream dropped. Build cancel token per server session. Client cache `<gamedir>/wflib/map_snapshots/<hash>.bin`.
+- JM zoomed in (>= 128 px a region): draws only listed regions => `LodChainRegistry.getKnownFilenames` RETURN adds the snapshot's (overworld `day|night|biome`; merged set kept, asked every frame); `readRegionImage` RETURN fills alpha-0 pixels. No files written; JM persists composite on its own saves. Install => `flushToDisk(true)` (false skips edits < 10 s => lost on clear) + `InvalidateLodsTask` + `RegionImageCache.clear`.
+- JM zoomed out: `JourneyMapUnderlay`, 512 px pages under JM's tiles, painted in the background, kept while the world is open; tiles only for regions JM has pixels of, cut out of the pages (map is translucent). JM's own way = a texture a region, all dropped when its map closes, ten asked for a frame: 38,000 on a planet => over a minute at every opening.
 - Xaero: no region images; layer drawn before region textures. World map: `GuiMap.render` at `LeveledRegion.setComparison`, frame `block - flooredCamera`, Y mirrored => cull off. Minimap: `renderChunksToFBO` at `getBetterPVPRenderTypeBuffers`, frame `block - floored`. Overview 32 blocks/px + 2048-block tiles 4 blocks/px (< 8 blocks/screen px), LRU 48.
 - Colours: surface by biome tags (snow/sand/red sand/stone/mycelium; forest = foliage x0.55, else grass x0.75), water by depth, slope shade; roads/tracks 3 px.
-- Measured (WF2 default pack, 40,000 zone): 5120^2 samples, 9.3 MB, 204-245 s server CPU (half cores).
+- Measured (seed 1337, 12-thread host, 6 threads): 5120^2 samples, 31 % worked out, 9.4 MB, 5-7 + 88-126 s; every sample worked out: 7 + 383 s.
 - Gap: Xaero tile chunk partly explored => unexplored part shows Xaero's black, not snapshot. JM topo/underground and Xaero cave mode not painted.
 
 ## Pipeline (VM)
 `randomState.router()` (wired) -> `DfLowering` -> `DfGraph` (hash-consed) -> `VmCompiler` -> `VmProgram` -> `CpuVm` | `vm.comp`.
+- Height scan starts 64 blocks over the surface the climate's depth tells (straight line in y, else from the world's top), higher while there is rock: ~53 -> ~10 corner runs a column. Rock afloat above that is not seen.
 - Stages: COLUMN (y-independent, once/column, live to end) -> CORNER/BLOCK per y of height scan -> CLIMATE, FIELD. Stages independent except COLUMN values.
 - Height = `iterateNoiseColumn` at cell corners: INTERP = `lerp(dy/cellH, lo, hi)` of corner values.
 - Climate lowered NoiseChunk mode (flat_cache y=0); FIELD plain mode (== `compute`, F3 debug).
@@ -86,6 +90,11 @@ wfworld generator + editor, `wflib:warfactory` preset, rock layers (deeprock), r
 | CPU tile 130^2 | 64 ms, 23 threads |
 | GPU tile 130^2 (7900 XTX, radeonsi) | 8-10 ms; 7-38x CPU |
 | Java pack build | 10-450 ms per config (layout raster dominates) |
+
+## Chunk speed (`RouterPlan`, `MixinNoiseChunkPlan`)
+- `NoiseChunk` maps the noise router for each chunk: `mapAll` walks lithosphere's 800-node graph as a tree and hashes every copy => 59 % of the chunk threads. `RouterPlan` walks it once a world; a chunk maps each node once, order and sharing as before.
+- Same blocks and climate as vanilla's way: 600 columns + 57,600 climate samples each on flat and planet, and the other dimensions. 432 chunks: 219 -> 76 s CPU flat, 199 -> 56 s planet; `getBaseColumn` 130 -> 8 ms.
+- Off with C2ME (its compiled functions are quick to map; about 3x vanilla here).
 
 ## Status
 | part | state |
@@ -136,10 +145,10 @@ wfworld generator + editor, `wflib:warfactory` preset, rock layers (deeprock), r
 - Resources: noise, cells, circle, warp zones and count spacing on the ball; `rect` = one face's coordinates. Counts = whole planet. Cells centred off a face hold nothing.
 - Roads (`PlanetRoads`): lattice of six faces; routes cut at edges, `seam` pieces (240 blocks, square to the edge) laid on both faces from one profile (`RoadTopology.Piece.copyOf`), ranked before all roads. None within 3 cells of a cube corner. `route_length` = whole road, for `road_type` lengths.
 - Road terrain on planets = preview engine at the nearest cell corner (0.1 ms a column; generator 95 ms => a chunk waited 15-38 s for the whole road through it). Flat worlds still probe by the generator (67 ms a column).
-- Map reveal: 16-block samples (<= 45M), gaps unpainted; 12-thread host: 64-block picture 60 s, full 580 s.
+- Map reveal: 16-block samples (<= 45M), gaps unpainted; 12-thread host: 64-block picture 39 s, full 255 s (every sample worked out: 60 + 580 s).
 - `/wflib_preview planet`: land share, heights, steps over edges vs mid-face, road surface over edges, `wflib/planet.png`. Seed 1337: 52.8 % land (flat 48.7 %), top y392 (y367), edge steps mean 0.31 vs 0.39 mid-face; 64 chunks 11.5 s vs flat 10 s.
 - Editor preview (ruling, user): Space Core's globe. `world.api.client.PlanetGlobe` (seam) <- `SpaceCoreGlobe` <- `LandClient.ground()`; samples `WarfactoryPlanetGenerator.preview`, not preview tiles. View `real` = block colours; density / richness / zone lit up as marks. Screen place -> direction -> `PlanetShape.column`, so placing, inspector, shift-click work as on the flat map. "Globe" off = six faces laid flat, for chunk paint and profiles. Tracks hidden above 60 blocks a pixel.
-- Client check: `devtools/harness` (Golem harness), scenarios `WarfactoryPlanet` (create, reopen), `WarfactoryGlobe` (preview; makes no world). Dev runs have Space Core (`-PnoSpaceCore` = without; never in `-Plabs`).
+- Dev runs have Space Core (`-PnoSpaceCore` = without; never in `-Plabs`).
 - Space Core <= the snapshot of 2026-12-29 crashes here (`TerrainText`) and can hang at cube edges with Lithium; needs the build with `LandLock` and `LandClient.ground`.
 - Gaps: preview GPU path unused (sphere noise = `JAVA` ops => CPU).
 
