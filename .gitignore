@@ -37,8 +37,3 @@ tools/*
 !tools/texpack.py
 !tools/slimpack.py
 !tools/slim_manifest.py
-
-# Golem harness client
-/versions/*/runs/
-/devtools/harness/.harness/
-/devtools/harness/run-spacecore/

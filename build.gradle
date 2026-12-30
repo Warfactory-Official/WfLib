@@ -215,7 +215,6 @@ neoForge {
             // Game tests: own directory; run/server.properties names the 5.5 GB benchmark world => hang.
             gameDirectory = rootProject.file(
                     project.hasProperty('labs') ? "${run_dir}-labs"
-                            : project.hasProperty('harness.spec') ? "${run_dir}-spacecore"
                             : project.hasProperty('withWarforge') ? "${run_dir}-warforge"
                             : delegate.name == 'gameTestServer' ? "${run_dir}-gametest" : run_dir)
             systemProperty 'forge.logging.markers', 'REGISTRIES'
@@ -433,8 +432,7 @@ dependencies {
     testImplementation(spaceCore) { transitive = false }
     if (!project.hasProperty('noSpaceCore') && !project.hasProperty('labs')) {
         localRuntime(spaceCore) { transitive = false }
-        // The Golem harness (devtools/harness) needs the build that listens to it.
-        localRuntime "github.golem-core:golemcore-neoforge:${golemcore_version}:${project.hasProperty('harness.spec') ? "${minecraft_version}-dev" : minecraft_version}"
+        localRuntime "github.golem-core:golemcore-neoforge:${golemcore_version}:${minecraft_version}"
         localRuntime "github.lamia-ui:lamiaui-neoforge:${lamiaui_version}:${minecraft_version}"
     }
 
@@ -677,8 +675,3 @@ tasks.register('physicsBench', JavaExec) {
 }
 
 apply from: "${repoRoot}/gradle/platform-boundary.gradle"
-
-// Launch capture for the Golem harness (-Pharness.spec=<file>); copied from Space Core.
-if (project.hasProperty('harness.spec')) {
-    apply from: rootProject.file('gradle/mod/harness-spec.gradle.kts')
-}
