@@ -25,6 +25,9 @@ final class WfSession implements AutoCloseable {
             double landPct, double riverPct, RoadRouter.Network roads, List<String> problems, long terrainMs,
             long evalMs, long totalMs) {}
 
+    /** The land alone, long before the figures and roads of its {@link Snapshot}. */
+    record Land(long gen, WfConfig cfg, WfLive live) {}
+
     private record Request(long gen, WfConfig cfg, int n) {}
 
     final WfBase base;
@@ -47,6 +50,7 @@ final class WfSession implements AutoCloseable {
     private RoadRouter.Network roads;
     private String roadKey = "";
 
+    volatile Land land;
     volatile Snapshot snapshot;
     volatile String error;
     volatile boolean busy;
@@ -77,7 +81,10 @@ final class WfSession implements AutoCloseable {
                 }
             }
             try {
-                snapshot = build(r);
+                Snapshot s = build(r);
+                if (s != null) {
+                    snapshot = s;
+                }
                 error = null;
             } catch (Throwable t) {
                 WorldSystem.LOGGER.error("wfworld preview build failed", t);
@@ -86,6 +93,8 @@ final class WfSession implements AutoCloseable {
         }
     }
 
+    /** Null once a newer request waits. */
+    @Nullable
     private Snapshot build(Request r) {
         long started = System.nanoTime();
         WfConfig cfg = r.cfg;
@@ -97,10 +106,17 @@ final class WfSession implements AutoCloseable {
             overview = null;
         }
         WfLive live = WfLive.build(base, cfg, terrain);
+        land = new Land(r.gen, cfg, live);
+        if (pending.get() != null) {
+            return null;
+        }
         String oKey = tKey + "|" + r.n;
         if (overview == null || !overviewKey.equals(oKey)) {
             overview = live.overview(r.n);
             overviewKey = oKey;
+        }
+        if (pending.get() != null) {
+            return null;
         }
         String rKey = WfLive.roadKey(cfg);
         if (roads == null || !roadKey.equals(rKey)) {

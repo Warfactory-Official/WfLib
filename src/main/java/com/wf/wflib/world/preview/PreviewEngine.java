@@ -1,5 +1,7 @@
 package com.wf.wflib.world.preview;
 
+import com.google.common.collect.MapMaker;
+
 import com.wf.wflib.world.WorldSystem;
 
 import com.mojang.serialization.MapCodec;
@@ -79,7 +81,8 @@ public final class PreviewEngine {
     private final Map<String, VmProgram> programs = new ConcurrentHashMap<>();
     private final List<Holder<Biome>> palette = new ArrayList<>();
     private final Map<Holder<Biome>, Integer> paletteIndex = new ConcurrentHashMap<>();
-    private final ThreadLocal<Worker> workers = new ThreadLocal<>();
+    /** By thread. No ThreadLocal: a worker holds its engine, and the pool's threads would hold every engine there was. */
+    private final Map<Thread, Worker> workers = new MapMaker().weakKeys().makeMap();
     @org.jetbrains.annotations.Nullable
     private final AllocationLayer allocation;
 
@@ -224,10 +227,10 @@ public final class PreviewEngine {
     }
 
     private Worker worker(VmProgram p) {
-        Worker w = workers.get();
+        Worker w = workers.get(Thread.currentThread());
         if (w == null || w.vm.p != p) {
             w = new Worker(p);
-            workers.set(w);
+            workers.put(Thread.currentThread(), w);
         }
         return w;
     }
