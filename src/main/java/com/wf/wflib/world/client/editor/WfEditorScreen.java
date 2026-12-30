@@ -178,6 +178,9 @@ public final class WfEditorScreen extends WorldPreviewScreen {
     /** Null on a flat world, or while nothing was built. */
     @Nullable
     private PlanetGlobe globe;
+    /** What the globe shows: newer than {@link #shown} while figures and roads are worked out. */
+    @Nullable
+    private WfSession.Land land;
     /** Planet: globe, else the six faces laid flat (chunk painting, profiles). */
     private boolean round = true;
     /** What the mouse button that went down on the globe turns; -1 none. */
@@ -235,6 +238,10 @@ public final class WfEditorScreen extends WorldPreviewScreen {
     // ---------- snapshot ----------
 
     private void poll() {
+        if (session.land != land) {
+            land = session.land;
+            showGlobe();
+        }
         WfSession.Snapshot s = session.snapshot;
         if (s == null || s == shown) {
             return;
@@ -2000,7 +2007,7 @@ public final class WfEditorScreen extends WorldPreviewScreen {
     // ---------- globe ----------
 
     private void showGlobe() {
-        WfSession.Snapshot s = shown;
+        WfSession.Land s = land;
         if (globe == null || s == null || !s.cfg().isPlanet()) {
             return;
         }
@@ -2008,8 +2015,8 @@ public final class WfEditorScreen extends WorldPreviewScreen {
         AllocationIndex index = live.allocation;
         PlanetGlobe.Amount marks = null;
         if (index != null) {
-            int rule = ruleOffset() + edit;
-            if ((view.equals("density") || view.equals("richness")) && edit >= 0 && rule < index.ruleCount()) {
+            int rule = index.ruleCount() - rules().size() + edit;
+            if ((view.equals("density") || view.equals("richness")) && edit >= 0 && rule >= 0 && rule < index.ruleCount()) {
                 int part = view.equals("density") ? 0 : 1;
                 marks = new LayerGlow(s.cfg().planet(), (x, z) -> index.rule(rule, x, z)[part]);
             } else if (view.equals("zone") && selZone != null && index.zoneNames().contains(selZone)) {

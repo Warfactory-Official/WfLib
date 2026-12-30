@@ -139,7 +139,8 @@ wfworld generator + editor, `wflib:warfactory` preset, rock layers (deeprock), r
 - Map reveal: 16-block samples (<= 45M), gaps unpainted; 12-thread host: 64-block picture 60 s, full 580 s.
 - `/wflib_preview planet`: land share, heights, steps over edges vs mid-face, road surface over edges, `wflib/planet.png`. Seed 1337: 52.8 % land (flat 48.7 %), top y392 (y367), edge steps mean 0.31 vs 0.39 mid-face; 64 chunks 11.5 s vs flat 10 s.
 - Editor preview (ruling, user): Space Core's globe. `world.api.client.PlanetGlobe` (seam) <- `SpaceCoreGlobe` <- `LandClient.ground()`; samples `WarfactoryPlanetGenerator.preview`, not preview tiles. View `real` = block colours; density / richness / zone lit up as marks. Screen place -> direction -> `PlanetShape.column`, so placing, inspector, shift-click work as on the flat map. "Globe" off = six faces laid flat, for chunk paint and profiles. Tracks hidden above 60 blocks a pixel.
-- Client check: `devtools/harness` (Golem harness), scenarios `WarfactoryPlanet` (create, reopen), `WarfactoryGlobe` (preview; makes no world). Dev runs have Space Core (`-PnoSpaceCore` = without; never in `-Plabs`).
+- A changed setting: land first (`WfSession.Land` -> globe, ~3 s), then figures and roads (`Snapshot`, 15-60 s, 12 threads); a newer change drops what is left of the older. `river_width` shows in "classes" only, unless `river_injectors`.
+- Client check: `devtools/harness` (Golem harness), scenarios `WarfactoryPlanet` (create, reopen), `WarfactoryGlobe` (preview; makes no world), `WarfactorySettings` (`OF=<sliders> TO=<0..1>`: each changes the globe). Dev runs have Space Core (`-PnoSpaceCore` = without; never in `-Plabs`).
 - Space Core <= the snapshot of 2026-12-29 crashes here (`TerrainText`) and can hang at cube edges with Lithium; needs the build with `LandLock` and `LandClient.ground`.
 - Gaps: preview GPU path unused (sphere noise = `JAVA` ops => CPU).
 
