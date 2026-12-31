@@ -1,5 +1,7 @@
 package com.wf.wflib.drone.api;
 
+import com.wf.wflib.core.api.EdgeCrosser;
+import com.wf.wflib.core.api.Turn;
 import com.wf.wflib.recon.api.ReconOwners;
 import com.wf.wflib.build.api.BuildPilot;
 import com.wf.wflib.build.api.WorkBases;
@@ -63,7 +65,7 @@ import com.wf.wflib.work.api.WorkData;
 import com.wf.wflib.platform.nbt.Nbt;
 
 /** An autonomous rotor drone. */
-public class DroneEntity extends Entity implements OBBEntity, InterceptTarget, ControllableDrone, DetachedBodyHost {
+public class DroneEntity extends Entity implements OBBEntity, InterceptTarget, ControllableDrone, DetachedBodyHost, EdgeCrosser {
 
     /**
      * Ticks a released payload flies before self-detonating, so one dropped over a void still goes off.
@@ -216,6 +218,12 @@ public class DroneEntity extends Entity implements OBBEntity, InterceptTarget, C
     @Override
     public Entity asEntity() {
         return this;
+    }
+
+    @Override
+    public void crossed(Turn turn) {
+        this.route.crossed(turn);
+        this.flight.setAttitude(this.flight.getAttitude().turned(turn));
     }
 
     @Override

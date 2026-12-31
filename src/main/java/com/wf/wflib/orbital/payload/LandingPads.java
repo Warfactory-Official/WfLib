@@ -1,5 +1,6 @@
 package com.wf.wflib.orbital.payload;
 
+import com.wf.wflib.core.api.Ground;
 import com.wf.wflib.recon.api.ReconNet;
 import com.wf.wflib.recon.api.GridNode;
 import com.wf.wflib.recon.api.ReconGrid;
@@ -22,13 +23,12 @@ public final class LandingPads {
         }
         Vec3 best = null;
         double bestSq = range * range;
+        Ground ground = Ground.of(level);
         for (GridNode node : grid.nodes()) {
             if (!LABEL.equals(node.label()) || !node.online()) {
                 continue;
             }
-            double dx = node.pos().getX() + 0.5 - x;
-            double dz = node.pos().getZ() + 0.5 - z;
-            double distSq = dx * dx + dz * dz;
+            double distSq = ground.horizontalSq(x, z, node.pos().getX() + 0.5, node.pos().getZ() + 0.5);
             if (distSq <= bestSq) {
                 bestSq = distSq;
                 best = new Vec3(node.pos().getX() + 0.5, node.pos().getY() + 1.0, node.pos().getZ() + 0.5);

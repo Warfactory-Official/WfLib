@@ -1,5 +1,6 @@
 package com.wf.wflib.cam.api;
 
+import com.wf.wflib.core.api.Ground;
 import com.wf.wflib.cam.CamConfig;
 import com.wf.wflib.stream.api.DetachedBodyHost;
 import com.wf.wflib.recon.api.Band;
@@ -37,7 +38,7 @@ public final class Datalink {
      */
     public static float quality(ServerLevel level, CameraSpec spec, Vec3 operator, Vec3 body, @Nullable UUID side) {
         double scale = CamConfig.get().linkRangeScale();
-        float direct = spec.linkAt(operator.distanceTo(body) / scale) * Interference.factorAt(level, Band.RADAR, operator)
+        float direct = spec.linkAt(Ground.of(level).distance(operator, body) / scale) * Interference.factorAt(level, Band.RADAR, operator)
                 * Interference.factorAt(level, Band.RADAR, body);
         return direct >= STRONG ? direct
                 : Math.max(direct, ReconLink.route(level, side, operator, body, spec.downlinkRange() * scale));

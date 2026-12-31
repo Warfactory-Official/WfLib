@@ -1,5 +1,6 @@
 package com.wf.wflib.drone.api;
 
+import com.wf.wflib.core.api.Ground;
 import com.wf.wflib.cam.api.CameraChannels;
 import com.wf.wflib.cam.api.CameraNet;
 import com.wf.wflib.cam.api.CameraSpec;
@@ -132,7 +133,7 @@ public final class PdaDrones {
                 : remote != null ? remote.status() : "ONLINE";
         DroneTask task = body == null ? null : body.orders().getProgram().current();
         Vec3 operator = Datalink.operatorAt(player);
-        double distance = operator.distanceTo(e.position());
+        double distance = Ground.of(level).distance(operator, e.position());
         CameraSpec spec = CameraNet.specOf(e);
         String refusal = remote == null ? "no manual control" : Datalink.jammed(level, e) ? "jammed"
                 : remote.connectRefusal(player);

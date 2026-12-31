@@ -1,5 +1,6 @@
 package com.wf.wflib.drone.api;
 
+import com.wf.wflib.core.api.Turn;
 import net.minecraft.world.phys.Vec3;
 
 /**
@@ -23,6 +24,11 @@ public record SquadAnchor(Vec3 pos, Vec3 velocity, Vec3 acceleration, float yaw,
      */
     public static SquadAnchor on(DroneSnapshot drone) {
         return new SquadAnchor(drone.pos(), drone.velocity(), Vec3.ZERO, drone.yaw(), 0.0f);
+    }
+
+    public SquadAnchor turned(Turn turn) {
+        return turn.isNone() ? this : new SquadAnchor(turn.point(pos), turn.direction(velocity),
+                turn.direction(acceleration), turn.heading(yaw), yawRate);
     }
 
     /**

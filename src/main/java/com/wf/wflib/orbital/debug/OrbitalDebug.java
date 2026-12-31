@@ -1,5 +1,6 @@
 package com.wf.wflib.orbital.debug;
 
+import com.wf.wflib.core.api.Ground;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.suggestion.Suggestions;
 import com.mojang.brigadier.suggestion.SuggestionsBuilder;
@@ -225,7 +226,7 @@ public final class OrbitalDebug {
         long when = level.getGameTime() + offset;
         Vec3 at = bird.parked()
                 ? new Vec3(bird.parkX(), bird.elements().altitude(), bird.parkZ())
-                : bird.elements().at(when);
+                : bird.elements().at(Ground.of(level), when);
         source.sendSuccess(() -> Component.literal(String.format(Locale.ROOT,
                 "%s at t%+d (%.1fs): %.0f,%.0f alt %.0f, pass %d%s",
                 callsign, offset, offset / 20.0, at.x, at.z, at.y, bird.elements().passAt(when),
@@ -253,7 +254,7 @@ public final class OrbitalDebug {
             return 0;
         }
         for (TrackedObject object : book) {
-            Vec3 guess = object.positionAt(now);
+            Vec3 guess = object.positionAt(Ground.of(source.getLevel()), now);
             source.sendSuccess(() -> Component.literal(String.format(Locale.ROOT,
                             "  %06X  %d pass(es), last seen %ds ago, propagated to %.0f,%.0f alt %.0f%s",
                             object.designator(), object.observations(), object.age(now) / 20L,

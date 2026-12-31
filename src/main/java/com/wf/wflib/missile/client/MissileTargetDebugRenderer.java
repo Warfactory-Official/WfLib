@@ -1,5 +1,6 @@
 package com.wf.wflib.missile.client;
 
+import com.wf.wflib.core.api.Ground;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.wf.wflib.missile.api.MissileEntity;
@@ -52,6 +53,7 @@ public final class MissileTargetDebugRenderer {
         }
 
         Vec3 cam = event.getCamera().getPosition();
+        Ground ground = Ground.of(mc.level);
         float partialTick = event.getPartialTick().getGameTimeDeltaPartialTick(false);
         PoseStack pose = event.getPoseStack();
         pose.pushPose();
@@ -71,6 +73,7 @@ public final class MissileTargetDebugRenderer {
             if (target == null || (target.x == 0.0 && target.y == 0.0 && target.z == 0.0)) {
                 continue; // unset / default
             }
+            target = ground.seen(cam, target);
 
             double bx = Math.floor(target.x);
             double by = Math.floor(target.y);
@@ -80,7 +83,7 @@ public final class MissileTargetDebugRenderer {
                     0.15F, 1.0F, 0.2F, 1.0F);
 
             // Line from the missile to its aim point: pairs each box with its missile and shows the aim vector.
-            Vec3 mp = e.getPosition(partialTick);
+            Vec3 mp = ground.seen(cam, e.getPosition(partialTick));
             line(pose, consumer, mp.x, mp.y, mp.z, target.x, target.y, target.z, 0.15F, 1.0F, 0.2F, 0.5F);
         }
 

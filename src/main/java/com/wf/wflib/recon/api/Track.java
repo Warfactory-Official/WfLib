@@ -1,5 +1,7 @@
 package com.wf.wflib.recon.api;
 
+import com.wf.wflib.core.api.Turn;
+import com.wf.wflib.core.api.Ground;
 
 /**
  * A thing the network believes is out there: where it is, where it is going, how sure it is, and how wrong it might
@@ -72,6 +74,13 @@ public record Track(TrackId id, double x, double y, double z,
             return 0.0;
         }
         return (vx * dx + vy * dy + vz * dz) / d;
+    }
+
+    /** This track in the coordinates of someone at (fromX, fromZ): range, bearing, closure and lead work on it. */
+    public Track seenFrom(Ground ground, double fromX, double fromZ) {
+        Turn t = ground.view(fromX, fromZ, x, z);
+        return t.isNone() ? this : new Track(id, t.x(x, z), y, t.z(x, z), t.directionX(vx, vz), vy, t.directionZ(vx, vz),
+                errorRadius, quality, guess, confidence, countEstimate, iff, bandMask, hops, lastSeenTick);
     }
 
     public double distanceSqTo(double px, double py, double pz) {

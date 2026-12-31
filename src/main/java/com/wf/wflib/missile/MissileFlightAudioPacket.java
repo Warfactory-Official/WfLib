@@ -1,5 +1,6 @@
 package com.wf.wflib.missile;
 
+import com.wf.wflib.core.api.Turn;
 import com.wf.wflib.missile.api.MissileEntity;
 import com.wf.wflib.missile.api.MissileContent;
 import com.wf.wflib.missile.api.SimMissile;
@@ -59,6 +60,11 @@ public record MissileFlightAudioPacket(UUID id, double x, double y, double z,
                 buf.readResourceLocation(), buf.readFloat(), buf.readFloat(), buf.readFloat());
     }
 
+    private MissileFlightAudioPacket seen(Turn t) {
+        return t.isNone() ? this : new MissileFlightAudioPacket(id, t.x(x, z), y, t.z(x, z),
+                (float) t.directionX(vx, vz), vy, (float) t.directionZ(vx, vz), sound, range, basePitch, speedPitch);
+    }
+
     /** Broadcast a live missile entity's flight audio to players within its range. Server only. */
     public static void broadcastEntity(MissileEntity m) {
         if (m.level().isClientSide) {
@@ -72,7 +78,7 @@ public record MissileFlightAudioPacket(UUID id, double x, double y, double z,
                 (float) v.x, (float) v.y, (float) v.z,
                 sound.getLocation(), (float) range,
                 m.getFlightSoundBasePitch(), (float) m.getFlightSoundSpeedPitch());
-        WFNetwork.sendToAllAround(m.level(), m.getX(), m.getY(), m.getZ(), range, p);
+        WFNetwork.sendToAllSeeing(m.level(), m.getX(), m.getY(), m.getZ(), range, p::seen);
     }
 
     /** Broadcast an off-world simulated missile's flight audio to players within its range. {@code vel} is
@@ -84,6 +90,6 @@ public record MissileFlightAudioPacket(UUID id, double x, double y, double z,
                 (float) vel.x, (float) vel.y, (float) vel.z,
                 sound, (float) sm.flightSoundRange,
                 sm.flightSoundBasePitch, (float) sm.flightSoundSpeedPitch);
-        WFNetwork.sendToAllAround(level, sm.pos.x, sm.pos.y, sm.pos.z, sm.flightSoundRange, p);
+        WFNetwork.sendToAllSeeing(level, sm.pos.x, sm.pos.y, sm.pos.z, sm.flightSoundRange, p::seen);
     }
 }

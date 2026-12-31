@@ -1,5 +1,7 @@
 package com.wf.wflib.drone.nav;
 
+import com.wf.wflib.core.api.Ground;
+import com.wf.wflib.core.api.Turn;
 import com.wf.wflib.core.api.WorldThread;
 import net.minecraft.core.SectionPos;
 import net.minecraft.resources.ResourceKey;
@@ -60,7 +62,8 @@ public final class TerrainCache {
     }
 
     /**
-     * Condense the terrain around a route into a field the planner can take away with it.
+     * Condense the terrain around a route, in the coordinates of {@code from}, into a field the planner can take away
+     * with it.
      *
      * @param from where the drone is
      * @param to where it is going; the field is boxed around the segment
@@ -90,13 +93,17 @@ public final class TerrainCache {
         originX = shiftToCover(originX, width, from.x);
         originZ = shiftToCover(originZ, depth, from.z);
 
+        Ground ground = Ground.of(level);
+        boolean plain = ground.leaving(from.x, from.z, originX, originZ).isNone()
+                && ground.leaving(from.x, from.z, originX + width * CELL, originZ + depth * CELL).isNone();
         short[] tops = new short[width * depth];
         int fallbackTop = (int) Math.floor(fallback);
         for (int cz = 0; cz < depth; cz++) {
             int worldZ = originZ + cz * CELL;
             for (int cx = 0; cx < width; cx++) {
                 int worldX = originX + cx * CELL;
-                tops[cz * width + cx] = cellTop(level, worldX, worldZ);
+                tops[cz * width + cx] = plain ? cellTop(level, worldX, worldZ)
+                        : cellTop(level, ground, from, worldX + CELL * 0.5, worldZ + CELL * 0.5);
             }
         }
         return new TerrainField(originX, originZ, CELL, width, depth, tops, fallbackTop);
@@ -105,11 +112,12 @@ public final class TerrainCache {
     /**
      * Single-cell lookup, for the per-tick look-ahead that does not need a whole field.
      *
+     * @param from whose coordinates the position is in
      * @param fallback height to report where the column is not loaded
      * @return the highest ground in the cell containing this position
      */
-    public int topAt(ServerLevel level, double worldX, double worldZ, int fallback) {
-        short top = cellTop(level, (int) Math.floor(worldX), (int) Math.floor(worldZ));
+    public int topAt(ServerLevel level, Vec3 from, double x, double z, int fallback) {
+        short top = cellTop(level, Ground.of(level), from, x, z);
         return top == TerrainField.UNKNOWN ? fallback : top;
     }
 
@@ -126,6 +134,11 @@ public final class TerrainCache {
             return Math.floorDiv(point - span + CELL, CELL) * CELL;
         }
         return origin;
+    }
+
+    private short cellTop(ServerLevel level, Ground ground, Vec3 from, double x, double z) {
+        Turn there = ground.leaving(from.x, from.z, x, z);
+        return cellTop(level, (int) Math.floor(there.x(x, z)), (int) Math.floor(there.z(x, z)));
     }
 
     /**

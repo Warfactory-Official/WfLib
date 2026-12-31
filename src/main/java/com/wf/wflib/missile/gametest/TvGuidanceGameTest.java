@@ -26,6 +26,7 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 import java.util.Locale;
 import java.util.UUID;
+import com.wf.wflib.core.api.Turn;
 import com.wf.wflib.core.api.WFLib;
 import com.wf.wflib.pda.api.PdaContent;
 import net.minecraft.world.item.ItemStack;
@@ -62,6 +63,43 @@ public class TvGuidanceGameTest {
                         helper.fail(String.format(Locale.ROOT,
                                 "ordered +Z off a +X launch; after 25 ticks heading is %.2f %.2f %.2f",
                                 heading.x, heading.y, heading.z));
+                    }
+                })
+                .thenSucceed();
+    }
+
+    @GameTest(templateNamespace = WFLib.MODID, template = TEMPLATE, timeoutTicks = 120)
+    public static void ordersGivenBeforeAnEdgeStillSteerPastIt(GameTestHelper helper) {
+        Lane lane = new Lane(helper, 5);
+        FakePlayer operator = operator(lane, 7);
+        MissileEntity missile = lane.launch(operator.getUUID());
+        Turn turn = new Turn(0, -1, 1, 0, 0.0, 0.0);
+        Vec3[] heading = new Vec3[3];
+        take(operator, missile, NORTH_OFF_AXIS, 0.0f);
+        helper.startSequence()
+                .thenIdle(25)
+                .thenExecute(() -> {
+                    missile.setDeltaMovement(turn.direction(missile.getDeltaMovement()));
+                    missile.setYRot(missile.getYRot() + turn.yaw());
+                    missile.crossed(turn);
+                })
+                .thenIdle(10)
+                .thenExecute(() -> {
+                    heading[0] = missile.getDeltaMovement().normalize();
+                    take(operator, missile, NORTH_OFF_AXIS + turn.yaw(), 0.0f);
+                })
+                .thenIdle(5)
+                .thenExecute(() -> {
+                    heading[1] = missile.getDeltaMovement().normalize();
+                    take(operator, missile, NORTH_OFF_AXIS, 0.0f);
+                })
+                .thenIdle(25)
+                .thenExecute(() -> {
+                    heading[2] = missile.getDeltaMovement().normalize();
+                    lane.close(missile);
+                    if (heading[0].x > -0.97 || heading[1].x > -0.97 || heading[2].z < 0.97) {
+                        helper.fail("old order past the edge " + heading[0] + ", the same order turned " + heading[1]
+                                + ", a new one back to +Z " + heading[2]);
                     }
                 })
                 .thenSucceed();

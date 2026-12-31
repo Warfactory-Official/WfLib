@@ -1,5 +1,7 @@
 package com.wf.wflib.recon.api;
 
+import com.wf.wflib.core.api.Turn;
+import com.wf.wflib.core.api.Ground;
 import net.minecraft.nbt.CompoundTag;
 import com.wf.wflib.platform.nbt.Nbt;
 
@@ -49,6 +51,13 @@ public record SeismicFix(long eventId, double x, double y, double z, double posi
 
     private double yieldOf(double e) {
         return band == Band.SONAR ? SeismicEvents.powerOfWater(e) : SeismicEvents.powerOf(e);
+    }
+
+    /** This fix in the coordinates of someone at (fromX, fromZ): range and bearing work on it. */
+    public SeismicFix seenFrom(Ground ground, double fromX, double fromZ) {
+        Turn t = ground.view(fromX, fromZ, x, z);
+        return t.isNone() ? this : new SeismicFix(eventId, t.x(x, z), y, t.z(x, z), positionError, energy, energyError,
+                stations, band, subsurface, gameTime);
     }
 
     public double rangeFrom(double px, double py, double pz) {

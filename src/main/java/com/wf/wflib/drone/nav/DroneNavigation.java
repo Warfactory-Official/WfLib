@@ -94,7 +94,7 @@ public final class DroneNavigation {
                                           double climbRate, double groundBelow) {
         TerrainCache cache = TerrainCache.get(level);
         int fallback = (int) Math.floor(groundBelow);
-        double required = cache.topAt(level, pos.x, pos.z, fallback) + TerrainGuard.MIN_CLEARANCE;
+        double required = cache.topAt(level, pos, pos.x, pos.z, fallback) + TerrainGuard.MIN_CLEARANCE;
 
         double speed = Math.sqrt(velocity.x * velocity.x + velocity.z * velocity.z);
         if (speed < 1.0E-3 || climbRate <= 1.0E-6 || planningSpeed <= 1.0E-6) {
@@ -104,7 +104,7 @@ public final class DroneNavigation {
         double dirX = velocity.x / speed;
         double dirZ = velocity.z / speed;
         for (double d = TerrainCache.CELL; d <= distance; d += TerrainCache.CELL) {
-            int top = cache.topAt(level, pos.x + dirX * d, pos.z + dirZ * d, fallback);
+            int top = cache.topAt(level, pos, pos.x + dirX * d, pos.z + dirZ * d, fallback);
             double climbAvailable = climbRate * (d / planningSpeed);
             required = Math.max(required, top + TerrainGuard.MIN_CLEARANCE - climbAvailable);
         }

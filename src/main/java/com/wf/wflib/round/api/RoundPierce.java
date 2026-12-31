@@ -1,5 +1,6 @@
 package com.wf.wflib.round.api;
 
+import com.wf.wflib.core.api.Turn;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.phys.Vec3;
@@ -21,5 +22,15 @@ public record RoundPierce(long key, long block, double x, double y, double z, Di
 
     public Vec3 point() {
         return new Vec3(this.px, this.py, this.pz);
+    }
+
+    RoundPierce seen(Turn t) {
+        return t.isNone() ? this : new RoundPierce(this.key, block(t, this.block), t.x(this.x, this.z), this.y,
+                t.z(this.x, this.z), Direction.getNearest(t.direction(Vec3.atLowerCornerOf(this.face.getNormal()))),
+                t.x(this.px, this.pz), this.py, t.z(this.px, this.pz), this.exited);
+    }
+
+    static long block(Turn t, long block) {
+        return BlockPos.containing(t.point(BlockPos.of(block).getCenter())).asLong();
     }
 }

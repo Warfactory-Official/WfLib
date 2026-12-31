@@ -1,5 +1,6 @@
 package com.wf.wflib.drone.api;
 
+import com.wf.wflib.core.api.Ground;
 import com.mojang.logging.LogUtils;
 import com.wf.wflib.missile.api.WFEventType;
 import com.wf.wflib.core.api.ViewRange;
@@ -129,7 +130,7 @@ public final class SimDroneManager implements SimKind<SimDrone> {
             return false;
         }
         Vec3 pos = drone.position();
-        if (horizontalDistance(pos, waypoint(drone)) <= WAYPOINT_ONLOAD_RANGE + ONLOAD_MARGIN) {
+        if (horizontalDistance(level, pos, waypoint(drone)) <= WAYPOINT_ONLOAD_RANGE + ONLOAD_MARGIN) {
             return false;
         }
         return !nearWatcher(level, pos, ViewRange.blocks());
@@ -140,7 +141,7 @@ public final class SimDroneManager implements SimKind<SimDrone> {
         List<SimDrone> all = new ArrayList<>(registry.view());
         for (SimDrone sd : all) {
             boolean travelling = sd.state == DroneState.TRANSIT || sd.state == DroneState.EXFIL;
-            boolean nearWaypoint = horizontalDistance(sd.pos, waypoint(sd)) <= WAYPOINT_ONLOAD_RANGE;
+            boolean nearWaypoint = horizontalDistance(level, sd.pos, waypoint(sd)) <= WAYPOINT_ONLOAD_RANGE;
             boolean watched = nearWatcher(level, sd.pos, ViewRange.blocks() - ONLOAD_MARGIN);
             if (travelling && !nearWaypoint && !watched) {
                 continue;
@@ -203,9 +204,10 @@ public final class SimDroneManager implements SimKind<SimDrone> {
      * @return true if a player is close enough that the drone should be a real, visible entity.
      */
     private static boolean nearWatcher(ServerLevel level, Vec3 pos, double range) {
+        Ground ground = Ground.of(level);
         double r2 = range * range;
         for (ServerPlayer player : level.players()) {
-            if (player.position().distanceToSqr(pos) <= r2) {
+            if (ground.distanceSq(pos, player.position()) <= r2) {
                 return true;
             }
         }
@@ -229,10 +231,8 @@ public final class SimDroneManager implements SimKind<SimDrone> {
         return waypoint(sd.state, sd.destination, sd.exfil);
     }
 
-    private static double horizontalDistance(Vec3 a, Vec3 b) {
-        double dx = b.x - a.x;
-        double dz = b.z - a.z;
-        return Math.sqrt(dx * dx + dz * dz);
+    private static double horizontalDistance(ServerLevel level, Vec3 a, Vec3 b) {
+        return Math.sqrt(Ground.of(level).horizontalSq(a.x, a.z, b.x, b.z));
     }
 
 }

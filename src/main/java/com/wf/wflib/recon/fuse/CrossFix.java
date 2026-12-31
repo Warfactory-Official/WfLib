@@ -1,5 +1,6 @@
 package com.wf.wflib.recon.fuse;
 
+import com.wf.wflib.core.api.Ground;
 import com.wf.wflib.core.api.WorldThread;
 import com.wf.wflib.recon.api.Band;
 import com.wf.wflib.recon.api.ContactClass;
@@ -27,7 +28,7 @@ public final class CrossFix {
      * @param plots every plot every sensor formed this pass, already merged within each sensor
      * @return one plot per believed target, each the intersection of everything that saw it
      */
-    public static List<Plot> fuse(List<Plot> plots) {
+    public static List<Plot> fuse(Ground ground, List<Plot> plots) {
         WorldThread.assertOff("recon cross fix");
         if (plots.size() < 2) {
             return plots;
@@ -40,7 +41,7 @@ public final class CrossFix {
             Plot plot = ordered.get(i);
             List<Plot> into = null;
             for (int j = 0; j < clusters.size(); j++) {
-                if (associates(clusters.get(j).get(0), plot)) {
+                if (associates(ground, clusters.get(j).get(0), plot)) {
                     into = clusters.get(j);
                     break;
                 }
@@ -57,7 +58,7 @@ public final class CrossFix {
         List<Plot> out = new ArrayList<>(clusters.size());
         for (int i = 0; i < clusters.size(); i++) {
             List<Plot> cluster = clusters.get(i);
-            out.add(cluster.size() == 1 ? cluster.get(0) : solve(cluster));
+            out.add(cluster.size() == 1 ? cluster.get(0) : solve(ground, cluster));
         }
         return out;
     }
@@ -67,12 +68,10 @@ public final class CrossFix {
      *      costs a duplicate track, which the tracker then has to carry and a turret may shoot at twice, whereas a
      *      wrong one costs a fix pulled between two targets that the next sweep corrects.
      */
-    private static boolean associates(Plot a, Plot b) {
+    private static boolean associates(Ground ground, Plot a, Plot b) {
         double gate = a.errorRadius() + b.errorRadius() + MIN_GATE;
-        double dx = a.x() - b.x();
         double dy = a.y() - b.y();
-        double dz = a.z() - b.z();
-        return dx * dx + dy * dy + dz * dz <= gate * gate;
+        return ground.horizontalSq(a.x(), a.z(), b.x(), b.z()) + dy * dy <= gate * gate;
     }
 
     /**
@@ -83,8 +82,22 @@ public final class CrossFix {
      *      a legitimate (and deliberately poor) fix, and dressing it up as anything else would hide the exact
      *      thing an array is built to fix.
      */
-    public static Plot intersect(List<Plot> cluster) {
-        return cluster.size() == 1 ? cluster.get(0) : solve(cluster);
+    public static Plot intersect(Ground ground, List<Plot> cluster) {
+        return cluster.size() == 1 ? cluster.get(0) : solve(ground, cluster);
+    }
+
+    private static Plot solve(Ground ground, List<Plot> cluster) {
+        if (ground.flat()) {
+            return solve(cluster);
+        }
+        Plot lead = cluster.get(0);
+        List<Plot> seen = new ArrayList<>(cluster.size());
+        for (int i = 0; i < cluster.size(); i++) {
+            Plot plot = cluster.get(i);
+            seen.add(plot.turned(ground.view(lead.x(), lead.z(), plot.x(), plot.z())));
+        }
+        Plot fix = solve(seen);
+        return fix.turned(ground.leaving(lead.x(), lead.z(), fix.x(), fix.z()));
     }
 
     /**

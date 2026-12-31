@@ -1,9 +1,11 @@
 package com.wf.wflib.recon.api;
 
+import com.wf.wflib.core.api.Ground;
 import com.wf.wflib.compat.api.WarforgeCompat;
 import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.level.Level;
 
 import org.jetbrains.annotations.Nullable;
@@ -72,13 +74,15 @@ public final class HubIndex {
         UUID side = ReconOwners.owningAt(level, pos);
         double reach = Math.min(within, ReconConfig.get().hubSearch());
         double bestSq = reach * reach;
+        Ground ground = Ground.of(level);
+        Vec3 here = Vec3.atCenterOf(pos);
         for (Iterator<Map.Entry<Long, Entry>> it = hubs.entrySet().iterator(); it.hasNext(); ) {
             Entry entry = it.next().getValue();
             if (now - entry.stamp > HUB_TIMEOUT) {
                 it.remove();
                 continue;
             }
-            double distSq = entry.pos.distSqr(pos);
+            double distSq = ground.distanceSq(here, Vec3.atCenterOf(entry.pos));
             if (distSq <= bestSq && (side == null || entry.owner == null || entry.netId == fallback
                     || WarforgeCompat.areFactionsAllied(side, entry.owner))) {
                 bestSq = distSq;

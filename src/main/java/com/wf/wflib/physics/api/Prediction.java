@@ -1,5 +1,6 @@
 package com.wf.wflib.physics.api;
 
+import com.wf.wflib.core.api.Turn;
 import com.wf.wflib.physics.predict.PredictionAcks;
 
 import java.nio.ByteBuffer;
@@ -92,6 +93,21 @@ public final class Prediction<I> {
         if (latest >= 0 && seqs[latest & (HISTORY - 1)] == latest) {
             body.restoreSnapshot(states[latest & (HISTORY - 1)]);
         }
+    }
+
+    /** Body went over an edge of the ground: what may still be compared or replayed goes along. Body state kept. */
+    public void crossed(Predictable<I> body, Turn turn) {
+        byte[] now = body.snapshot();
+        for (int seq = Math.max(ack, latest - HISTORY + 1); seq >= 0 && seq <= latest; seq++) {
+            int slot = seq & (HISTORY - 1);
+            if (seqs[slot] == seq && states[slot] != null) {
+                states[slot] = body.turnSnapshot(states[slot], turn);
+            }
+        }
+        if (ackState != null) {
+            ackState = body.turnSnapshot(ackState, turn);
+        }
+        body.restoreSnapshot(now);
     }
 
     private void reconcile(Predictable<I> body) {

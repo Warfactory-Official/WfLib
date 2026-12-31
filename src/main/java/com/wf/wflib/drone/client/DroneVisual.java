@@ -1,5 +1,7 @@
 package com.wf.wflib.drone.client;
 
+import com.wf.wflib.core.api.Turn;
+import com.wf.wflib.core.api.Ground;
 import com.wf.gemrender.gltf.GemRenderGltfModel;
 import com.wf.gemrender.gltf.GltfAnimation;
 import com.wf.gemrender.render.GemRenderInstance;
@@ -182,6 +184,13 @@ public class DroneVisual extends AbstractEntityVisual<DroneEntity> implements Dy
             curY = entity.getY();
             curZ = entity.getZ();
             curYaw = entity.headingRadians();
+            Turn turn = Ground.of(entity.level()).view(curX, curZ, prevX, prevZ);
+            if (!turn.isNone()) {
+                double x = prevX;
+                prevX = turn.x(x, prevZ);
+                prevZ = turn.z(x, prevZ);
+                prevYaw = turn.heading(prevYaw);
+            }
             lastPosTick = entity.tickCount;
         }
 

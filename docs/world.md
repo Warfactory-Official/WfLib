@@ -153,6 +153,15 @@ wfworld generator + editor, `wflib:warfactory` preset, rock layers (deeprock), r
 - Space Core <= the snapshot of 2026-12-29 crashes here (`TerrainText`) and can hang at cube edges with Lithium; needs the build with `LandLock` and `LandClient.ground`.
 - Gaps: preview GPU path unused (sphere noise = `JAVA` ops => CPU).
 
+### Over face edges (`core.api.Ground`)
+- New distance, bearing, aim or box search: through `Ground`, or it breaks only within reach of an edge.
+- Stored approach direction = target's coordinates. Client copies of rounds: receiver's coordinates.
+- Near a cube corner (270 deg of ground) the shortest way to a point behind the aim need not pass the aim => `SimMissile.overshoot`.
+- Checked: arithmetic + quarter turns on flat worlds. TODO: in game on a planet once Space Core with `LandLock` is out.
+- TODO, needs Space Core: hook to leave players, mobs, items on a moving deck alone at an edge; until then they cross by themselves.
+- TODO: collisions and hits between bodies on two sides of an edge; hulls and trains over ~64 blocks (apron 32); rails over edges; coupling over an edge; landing on a ship in other coordinates; drone push-apart; map lines (routes, fire missions, trails) over an edge; security camera tracking.
+- Untested: Tessellate.
+
 ## Dedicated server, new world
 - `level-type=wflib\:warfactory` or `wflib\:warfactory_planet` in `server.properties`, no generated pack selected => default pack generated at `level-seed` on first start.
 - Generation failure stops the start: a server must not come up on stock terrain.

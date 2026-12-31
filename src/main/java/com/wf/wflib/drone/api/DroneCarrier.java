@@ -1,5 +1,6 @@
 package com.wf.wflib.drone.api;
 
+import net.minecraft.world.phys.Vec3;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 
@@ -40,8 +41,11 @@ public interface DroneCarrier {
      */
     boolean carrierAlive();
 
+    Vec3 position();
+
     /**
-     * Capture this drone's state for the planner, sampling anything it needs from the world <em>now</em>.
+     * Capture this drone's state for the planner, sampling anything it needs from the world <em>now</em>. Places it is
+     * going to as the level has them ({@link DroneSnapshot#unfolded}); its route and terrain in its own coordinates.
      */
     DroneSnapshot snapshot(ServerLevel level, long gameTime);
 
@@ -55,7 +59,7 @@ public interface DroneCarrier {
      */
     void coast(ServerLevel level);
 
-    /** Adopt a route from a background search. */
+    /** Adopt a route from a background search, in this drone's own coordinates. */
     default void adoptPath(DronePath path) {
     }
 }

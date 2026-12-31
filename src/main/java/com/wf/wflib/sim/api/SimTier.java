@@ -1,5 +1,6 @@
 package com.wf.wflib.sim.api;
 
+import com.wf.wflib.core.api.Ground;
 import com.mojang.logging.LogUtils;
 import com.wf.wflib.core.api.WorldThread;
 import net.minecraft.nbt.CompoundTag;
@@ -27,6 +28,7 @@ public final class SimTier<R> {
 
     private final SimKind<R> kind;
     private final SimWorld world;
+    private Ground ground = Ground.FLAT;
     private final List<R> records = new ArrayList<>();
     private final List<R> inbox = new ArrayList<>();
     /** Kind-owned persistent extras (id counters...). */
@@ -44,6 +46,16 @@ public final class SimTier<R> {
 
     public ResourceKey<Level> dimension() {
         return this.world.dimension();
+    }
+
+    /** The level's, for {@link SimKind#advance}. */
+    public Ground ground() {
+        return this.ground;
+    }
+
+    /** Scheduler only. */
+    public void ground(Ground ground) {
+        this.ground = ground;
     }
 
     public SimKind<R> kind() {

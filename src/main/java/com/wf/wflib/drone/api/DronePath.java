@@ -1,5 +1,6 @@
 package com.wf.wflib.drone.api;
 
+import com.wf.wflib.core.api.Turn;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 
@@ -34,6 +35,11 @@ public record DronePath(List<Vec3> waypoints, Vec3 goal, long createdAt, boolean
      * How close to the end of a partial route counts as having used it up.
      */
     public static final double END_OF_LEG = 24.0;
+
+    public DronePath turned(Turn turn) {
+        return turn.isNone() ? this
+                : new DronePath(waypoints.stream().map(turn::point).toList(), turn.point(goal), createdAt, partial);
+    }
 
     public boolean isEmpty() {
         return waypoints.isEmpty();

@@ -1,5 +1,6 @@
 package com.wf.wflib.orbital.api;
 
+import com.wf.wflib.core.api.Ground;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.phys.Vec3;
 import com.wf.wflib.platform.nbt.Nbt;
@@ -9,7 +10,7 @@ import com.wf.wflib.platform.nbt.Nbt;
  *
  * @param designator a catalogue number for the object. Deliberately not the target's own {@link SatId}: you
  *      do not learn a thing's name by watching it fly over.
- * @param estimate the elements as last observed. Propagate with {@link OrbitElements#at(long)}.
+ * @param estimate the elements as last observed. Propagate with {@link OrbitElements#at}.
  * @param lastSeen the tick this was last refreshed by an observation. Everything after it is extrapolation.
  * @param observations how many separate passes contributed. One pass is a guess; several are a solution.
  * @param emitting true if the object was radiating when seen. An emitting bird is louder than a quiet one,
@@ -27,10 +28,10 @@ public record TrackedObject(long designator, OrbitElements estimate, long lastSe
      * @return where this object is believed to be at a tick: propagated from the elements, or the station it
      *      was last seen holding. Wrong from the moment the target burns or breaks station, and that is the point.
      */
-    public Vec3 positionAt(long gameTime) {
+    public Vec3 positionAt(Ground ground, long gameTime) {
         return parked
                 ? new Vec3(parkX, estimate.altitude(), parkZ)
-                : estimate.at(gameTime);
+                : estimate.at(ground, gameTime);
     }
 
     /**

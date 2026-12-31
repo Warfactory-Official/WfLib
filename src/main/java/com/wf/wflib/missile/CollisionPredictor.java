@@ -1,5 +1,7 @@
 package com.wf.wflib.missile;
 
+import com.wf.wflib.core.api.Turn;
+import com.wf.wflib.core.api.Ground;
 import net.minecraft.world.phys.Vec3;
 import com.wf.wflib.missile.api.MissileSimConfig;
 import com.wf.wflib.missile.api.SimMissile;
@@ -11,15 +13,16 @@ public final class CollisionPredictor {
 
     /**
      * @return the predicted collision area if the two tracks close to within
-     * {@link MissileSimConfig#INTERCEPT_DISTANCE} inside the horizon, else null.
+     * {@link MissileSimConfig#INTERCEPT_DISTANCE} inside the horizon, in the interceptor's coordinates, else null.
      */
-    public static Result predict(SimMissile interceptor, SimMissile target) {
+    public static Result predict(Ground ground, SimMissile interceptor, SimMissile target) {
         Vec3 iPos = interceptor.pos;
-        Vec3 tPos = target.pos;
+        Turn there = ground.view(iPos.x, iPos.z, target.pos.x, target.pos.z);
+        Vec3 tPos = there.point(target.pos);
         double iSpeed = interceptor.speed;
         double tSpeed = target.speed;
         double tY = target.simY;
-        Vec3 groundTarget = target.target;
+        Vec3 groundTarget = there.point(ground.seen(target.pos, target.target));
 
         for (int t = 1; t <= MissileSimConfig.PREDICT_HORIZON_TICKS; t++) {
             double dx = groundTarget.x - tPos.x;

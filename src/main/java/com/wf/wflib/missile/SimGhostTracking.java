@@ -1,5 +1,7 @@
 package com.wf.wflib.missile;
 
+import com.wf.wflib.core.api.Turn;
+import com.wf.wflib.core.api.Ground;
 import com.wf.wflib.missile.api.MissileEntity;
 import com.wf.wflib.core.api.ViewRange;
 import com.wf.wflib.missile.api.SimGhosts;
@@ -64,12 +66,13 @@ public final class SimGhostTracking {
         if (!players.isEmpty() && ViewRange.sim() > 0.0) {
             for (var source : SimGhosts.SOURCES.entries()) {
                 ResourceLocation kind = source.getKey();
-                source.getValue().each(level, (sim, pos, model, exhaust) -> observe(ghosts, sim, pos, now,
+                source.getValue().each(level, (sim, pos, model, exhaust) -> observe(Ground.of(level), ghosts, sim, pos, now,
                         () -> new SimGhostSyncPacket.Added(nextHandle++, sim, kind, model, exhaust)));
             }
         }
         ghosts.values().removeIf(g -> !g.seen);
 
+        Ground ground = Ground.of(level);
         double r2 = ViewRange.sim() * ViewRange.sim();
         for (ServerPlayer player : players) {
             IntOpenHashSet known = KNOWN.getOrDefault(player.getUUID(), new IntOpenHashSet());
@@ -77,7 +80,7 @@ public final class SimGhostTracking {
             List<SimGhostSyncPacket.Added> added = new ArrayList<>();
             List<SimGhostSyncPacket.Moved> moved = new ArrayList<>();
             for (Ghost g : ghosts.values()) {
-                if (player.distanceToSqr(g.x, g.y, g.z) > r2) {
+                if (ground.distanceSq(player.position(), new Vec3(g.x, g.y, g.z)) > r2) {
                     continue;
                 }
                 visible.add(g.add.handle());
@@ -110,14 +113,15 @@ public final class SimGhostTracking {
         return null;
     }
 
-    private static void observe(Map<UUID, Ghost> ghosts, UUID id, Vec3 pos, long now,
+    private static void observe(Ground ground, Map<UUID, Ghost> ghosts, UUID id, Vec3 pos, long now,
                                 Supplier<SimGhostSyncPacket.Added> describe) {
         Ghost g = ghosts.computeIfAbsent(id, k -> new Ghost(describe.get()));
         if (g.tick >= 0L && now > g.tick) {
             float dt = now - g.tick;
-            g.vx = (float) (pos.x - g.x) / dt;
+            Turn there = ground.view(pos.x, pos.z, g.x, g.z);
+            g.vx = (float) (pos.x - there.x(g.x, g.z)) / dt;
             g.vy = (float) (pos.y - g.y) / dt;
-            g.vz = (float) (pos.z - g.z) / dt;
+            g.vz = (float) (pos.z - there.z(g.x, g.z)) / dt;
         }
         g.x = pos.x;
         g.y = pos.y;
@@ -128,10 +132,11 @@ public final class SimGhostTracking {
 
     /** {@link SimGhosts.Source} of sim missiles, swarm members at their formation slots. */
     public static void missiles(ServerLevel level, SimGhosts.Sink sink) {
+        Ground ground = Ground.of(level);
         for (SimMissile sm : SimMissileManager.tier(level).view()) {
             sink.accept(sm.id, sm.pos, sm.modelId, exhaust(sm));
             for (SimMissile member : sm.swarmMembers) {
-                sink.accept(member.id, sm.pos.add(member.formationOffset), member.modelId, exhaust(member));
+                sink.accept(member.id, ground.real(sm.pos, sm.pos.add(member.formationOffset)), member.modelId, exhaust(member));
             }
         }
     }

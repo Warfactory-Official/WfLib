@@ -1,5 +1,6 @@
 package com.wf.wflib.orbital;
 
+import com.wf.wflib.core.api.Ground;
 import net.minecraft.core.SectionPos;
 import com.wf.wflib.missile.api.DetonationChunkGuard;
 import com.wf.wflib.missile.api.SimMissileManager;
@@ -58,10 +59,9 @@ public final class OrbitalManager {
                 continue;
             }
             OrbitalDescentData.Descent descent = entry.getValue();
-            double dx = flying.pos.x - descent.aimX();
-            double dz = flying.pos.z - descent.aimZ();
-            approach(level, descent, Math.sqrt(dx * dx + dz * dz) / flying.speed);
-            if (dx * dx + dz * dz > OrbitalDrop.IMPACT_RANGE * OrbitalDrop.IMPACT_RANGE) {
+            double away = Ground.of(level).horizontalSq(descent.aimX(), descent.aimZ(), flying.pos.x, flying.pos.z);
+            approach(level, descent, Math.sqrt(away) / flying.speed);
+            if (away > OrbitalDrop.IMPACT_RANGE * OrbitalDrop.IMPACT_RANGE) {
                 continue;
             }
             missiles.remove(flying);
@@ -87,15 +87,16 @@ public final class OrbitalManager {
         if (birds.isEmpty()) {
             return;
         }
+        Ground ground = Ground.of(level);
         for (Satellite sat : birds) {
             capture(level, sat);
-            Vec3 at = sat.position(now);
+            Vec3 at = sat.position(ground, now);
             boolean jammed = GroundStations.jammedAt(level, sat.netId(), at.x, at.z);
             sat.setJammed(jammed);
             sat.setContact(!jammed && GroundStations.inView(level, sat.netId(), at.x, at.z,
                     OrbitalConfig.contactRangeFor(sat.elements().altitude())), 0);
         }
-        relayContact(birds, now);
+        relayContact(ground, birds, now);
 
         boolean day = level.isDay();
         double slow = OrbitalConfig.SLOW_TICK;
@@ -114,23 +115,21 @@ public final class OrbitalManager {
         registry.setDirty();
     }
 
-    private static void relayContact(List<Satellite> birds, long now) {
+    private static void relayContact(Ground ground, List<Satellite> birds, long now) {
         for (Satellite sat : birds) {
             if (sat.inContact()) {
                 continue;
             }
-            Vec3 at = sat.position(now);
+            Vec3 at = sat.position(ground, now);
             for (Satellite other : birds) {
                 if (other == sat || other.netId() != sat.netId() || sat.jammed()
                         || !other.inContact() || other.contactHops() != 0
                         || !SatPayloads.RELAY.equals(other.payloadId())) {
                     continue;
                 }
-                Vec3 relay = other.position(now);
+                Vec3 relay = other.position(ground, now);
                 double reach = OrbitalConfig.relayReachFor(other.elements().altitude());
-                double dx = relay.x - at.x;
-                double dz = relay.z - at.z;
-                if (dx * dx + dz * dz <= reach * reach) {
+                if (ground.horizontalSq(at.x, at.z, relay.x, relay.z) <= reach * reach) {
                     sat.setContact(true, 1);
                     break;
                 }
@@ -164,6 +163,7 @@ public final class OrbitalManager {
         if (nets.isEmpty()) {
             return;
         }
+        Ground ground = Ground.of(level);
         for (ReconNetwork net : nets) {
             if (net.grid().rootCount() == 0) {
                 continue;
@@ -172,7 +172,7 @@ public final class OrbitalManager {
                 if (sat.netId() == net.netId()) {
                     continue;
                 }
-                Vec3 at = sat.position(now);
+                Vec3 at = sat.position(ground, now);
                 if (GroundStations.inView(level, net.netId(), at.x, at.z, OrbitalConfig.SURVEILLANCE_RANGE)) {
                     registry.observe(net.netId(), sat, now);
                 }

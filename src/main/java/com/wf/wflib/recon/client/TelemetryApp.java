@@ -1,5 +1,7 @@
 package com.wf.wflib.recon.client;
 
+import com.wf.wflib.core.api.Turn;
+import com.wf.wflib.core.api.Ground;
 import com.wf.wflib.missile.api.WFEventType;
 import com.wf.wflib.recon.api.TelemetryKind;
 import com.wf.wflib.recon.api.TelemetryLogPacket;
@@ -225,14 +227,19 @@ public final class TelemetryApp implements PdaApp {
 
     private static double distance(@Nullable Track track) {
         LocalPlayer p = Minecraft.getInstance().player;
-        return p == null || track == null ? 0 : Math.round(Math.hypot(track.x() - p.getX(), track.z() - p.getZ()));
+        return p == null || track == null ? 0 : Math.round(Math.sqrt(Ground.of(p.level())
+                .horizontalSq(p.getX(), p.getZ(), track.x(), track.z())));
     }
 
     /** Degrees clockwise from north. */
     private static double bearing(@Nullable Track track) {
         LocalPlayer p = Minecraft.getInstance().player;
-        return p == null || track == null ? 0 : Math.floorMod(Math.round(Math.toDegrees(Math.atan2(
-                -(track.x() - p.getX()), track.z() - p.getZ()))) + 180, 360);
+        if (p == null || track == null) {
+            return 0;
+        }
+        Turn t = Ground.of(p.level()).view(p.getX(), p.getZ(), track.x(), track.z());
+        return Math.floorMod(Math.round(Math.toDegrees(Math.atan2(-(t.x(track.x(), track.z()) - p.getX()),
+                t.z(track.x(), track.z()) - p.getZ()))) + 180, 360);
     }
 
     @Override

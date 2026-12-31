@@ -1,5 +1,7 @@
 package com.wf.wflib.missile.api;
 
+import com.wf.wflib.core.api.Turn;
+import com.wf.wflib.core.api.Ground;
 import com.wf.wflib.audio.api.AudioCategory;
 import com.wf.wflib.audio.api.Blasts;
 import com.wf.wflib.audio.api.WfAudio;
@@ -95,6 +97,7 @@ public final class MissileInterceptor {
             this.missile.fuze().detonate(currentPos, true);
             return false;
         }
+        Ground ground = Ground.of(level);
         InterceptTarget target = this.resolveTarget(level, currentPos);
         if (target == null) {
             this.currentTargetId = null;
@@ -104,12 +107,12 @@ public final class MissileInterceptor {
             }
             Vec3 vel = this.missile.getDeltaMovement();
             Vec3 dir = vel.lengthSqr() > 1.0E-6 ? vel.normalize() : new Vec3(0.0, 1.0, 0.0);
-            this.missile.flight().setTarget(currentPos.add(dir.scale(32.0)));
+            this.missile.flight().setTarget(ground.real(currentPos, currentPos.add(dir.scale(32.0))));
             return true;
         }
         this.currentTargetId = target.interceptEntity().getUUID();
         this.noTargetTicks = 0;
-        this.missile.flight().setTarget(this.leadPoint(currentPos, target));
+        this.missile.flight().setTarget(ground.real(currentPos, this.leadPoint(ground, currentPos, target)));
         return true;
     }
 
@@ -129,20 +132,25 @@ public final class MissileInterceptor {
         }
         double r = MissileConfig.interceptorAcquireRange();
         AABB box = this.missile.getBoundingBox().inflate(r);
-        List<MissileEntity> missiles = level.getEntitiesOfClass(MissileEntity.class, box, MissileEntity::isAlive);
-        List<InterceptTarget> nearby = new ArrayList<>(missiles);
-        for (Entity e : level.getEntities(this.missile, box, e -> e.isAlive() && !(e instanceof MissileEntity))) {
-            if (e instanceof InterceptTarget t) {
-                if (t.interceptClass() == ContactClass.DRONE) {
-                    nearby.add(t);
-                }
-            } else {
-                InterceptTarget t = InterceptTargets.adapted(e);
-                if (t != null) {
-                    nearby.add(t);
+        Ground ground = Ground.of(level);
+        List<MissileEntity> missiles = new ArrayList<>();
+        List<InterceptTarget> nearby = new ArrayList<>();
+        for (AABB area : ground.areas(box)) {
+            missiles.addAll(level.getEntitiesOfClass(MissileEntity.class, area, MissileEntity::isAlive));
+            for (Entity e : level.getEntities(this.missile, area, e -> e.isAlive() && !(e instanceof MissileEntity))) {
+                if (e instanceof InterceptTarget t) {
+                    if (t.interceptClass() == ContactClass.DRONE) {
+                        nearby.add(t);
+                    }
+                } else {
+                    InterceptTarget t = InterceptTargets.adapted(e);
+                    if (t != null) {
+                        nearby.add(t);
+                    }
                 }
             }
         }
+        nearby.addAll(missiles);
         Set<UUID> claimed = claimedTargets(missiles, this.missile.getId());
         InterceptTarget best = null;
         InterceptTarget fallback = null;
@@ -153,7 +161,7 @@ public final class MissileInterceptor {
                 continue;
             }
             Entity entity = t.interceptEntity();
-            double dsq = entity.position().distanceToSqr(currentPos);
+            double dsq = ground.distanceSq(currentPos, entity.position());
             if (t instanceof MissileEntity m && !m.signature().detectableAt(dsq, r)) {
                 continue;
             }
@@ -170,9 +178,11 @@ public final class MissileInterceptor {
     }
 
     /** Aim so a run at cruise speed meets the target's straight-line motion; else cut across its path. */
-    private Vec3 leadPoint(Vec3 currentPos, InterceptTarget target) {
-        Vec3 tPos = target.interceptEntity().getBoundingBox().getCenter();
-        Vec3 vt = target.interceptEntity().getDeltaMovement();
+    private Vec3 leadPoint(Ground ground, Vec3 currentPos, InterceptTarget target) {
+        Entity entity = target.interceptEntity();
+        Turn there = ground.view(currentPos.x, currentPos.z, entity.getX(), entity.getZ());
+        Vec3 tPos = there.point(entity.getBoundingBox().getCenter());
+        Vec3 vt = there.direction(entity.getDeltaMovement());
         Vec3 d = tPos.subtract(currentPos);
         double t = Lead.time(d, vt, this.missile.flight().getCruiseSpeed());
         if (t > 0.0) {
@@ -202,8 +212,10 @@ public final class MissileInterceptor {
         }
         Entity tgtEntity = tgt.interceptEntity();
         Vec3 iV = this.missile.getDeltaMovement();
-        Vec3 tEnd = tgtEntity.getBoundingBox().getCenter();
-        Vec3 tV = tgtEntity.getDeltaMovement();
+        Ground ground = Ground.of(level);
+        Turn there = ground.view(currentPos.x, currentPos.z, tgtEntity.getX(), tgtEntity.getZ());
+        Vec3 tEnd = there.point(tgtEntity.getBoundingBox().getCenter());
+        Vec3 tV = there.direction(tgtEntity.getDeltaMovement());
         Vec3 rp = tEnd.subtract(tV).subtract(currentPos);
         Vec3 rv = tV.subtract(iV);
         double rv2 = rv.lengthSqr();
@@ -215,10 +227,11 @@ public final class MissileInterceptor {
         float chance = this.crossingShot
                 ? this.chance * MissileConfig.interceptorCrossingHitFactor() : this.chance;
         boolean kill = level.random.nextFloat() < chance;
-        if (kill && tgt.interceptEvade(this.missile.flight().getCruiseSpeed(), this.missile.position())) {
+        if (kill && tgt.interceptEvade(this.missile.flight().getCruiseSpeed(),
+                ground.seen(tgtEntity.position(), this.missile.position()))) {
             kill = false;
         }
-        burst(level, point, kill);
+        burst(level, ground.real(currentPos, point), kill);
         if (MissileConfig.interceptorChipMode()) {
             tgt.interceptDamage(kill ? MissileConfig.interceptorHitDamage() : MissileConfig.interceptorGrazeDamage());
         } else if (kill) {

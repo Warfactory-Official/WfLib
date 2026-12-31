@@ -1,5 +1,6 @@
 package com.wf.wflib.drone.client;
 
+import com.wf.wflib.core.api.Ground;
 import com.wf.gemrender.ui.SharpTextScreen;
 import com.wf.wflib.drone.api.DroneProgram;
 import com.wf.wflib.drone.api.DroneTask;
@@ -252,7 +253,7 @@ public class DroneProgramScreen extends Screen implements SharpTextScreen {
                     index == selected ? 0xFFFFFF : 0xC0C0D0, false);
         }
 
-        int route = (int) program.routeLength(defaultAt, defaultAt);
+        int route = (int) program.routeLength(Ground.of(minecraft.level), defaultAt, defaultAt);
         String summary = tasks.size() + "/" + DroneTask.MAX_STEPS + " steps"
                 + (tasks.isEmpty() ? "" : ", ~" + route + "m of route");
         gg.drawString(this.font, summary, listX, top() + H - PAD - BTN_H - 12, 0x9090A8, false);

@@ -1,5 +1,6 @@
 package com.wf.wflib.missile.api;
 
+import com.wf.wflib.core.api.Ground;
 import com.wf.wflib.missile.api.MissileEntity.Phase;
 import com.wf.wflib.sim.api.SimTargets;
 import com.wf.wflib.sim.api.WorldInbox;
@@ -28,7 +29,7 @@ final class MissileTicker {
         Vec3 pos = m.position();
         m.initTelemetry();
         if (!m.interceptor().isActive() && !m.damage().isDowned()) {
-            MissileListenerData.get(level).noteThreat(pos, level.getGameTime());
+            MissileListenerData.get(level).noteThreat(Ground.of(level), pos, level.getGameTime());
         }
 
         double speed = m.getDeltaMovement().length();
@@ -58,7 +59,8 @@ final class MissileTicker {
         boolean preloadTarget = !m.interceptor().isActive() && m.fuze().isArmed()
                 && m.fuze().getImpactPreloadRadius() > 0
                 && (flight.getPhase() == Phase.ATTACK || ctx.horizontalDist() < MissileSimConfig.FAN_TERMINAL_RANGE);
-        m.chunkLoader().setTargetPreload(preloadTarget ? flight.getTarget() : null, m.fuze().getImpactPreloadRadius());
+        m.chunkLoader().setTargetPreload(Ground.of(level), preloadTarget ? flight.getTarget() : null,
+                m.fuze().getImpactPreloadRadius());
         m.chunkLoader().update(m, level, pos, m.getDeltaMovement(), loadFan);
 
         MissileEntity lead = m.swarm().formationLead(level);

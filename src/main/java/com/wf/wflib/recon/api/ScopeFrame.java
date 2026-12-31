@@ -1,6 +1,7 @@
 package com.wf.wflib.recon.api;
 
 
+import com.wf.wflib.core.api.Ground;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 
@@ -8,7 +9,8 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * One network's picture, reduced to what a scope needs to draw it.
+ * One network's picture, reduced to what a scope needs to draw it. Blips and events are in the coordinates of the origin,
+ * counted on straight past a face edge.
  *
  * @param netId which network this is, so a client can key its raster cache on it and twenty screens on one
  *      net share one texture
@@ -111,9 +113,9 @@ public record ScopeFrame(long netId, double originX, double originY, double orig
     }
 
     /** Build a frame from a picture, with no event history: the shape a sender that is not a hub uses. */
-    public static ScopeFrame of(long netId, double originX, double originY, double originZ,
+    public static ScopeFrame of(Ground ground, long netId, double originX, double originY, double originZ,
                                 double range, TrackPicture picture) {
-        return of(netId, originX, originY, originZ, range, picture, List.of(), picture.gameTime());
+        return of(ground, netId, originX, originY, originZ, range, picture, List.of(), picture.gameTime());
     }
 
     /**
@@ -124,13 +126,13 @@ public record ScopeFrame(long netId, double originX, double originY, double orig
      *      picture's: a picture published a sweep ago should not make every event look a sweep
      *      younger than it is
      */
-    public static ScopeFrame of(long netId, double originX, double originY, double originZ,
+    public static ScopeFrame of(Ground ground, long netId, double originX, double originY, double originZ,
                                 double range, TrackPicture picture,
                                 List<SeismicFix> logged, long now) {
         List<Track> tracks = picture.tracks();
         List<Blip> blips = new ArrayList<>(Math.min(tracks.size(), MAX_BLIPS));
         for (int i = 0; i < tracks.size() && blips.size() < MAX_BLIPS; i++) {
-            Track track = tracks.get(i);
+            Track track = tracks.get(i).seenFrom(ground, originX, originZ);
             long age = Math.max(0L, picture.gameTime() - track.lastSeenTick());
             blips.add(new Blip((float) track.x(), (float) track.y(), (float) track.z(),
                     (float) track.errorRadius(), track.confidence(),
@@ -143,7 +145,7 @@ public record ScopeFrame(long netId, double originX, double originY, double orig
 
         List<Event> events = new ArrayList<>(Math.min(logged.size(), MAX_EVENTS));
         for (int i = 0; i < logged.size() && events.size() < MAX_EVENTS; i++) {
-            SeismicFix fix = logged.get(i);
+            SeismicFix fix = logged.get(i).seenFrom(ground, originX, originZ);
             events.add(new Event((float) fix.x(), (float) fix.y(), (float) fix.z(),
                     (float) fix.positionError(), (float) fix.power(),
                     (int) Math.max(0L, (now - fix.gameTime()) / 20L),

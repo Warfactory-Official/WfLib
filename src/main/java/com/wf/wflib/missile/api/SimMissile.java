@@ -1,5 +1,7 @@
 package com.wf.wflib.missile.api;
 
+import com.wf.wflib.core.api.Turn;
+import com.wf.wflib.core.api.Ground;
 import com.wf.wflib.warhead.api.Warheads;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
@@ -20,6 +22,8 @@ public final class SimMissile {
     public UUID id;
     public Vec3 pos;
     public Vec3 target;
+    /** Past {@link #target}, blocks; > 0 => flown over, its owner ends the record there. */
+    public double overshoot;
     public double simY;
     public double speed;
     public long lastGameTime;
@@ -71,6 +75,31 @@ public final class SimMissile {
     /** Position before this tick's advance; transient. */
     public Vec3 prevPos;
 
+    /** From the coordinates of {@link #body} to those of {@link #pos}. */
+    private Turn turned = Turn.NONE;
+
+    /** @param to in the coordinates of {@link #pos}; past an edge => onto the ground there */
+    void moveTo(Ground ground, Vec3 to) {
+        Turn turn = ground.leaving(this.pos.x, this.pos.z, to.x, to.z);
+        this.pos = turn.point(to);
+        if (turn.isNone()) {
+            return;
+        }
+        this.prevPos = this.prevPos == null ? null : turn.point(this.prevPos);
+        this.turned = this.turned.then(turn);
+        for (SimMissile member : this.swarmMembers) {
+            member.formationOffset = turn.direction(member.formationOffset);
+            member.turned = member.turned.then(turn);
+        }
+    }
+
+    /** Flies with {@code lead} from here on, at the offset it has now. */
+    void join(Ground ground, SimMissile lead) {
+        this.turned = ground.view(lead.pos.x, lead.pos.z, this.pos.x, this.pos.z);
+        this.formationOffset = this.turned.point(this.pos).subtract(lead.pos);
+        lead.swarmMembers.add(this);
+    }
+
     public static SimMissile fromEntity(MissileEntity m) {
         SimMissile sm = new SimMissile();
         sm.id = m.getUUID();
@@ -121,6 +150,7 @@ public final class SimMissile {
         sm.id = Nbt.getUUID(tag, "Id");
         sm.pos = getVec(tag, "Pos");
         sm.target = getVec(tag, "Target");
+        sm.overshoot = Nbt.getDouble(tag, "Overshoot");
         sm.simY = Nbt.getDouble(tag, "SimY");
         sm.speed = Nbt.getDouble(tag, "Speed");
         sm.lastGameTime = Nbt.getLong(tag, "LastGameTime");
@@ -218,6 +248,11 @@ public final class SimMissile {
         if (Nbt.contains(tag, "ApproachJoinCap")) {
             sm.approachJoinCap = Nbt.getDouble(tag, "ApproachJoinCap");
         }
+        if (Nbt.contains(tag, "TurnedXX")) {
+            int xx = Nbt.getInt(tag, "TurnedXX");
+            int xz = Nbt.getInt(tag, "TurnedXZ");
+            sm.turned = new Turn(xx, xz, -xz, xx, Nbt.getDouble(tag, "TurnedX"), Nbt.getDouble(tag, "TurnedZ"));
+        }
         sm.body = Nbt.contains(tag, "Body") ? Nbt.getCompound(tag, "Body") : null;
         if (Nbt.contains(tag, "SwarmMembers")) {
             ListTag memberList = Nbt.getList(tag, "SwarmMembers", Tag.TAG_COMPOUND);
@@ -238,16 +273,24 @@ public final class SimMissile {
         return new Vec3(Nbt.getDouble(tag, key + "X"), Nbt.getDouble(tag, key + "Y"), Nbt.getDouble(tag, key + "Z"));
     }
 
+    private Vec3 beyond(ServerLevel level, Vec3 from) {
+        Ground ground = Ground.of(level);
+        Vec3 seen = ground.seen(from, this.target);
+        Vec3 way = new Vec3(seen.x - from.x, 0.0, seen.z - from.z).normalize();
+        return ground.real(from, seen.add(way.scale(this.overshoot)));
+    }
+
     public MissileEntity toEntity(ServerLevel level, Vec3 spawnPos) {
         if (this.body != null) {
             MissileEntity m = new MissileEntity(MissileContent.STEALTH_MISSILE.get(), level);
             m.load(this.body);
             m.motor().setFuel(this.fuel);
+            m.turn(this.turned);
             m.moveTo(spawnPos.x, spawnPos.y, spawnPos.z, m.getYRot(), m.getXRot());
             return m;
         }
         MissileBuilder b = MissileEntity.builder(MissileContent.STEALTH_MISSILE.get(), level)
-                .target(this.target);
+                .target(this.overshoot > 0.0 ? this.beyond(level, spawnPos) : this.target);
         if (this.cruiseMode == MissileEntity.CruiseMode.HIGH_ALTITUDE) {
             b.highAltitude(this.cruiseAltitude);
         } else {
@@ -305,6 +348,7 @@ public final class SimMissile {
         Nbt.putUUID(tag, "Id", id);
         putVec(tag, "Pos", pos);
         putVec(tag, "Target", target);
+        tag.putDouble("Overshoot", overshoot);
         tag.putDouble("SimY", simY);
         tag.putDouble("Speed", speed);
         tag.putLong("LastGameTime", lastGameTime);
@@ -354,6 +398,12 @@ public final class SimMissile {
         tag.putFloat("Evasion", evasion);
         tag.putBoolean("Commander", commander);
         putVec(tag, "FormationOffset", formationOffset);
+        if (!turned.isNone()) {
+            tag.putInt("TurnedXX", turned.xx());
+            tag.putInt("TurnedXZ", turned.xz());
+            tag.putDouble("TurnedX", turned.tx());
+            tag.putDouble("TurnedZ", turned.tz());
+        }
         if (attackApproachDir != null) {
             tag.putDouble("AttackApproachX", attackApproachDir.x);
             tag.putDouble("AttackApproachZ", attackApproachDir.z);

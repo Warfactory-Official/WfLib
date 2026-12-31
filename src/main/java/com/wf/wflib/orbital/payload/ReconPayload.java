@@ -1,5 +1,7 @@
 package com.wf.wflib.orbital.payload;
 
+import com.wf.wflib.core.api.Ground;
+import com.wf.wflib.core.api.Turn;
 import com.wf.wflib.orbital.OrbitalConfig;
 import com.wf.wflib.orbital.api.SatPayload;
 import com.wf.wflib.orbital.api.SatVerb;
@@ -95,7 +97,8 @@ public final class ReconPayload implements SatPayload {
     }
 
     private void sweep(ServerLevel level, Satellite self, long now) {
-        Vec3 at = self.position(now);
+        Ground ground = Ground.of(level);
+        Vec3 at = self.position(ground, now);
         double swath = self.swath();
         double error = self.resolution();
         Atmosphere atmos = ReconWeather.sample(level);
@@ -115,8 +118,9 @@ public final class ReconPayload implements SatPayload {
         int masked = 0;
         for (int i = 0; i < targets.size(); i++) {
             TargetSnapshot target = targets.get(i);
-            double dx = target.x() - at.x;
-            double dz = target.z() - at.z;
+            Turn here = ground.view(target.x(), target.z(), at.x, at.z);
+            double dx = target.x() - here.x(at.x, at.z);
+            double dz = target.z() - here.z(at.x, at.z);
             if (!(dx * dx + dz * dz <= swath * swath)) {
                 continue;
             }

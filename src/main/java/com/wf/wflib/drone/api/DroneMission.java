@@ -1,5 +1,6 @@
 package com.wf.wflib.drone.api;
 
+import com.wf.wflib.core.api.Ground;
 import com.wf.wflib.build.api.BuildJobs;
 import com.wf.wflib.work.api.WorkAssignment;
 import com.wf.wflib.core.api.WFSystems;
@@ -313,54 +314,54 @@ public final class DroneMission {
      * @return the charge a single drone is short by for the outbound leg, or 0 if it can make it. A mission
      *      it cannot even reach the destination on is refused rather than launched to strand halfway.
      */
-    public double shortfall(Vec3 origin, boolean hasCargo) {
+    public double shortfall(Ground ground, Vec3 origin, boolean hasCargo) {
         return PowerPolicy.shortfallForRoute(batteryCapacity, PowerProfile.DEFAULT, DroneModels.airframe(modelId),
-                cruiseSpeed, outboundDistance(origin), hasCargo);
+                cruiseSpeed, outboundDistance(ground, origin), hasCargo);
     }
 
-    public boolean canRoundTrip(Vec3 origin, boolean hasCargo) {
+    public boolean canRoundTrip(Ground ground, Vec3 origin, boolean hasCargo) {
         return PowerPolicy.canRoundTripForRoute(batteryCapacity, PowerProfile.DEFAULT, DroneModels.airframe(modelId),
-                cruiseSpeed, outboundDistance(origin), returnDistance(origin), hasCargo);
+                cruiseSpeed, outboundDistance(ground, origin), returnDistance(ground, origin), hasCargo);
     }
 
     /**
      * @return how far the drone actually flies to reach the destination, following every staging waypoint.
      */
-    public double outboundDistance(Vec3 origin) {
+    public double outboundDistance(Ground ground, Vec3 origin) {
         Vec3 from = origin;
         double total = 0.0;
         for (Vec3 leg : approachLegs) {
-            total += from.distanceTo(leg);
+            total += ground.distance(from, leg);
             from = leg;
         }
         if (!program.isEmpty()) {
-            return total + program.routeLength(from, exfilOr(origin));
+            return total + program.routeLength(ground, from, exfilOr(origin));
         }
-        return total + from.distanceTo(destination);
+        return total + ground.distance(from, destination);
     }
 
     /**
      * @return how far the drone flies home, following the egress dogleg.
      */
-    public double returnDistance(Vec3 origin) {
+    public double returnDistance(Ground ground, Vec3 origin) {
         Vec3 from = program.endsAt(destination, exfilOr(origin));
         double total = 0.0;
         for (Vec3 leg : egressLegs) {
-            total += from.distanceTo(leg);
+            total += ground.distance(from, leg);
             from = leg;
         }
-        return total + from.distanceTo(exfilOr(origin));
+        return total + ground.distance(from, exfilOr(origin));
     }
 
     /** Draw the staging waypoints for this mission's mode. */
-    public void planObfuscation(RandomGenerator rng, Vec3 origin) {
+    public void planObfuscation(Ground ground, RandomGenerator rng, Vec3 origin) {
         if (mode == ExchangeMode.DIRECT) {
             approachLegs = List.of();
             egressLegs = List.of();
             return;
         }
-        approachLegs = Obfuscation.approachLegs(rng, origin, destination);
-        egressLegs = Obfuscation.egressLegs(rng, destination, exfilOr(origin));
+        approachLegs = Obfuscation.approachLegs(ground, rng, origin, destination);
+        egressLegs = Obfuscation.egressLegs(ground, rng, destination, exfilOr(origin));
     }
 
     public Vec3 exfilOr(Vec3 origin) {
@@ -374,6 +375,7 @@ public final class DroneMission {
      *      even if it is empty": no crate entity is created here or at any point in flight
      */
     public Result dispatch(ServerLevel level, Vec3 origin, @Nullable CompoundTag cargo) {
+        Ground ground = Ground.of(level);
         if (!program.isEmpty()) {
             Vec3 first = program.destination(exfilOr(origin));
             if (first != null) {
@@ -381,14 +383,14 @@ public final class DroneMission {
             }
         }
         if (approachLegs.isEmpty() && egressLegs.isEmpty() && mode != ExchangeMode.DIRECT) {
-            planObfuscation(OBFUSCATION_RNG, origin);
+            planObfuscation(ground, OBFUSCATION_RNG, origin);
         }
-        double missing = shortfall(origin, cargo != null);
+        double missing = shortfall(ground, origin, cargo != null);
         if (missing > 0.0) {
             return new Result(List.of(), 0, mode.classified()
                     ? "not enough battery for this exchange"
                     : String.format("battery is %.0f charge short of the destination (%.0f blocks away)",
-                            missing, origin.distanceTo(destination)));
+                            missing, ground.distance(origin, destination)));
         }
 
         int wanted = Mth.clamp(count, 1, MAX_COUNT);

@@ -1,5 +1,6 @@
 package com.wf.wflib.physics.api;
 
+import com.wf.wflib.core.api.Turn;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.Level;
 import org.junit.jupiter.api.Test;
@@ -75,6 +76,22 @@ class PredictionGoldenTest {
             power = b.getFloat();
         }
 
+        @Override
+        public byte[] turnSnapshot(byte[] state, Turn turn) {
+            restoreSnapshot(state);
+            turn(turn);
+            return snapshot();
+        }
+
+        void turn(Turn turn) {
+            double px = x, pz = z, wx = vx, wz = vz;
+            x = turn.x(px, pz);
+            z = turn.z(px, pz);
+            vx = turn.directionX(wx, wz);
+            vz = turn.directionZ(wx, wz);
+            yaw = (float) Math.toDegrees(turn.heading((float) Math.toRadians(yaw)));
+        }
+
         @Override public Prediction<Input> prediction() { return prediction; }
         @Override public ServerPlayer predictionOperator() { return null; }
         @Override public int inputSeq() { return 0; }
@@ -133,5 +150,48 @@ class PredictionGoldenTest {
         assertTrue(matched > 0 && corrected > 0 && replayed > 0, matched + "/" + corrected + "/" + replayed);
         h = mix(mix(mix(mix(h, matched), corrected), replayed), client.afterReplay);
         assertEquals(GOLDEN, h, "prediction hash; matched " + matched + " corrected " + corrected + " replayed " + replayed);
+    }
+
+    /** Server goes over the edge, its client {@link #LAG} ticks ahead: nothing to correct, same way as without an edge. */
+    @Test
+    void anEdgeNeedsNoCorrection() {
+        for (int quarter = 0; quarter < 4; quarter++) {
+            Turn turn = new Turn[] { new Turn(1, 0, 0, 1, 900, -70), new Turn(0, -1, 1, 0, 1_200, 40),
+                    new Turn(-1, 0, 0, -1, 35, 2_000), new Turn(0, 1, -1, 0, -800, 15) }[quarter];
+            long corrected = Prediction.corrected(), matched = Prediction.matched();
+            Body client = new Body(), server = new Body(), flat = new Body();
+            client.prediction = new Prediction<>(client);
+            ArrayDeque<Object[]> wire = new ArrayDeque<>();
+            for (int t = 0; t < 200; t++) {
+                Input input = new Input();
+                input.throttle = 1;
+                input.steer = (float) Math.sin(t * 0.13);
+                client.prediction.input(client, input, t);
+                for (Body body : new Body[] { server, flat }) {
+                    body.applyInput(input);
+                    body.step();
+                }
+                if (t == 100) {
+                    server.turn(turn);
+                    wire.add(new Object[] { t + LAG, turn });
+                }
+                wire.add(new Object[] { t + LAG, t, server.snapshot() });
+                while (!wire.isEmpty() && (int) wire.peek()[0] <= t) {
+                    Object[] told = wire.poll();
+                    if (told[1] instanceof Turn crossed) {
+                        client.turn(crossed);
+                        client.prediction.crossed(client, crossed);
+                    } else {
+                        client.prediction.received((int) told[1], (byte[]) told[2]);
+                    }
+                }
+                client.prediction.tick(client);
+            }
+            flat.turn(turn);
+            assertEquals(flat.x, client.x, 1e-3);
+            assertEquals(flat.z, client.z, 1e-3);
+            assertEquals(corrected, Prediction.corrected(), "corrected, quarter " + quarter);
+            assertTrue(Prediction.matched() - matched > 180);
+        }
     }
 }

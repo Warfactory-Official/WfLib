@@ -1,5 +1,6 @@
 package com.wf.wflib.build.api;
 
+import com.wf.wflib.core.api.Ground;
 import com.wf.wflib.missile.api.WFEventType;
 import com.wf.wflib.compat.api.TerritoryVerdict;
 import com.wf.wflib.drone.api.DroneEntity;
@@ -88,11 +89,12 @@ public final class BuildPilot {
             sendToStation(level, drone, job, "cargo full");
             return;
         }
+        Vec3 from = Ground.of(level).seen(Vec3.atCenterOf(job.centre()), drone.position());
         // Nearest first regardless => two drones, each with what the other lacks, claim and release until flat.
-        WorkOrder order = building ? job.queue().claim(drone.getUUID(), drone.position(), drone.flight().getCruiseSpeed(),
+        WorkOrder order = building ? job.queue().claim(drone.getUUID(), from, drone.flight().getCruiseSpeed(),
                 level.getGameTime(), carried(level, drone, job)) : null;
         if (order == null) {
-            order = job.queue().claim(drone.getUUID(), drone.position(), drone.flight().getCruiseSpeed(),
+            order = job.queue().claim(drone.getUUID(), from, drone.flight().getCruiseSpeed(),
                     level.getGameTime());
         }
         if (order == null) {
@@ -167,7 +169,7 @@ public final class BuildPilot {
         }
         StationRole wanted = job.kind().equals(BuildJobs.CONSTRUCT)
                 ? StationRole.MATERIALS : StationRole.DEPOT;
-        var candidates = stations.withRole(level.dimension(), BlockPos.containing(drone.position()), wanted);
+        var candidates = stations.withRole(level, BlockPos.containing(drone.position()), wanted);
         return candidates.isEmpty() ? null : candidates.get(0).launchPoint();
     }
 

@@ -1,5 +1,6 @@
 package com.wf.wflib.recon.api;
 
+import com.wf.wflib.core.api.Ground;
 import net.minecraft.core.BlockPos;
 
 /** One thing on the grid: a hub, a probe, or anything else that can carry a link. */
@@ -198,11 +199,10 @@ public final class GridNode {
      * @return true if a link between these two is short enough to try. Range is the shorter of the two sets,
      *      because a link is only as good as its weaker end.
      */
-    boolean withinRange(GridNode other) {
+    boolean withinRange(Ground ground, GridNode other) {
         double reach = Math.min(this.linkRange, other.linkRange);
-        double dx = this.pos.getX() - other.pos.getX();
         double dy = this.eyeY() - other.eyeY();
-        double dz = this.pos.getZ() - other.pos.getZ();
-        return dx * dx + dy * dy + dz * dz <= reach * reach;
+        return ground.horizontalSq(this.pos.getX() + 0.5, this.pos.getZ() + 0.5,
+                other.pos.getX() + 0.5, other.pos.getZ() + 0.5) + dy * dy <= reach * reach;
     }
 }

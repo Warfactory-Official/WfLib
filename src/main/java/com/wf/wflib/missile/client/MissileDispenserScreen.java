@@ -1,5 +1,7 @@
 package com.wf.wflib.missile.client;
 
+import com.wf.wflib.core.api.Turn;
+import com.wf.wflib.core.api.Ground;
 import com.wf.gemrender.ui.SharpTextScreen;
 import com.wf.wflib.missile.api.MissileFlight;
 import com.wf.wflib.missile.api.MissileEntity;
@@ -346,6 +348,10 @@ public class MissileDispenserScreen extends AbstractContainerScreen<MissileDispe
         WFNetwork.sendToServer(new SpawnMissilePacket(menu.pos(), buildConfig(), false));
     }
 
+    private Turn view(double x, double z) {
+        return Ground.of(this.minecraft.level).view(menu.pos().getX() + 0.5, menu.pos().getZ() + 0.5, x, z);
+    }
+
     /** ETA to the entered target at current speed/altitude/stages. */
     private String etaText() {
         if (targetX == null) {
@@ -361,9 +367,10 @@ public class MissileDispenserScreen extends AbstractContainerScreen<MissileDispe
         int loiterTicks = LoiterStage.loiterTicksOf(stageAt(CRUISE_STAGES, cruiseStageIndex));
         Vec3 approachDir = attackDirIndex > 0
                 ? new Vec3(ATTACK_DIRS[attackDirIndex][0], 0.0, ATTACK_DIRS[attackDirIndex][1]) : null;
+        Turn there = view(tx, tz);
         int ticks = ArrivalEstimator.estimateTicks(Vec3.atCenterOf(menu.pos()),
-                new Vec3(tx, ty, tz), speed, MissileFlight.ascentSpeedFor(speed), cruiseAltitudeY, loiterTicks,
-                approachDir, MissileEntity.DEFAULT_APPROACH_JOIN_CAP);
+                there.point(new Vec3(tx, ty, tz)), speed, MissileFlight.ascentSpeedFor(speed), cruiseAltitudeY, loiterTicks,
+                approachDir == null ? null : there.direction(approachDir), MissileEntity.DEFAULT_APPROACH_JOIN_CAP);
         return String.format("ETA ~%.1fs", ticks / 20.0);
     }
 
@@ -382,7 +389,9 @@ public class MissileDispenserScreen extends AbstractContainerScreen<MissileDispe
                 parseDouble(targetZ.getValue(), menu.pos().getZ()));
         Vec3 approachDir = attackDirIndex > 0
                 ? new Vec3(ATTACK_DIRS[attackDirIndex][0], 0.0, ATTACK_DIRS[attackDirIndex][1]) : null;
-        double horiz = ApproachStage.approachHorizontalDistance(from, tgt, approachDir,
+        Turn there = view(tgt.x, tgt.z);
+        double horiz = ApproachStage.approachHorizontalDistance(from, there.point(tgt),
+                approachDir == null ? null : there.direction(approachDir),
                 MissileEntity.DEFAULT_APPROACH_JOIN_CAP);
         double range = fuel * speed;
         if (range >= horiz) {

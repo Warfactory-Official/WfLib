@@ -1,5 +1,7 @@
 package com.wf.wflib.round.api;
 
+import com.wf.wflib.core.api.Turn;
+import com.wf.wflib.core.api.Ground;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.Arrays;
@@ -12,6 +14,10 @@ final class RoundBatch {
     static final long[] NO_CHUNKS = new long[0];
     static final UUID[] NO_VIEWERS = new UUID[0];
 
+    /** Past an edge by this much before the round turns onto the next face, blocks. */
+    private static final double OVER = 1.0E-3;
+
+    final Ground ground;
     int size;
     long resolveNanos;
     long[] key = new long[64];
@@ -45,6 +51,41 @@ final class RoundBatch {
     float[] lead = new float[64];
     /** Entity id of the body a {@code THROUGH} round is still inside, else -1: not struck again until it is clear. */
     int[] passing = new int[64];
+
+    /** Fraction of the current tick already flown, up to an edge of the ground; 0 between ticks. */
+    double[] done = new double[64];
+    /** Last step reached the end of its share of the tick. */
+    boolean flown;
+
+    RoundBatch(Ground ground) {
+        this.ground = ground;
+    }
+
+    /** Fraction of this tick to fly in one line: up to just past an edge, else 1. */
+    double until(int i) {
+        double left = (1.0 - this.lead[i]) * (1.0 - this.done[i]);
+        double dx = this.vx[i] * left;
+        double dz = this.vz[i] * left;
+        double edge = this.ground.edge(this.x[i], this.z[i], this.x[i] + dx, this.z[i] + dz);
+        return edge >= 1.0 ? 1.0
+                : Math.min(1.0, this.done[i] + (1.0 - this.done[i]) * (edge + OVER / Math.sqrt(dx * dx + dz * dz)));
+    }
+
+    /** Past an edge: onto the face there. */
+    void cross(int i) {
+        Turn t = this.ground.leaving(this.x[i], this.z[i], this.x[i], this.z[i]);
+        if (t.isNone()) {
+            return;
+        }
+        double px = this.x[i];
+        double pz = this.z[i];
+        double wx = this.vx[i];
+        double wz = this.vz[i];
+        this.x[i] = t.x(px, pz);
+        this.z[i] = t.z(px, pz);
+        this.vx[i] = t.directionX(wx, wz);
+        this.vz[i] = t.directionZ(wx, wz);
+    }
 
     /** Round key => strike awaiting its armour answer from a foreign region; null until first. World thread only. */
     @Nullable
@@ -80,6 +121,7 @@ final class RoundBatch {
             this.ricochets = Arrays.copyOf(this.ricochets, n);
             this.lead = Arrays.copyOf(this.lead, n);
             this.passing = Arrays.copyOf(this.passing, n);
+            this.done = Arrays.copyOf(this.done, n);
         }
         int i = this.size++;
         this.key[i] = key;
@@ -105,6 +147,7 @@ final class RoundBatch {
         this.ricochets[i] = 0;
         this.lead[i] = lead;
         this.passing[i] = -1;
+        this.done[i] = 0.0;
         return i;
     }
 
@@ -134,6 +177,7 @@ final class RoundBatch {
             this.ricochets[i] = this.ricochets[last];
             this.lead[i] = this.lead[last];
             this.passing[i] = this.passing[last];
+            this.done[i] = this.done[last];
         }
         this.preset[last] = null;
         this.faction[last] = null;

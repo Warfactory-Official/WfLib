@@ -845,6 +845,7 @@ com.wf.wflib.cam.CameraLinkerItem -> net.neoforged.neoforge.registries.DeferredH
 com.wf.wflib.cam.CameraPanelPacket -> net.minecraft.network.RegistryFriendlyByteBuf
 com.wf.wflib.cam.CameraPanelPacket -> net.minecraft.network.codec.StreamCodec
 com.wf.wflib.cam.CameraPanelPacket -> net.minecraft.network.protocol.common.custom.CustomPacketPayload
+com.wf.wflib.cam.FeedHosts -> net.minecraft.world.phys.Vec3#<init>
 com.wf.wflib.cam.PdaCameras -> net.minecraft.world.level.Level#getGameTime
 com.wf.wflib.cam.PdaCameras -> net.neoforged.neoforge.network.PacketDistributor#sendToPlayer
 com.wf.wflib.cam.PdaCameras -> net.neoforged.neoforge.registries.DeferredHolder
@@ -1344,10 +1345,15 @@ com.wf.wflib.compat.gt.gametest.GregtechEMPGameTest -> net.minecraft.world.item.
 com.wf.wflib.compat.gt.gametest.GregtechEMPGameTest -> net.minecraft.world.phys.Vec3#<init>
 com.wf.wflib.compat.gt.gametest.GregtechEMPGameTest -> net.neoforged.neoforge.event.RegisterGameTestsEvent#register
 com.wf.wflib.compat.gt.gametest.GregtechEMPGameTest -> net.neoforged.neoforge.gametest.PrefixGameTestTemplate
+com.wf.wflib.compat.spacecore.SpaceCoreClient -> net.neoforged.bus.api.IEventBus#addListener
+com.wf.wflib.compat.spacecore.SpaceCoreClient -> net.neoforged.neoforge.common.NeoForge
+com.wf.wflib.compat.spacecore.SpaceCoreCompat -> net.neoforged.bus.api.IEventBus#addListener
+com.wf.wflib.compat.spacecore.SpaceCoreCompat -> net.neoforged.neoforge.common.NeoForge
 com.wf.wflib.compat.spacecore.SpaceCoreCompat -> net.neoforged.neoforge.registries.DeferredRegister#create
 com.wf.wflib.compat.spacecore.SpaceCoreCompat -> net.neoforged.neoforge.registries.DeferredRegister#register
 com.wf.wflib.compat.spacecore.SpaceCoreGlobe -> net.minecraft.client.gui.GuiGraphics
 com.wf.wflib.compat.spacecore.SpaceCoreGlobe -> net.minecraft.world.phys.Vec3#<init>
+com.wf.wflib.compat.spacecore.SpaceCoreGround -> net.minecraft.world.phys.Vec3#<init>
 com.wf.wflib.compat.warforge.WarforgeApi -> net.minecraft.world.level.ChunkPos#<init>
 com.wf.wflib.compat.warforge.WarforgeVeinAllocation -> net.minecraft.resources.ResourceKey#location
 com.wf.wflib.compat.wfweight.BackpackWeight -> net.minecraft.world.item.ItemStack#remove
@@ -1461,6 +1467,7 @@ com.wf.wflib.core.api.ChunkTicketOps -> net.neoforged.neoforge.common.world.chun
 com.wf.wflib.core.api.EmbeddedUse -> net.neoforged.neoforgespi.language.IModFileInfo
 com.wf.wflib.core.api.EmbeddedUse -> net.neoforged.neoforgespi.language.IModInfo
 com.wf.wflib.core.api.EmbeddedUse -> net.neoforged.neoforgespi.locating.IModFile
+com.wf.wflib.core.api.Ground -> net.minecraft.world.phys.Vec3#<init>
 com.wf.wflib.core.api.LevelCache -> net.minecraft.resources.ResourceKey#location
 com.wf.wflib.core.api.LevelCache -> net.minecraft.server.level.ServerLevel#getDataStorage
 com.wf.wflib.core.api.LevelCache -> net.neoforged.fml.common.EventBusSubscriber
@@ -1472,6 +1479,7 @@ com.wf.wflib.core.api.SystemsConfig -> net.neoforged.neoforge.common.ModConfigSp
 com.wf.wflib.core.api.SystemsConfig -> net.neoforged.neoforgespi.language.IModFileInfo
 com.wf.wflib.core.api.SystemsConfig -> net.neoforged.neoforgespi.language.IModInfo
 com.wf.wflib.core.api.SystemsConfig -> net.neoforged.neoforgespi.locating.IModFile
+com.wf.wflib.core.api.Turn -> net.minecraft.world.phys.Vec3#<init>
 com.wf.wflib.core.api.ViewRange -> net.neoforged.fml.config.ModConfig#getSpec
 com.wf.wflib.core.api.ViewRange -> net.neoforged.neoforge.common.ModConfigSpec
 com.wf.wflib.core.api.WFLibContent -> net.neoforged.neoforgespi.language.IModFileInfo
@@ -1744,6 +1752,7 @@ com.wf.wflib.drone.DroneDispatchPacket -> net.neoforged.neoforge.network.handlin
 com.wf.wflib.drone.DroneDispatchReplyPacket -> net.minecraft.network.codec.ByteBufCodecs
 com.wf.wflib.drone.DroneDispatchReplyPacket -> net.minecraft.network.codec.StreamCodec
 com.wf.wflib.drone.DroneDispatchReplyPacket -> net.minecraft.network.protocol.common.custom.CustomPacketPayload
+com.wf.wflib.drone.DroneFeedHost -> net.minecraft.world.phys.Vec3#<init>
 com.wf.wflib.drone.DroneLaunchQueue -> net.minecraft.nbt.CompoundTag#<init>
 com.wf.wflib.drone.DroneLaunchQueue -> net.minecraft.nbt.ListTag#<init>
 com.wf.wflib.drone.DroneLaunchQueue -> net.minecraft.world.level.Level#getGameTime
@@ -2830,6 +2839,7 @@ com.wf.wflib.missile.MissileSystem -> net.neoforged.neoforge.registries.Deferred
 com.wf.wflib.missile.MissileSystem -> net.neoforged.neoforge.registries.DeferredRegister#create
 com.wf.wflib.missile.MissileSystem -> net.neoforged.neoforge.registries.DeferredRegister#register
 com.wf.wflib.missile.SimGhostTracking -> net.minecraft.world.level.Level#getGameTime
+com.wf.wflib.missile.SimGhostTracking -> net.minecraft.world.phys.Vec3#<init>
 com.wf.wflib.missile.SimGhostTracking -> net.neoforged.fml.common.EventBusSubscriber
 com.wf.wflib.missile.SpawnMissilePacket -> net.minecraft.network.FriendlyByteBuf#readBlockPos
 com.wf.wflib.missile.SpawnMissilePacket -> net.minecraft.network.FriendlyByteBuf#writeBlockPos
@@ -3049,6 +3059,10 @@ com.wf.wflib.missile.gametest.DownedGameTest -> net.minecraft.world.entity.Entit
 com.wf.wflib.missile.gametest.DownedGameTest -> net.minecraft.world.level.Level#explode
 com.wf.wflib.missile.gametest.DownedGameTest -> net.minecraft.world.phys.Vec3#<init>
 com.wf.wflib.missile.gametest.DownedGameTest -> net.neoforged.neoforge.gametest.PrefixGameTestTemplate
+com.wf.wflib.missile.gametest.EdgeRecordGameTest -> net.minecraft.gametest.framework.GameTest
+com.wf.wflib.missile.gametest.EdgeRecordGameTest -> net.minecraft.world.entity.Entity#moveTo
+com.wf.wflib.missile.gametest.EdgeRecordGameTest -> net.minecraft.world.phys.Vec3#<init>
+com.wf.wflib.missile.gametest.EdgeRecordGameTest -> net.neoforged.neoforge.gametest.PrefixGameTestTemplate
 com.wf.wflib.missile.gametest.GlideGameTest -> net.minecraft.gametest.framework.GameTest
 com.wf.wflib.missile.gametest.GlideGameTest -> net.minecraft.gametest.framework.GameTestHelper#fail
 com.wf.wflib.missile.gametest.GlideGameTest -> net.minecraft.world.entity.Entity#kill
@@ -3418,7 +3432,6 @@ com.wf.wflib.orbital.SurveyRequestPacket -> net.neoforged.neoforge.network.Packe
 com.wf.wflib.orbital.SurveyRequestPacket -> net.neoforged.neoforge.network.handling.IPayloadContext
 com.wf.wflib.orbital.api.CargoTable -> net.minecraft.world.item.ItemStack#isSameItemSameComponents
 com.wf.wflib.orbital.api.OrbitElements -> net.minecraft.nbt.CompoundTag#<init>
-com.wf.wflib.orbital.api.OrbitElements -> net.minecraft.world.phys.Vec3#<init>
 com.wf.wflib.orbital.api.OrbitalContent -> net.neoforged.neoforge.registries.DeferredHolder
 com.wf.wflib.orbital.api.OrbitalNet -> net.minecraft.world.level.Level#getGameTime
 com.wf.wflib.orbital.api.SatPayload -> net.minecraft.nbt.CompoundTag#<init>
@@ -4452,6 +4465,8 @@ com.wf.wflib.round.api.RocketEntity -> net.neoforged.neoforge.registries.Deferre
 com.wf.wflib.round.api.RoundContent -> net.neoforged.neoforge.registries.DeferredHolder
 com.wf.wflib.round.api.RoundEnded -> net.minecraft.world.phys.Vec3#<init>
 com.wf.wflib.round.api.RoundPackets -> net.minecraft.network.protocol.common.custom.CustomPacketPayload
+com.wf.wflib.round.api.RoundPierce -> net.minecraft.core.Direction#getNearest
+com.wf.wflib.round.api.RoundPierce -> net.minecraft.core.Direction#getNormal
 com.wf.wflib.round.api.RoundPierce -> net.minecraft.world.phys.Vec3#<init>
 com.wf.wflib.round.api.RoundRicochet -> net.minecraft.world.phys.Vec3#<init>
 com.wf.wflib.round.api.RoundSnapshot -> net.minecraft.world.phys.Vec3#<init>

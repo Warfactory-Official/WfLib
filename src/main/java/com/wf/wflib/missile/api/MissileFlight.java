@@ -1,5 +1,8 @@
 package com.wf.wflib.missile.api;
 
+import java.util.List;
+import com.wf.wflib.core.api.Turn;
+import com.wf.wflib.core.api.Ground;
 import com.wf.wflib.missile.api.MissileEntity.CruiseMode;
 import com.wf.wflib.missile.api.MissileEntity.DownedAction;
 import com.wf.wflib.missile.api.MissileEntity.Medium;
@@ -63,6 +66,8 @@ public final class MissileFlight {
     double maxDiveAngle = MissileEntity.DEFAULT_MAX_DIVE_ANGLE;
     @Nullable
     private Vec3 attackApproachDir;
+    /** Target's coordinates -> the missile's, as of the last {@link #context}. */
+    private Turn view = Turn.NONE;
     AttackProfile attackProfile = AttackProfile.SPEED;
     double approachJoinCap = MissileEntity.DEFAULT_APPROACH_JOIN_CAP;
     private int cruiseTicks;
@@ -126,10 +131,20 @@ public final class MissileFlight {
         return this.launchPos;
     }
 
+    private Ground ground() {
+        return Ground.of(this.missile.level());
+    }
+
+    void crossed(Turn turn) {
+        this.launchPos = this.launchPos == null ? null : turn.point(this.launchPos);
+    }
+
     /** This tick's view of the world: aim direction, terrain floor, surface ceiling. */
     FlightContext context(Vec3 pos) {
-        double dx = this.target.x - pos.x;
-        double dz = this.target.z - pos.z;
+        this.view = this.ground().view(pos.x, pos.z, this.target.x, this.target.z);
+        Vec3 aim = this.view.point(this.target);
+        double dx = aim.x - pos.x;
+        double dz = aim.z - pos.z;
         double horizontalDist = Math.sqrt(dx * dx + dz * dz);
         double nx = 0.0;
         double nz = 0.0;
@@ -137,7 +152,7 @@ public final class MissileFlight {
             nx = dx / horizontalDist;
             nz = dz / horizontalDist;
         }
-        return new FlightContext(pos, this.target, horizontalDist, nx, nz,
+        return new FlightContext(pos, aim, horizontalDist, nx, nz,
                 this.computeSafeAltitude(pos, dx, dz, horizontalDist), this.computeSafeCeiling(pos));
     }
 
@@ -170,6 +185,10 @@ public final class MissileFlight {
         if (this.phase != Phase.ASCEND && horizontalDist > 1.0E-3) {
             scanCenterX += (dx / horizontalDist) * this.medium.lookAhead();
             scanCenterZ += (dz / horizontalDist) * this.medium.lookAhead();
+            Turn there = this.ground().leaving(pos.x, pos.z, scanCenterX, scanCenterZ);
+            double ahead = scanCenterX;
+            scanCenterX = there.x(ahead, scanCenterZ);
+            scanCenterZ = there.z(ahead, scanCenterZ);
         }
         double waterline = this.medium.hasCeiling() ? this.fluidSurfaceAbove(pos) : Double.NaN;
         double terrainSafe = this.scanTerrainTop(this.medium.heightmap(), scanCenterX, scanCenterZ,
@@ -311,9 +330,16 @@ public final class MissileFlight {
                 DIVE_RAYCAST_RANGE);
         Vec3 aim = ctx.target().add(0.0, 0.5, 0.0);
         Vec3 entry = aim.subtract(travel.scale(length));
-        BlockHitResult hit = this.missile.level().clip(new ClipContext(entry, aim,
-                ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, this.missile));
-        return hit.getType() == HitResult.Type.MISS || hit.getLocation().distanceToSqr(aim) < 4.0;
+        List<Ground.Leg> legs = this.ground().legs(entry, aim);
+        Vec3 end = legs.getLast().to();
+        for (Ground.Leg leg : legs) {
+            BlockHitResult hit = this.missile.level().clip(new ClipContext(leg.from(), leg.to(),
+                    ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, this.missile));
+            if (hit.getType() != HitResult.Type.MISS && hit.getLocation().distanceToSqr(end) >= 4.0) {
+                return false;
+            }
+        }
+        return true;
     }
 
     /** Rough ticks to impact: climb, transit, terminal descent, remaining loiter. */
@@ -321,8 +347,11 @@ public final class MissileFlight {
         double cruiseAltitudeY = this.cruiseMode == CruiseMode.HIGH_ALTITUDE
                 ? this.cruiseAltitude : this.missile.getY() + this.terrainClearance;
         int loiterRemaining = Math.max(0, LoiterStage.loiterTicksOf(this.cruiseStageId) - this.loiterTicks);
-        return ArrivalEstimator.estimateTicks(this.missile.position(), this.target, this.cruiseSpeed,
-                this.getAscentSpeed(), cruiseAltitudeY, loiterRemaining, this.attackApproachDir, this.approachJoinCap);
+        Vec3 at = this.missile.position();
+        Turn there = this.ground().view(at.x, at.z, this.target.x, this.target.z);
+        return ArrivalEstimator.estimateTicks(at, there.point(this.target), this.cruiseSpeed,
+                this.getAscentSpeed(), cruiseAltitudeY, loiterRemaining,
+                this.attackApproachDir == null ? null : there.direction(this.attackApproachDir), this.approachJoinCap);
     }
 
     void rebuildProfile() {
@@ -424,17 +453,23 @@ public final class MissileFlight {
         return this.maxDiveAngle;
     }
 
-    /** Unit horizontal direction target -> approach side; null = unconstrained. */
+    /** Unit horizontal direction target -> approach side, in the target's coordinates; null = unconstrained. */
     @Nullable
     public Vec3 getAttackApproachDir() {
         return this.attackApproachDir;
     }
 
-    /** Negated {@link #getAttackApproachDir}: the terminal run's travel direction. */
+    /** {@link #getAttackApproachDir} in the missile's coordinates. */
+    @Nullable
+    public Vec3 getApproachSide() {
+        return this.attackApproachDir == null ? null : this.view.direction(this.attackApproachDir);
+    }
+
+    /** Negated {@link #getApproachSide}: the terminal run's travel direction. */
     @Nullable
     public Vec3 getAttackTravelDir() {
-        return this.attackApproachDir == null ? null
-                : new Vec3(-this.attackApproachDir.x, 0.0, -this.attackApproachDir.z);
+        Vec3 side = this.getApproachSide();
+        return side == null ? null : new Vec3(-side.x, 0.0, -side.z);
     }
 
     /** Normalised; null/near-zero clears. A constraint switches the cruise stage to {@link ApproachStage}. */

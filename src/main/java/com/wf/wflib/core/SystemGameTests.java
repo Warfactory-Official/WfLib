@@ -32,6 +32,7 @@ import com.wf.wflib.mine.gametest.NavalMineGameTest;
 import com.wf.wflib.missile.gametest.AirLaunchGameTest;
 import com.wf.wflib.missile.gametest.DirectStageGameTest;
 import com.wf.wflib.missile.gametest.DownedGameTest;
+import com.wf.wflib.missile.gametest.EdgeRecordGameTest;
 import com.wf.wflib.missile.gametest.GlideGameTest;
 import com.wf.wflib.missile.gametest.InterceptSalvoGameTest;
 import com.wf.wflib.missile.gametest.MissileLabGameTest;
@@ -119,6 +120,7 @@ public final class SystemGameTests {
                     AirLaunchGameTest.class,
                     TorpedoGameTest.class,
                     TvGuidanceGameTest.class,
+                    EdgeRecordGameTest.class,
                     GlideGameTest.class,
                     InterceptSalvoGameTest.class,
                     MissileLabGameTest.class)),

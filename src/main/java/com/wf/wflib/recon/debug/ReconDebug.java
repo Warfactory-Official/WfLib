@@ -1,5 +1,6 @@
 package com.wf.wflib.recon.debug;
 
+import com.wf.wflib.core.api.Ground;
 import com.wf.wflib.core.api.WorkerPool;
 
 import com.mojang.brigadier.context.CommandContext;
@@ -192,7 +193,8 @@ public final class ReconDebug {
         long now = source.getLevel().getGameTime();
         List<SeismicFix> recent = log.recent(limit);
         for (SeismicFix fix : recent) {
-            source.sendSuccess(() -> Component.literal(describe(fix, hx, hy, hz, now))
+            source.sendSuccess(() -> Component.literal(describe(
+                            fix.seenFrom(Ground.of(source.getLevel()), hx, hz), hx, hy, hz, now))
                     .withStyle(fix.stations() >= 3 ? ChatFormatting.YELLOW
                             : fix.stations() == 2 ? ChatFormatting.GRAY : ChatFormatting.DARK_GRAY), false);
         }
@@ -536,7 +538,7 @@ public final class ReconDebug {
             int covered = 0;
             for (SensorHandle handle : net.sensorHandles()) {
                 BlockPos p = handle.pos();
-                if (net.coverageAt(p.getX() + 0.5, p.getY() + 0.5, p.getZ() + 0.5) > 0.0) {
+                if (net.coverageAt(Ground.of(level), p.getX() + 0.5, p.getY() + 0.5, p.getZ() + 0.5) > 0.0) {
                     covered++;
                 }
             }
@@ -588,8 +590,9 @@ public final class ReconDebug {
                     + " - " + picture.tracks().size() + " track(s), " + picture.alerts().size() + " alert(s)")
                     .withStyle(ChatFormatting.GOLD), false);
             for (Track track : picture.tracks()) {
-                double range = Math.sqrt(track.distanceSqTo(here.x, here.y, here.z));
-                double closing = track.closingOn(here.x, here.y, here.z);
+                Track seen = track.seenFrom(Ground.of(level), here.x, here.z);
+                double range = Math.sqrt(seen.distanceSqTo(here.x, here.y, here.z));
+                double closing = seen.closingOn(here.x, here.y, here.z);
                 String warning = closing > 1.0E-3
                         ? String.format(Locale.ROOT, "%.0fs", range / closing / 20.0) : "-";
                 source.sendSuccess(() -> Component.literal(String.format(Locale.ROOT,
@@ -739,7 +742,7 @@ public final class ReconDebug {
 
         BlockPos at = nearest.pos();
         Atmosphere atmos = ReconWeather.sample(level).withCoverage(
-                owner.coverageAt(at.getX() + 0.5, at.getY() + 0.5, at.getZ() + 0.5));
+                owner.coverageAt(Ground.of(level), at.getX() + 0.5, at.getY() + 0.5, at.getZ() + 0.5));
         SensorSnapshot sensor = nearest.snapshot(level.getGameTime(),
                 Math.max(0, owner.grid().hopsForSensor(nearest.pos())), atmos);
         AABB volume = new AABB(nearest.pos()).inflate(nearest.spec().baseRange());
@@ -758,6 +761,8 @@ public final class ReconDebug {
                 atmos.conditions(), ReconWeather.daypart(level, atmos), atmos.coverage(),
                 atmos.measured() ? "" : " (uncorrected - no met probe on this net)")), false);
 
+        Ground ground = Ground.of(level);
+        targets.replaceAll(t -> t.turned(ground.view(sensor.x(), sensor.z(), t.x(), t.z())));
         targets.sort(Comparator.comparingDouble(t -> t.distanceSqTo(sensor.x(), sensor.eyeY(), sensor.z())));
         int detected = 0;
         for (int i = 0; i < targets.size(); i++) {
@@ -837,7 +842,7 @@ public final class ReconDebug {
             failures.add("a noisy hull 100 blocks from a 384-block hydrophone was not heard: "
                     + listened.reason());
         }
-        List<Plot> heard = offThread(() -> DetectionPass.run(ear, List.of(loud), ReconTerrain.EMPTY,
+        List<Plot> heard = offThread(() -> DetectionPass.run(Ground.FLAT, ear, List.of(loud), ReconTerrain.EMPTY,
                 SonarPropagator.INSTANCE, 0L), failures, "sonar pass");
         if (heard != null && heard.size() == 1) {
             double error = heard.get(0).errorRadius();
@@ -851,7 +856,7 @@ public final class ReconDebug {
         // A ping buys range, and it is the only thing that does: the errors either side of this are the
         // whole difference between the two modes.
         SonarPropagator.Look pinged = SonarPropagator.INSTANCE.look(pinger, loud, ReconTerrain.EMPTY);
-        List<Plot> ranged = offThread(() -> DetectionPass.run(pinger, List.of(loud), ReconTerrain.EMPTY,
+        List<Plot> ranged = offThread(() -> DetectionPass.run(Ground.FLAT, pinger, List.of(loud), ReconTerrain.EMPTY,
                 SonarPropagator.INSTANCE, 0L), failures, "active sonar pass");
         if (ranged != null && ranged.size() == 1
                 && ranged.get(0).rangeError() > SonarPropagator.ACTIVE_RANGE_ERROR + 1.0E-6) {
@@ -978,7 +983,7 @@ public final class ReconDebug {
         for (int i = 0; i < 6; i++) {
             cluster.add(target(1L + i, 100.0 + i * 0.4, 80.0, i * 0.4));
         }
-        List<Plot> merged = offThread(() -> DetectionPass.run(sensor, cluster, ReconTerrain.EMPTY,
+        List<Plot> merged = offThread(() -> DetectionPass.run(Ground.FLAT, sensor, cluster, ReconTerrain.EMPTY,
                 RadarPropagator.INSTANCE, 0L), failures, "merge pass");
         if (merged != null) {
             int counted = 0;
@@ -996,14 +1001,14 @@ public final class ReconDebug {
 
         // The same two, far enough apart to resolve, must stay two.
         List<TargetSnapshot> apart = List.of(target(1L, 100.0, 80.0, 0.0), target(2L, 100.0, 80.0, 40.0));
-        List<Plot> split = offThread(() -> DetectionPass.run(sensor, apart, ReconTerrain.EMPTY,
+        List<Plot> split = offThread(() -> DetectionPass.run(Ground.FLAT, sensor, apart, ReconTerrain.EMPTY,
                 RadarPropagator.INSTANCE, 0L), failures, "resolve pass");
         if (split != null && split.size() != 2) {
             failures.add("two targets 40 blocks apart resolved as " + split.size() + " plot(s), expected 2");
         }
 
         // A signature of zero is not a faint target, it is no target.
-        List<Plot> none = offThread(() -> DetectionPass.run(sensor,
+        List<Plot> none = offThread(() -> DetectionPass.run(Ground.FLAT, sensor,
                 List.of(TargetSnapshot.of(3L, ContactClass.MISSILE, 50.0, 80.0, 0.0, 0.0, 0.0, 0.0,
                         Signature.NONE, 0L, false)), ReconTerrain.EMPTY, RadarPropagator.INSTANCE, 0L),
                 failures, "zero-signature pass");
@@ -1012,7 +1017,7 @@ public final class ReconDebug {
         }
 
         // Buried is a hard no at any range, which is the blind spot the seismic band exists for.
-        List<Plot> buried = offThread(() -> DetectionPass.run(sensor,
+        List<Plot> buried = offThread(() -> DetectionPass.run(Ground.FLAT, sensor,
                 List.of(new TargetSnapshot(4L, ContactClass.GLYPHID, 20.0, 40.0, 0.0, 0.0, 0.0, 0.0,
                         Signature.radar(4.0f), TargetSnapshot.NO_COUNTERMEASURES, EmconState.ACTIVE, 0L, true)),
                 ReconTerrain.EMPTY, RadarPropagator.INSTANCE, 0L), failures, "buried pass");
@@ -1023,10 +1028,10 @@ public final class ReconDebug {
         Tracker tracker = new Tracker();
         TrackPicture picture = offThread(() -> {
             for (int tick = 0; tick <= 100; tick += 10) {
-                List<Plot> plots = DetectionPass.run(sensor,
+                List<Plot> plots = DetectionPass.run(Ground.FLAT, sensor,
                         List.of(target(50L, 150.0 - tick * 0.5, 80.0, 0.0)),
                         ReconTerrain.EMPTY, RadarPropagator.INSTANCE, tick);
-                tracker.update(plots, tick);
+                tracker.update(Ground.FLAT, plots, tick);
             }
             return tracker.publish(100L);
         }, failures, "tracker pass");
@@ -1086,7 +1091,7 @@ public final class ReconDebug {
         TargetSnapshot digger = new TargetSnapshot(60L, ContactClass.GLYPHID, 100.0, 40.0, 0.0,
                 0.05, 0.0, 0.0, new Signature(0.5f, 3.0f, 0.0f, 0.0f, 0.0f),
                 TargetSnapshot.NO_COUNTERMEASURES, EmconState.ACTIVE, 0L, true);
-        List<Plot> heard = offThread(() -> DetectionPass.run(geophone, List.of(digger), ReconTerrain.EMPTY,
+        List<Plot> heard = offThread(() -> DetectionPass.run(Ground.FLAT, geophone, List.of(digger), ReconTerrain.EMPTY,
                 SeismicPropagator.INSTANCE, 0L), failures, "seismic pass");
         if (heard != null && heard.isEmpty()) {
             failures.add("a buried digger was inaudible to seismic - the band covers no blind spot");
@@ -1103,9 +1108,9 @@ public final class ReconDebug {
                 -1.0, 0.0, 0.0, new Signature(1.0f, 0.0f, 2.25f, 0.0f, 0.0f),
                 new Countermeasure[]{RadarAbsorbentCoating.STANDARD},
                 EmconState.ACTIVE, 0L, false);
-        List<Plot> byRadar = offThread(() -> DetectionPass.run(sensor, List.of(coated), ReconTerrain.EMPTY,
+        List<Plot> byRadar = offThread(() -> DetectionPass.run(Ground.FLAT, sensor, List.of(coated), ReconTerrain.EMPTY,
                 RadarPropagator.INSTANCE, 0L), failures, "coated radar pass");
-        List<Plot> byThermal = offThread(() -> DetectionPass.run(
+        List<Plot> byThermal = offThread(() -> DetectionPass.run(Ground.FLAT,
                 sensor(SensorSpec.thermalImager(0L, 96.0)), List.of(coated), ReconTerrain.EMPTY,
                 ThermalPropagator.INSTANCE, 0L), failures, "coated thermal pass");
         if (byRadar != null && !byRadar.isEmpty()) {
@@ -1212,7 +1217,7 @@ public final class ReconDebug {
             failures.add("WorldThread is not armed - the thread assertions mean nothing");
         } else {
             try {
-                DetectionPass.run(sensor, List.of(), ReconTerrain.EMPTY, RadarPropagator.INSTANCE, 0L);
+                DetectionPass.run(Ground.FLAT, sensor, List.of(), ReconTerrain.EMPTY, RadarPropagator.INSTANCE, 0L);
                 failures.add("DetectionPass ran on the world thread without complaining");
             } catch (IllegalStateException expected) {
                 // Correct: the pass refuses the server thread.
@@ -1248,7 +1253,7 @@ public final class ReconDebug {
      * @return the error radius of the fix these plots produce, or {@code -1} if the pass could not run.
      */
     private static double fixedError(List<String> failures, List<Plot> plots, String what) {
-        List<Plot> fused = offThread(() -> CrossFix.fuse(plots), failures, what);
+        List<Plot> fused = offThread(() -> CrossFix.fuse(Ground.FLAT, plots), failures, what);
         if (fused == null || fused.size() != 1) {
             failures.add(what + " produced " + (fused == null ? "nothing" : fused.size() + " plots")
                     + ", expected exactly one");

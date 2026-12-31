@@ -1,5 +1,6 @@
 package com.wf.wflib.drone.api;
 
+import com.wf.wflib.core.api.Ground;
 import com.wf.wflib.core.api.WFSystems;
 import com.wf.wflib.missile.api.WFEventType;
 import com.wf.wflib.warhead.api.BombletEntity;
@@ -121,7 +122,8 @@ public final class DroneHold {
         Vec3 from = this.drone.position();
         AABB reach = new AABB(from, from).inflate(DroneEntity.PICKUP_RADIUS, 0.0, DroneEntity.PICKUP_RADIUS)
                 .expandTowards(0.0, -DroneEntity.PICKUP_REACH_DOWN, 0.0);
-        for (CrateEntity crate : level.getEntitiesOfClass(CrateEntity.class, reach)) {
+        for (CrateEntity crate : Ground.of(level).areas(reach).stream()
+                .flatMap(area -> level.getEntitiesOfClass(CrateEntity.class, area).stream()).toList()) {
             if (crate.isAlive() && !crate.isRemoved() && ExchangeManager.collects(level, this.drone, crate)) {
                 for (int i = 0; i < this.cargo.size(); i++) {
                     this.cargo.set(i, crate.items().get(i));

@@ -1,5 +1,6 @@
 package com.wf.wflib.drone;
 
+import com.wf.wflib.core.api.Ground;
 import com.wf.wflib.cam.api.CameraChannels;
 import com.wf.wflib.cam.api.CameraContent;
 import com.wf.wflib.cam.api.FeedTarget;
@@ -73,7 +74,7 @@ final class DronePdaLinks {
                 public String line(ServerPlayer viewer) {
                     Entity body = d.asEntity();
                     return d.callsign() + "  " + d.flight().getDroneState().name() + "  "
-                            + (int) viewer.distanceTo(body) + " m";
+                            + (int) Ground.of(viewer.level()).distance(viewer.position(), body.position()) + " m";
                 }
 
                 @Override

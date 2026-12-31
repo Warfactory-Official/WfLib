@@ -1,5 +1,6 @@
 package com.wf.wflib.recon.api;
 
+import com.wf.wflib.core.api.Ground;
 import com.wf.wflib.sim.api.WorldInbox;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
@@ -35,12 +36,13 @@ public final class Interference implements TargetSource {
      */
     public record Area(Band band, Scope scope, Vec3 at, double radius, float factor, long until, float heat) {
 
-        boolean covers(double x, double y, double z) {
-            return this.at.distanceToSqr(x, y, z) <= this.radius * this.radius;
+        boolean covers(Ground ground, double x, double y, double z) {
+            double dy = this.at.y - y;
+            return ground.horizontalSq(this.at.x, this.at.z, x, z) + dy * dy <= this.radius * this.radius;
         }
     }
 
-    private record Effect(Area area) implements Countermeasure {
+    private record Effect(Ground ground, Area area) implements Countermeasure {
 
         @Override
         public Band band() {
@@ -49,7 +51,7 @@ public final class Interference implements TargetSource {
 
         @Override
         public Signature modify(Signature in, TargetSnapshot self, SensorSnapshot sensor) {
-            if (this.area.scope == Scope.SENSOR && !this.area.covers(sensor.x(), sensor.eyeY(), sensor.z())) {
+            if (this.area.scope == Scope.SENSOR && !this.area.covers(this.ground, sensor.x(), sensor.eyeY(), sensor.z())) {
                 return in;
             }
             return in.scaled(this.area.band, this.area.factor);
@@ -104,8 +106,9 @@ public final class Interference implements TargetSource {
     /** Product of every {@code band} TARGET area covering {@code at}. */
     public static float factorAt(ServerLevel level, Band band, Vec3 at) {
         float f = 1.0f;
+        Ground ground = Ground.of(level);
         for (Area a : live(level)) {
-            if (a.band == band && a.scope == Scope.TARGET && a.covers(at.x, at.y, at.z)) {
+            if (a.band == band && a.scope == Scope.TARGET && a.covers(ground, at.x, at.y, at.z)) {
                 f *= a.factor;
             }
         }
@@ -119,17 +122,17 @@ public final class Interference implements TargetSource {
     }
 
     /** {@code snapshot} plus every area that reaches it; heat contacts are never their own glare. */
-    public static TargetSnapshot apply(List<Area> areas, TargetSnapshot snapshot) {
+    public static TargetSnapshot apply(Ground ground, List<Area> areas, TargetSnapshot snapshot) {
         if (areas.isEmpty() || SourceIds.isHeat(snapshot.sourceId())) {
             return snapshot;
         }
         List<Countermeasure> extra = null;
         for (Area a : areas) {
-            if (a.scope == Scope.SENSOR || a.covers(snapshot.x(), snapshot.y(), snapshot.z())) {
+            if (a.scope == Scope.SENSOR || a.covers(ground, snapshot.x(), snapshot.y(), snapshot.z())) {
                 if (extra == null) {
                     extra = new ArrayList<>(2);
                 }
-                extra.add(new Effect(a));
+                extra.add(new Effect(ground, a));
             }
         }
         if (extra == null) {

@@ -1,5 +1,6 @@
 package com.wf.wflib.drone.api;
 
+import com.wf.wflib.core.api.Ground;
 import com.wf.wflib.sim.api.SimTier;
 import com.wf.wflib.recon.api.ReconOwners;
 
@@ -138,7 +139,7 @@ public class DronePadBlockEntity extends BlockEntity implements MenuProvider, Dr
             if (drone.flight().getDroneState() != DroneState.IDLE) {
                 continue;
             }
-            if (drone.position().distanceToSqr(centre) <= PAD_RADIUS * PAD_RADIUS
+            if (Ground.of(level).distanceSq(centre, drone.position()) <= PAD_RADIUS * PAD_RADIUS
                     && drone.battery().charge() < drone.battery().capacity()) {
                 drone.battery().recharge(RECHARGE_RATE * RECHARGE_INTERVAL);
             }
@@ -264,7 +265,7 @@ public class DronePadBlockEntity extends BlockEntity implements MenuProvider, Dr
                     || body.flight().getDroneState() != DroneState.IDLE) {
                 continue;
             }
-            double d = body.asEntity().position().distanceToSqr(centre);
+            double d = Ground.of(level).distanceSq(centre, body.position());
             if (d <= bestSq) {
                 bestSq = d;
                 best = body;

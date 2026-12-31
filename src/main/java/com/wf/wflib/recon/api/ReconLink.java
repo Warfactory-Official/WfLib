@@ -1,5 +1,6 @@
 package com.wf.wflib.recon.api;
 
+import com.wf.wflib.core.api.Ground;
 import com.wf.wflib.compat.api.WarforgeCompat;
 import com.wf.wflib.core.api.OrderedRegistry;
 import net.minecraft.core.BlockPos;
@@ -126,13 +127,14 @@ public final class ReconLink {
         if (grid == null) {
             return out;
         }
+        Ground ground = Ground.of(level);
         for (GridNode node : grid.nodes()) {
             if (!node.online() || node.pos().equals(self)) {
                 continue;
             }
             Vec3 mast = Vec3.ZERO.add(node.pos().getX() + 0.5, node.eyeY(), node.pos().getZ() + 0.5);
             double range = Math.min(reach, node.linkRange());
-            double sq = mast.distanceToSqr(at);
+            double sq = ground.distanceSq(mast, at);
             if (sq > range * range) {
                 continue;
             }

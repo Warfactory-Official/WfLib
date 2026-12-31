@@ -1,5 +1,6 @@
 package com.wf.wflib.round.api.client;
 
+import com.wf.wflib.core.api.Turn;
 import com.wf.wflib.core.api.OrderedRegistry;
 import com.wf.wflib.fx.api.FlywheelEffectManager;
 import com.wf.wflib.round.api.KineticPreset;
@@ -67,7 +68,7 @@ public final class ClientRounds {
         final int seq;
         double x, y, z, px, py, pz, vx, vy, vz;
         /** First known position (spawn / prediction): a tracer never streaks behind it. */
-        final double ox, oy, oz;
+        double ox, oy, oz;
         int life;
         boolean resting;
         /** Stepped by a client tick at least once. */
@@ -84,7 +85,7 @@ public final class ClientRounds {
         /** > 0 => tumbling. */
         int ricochets;
         /** Launch velocity (a prediction's direction vs its server round's). */
-        final double ivx, ivy, ivz;
+        double ivx, ivy, ivz;
         /** Position correction per tick for {@link #corrTicks} more ticks (prediction re-aimed onto its server round). */
         double cx, cy, cz;
         int corrTicks;
@@ -245,6 +246,32 @@ public final class ClientRounds {
         public Vec3 renderPosition(float pt) {
             float blend = Math.max(0, Math.min(1, 1 - (this.age - 1 + pt)));
             return new Vec3(ix(pt), iy(pt), iz(pt)).add(this.visualOffset.scale(blend));
+        }
+
+        void crossed(Turn t) {
+            Vec3 at = t.point(position());
+            Vec3 before = t.point(previous());
+            Vec3 first = t.point(origin());
+            Vec3 v = t.direction(velocity());
+            Vec3 launch = t.direction(new Vec3(this.ivx, this.ivy, this.ivz));
+            Vec3 c = t.direction(new Vec3(this.cx, this.cy, this.cz));
+            this.x = at.x;
+            this.z = at.z;
+            this.px = before.x;
+            this.pz = before.z;
+            this.ox = first.x;
+            this.oz = first.z;
+            this.vx = v.x;
+            this.vz = v.z;
+            this.ivx = launch.x;
+            this.ivz = launch.z;
+            this.cx = c.x;
+            this.cz = c.z;
+            this.visualOffset = t.direction(this.visualOffset);
+            if (this.pendingEnd != null) {
+                this.pendingEnd = new RoundEnded(this.key, t.x(this.pendingEnd.x(), this.pendingEnd.z()),
+                        this.pendingEnd.y(), t.z(this.pendingEnd.x(), this.pendingEnd.z()), this.pendingEnd.reason());
+            }
         }
 
         void visualFrom(@Nullable Vec3 drawnFrom) {
@@ -459,6 +486,15 @@ public final class ClientRounds {
     private static void resynced(Round r, Vec3 before) {
         for (RoundObserver o : OBSERVERS.values()) {
             o.resynced(r, before);
+        }
+    }
+
+    /** The local player went over an edge of the ground. Client thread. */
+    public static void crossed(Turn turn) {
+        for (Round r : LIVE.values()) {
+            Vec3 before = r.position();
+            r.crossed(turn);
+            resynced(r, before);
         }
     }
 

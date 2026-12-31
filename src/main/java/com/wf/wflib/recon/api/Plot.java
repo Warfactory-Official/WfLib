@@ -1,5 +1,6 @@
 package com.wf.wflib.recon.api;
 
+import com.wf.wflib.core.api.Turn;
 
 /**
  * One return: something is roughly there, with this much error, and it is probably this sort of thing.
@@ -54,6 +55,13 @@ public record Plot(Band band, int bandMask, double x, double y, double z,
      */
     public boolean corroborated() {
         return Integer.bitCount(bandMask) > 1;
+    }
+
+    /** The same return laid into other coordinates. */
+    public Plot turned(Turn t) {
+        return t.isNone() ? this : new Plot(band, bandMask, t.x(x, z), y, t.z(x, z),
+                t.directionX(bearingX, bearingZ), t.directionZ(bearingX, bearingZ),
+                crossError, rangeError, strength, hint, merged, friendly, hops, gameTime);
     }
 
     /**

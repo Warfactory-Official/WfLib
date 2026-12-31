@@ -1,5 +1,6 @@
 package com.wf.wflib.geom.api.flight;
 
+import com.wf.wflib.core.api.Turn;
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Quaterniond;
@@ -27,6 +28,11 @@ public record FlightAttitude(double tiltX, double tiltZ, double throttle) {
      */
     public double tilt() {
         return Math.sqrt(tiltX * tiltX + tiltZ * tiltZ);
+    }
+
+    public FlightAttitude turned(Turn turn) {
+        return turn.isNone() ? this
+                : new FlightAttitude(turn.directionX(tiltX, tiltZ), turn.directionZ(tiltX, tiltZ), throttle);
     }
 
     /**

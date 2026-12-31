@@ -1,5 +1,6 @@
 package com.wf.wflib.orbital.payload;
 
+import com.wf.wflib.core.api.Ground;
 import com.wf.wflib.orbital.OrbitalCommandBus;
 import com.wf.wflib.orbital.OrbitalConfig;
 import com.wf.wflib.orbital.api.OrbitalNet;
@@ -61,12 +62,13 @@ public final class RodsPayload implements SatPayload {
         if (self.magazine() <= 0) {
             return "err: no rods left - resupply is another launch";
         }
-        double dx = x - self.position(level.getGameTime()).x;
-        double dz = z - self.position(level.getGameTime()).z;
+        Ground ground = Ground.of(level);
+        Vec3 at = self.position(ground, level.getGameTime());
+        double off = Math.sqrt(ground.horizontalSq(at.x, at.z, x, z));
         double swath = self.swath();
-        if (!(dx * dx + dz * dz <= swath * swath)) {
+        if (!(off <= swath)) {
             return String.format(Locale.ROOT, "err: target is outside the footprint (%.0f blocks of %.0f)",
-                    Math.sqrt(dx * dx + dz * dz), swath);
+                    off, swath);
         }
 
         int away = 0;

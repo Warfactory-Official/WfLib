@@ -1,5 +1,7 @@
 package com.wf.wflib.recon.event;
 
+import com.wf.wflib.core.api.Turn;
+import com.wf.wflib.core.api.Ground;
 import com.wf.wflib.core.api.WorldThread;
 import com.wf.wflib.recon.api.Band;
 import com.wf.wflib.recon.api.ContactClass;
@@ -33,14 +35,14 @@ public final class SeismicEventPass {
      * @param blasts every blast still readable in this dimension
      * @return one fix per event anybody heard, in the order the events happened
      */
-    public static List<SeismicFix> run(List<Ear> ears, List<BlastEvent> blasts, long gameTime) {
+    public static List<SeismicFix> run(Ground ground, List<Ear> ears, List<BlastEvent> blasts, long gameTime) {
         WorldThread.assertOff("recon seismic event pass");
         if (ears.isEmpty() || blasts.isEmpty()) {
             return List.of();
         }
         List<SeismicFix> out = new ArrayList<>();
         for (int b = 0; b < blasts.size(); b++) {
-            SeismicFix fix = fix(ears, blasts.get(b), gameTime);
+            SeismicFix fix = fix(ground, ears, blasts.get(b), gameTime);
             if (fix != null) {
                 out.add(fix);
             }
@@ -51,26 +53,32 @@ public final class SeismicEventPass {
     /**
      * @return what the net makes of one blast, or null if nothing heard it.
      */
-    private static SeismicFix fix(List<Ear> ears, BlastEvent blast, long gameTime) {
+    private static SeismicFix fix(Ground ground, List<Ear> ears, BlastEvent blast, long gameTime) {
         List<Plot> plots = new ArrayList<>(ears.size());
         SeismicPropagator.Look best = null;
         SensorSnapshot bestEar = null;
 
         for (int i = 0; i < ears.size(); i++) {
             SensorSnapshot sensor = ears.get(i).sensor();
-            if (sensor.spec().band() != Band.SEISMIC
-                    || sensor.distanceSqTo(blast.x(), blast.y(), blast.z()) > MAX_REACH_SQ) {
+            if (sensor.spec().band() != Band.SEISMIC) {
+                continue;
+            }
+            Turn t = ground.view(sensor.x(), sensor.z(), blast.x(), blast.z());
+            double bx = t.x(blast.x(), blast.z());
+            double bz = t.z(blast.x(), blast.z());
+            if (sensor.distanceSqTo(bx, blast.y(), bz) > MAX_REACH_SQ) {
                 continue;
             }
             SeismicPropagator.Look look = SeismicPropagator.INSTANCE.hear(sensor, ears.get(i).terrain(),
-                    blast.x(), blast.y(), blast.z(), blast.energy());
+                    bx, blast.y(), bz, blast.energy());
             if (look.snr() < 1.0) {
                 continue;
             }
-            plots.add(SeismicPropagator.INSTANCE.plot(sensor, blast.x(), blast.y(), blast.z(), look,
+            Plot plot = SeismicPropagator.INSTANCE.plot(sensor, bx, blast.y(), bz, look,
                             ContactClass.UNKNOWN,
                             sensor.sensorId() * 0x9E3779B97F4A7C15L ^ blast.id(), gameTime)
-                    .degraded(sensor.linkErrorScale()));
+                    .degraded(sensor.linkErrorScale());
+            plots.add(plot.turned(ground.leaving(sensor.x(), sensor.z(), plot.x(), plot.z())));
             if (best == null || look.snr() > best.snr()) {
                 best = look;
                 bestEar = sensor;
@@ -80,9 +88,10 @@ public final class SeismicEventPass {
             return null;
         }
 
-        Plot fused = CrossFix.intersect(plots);
+        Plot fused = CrossFix.intersect(ground, plots);
         double error = fused.errorRadius();
-        double range = Math.sqrt(bestEar.distanceSqTo(fused.x(), fused.y(), fused.z()));
+        double dy = bestEar.eyeY() - fused.y();
+        double range = Math.sqrt(ground.horizontalSq(bestEar.x(), bestEar.z(), fused.x(), fused.z()) + dy * dy);
         double energy = SeismicPropagator.energyAt(best, range);
         double high = SeismicPropagator.energyAt(best, range + error);
         double low = SeismicPropagator.energyAt(best, Math.max(1.0, range - error));

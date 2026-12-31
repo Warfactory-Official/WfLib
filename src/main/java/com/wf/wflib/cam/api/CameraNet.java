@@ -1,5 +1,6 @@
 package com.wf.wflib.cam.api;
 
+import com.wf.wflib.core.api.Ground;
 import com.wf.wflib.recon.api.ReconOwners;
 import com.wf.wflib.missile.api.MissileEntity;
 import com.wf.wflib.cam.FeedHosts;
@@ -179,7 +180,7 @@ public final class CameraNet {
             if (!entry.getValue().shows(feedId)) {
                 continue;
             }
-            if (player.distanceToSqr(Vec3.atCenterOf(BlockPos.of(entry.getKey()))) <= entry.getValue().audienceSqr) {
+            if (Ground.of(level).distanceSq(player.position(), Vec3.atCenterOf(BlockPos.of(entry.getKey()))) <= entry.getValue().audienceSqr) {
                 return true;
             }
         }
@@ -631,7 +632,7 @@ public final class CameraNet {
                 }
                 Vec3 at = Vec3.atCenterOf(BlockPos.of(entry.getKey()));
                 for (ServerPlayer player : level.players()) {
-                    if (player.distanceToSqr(at) > entry.getValue().audienceSqr) {
+                    if (Ground.of(level).distanceSq(at, player.position()) > entry.getValue().audienceSqr) {
                         continue;
                     }
                     List<Anchor> anchors = out.computeIfAbsent(feedId, id -> new ArrayList<>());

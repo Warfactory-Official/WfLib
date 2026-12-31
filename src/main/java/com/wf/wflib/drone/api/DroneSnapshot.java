@@ -1,5 +1,8 @@
 package com.wf.wflib.drone.api;
 
+import java.util.function.UnaryOperator;
+import com.wf.wflib.core.api.Ground;
+import com.wf.wflib.core.api.Turn;
 import com.wf.wflib.work.api.WorkAssignment;
 import com.wf.wflib.drone.nav.DroneNavigation;
 import net.minecraft.world.phys.Vec3;
@@ -21,7 +24,8 @@ import com.wf.wflib.geom.api.flight.FlightAttitude;
  * @param destinationGroundY terrain height at the destination, sampled on the world thread
  * @param leg the staging waypoint currently being flown to, or null to head straight for the
  *      destination. How an obfuscated route is expressed to the guidance layer
- * @param program the queued mission steps and how far through them this drone is. Immutable, so
+ * @param program the queued mission steps and how far through them this drone is. Its positions stay as the
+ *      level has them: fly to {@code destination}. Immutable, so
  *      the whole queue rides along rather than being looked up
  * @param collecting true if this drone is going to a rendezvous to pick a crate <em>up</em> rather
  *      than to put one down
@@ -100,6 +104,26 @@ public record DroneSnapshot(UUID id, boolean simulated, Vec3 pos, Vec3 velocity,
                 charge, capacity, power, cruiseSpeed, cruiseAltitude, climbRate, releaseSpeed,
                 groundY, destinationGroundY, squadId, leader, squadSize, assignment,
                 RotorDamage.INTACT, gameTime, seed);
+    }
+
+    /** Every place it is going to laid into its own coordinates. */
+    public DroneSnapshot unfolded(Ground ground) {
+        return ground.flat() ? this : located(pos, velocity, yaw, attitude, nav, p -> ground.seen(pos, p));
+    }
+
+    /** The whole of an {@link #unfolded} snapshot in other coordinates. */
+    public DroneSnapshot turned(Turn turn) {
+        return turn.isNone() ? this : located(turn.point(pos), turn.direction(velocity), turn.heading(yaw),
+                attitude.turned(turn), nav.turned(turn), turn::point);
+    }
+
+    private DroneSnapshot located(Vec3 pos, Vec3 velocity, float yaw, FlightAttitude attitude, DroneNav nav,
+                                  UnaryOperator<Vec3> places) {
+        return new DroneSnapshot(id, simulated, pos, velocity, yaw, attitude, airframe, nav, state, stateTicks,
+                destination == null ? null : places.apply(destination), leg == null ? null : places.apply(leg), program,
+                places.apply(exfil), hasCargo, hasPayload, mines, collecting, zoneClear, contacts, charge, capacity,
+                power, cruiseSpeed, cruiseAltitude, climbRate, releaseSpeed, groundY, destinationGroundY, squadId, leader,
+                squadSize, assignment == null ? null : assignment.mapped(places), rotors, gameTime, seed);
     }
 
     /**

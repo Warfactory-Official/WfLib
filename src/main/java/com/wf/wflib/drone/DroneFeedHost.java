@@ -1,5 +1,7 @@
 package com.wf.wflib.drone;
 
+import net.minecraft.world.phys.Vec3;
+import com.wf.wflib.core.api.Ground;
 import com.wf.wflib.cam.api.CameraSpec;
 import com.wf.wflib.cam.api.FeedHost;
 import net.minecraft.server.level.ServerLevel;
@@ -29,10 +31,12 @@ final class DroneFeedHost implements FeedHost {
 
     @Override
     public List<Entity> near(ServerLevel level, double x, double y, double z, double range) {
+        Ground ground = Ground.of(level);
+        Vec3 from = new Vec3(x, y, z);
         double rangeSqr = range * range;
         List<Entity> found = new ArrayList<>();
         for (DroneEntity drone : DroneTracker.drones(level)) {
-            if (drone.isAlive() && drone.cameraSpec() != null && drone.distanceToSqr(x, y, z) <= rangeSqr) {
+            if (drone.isAlive() && drone.cameraSpec() != null && ground.distanceSq(from, drone.position()) <= rangeSqr) {
                 found.add(drone);
             }
         }

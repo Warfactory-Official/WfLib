@@ -1,5 +1,6 @@
 package com.wf.wflib.physics.step;
 
+import com.wf.wflib.core.api.Turn;
 import com.mojang.logging.LogUtils;
 import com.wf.wflib.physics.api.PhysicsStep;
 import com.wf.wflib.physics.api.BodyState;
@@ -368,6 +369,10 @@ public final class RigidStep {
 
     public static void readWarm(PhysicsBody body, FriendlyByteBuf buf) {
         StepBody.of(body).readWarm(buf);
+    }
+
+    public static void turnWarm(PhysicsBody body, Turn turn) {
+        StepBody.of(body).turnWarm(turn);
     }
 
     /**

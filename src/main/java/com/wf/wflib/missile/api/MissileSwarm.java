@@ -1,5 +1,7 @@
 package com.wf.wflib.missile.api;
 
+import com.wf.wflib.core.api.Turn;
+import com.wf.wflib.core.api.Ground;
 import com.wf.wflib.missile.api.MissileEntity.Phase;
 import com.wf.wflib.sim.api.SimTargets;
 import net.minecraft.nbt.CompoundTag;
@@ -49,7 +51,7 @@ public final class MissileSwarm {
         }
         if (lead.flight().getPhase() == Phase.ATTACK) {
             this.brokeFormation = true;
-            this.missile.flight().setTarget(this.saturationAim(lead.flight().getTarget()));
+            this.missile.flight().setTarget(this.saturationAim(level, lead.flight().getTarget()));
             this.missile.flight().phase = Phase.ATTACK;
             this.missile.recordEvent(WFEventType.ATTACK, "saturation break");
             return null;
@@ -59,8 +61,9 @@ public final class MissileSwarm {
 
     /** Match the lead's velocity plus a pull toward the wedge slot, capped at an overspeed. */
     Vec3 formationGuide(MissileEntity lead) {
-        Vec3 slot = SwarmManager.formationSlot(lead, this.missile);
-        Vec3 leadVel = lead.getDeltaMovement();
+        Turn there = Ground.of(lead.level()).view(this.missile.getX(), this.missile.getZ(), lead.getX(), lead.getZ());
+        Vec3 slot = there.point(SwarmManager.formationSlot(lead, this.missile));
+        Vec3 leadVel = there.direction(lead.getDeltaMovement());
         Vec3 desired = leadVel.add(slot.subtract(this.missile.position()).scale(FORMATION_GAIN));
         double maxSpeed = Math.max(this.missile.flight().getCruiseSpeed(), leadVel.length()) * FORMATION_MAX_OVERSPEED;
         double sp = desired.length();
@@ -90,18 +93,22 @@ public final class MissileSwarm {
     }
 
     /** Golden-angle spiral keyed on entity id: spread over the target area, not stacked on one point. */
-    private Vec3 saturationAim(Vec3 base) {
+    private Vec3 saturationAim(ServerLevel level, Vec3 base) {
         int seed = this.missile.getId();
         double angle = seed * 2.399963229;
         double r = SATURATION_SPREAD * (1.0 + (seed % 3) * 0.5);
-        return new Vec3(base.x + Math.cos(angle) * r, base.y, base.z + Math.sin(angle) * r);
+        return Ground.of(level).real(base, base.add(Math.cos(angle) * r, 0.0, Math.sin(angle) * r));
     }
 
     /** Predictive deconfliction against nearby friendlies (same swarm or launcher). */
     Vec3 avoidFriendlies() {
         AABB box = this.missile.getBoundingBox().inflate(AVOID_RADIUS);
-        List<MissileEntity> others = this.missile.level().getEntitiesOfClass(MissileEntity.class, box,
-                m -> m != this.missile && m.isAlive() && this.missile.isFriendly(m));
+        Ground ground = Ground.of(this.missile.level());
+        List<MissileEntity> others = new ArrayList<>();
+        for (AABB area : ground.areas(box)) {
+            others.addAll(this.missile.level().getEntitiesOfClass(MissileEntity.class, area,
+                    m -> m != this.missile && m.isAlive() && this.missile.isFriendly(m)));
+        }
         if (others.isEmpty()) {
             return Vec3.ZERO;
         }
@@ -109,8 +116,10 @@ public final class MissileSwarm {
         Vec3 vel = this.missile.getDeltaMovement();
         double ox = 0.0, oy = 0.0, oz = 0.0;
         for (MissileEntity other : others) {
-            double rpx = other.getX() - pos.x, rpy = other.getY() - pos.y, rpz = other.getZ() - pos.z;
-            Vec3 ov = other.getDeltaMovement();
+            Turn there = ground.view(pos.x, pos.z, other.getX(), other.getZ());
+            Vec3 at = there.point(other.position());
+            double rpx = at.x - pos.x, rpy = at.y - pos.y, rpz = at.z - pos.z;
+            Vec3 ov = there.direction(other.getDeltaMovement());
             double rvx = ov.x - vel.x, rvy = ov.y - vel.y, rvz = ov.z - vel.z;
             double rv2 = rvx * rvx + rvy * rvy + rvz * rvz;
             double t = rv2 < 1.0e-6 ? 0.0 : -(rpx * rvx + rpy * rvy + rpz * rvz) / rv2;

@@ -1,5 +1,6 @@
 package com.wf.wflib.physics.api;
 
+import com.wf.wflib.core.api.Turn;
 import com.wf.wflib.physics.step.RigidStep;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.server.level.ServerLevel;
@@ -49,6 +50,11 @@ public final class PhysicsStep {
 
     public static void readWarm(PhysicsBody body, FriendlyByteBuf buf) {
         RigidStep.readWarm(body, buf);
+    }
+
+    /** Warm-start caches of a body that went over an edge of the ground. */
+    public static void turnWarm(PhysicsBody body, Turn turn) {
+        RigidStep.turnWarm(body, turn);
     }
 
     /** Bench counters on/off. */

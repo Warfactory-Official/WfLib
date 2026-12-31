@@ -1,5 +1,6 @@
 package com.wf.wflib.recon.source;
 
+import com.wf.wflib.core.api.Ground;
 import com.wf.wflib.missile.api.SimMissileManager;
 import com.wf.wflib.recon.api.ContactClass;
 import com.wf.wflib.recon.api.SourceIds;
@@ -31,7 +32,7 @@ public final class SimMissileSource implements TargetSource {
             if (!volume.contains(pos.x, y, pos.z)) {
                 continue;
             }
-            Vec3 heading = heading(missile);
+            Vec3 heading = heading(Ground.of(level), missile);
             sink.accept(TargetSnapshot.of(SourceIds.of(missile.id), ContactClass.MISSILE,
                     pos.x, y, pos.z,
                     heading.x * missile.speed, heading.y * missile.speed, heading.z * missile.speed,
@@ -45,11 +46,11 @@ public final class SimMissileSource implements TargetSource {
      * A sim missile stores where it is going rather than which way it is pointing, so heading is the unit vector to
      * its target.
      */
-    private static Vec3 heading(SimMissile missile) {
+    private static Vec3 heading(Ground ground, SimMissile missile) {
         if (missile.target == null) {
             return Vec3.ZERO;
         }
-        Vec3 delta = missile.target.subtract(missile.pos);
+        Vec3 delta = ground.seen(missile.pos, missile.target).subtract(missile.pos);
         double length = delta.length();
         return length < 1.0E-6 ? Vec3.ZERO : delta.scale(1.0 / length);
     }

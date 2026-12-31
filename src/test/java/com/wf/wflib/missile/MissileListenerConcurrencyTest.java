@@ -1,5 +1,6 @@
 package com.wf.wflib.missile;
 
+import com.wf.wflib.core.api.Ground;
 import com.wf.wflib.missile.api.IMissileListener;
 import com.wf.wflib.missile.api.MissileListenerData;
 import net.minecraft.core.BlockPos;
@@ -47,7 +48,7 @@ class MissileListenerConcurrencyTest {
                 go.await();
                 while (!stop.get()) {
                     data.views();
-                    data.noteThreat(new Vec3(5, 64, 5), 1L);
+                    data.noteThreat(Ground.FLAT, new Vec3(5, 64, 5), 1L);
                 }
                 return null;
             }));
@@ -91,7 +92,7 @@ class MissileListenerConcurrencyTest {
         MissileListenerData data = new MissileListenerData();
         BlockPos known = new BlockPos(1, 70, 1);
         data.register(known, new Fixed(Vec3.atCenterOf(known), 100.0));
-        data.noteThreat(Vec3.atCenterOf(known), 5L);
+        data.noteThreat(Ground.FLAT, Vec3.atCenterOf(known), 5L);
         CountDownLatch inWorld = new CountDownLatch(1);
         CountDownLatch release = new CountDownLatch(1);
         MissileListenerData.World stuck = new MissileListenerData.World() {

@@ -1,5 +1,6 @@
 package com.wf.wflib.orbital;
 
+import com.wf.wflib.core.api.Ground;
 import com.mojang.logging.LogUtils;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
@@ -187,7 +188,7 @@ public final class OrbitalCommandBus {
                 return "deorbiting";
             }
             case "pos" -> {
-                Vec3 at = sat.position(now);
+                Vec3 at = sat.position(Ground.of(level), now);
                 return String.format(Locale.ROOT, "%.0f %.0f alt %.0f", at.x, at.z, at.y);
             }
             case "fuel" -> {
@@ -205,7 +206,7 @@ public final class OrbitalCommandBus {
                         revs - Math.floor(revs));
             }
             case "status" -> {
-                Vec3 at = sat.position(now);
+                Vec3 at = sat.position(Ground.of(level), now);
                 return String.format(Locale.ROOT,
                         "%s %s at %.0f %.0f alt %.0f, fuel %.0f/%.0f, power %.0f/%.0f, %s%s",
                         sat.callsign(), sat.payloadId().getPath(), at.x, at.z, at.y,

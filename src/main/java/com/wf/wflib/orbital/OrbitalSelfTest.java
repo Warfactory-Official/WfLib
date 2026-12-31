@@ -1,5 +1,6 @@
 package com.wf.wflib.orbital;
 
+import com.wf.wflib.core.api.Ground;
 import com.wf.wflib.missile.api.MissileConfig;
 import com.wf.wflib.orbital.payload.InertPayload;
 import com.wf.wflib.orbital.payload.ReconPayload;
@@ -56,7 +57,7 @@ public final class OrbitalSelfTest {
     private static void elements(List<String> failures) {
         OrbitElements leo = OrbitElements.leo(1000L, 500.0, -250.0, 0.0);
 
-        Vec3 first = leo.at(1000L);
+        Vec3 first = leo.at(Ground.FLAT, 1000L);
         if (Math.abs(first.x - 500.0) > 1.0E-6 || Math.abs(first.z + 250.0) > 1.0E-6) {
             failures.add(String.format(Locale.ROOT,
                     "at(epoch) is %.2f,%.2f - phase 0.5 should put the bird exactly over its launch point",
@@ -67,7 +68,7 @@ public final class OrbitalSelfTest {
         }
 
         for (int i = 0; i < 8; i++) {
-            Vec3 again = leo.at(1000L);
+            Vec3 again = leo.at(Ground.FLAT, 1000L);
             if (again.distanceToSqr(first) > 1.0E-12) {
                 failures.add("at() is not pure - eight calls with one tick gave two answers");
                 break;
@@ -75,7 +76,7 @@ public final class OrbitalSelfTest {
         }
 
         long period = (long) leo.periodTicks();
-        Vec3 next = leo.at(1000L + period);
+        Vec3 next = leo.at(Ground.FLAT, 1000L + period);
         double dx = next.x - first.x;
         double dz = next.z - first.z;
         double drift = Math.sqrt(dx * dx + dz * dz);
@@ -90,7 +91,7 @@ public final class OrbitalSelfTest {
                     "drift has a %.3f-block component along the heading - it must be sideways only", along));
         }
 
-        Vec3 previous = leo.at(1000L - period);
+        Vec3 previous = leo.at(Ground.FLAT, 1000L - period);
         if (Math.abs((previous.z - first.z) + OrbitalConfig.LEO_DRIFT) > 1.0) {
             failures.add("at(epoch - period) did not read the previous pass - the past is not readable, "
                     + "so stale imagery and intercept solutions have nothing to stand on");
@@ -104,9 +105,9 @@ public final class OrbitalSelfTest {
                 OrbitElements.heo(1000L, 500.0, -250.0, 0.0))) {
             long turn = (long) orbit.periodTicks();
             long cycle = Math.round(OrbitElements.TRACK_LENGTH / orbit.driftPerPass());
-            Vec3 home = orbit.at(1000L);
+            Vec3 home = orbit.at(Ground.FLAT, 1000L);
             for (long pass = -2 * cycle; pass <= 2 * cycle; pass++) {
-                Vec3 there = orbit.at(1000L + pass * turn);
+                Vec3 there = orbit.at(Ground.FLAT, 1000L + pass * turn);
                 double side = Math.abs(there.z - home.z);
                 if (side > OrbitElements.TRACK_LENGTH / 2 + 1.0E-6
                         || pass % cycle == 0 && there.distanceToSqr(home) > 1.0E-6) {
@@ -118,8 +119,8 @@ public final class OrbitalSelfTest {
             }
         }
 
-        Vec3 a = leo.at(1100L);
-        Vec3 b = leo.at(1101L);
+        Vec3 a = leo.at(Ground.FLAT, 1100L);
+        Vec3 b = leo.at(Ground.FLAT, 1101L);
         double step = Math.sqrt((b.x - a.x) * (b.x - a.x) + (b.z - a.z) * (b.z - a.z));
         if (Math.abs(step - leo.groundSpeed()) > 1.0E-3) {
             failures.add(String.format(Locale.ROOT,
@@ -130,12 +131,12 @@ public final class OrbitalSelfTest {
         if (moved.epoch() != 5000L) {
             failures.add("a manoeuvre did not stamp a new epoch, so nobody's catalogue can ever go stale");
         }
-        if (leo.at(6000L).distanceToSqr(moved.at(6000L)) < 1.0) {
+        if (leo.at(Ground.FLAT, 6000L).distanceToSqr(moved.at(Ground.FLAT, 6000L)) < 1.0) {
             failures.add("elements before and after a manoeuvre put the bird in the same place");
         }
 
         OrbitElements restamped = leo.restamped(4321L);
-        if (restamped.at(4321L).distanceToSqr(leo.at(4321L)) > 1.0E-6) {
+        if (restamped.at(Ground.FLAT, 4321L).distanceToSqr(leo.at(Ground.FLAT, 4321L)) > 1.0E-6) {
             failures.add("restamping moved the bird - it must only change the epoch");
         }
 
@@ -237,7 +238,7 @@ public final class OrbitalSelfTest {
             failures.add("a full tank ran to " + burns + " manoeuvres, not "
                     + (int) (OrbitalConfig.FUEL_CAPACITY / OrbitalConfig.MANOEUVRE_FUEL));
         }
-        if (!sat.view(0L).stranded()) {
+        if (!sat.view(Ground.FLAT, 0L).stranded()) {
             failures.add("a bird with no fuel left does not read as stranded");
         }
 
@@ -245,8 +246,8 @@ public final class OrbitalSelfTest {
         if (!parker.park(1234.0, -4321.0) || !parker.parked()) {
             failures.add("park did not take");
         }
-        Vec3 held = parker.position(0L);
-        if (parker.position(999999L).distanceToSqr(held) > 1.0E-9) {
+        Vec3 held = parker.position(Ground.FLAT, 0L);
+        if (parker.position(Ground.FLAT, 999999L).distanceToSqr(held) > 1.0E-9) {
             failures.add("a parked bird moved - holding station must be a constant, which is also why it is "
                     + "less work than orbiting rather than more");
         }
@@ -262,13 +263,13 @@ public final class OrbitalSelfTest {
             failures.add("un-parking cost fuel - the evasion move must be free, or a defender who sees a "
                     + "threat coming is reading a fail state rather than making a decision");
         }
-        if (parker.position(500L).distanceToSqr(held) > 1.0E-6) {
+        if (parker.position(Ground.FLAT, 500L).distanceToSqr(held) > 1.0E-6) {
             failures.add("un-parking teleported the bird instead of resuming from where it stood");
         }
 
         Satellite flat = bird(SatPayloads.RECON_RADAR);
         flat.drain(flat.powerCapacity() * 2.0);
-        if (flat.power() != 0.0 || !flat.view(0L).asleep()) {
+        if (flat.power() != 0.0 || !flat.view(Ground.FLAT, 0L).asleep()) {
             failures.add("draining past empty did not clamp at zero");
         }
         flat.charge(flat.powerCapacity() * 2.0);
@@ -301,7 +302,7 @@ public final class OrbitalSelfTest {
                 || back.parked() != one.parked()
                 || Math.abs(back.fuel() - one.fuel()) > 1.0E-9
                 || Math.abs(back.power() - one.power()) > 1.0E-9
-                || back.position(0L).distanceToSqr(one.position(0L)) > 1.0E-9
+                || back.position(Ground.FLAT, 0L).distanceToSqr(one.position(Ground.FLAT, 0L)) > 1.0E-9
                 || back.netId() != one.netId()
                 || !back.payloadId().equals(one.payloadId())) {
             failures.add("a satellite did not survive a save/load round trip");
@@ -455,7 +456,7 @@ public final class OrbitalSelfTest {
 
         target.manoeuvre(300L, 8000.0, -8000.0, 1.0);
         TrackedObject stale = registry.catalogue(0xBBBBL).get(0);
-        if (stale.positionAt(400L).distanceToSqr(target.position(400L)) < 100.0) {
+        if (stale.positionAt(Ground.FLAT, 400L).distanceToSqr(target.position(Ground.FLAT, 400L)) < 100.0) {
             failures.add("a manoeuvre did not invalidate the catalogued elements - stale elements are the "
                     + "whole reason tracking is an ongoing commitment rather than a one-time discovery");
         }
@@ -572,7 +573,7 @@ public final class OrbitalSelfTest {
             failures.add("a bird starts life believing something is inbound");
         }
         warned.warn(240);
-        if (warned.view(0L).threatTicks() != 240) {
+        if (warned.view(Ground.FLAT, 0L).threatTicks() != 240) {
             failures.add("a warning does not reach the view, so the threat is not legible and the whole "
                     + "attrition loop is a dice roll rather than a decision");
         }

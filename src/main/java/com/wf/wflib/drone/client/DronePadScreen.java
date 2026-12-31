@@ -1,5 +1,6 @@
 package com.wf.wflib.drone.client;
 
+import com.wf.wflib.core.api.Ground;
 import com.wf.gemrender.ui.SharpTextScreen;
 import com.wf.wflib.drone.api.DronePadBlockEntity;
 import com.wf.wflib.drone.api.DroneBattery;
@@ -384,15 +385,16 @@ public class DronePadScreen extends AbstractContainerScreen<DronePadMenu> implem
         if (m.mode.resolvesDestination()) {
             return handshakeReadout(m);
         }
+        Ground ground = Ground.of(minecraft.level);
         boolean programmed = !m.program.isEmpty();
-        double range = programmed ? m.outboundDistance(origin) : origin.distanceTo(m.destination);
+        double range = programmed ? m.outboundDistance(ground, origin) : ground.distance(origin, m.destination);
         boolean cargo = !isStrike() && !isMinelay();
 
         Airframe frame = DroneModels.airframe(m.modelId);
         double outbound = PowerProfile.DEFAULT.costToTravel(frame, range, m.cruiseSpeed, cargo);
         int outPercent = (int) Math.round(100.0 * outbound / Math.max(1.0, m.batteryCapacity));
-        double shortfall = m.shortfall(origin, cargo);
-        boolean roundTrip = m.canRoundTrip(origin, cargo);
+        double shortfall = m.shortfall(ground, origin, cargo);
+        boolean roundTrip = m.canRoundTrip(ground, origin, cargo);
 
         int ticks = (int) Math.round(range / Math.max(1.0E-3, m.cruiseSpeed)
                 + m.cruiseAltitude / DroneFlight.DEFAULT_CLIMB_RATE);

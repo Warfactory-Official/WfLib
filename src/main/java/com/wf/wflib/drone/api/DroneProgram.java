@@ -1,5 +1,6 @@
 package com.wf.wflib.drone.api;
 
+import com.wf.wflib.core.api.Ground;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
@@ -147,13 +148,13 @@ public record DroneProgram(List<DroneTask> tasks, int cursor) {
      *      prices the battery against: a three-stop program costs what all three legs cost, not what the first
      *      one does.
      */
-    public double routeLength(Vec3 origin, Vec3 exfil) {
+    public double routeLength(Ground ground, Vec3 origin, Vec3 exfil) {
         Vec3 from = origin;
         double total = 0.0;
         for (int i = cursor; i < tasks.size(); i++) {
             Vec3 at = tasks.get(i).at();
             Vec3 to = at != null ? at : exfil;
-            total += from.distanceTo(to);
+            total += ground.distance(from, to);
             from = to;
         }
         return total;

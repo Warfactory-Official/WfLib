@@ -1,5 +1,6 @@
 package com.wf.wflib.recon.detect;
 
+import com.wf.wflib.core.api.Ground;
 import com.wf.wflib.core.api.WorldThread;
 import com.wf.wflib.recon.api.ContactClass;
 import com.wf.wflib.recon.api.Propagator;
@@ -22,18 +23,24 @@ public final class DetectionPass {
     /**
      * @return the plots this sensor formed, already merged at its own resolution.
      */
-    public static List<Plot> run(SensorSnapshot sensor, List<TargetSnapshot> targets,
+    public static List<Plot> run(Ground ground, SensorSnapshot sensor, List<TargetSnapshot> targets,
                                  ReconTerrain terrain, Propagator propagator, long gameTime) {
         WorldThread.assertOff("recon detection pass");
         double linkScale = sensor.linkErrorScale();
         List<Plot> raw = new ArrayList<>();
         for (int i = 0; i < targets.size(); i++) {
-            Plot plot = propagator.detect(sensor, targets.get(i), terrain, gameTime);
+            Plot plot = propagator.detect(sensor,
+                    targets.get(i).turned(ground.view(sensor.x(), sensor.z(), targets.get(i).x(), targets.get(i).z())),
+                    terrain, gameTime);
             if (plot != null) {
                 raw.add(plot.degraded(linkScale));
             }
         }
-        return merge(raw);
+        List<Plot> out = merge(raw);
+        if (!ground.flat()) {
+            out.replaceAll(p -> p.turned(ground.leaving(sensor.x(), sensor.z(), p.x(), p.z())));
+        }
+        return out;
     }
 
     /** Fuse plots that fall inside one resolution cell. */

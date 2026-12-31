@@ -1,5 +1,6 @@
 package com.wf.wflib.orbital;
 
+import com.wf.wflib.core.api.Ground;
 import com.wf.wflib.recon.api.ReconNet;
 import com.wf.wflib.recon.api.ReconNetwork;
 import com.wf.wflib.recon.api.GridNode;
@@ -35,13 +36,12 @@ final class GroundStations {
             return false;
         }
         double rangeSq = range * range;
+        Ground ground = Ground.of(level);
         for (GridNode node : grid.nodes()) {
             if (!node.root() || !node.online()) {
                 continue;
             }
-            double dx = node.pos().getX() + 0.5 - x;
-            double dz = node.pos().getZ() + 0.5 - z;
-            if (dx * dx + dz * dz <= rangeSq) {
+            if (ground.horizontalSq(x, z, node.pos().getX() + 0.5, node.pos().getZ() + 0.5) <= rangeSq) {
                 return true;
             }
         }
@@ -49,6 +49,7 @@ final class GroundStations {
     }
 
     static boolean jammedAt(ServerLevel level, long netId, double x, double z) {
+        Ground ground = Ground.of(level);
         for (ReconNetwork net : ReconNet.networks(level)) {
             if (net.netId() == netId) {
                 continue;
@@ -57,9 +58,7 @@ final class GroundStations {
                 if (!node.jamming() || !node.online()) {
                     continue;
                 }
-                double dx = node.pos().getX() + 0.5 - x;
-                double dz = node.pos().getZ() + 0.5 - z;
-                if (dx * dx + dz * dz <= OrbitalConfig.jammerRange() * OrbitalConfig.jammerRange()) {
+                if (ground.horizontalSq(x, z, node.pos().getX() + 0.5, node.pos().getZ() + 0.5) <= OrbitalConfig.jammerRange() * OrbitalConfig.jammerRange()) {
                     return true;
                 }
             }
@@ -73,13 +72,13 @@ final class GroundStations {
             return Double.MAX_VALUE;
         }
         double best = Double.MAX_VALUE;
+        Ground ground = Ground.of(level);
         for (GridNode node : grid.nodes()) {
             if (!node.root() || !node.online()) {
                 continue;
             }
-            double dx = node.pos().getX() + 0.5 - x;
-            double dz = node.pos().getZ() + 0.5 - z;
-            best = Math.min(best, Math.sqrt(dx * dx + dz * dz));
+            best = Math.min(best,
+                    Math.sqrt(ground.horizontalSq(x, z, node.pos().getX() + 0.5, node.pos().getZ() + 0.5)));
         }
         return best;
     }

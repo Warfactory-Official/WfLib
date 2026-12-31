@@ -1,5 +1,7 @@
 package com.wf.wflib.drone.api;
 
+import com.wf.wflib.core.api.Ground;
+import com.wf.wflib.core.api.Turn;
 import com.wf.wflib.cam.api.CameraSpec;
 import com.wf.wflib.warhead.api.Warheads;
 import net.minecraft.nbt.CompoundTag;
@@ -163,6 +165,11 @@ public final class SimDrone implements DroneCarrier {
     }
 
     @Override
+    public Vec3 position() {
+        return this.pos;
+    }
+
+    @Override
     public long squadId() {
         return this.squadId;
     }
@@ -242,8 +249,12 @@ public final class SimDrone implements DroneCarrier {
     }
 
     private void advance(ServerLevel level, Vec3 velocity) {
-        this.velocity = velocity;
-        this.pos = this.pos.add(velocity);
+        Vec3 to = this.pos.add(velocity);
+        Turn turn = Ground.of(level).leaving(this.pos.x, this.pos.z, to.x, to.z);
+        this.pos = turn.point(to);
+        this.velocity = turn.direction(velocity);
+        this.yaw = turn.heading(this.yaw);
+        this.attitude = this.attitude.turned(turn);
         this.simY = this.pos.y;
         this.stateTicks++;
         boolean loaded = this.cargo != null || this.payloadId != null || this.mines != null;

@@ -1,5 +1,6 @@
 package com.wf.wflib.cam;
 
+import com.wf.wflib.core.api.Ground;
 import com.wf.wflib.cam.api.CameraSpec;
 import com.wf.wflib.cam.api.FeedHost;
 import net.minecraft.server.level.ServerLevel;
@@ -45,7 +46,9 @@ public final class FeedHosts {
             out.addAll(host.near(level, x, y, z, range));
         }
         out.removeIf(e -> classified(level, e));
-        out.sort(Comparator.comparingDouble(e -> e.distanceToSqr(x, y, z)));
+        Ground ground = Ground.of(level);
+        Vec3 from = new Vec3(x, y, z);
+        out.sort(Comparator.comparingDouble(e -> ground.distanceSq(from, e.position())));
         return out;
     }
 

@@ -1,5 +1,6 @@
 package com.wf.wflib.drone.api;
 
+import com.wf.wflib.core.api.Turn;
 import org.jetbrains.annotations.Nullable;
 
 /**
@@ -18,6 +19,11 @@ public record DroneNav(@Nullable DronePath path, @Nullable TerrainField field, d
      * No route, no terrain, no floor.
      */
     public static final DroneNav NONE = new DroneNav(null, null, Double.NEGATIVE_INFINITY);
+
+    /** Without the field: a route is searched for in the drone's own coordinates. */
+    public DroneNav turned(Turn turn) {
+        return turn.isNone() ? this : new DroneNav(path == null ? null : path.turned(turn), null, requiredAltitude);
+    }
 
     public DroneNav withPath(@Nullable DronePath path) {
         return new DroneNav(path, field, requiredAltitude);

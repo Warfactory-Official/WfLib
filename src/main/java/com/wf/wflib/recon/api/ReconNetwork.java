@@ -1,5 +1,6 @@
 package com.wf.wflib.recon.api;
 
+import com.wf.wflib.core.api.Ground;
 import com.wf.wflib.core.api.WorkerPool;
 
 import com.mojang.logging.LogUtils;
@@ -201,10 +202,10 @@ public final class ReconNetwork {
      * @return how well this network is measuring the conditions at a position, 0 to 1. See
      *      {@link WeatherStation} for why several stations take the best rather than adding up.
      */
-    public double coverageAt(double x, double y, double z) {
+    public double coverageAt(Ground ground, double x, double y, double z) {
         double best = 0.0;
         for (WeatherStation station : stations.values()) {
-            best = Math.max(best, station.coverageAt(x, y, z));
+            best = Math.max(best, station.coverageAt(ground, x, y, z));
             if (best >= 1.0) {
                 return 1.0;
             }
@@ -275,7 +276,8 @@ public final class ReconNetwork {
         contributed.clear();
         List<BlastEvent> blasts = SeismicEvents.live(level, gameTime);
         inFlightEpoch = epoch;
-        inFlight = pool.submit(() -> run(jobs, external, blasts, gameTime));
+        Ground ground = Ground.of(level);
+        inFlight = pool.submit(() -> run(ground, jobs, external, blasts, gameTime));
     }
 
     /**
@@ -352,6 +354,7 @@ public final class ReconNetwork {
 
         List<SensorJob> jobs = new ArrayList<>();
         Arrays.fill(lastKinds, 0);
+        Ground ground = Ground.of(level);
         Atmosphere weather = ReconWeather.sample(level);
         int targets = 0;
         int swept = 0;
@@ -374,7 +377,7 @@ public final class ReconNetwork {
                 swept++;
                 BlockPos at = handle.pos();
                 Atmosphere atmos = weather.withCoverage(
-                        coverageAt(at.getX() + 0.5, at.getY() + 0.5, at.getZ() + 0.5));
+                        coverageAt(ground, at.getX() + 0.5, at.getY() + 0.5, at.getZ() + 0.5));
                 jobs.add(new SensorJob(handle.snapshot(gameTime, grid.hopsForSensor(at), atmos),
                         handle.terrain(), collected, Propagators.of(handle.spec().band())));
             }
@@ -397,22 +400,24 @@ public final class ReconNetwork {
     }
 
     /** The whole off-thread half: propagation, line of sight, merging, association, filtering, publication. */
-    private PassResult run(List<SensorJob> jobs, List<Plot> external, List<BlastEvent> blasts, long gameTime) {
+    private PassResult run(Ground ground, List<SensorJob> jobs, List<Plot> external, List<BlastEvent> blasts,
+                           long gameTime) {
         List<Plot> plots = new ArrayList<>(external);
         List<SeismicEventPass.Ear> ears = blasts.isEmpty() ? List.of() : new ArrayList<>();
         for (int i = 0; i < jobs.size(); i++) {
             SensorJob job = jobs.get(i);
-            plots.addAll(DetectionPass.run(job.sensor(), job.targets(), job.terrain(), job.propagator(), gameTime));
+            plots.addAll(DetectionPass.run(ground, job.sensor(), job.targets(), job.terrain(), job.propagator(),
+                    gameTime));
             Band band = job.sensor().spec().band();
             if (!blasts.isEmpty() && (band == Band.SEISMIC || band == Band.SONAR)) {
                 ears.add(new SeismicEventPass.Ear(job.sensor(), job.terrain()));
             }
         }
-        tracker.update(CrossFix.fuse(plots), gameTime);
+        tracker.update(ground, CrossFix.fuse(ground, plots), gameTime);
         // Both passes read the same ears and each filters to its own band: a blast in the water reaches the
         // hydrophones and one in rock reaches the geophones, and a charge on a beach reaches both.
-        List<SeismicFix> heard = SeismicEventPass.run(ears, blasts, gameTime);
-        List<SeismicFix> pinged = SonarEventPass.run(ears, blasts, gameTime);
+        List<SeismicFix> heard = SeismicEventPass.run(ground, ears, blasts, gameTime);
+        List<SeismicFix> pinged = SonarEventPass.run(ground, ears, blasts, gameTime);
         if (!pinged.isEmpty()) {
             List<SeismicFix> both = new ArrayList<>(heard);
             both.addAll(pinged);

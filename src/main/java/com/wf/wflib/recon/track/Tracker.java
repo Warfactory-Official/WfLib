@@ -1,5 +1,7 @@
 package com.wf.wflib.recon.track;
 
+import com.wf.wflib.core.api.Turn;
+import com.wf.wflib.core.api.Ground;
 import com.wf.wflib.recon.api.ContactClass;
 import com.wf.wflib.recon.api.Alert;
 import com.wf.wflib.recon.api.AlertTier;
@@ -42,7 +44,7 @@ public final class Tracker {
     private long nextId = 1L;
 
     /** Fold one sweep's plots into the picture. */
-    public void update(List<Plot> plots, long gameTime) {
+    public void update(Ground ground, List<Plot> plots, long gameTime) {
         List<Plot> ordered = new ArrayList<>(plots);
         ordered.sort(Comparator.comparingDouble(Plot::strength).reversed());
 
@@ -57,7 +59,7 @@ public final class Tracker {
                 double speed = candidate.hits <= 1 ? MAX_ASSOCIATION_SPEED : candidate.speed();
                 double gate = plot.errorRadius() + candidate.errorRadius + MIN_GATE
                         + speed * dt;
-                double distSq = candidate.predictedDistanceSq(plot, gameTime);
+                double distSq = candidate.predictedDistanceSq(ground, plot, gameTime);
                 if (distSq <= gate * gate && distSq < bestSq) {
                     bestSq = distSq;
                     best = candidate;
@@ -68,7 +70,7 @@ public final class Tracker {
                 tracks.put(fresh.id, fresh);
             } else {
                 unclaimed.remove(best);
-                best.update(plot, gameTime);
+                best.update(ground, plot, gameTime);
             }
         }
 
@@ -149,15 +151,32 @@ public final class Tracker {
             return Math.sqrt(vx * vx + vy * vy + vz * vz);
         }
 
-        private double predictedDistanceSq(Plot plot, long gameTime) {
+        private double predictedDistanceSq(Ground ground, Plot plot, long gameTime) {
             double dt = gameTime - lastSeen;
-            double dx = x + vx * dt - plot.x();
+            Turn t = ground.view(x, z, plot.x(), plot.z());
+            double dx = x + vx * dt - t.x(plot.x(), plot.z());
             double dy = y + vy * dt - plot.y();
-            double dz = z + vz * dt - plot.z();
+            double dz = z + vz * dt - t.z(plot.x(), plot.z());
             return dx * dx + dy * dy + dz * dz;
         }
 
-        private void update(Plot plot, long gameTime) {
+        private void update(Ground ground, Plot plot, long gameTime) {
+            double fromX = x;
+            double fromZ = z;
+            follow(plot.turned(ground.view(x, z, plot.x(), plot.z())), gameTime);
+            Turn t = ground.leaving(fromX, fromZ, x, z);
+            if (t.isNone()) {
+                return;
+            }
+            double ox = x;
+            double ovx = vx;
+            x = t.x(ox, z);
+            z = t.z(ox, z);
+            vx = t.directionX(ovx, vz);
+            vz = t.directionZ(ovx, vz);
+        }
+
+        private void follow(Plot plot, long gameTime) {
             double dt = Math.max(1.0, gameTime - lastSeen);
             if (hits == 1) {
                 vx = (plot.x() - x) / dt;

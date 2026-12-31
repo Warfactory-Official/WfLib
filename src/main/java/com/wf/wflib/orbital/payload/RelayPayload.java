@@ -1,5 +1,7 @@
 package com.wf.wflib.orbital.payload;
 
+import com.wf.wflib.core.api.Ground;
+import com.wf.wflib.core.api.Turn;
 import com.wf.wflib.orbital.OrbitalConfig;
 import com.wf.wflib.orbital.api.SatPayload;
 import com.wf.wflib.orbital.api.SatVerb;
@@ -78,16 +80,17 @@ public final class RelayPayload implements SatPayload {
             return;
         }
         long now = level.getGameTime();
-        Vec3 at = self.position(now);
+        Ground ground = Ground.of(level);
+        Vec3 at = self.position(ground, now);
         int carried = 0;
         for (long other : links) {
-            carried += carry(level, self.netId(), other, at, now);
-            carried += carry(level, other, self.netId(), at, now);
+            carried += carry(level, self.netId(), other, ground, at, now);
+            carried += carry(level, other, self.netId(), ground, at, now);
         }
         lastCarried = carried;
     }
 
-    private static int carry(ServerLevel level, long from, long to, Vec3 relay, long now) {
+    private static int carry(ServerLevel level, long from, long to, Ground ground, Vec3 relay, long now) {
         List<Track> tracks = ReconNet.picture(level, from).tracks();
         if (tracks.isEmpty()) {
             return 0;
@@ -97,8 +100,9 @@ public final class RelayPayload implements SatPayload {
             if (track.hops() >= OrbitalConfig.RELAY_HOP_COST) {
                 continue;
             }
-            double dx = track.x() - relay.x;
-            double dz = track.z() - relay.z;
+            Turn here = ground.view(track.x(), track.z(), relay.x, relay.z);
+            double dx = track.x() - here.x(relay.x, relay.z);
+            double dz = track.z() - here.z(relay.x, relay.z);
             double len = Math.sqrt(dx * dx + dz * dz);
             double bx = len > 1.0E-4 ? dx / len : 1.0;
             double bz = len > 1.0E-4 ? dz / len : 0.0;

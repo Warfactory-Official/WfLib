@@ -1,5 +1,6 @@
 package com.wf.wflib.warhead.api;
 
+import com.wf.wflib.core.api.Ground;
 import com.mojang.logging.LogUtils;
 import com.wf.wflib.missile.api.MissileEntity;
 import com.wf.wflib.missile.api.MissileModels;
@@ -103,6 +104,7 @@ public final class RecursiveFrag {
 
     private static void split(MissileEntity parent, Vec3 pos) {
         Level level = parent.level();
+        Ground ground = Ground.of(level);
         RandomSource rng = level.random;
 
         int childDepth = parent.swarm().getSplitDepth() - 1;
@@ -137,8 +139,9 @@ public final class RecursiveFrag {
             double r = radius * (0.7 + 0.3 * rng.nextDouble());
             double hx = Math.cos(angle);
             double hz = Math.sin(angle);
-            double childX = target.x + hx * r;
-            double childZ = target.z + hz * r;
+            Vec3 scattered = ground.real(target, target.add(hx * r, 0.0, hz * r));
+            double childX = scattered.x;
+            double childZ = scattered.z;
             int childGroundY = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
                     Mth.floor(childX), Mth.floor(childZ));
             // Heightmap = first air above the surface: LOS onto it grazes the ground, then flies on level.

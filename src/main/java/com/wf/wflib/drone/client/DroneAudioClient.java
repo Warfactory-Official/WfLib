@@ -1,5 +1,6 @@
 package com.wf.wflib.drone.client;
 
+import com.wf.wflib.core.api.Ground;
 import com.wf.wflib.drone.api.DroneEntity;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
@@ -76,7 +77,7 @@ public final class DroneAudioClient {
             }
             if (ACTIVE.containsKey(drone)
                     || !drone.flight().getDroneState().powered()
-                    || drone.distanceToSqr(player) > START_RANGE_SQR) {
+                    || Ground.of(mc.level).distanceSq(player.position(), drone.position()) > START_RANGE_SQR) {
                 continue;
             }
             DroneRotorSound sound = new DroneRotorSound(drone);

@@ -1,5 +1,6 @@
 package com.wf.wflib.round.api;
 
+import com.wf.wflib.core.api.Ground;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import org.junit.jupiter.api.Test;
@@ -11,7 +12,7 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 class RoundSnapshotTest {
 
     private static RoundBatch batch() {
-        RoundBatch b = new RoundBatch();
+        RoundBatch b = new RoundBatch(Ground.FLAT);
         for (int i = 0; i < 3; i++) {
             b.key[i] = 10 + i;
             b.x[i] = i * 10;
@@ -113,7 +114,7 @@ class RoundSnapshotTest {
 
     @Test
     void growsPastInitialCapacity() {
-        RoundBatch b = new RoundBatch();
+        RoundBatch b = new RoundBatch(Ground.FLAT);
         RoundSnapshot s = new RoundSnapshot();
         s.demand();
         for (int n : new int[]{3, 70, 5000, 10}) {

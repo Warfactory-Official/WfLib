@@ -1,5 +1,6 @@
 package com.wf.wflib.drone.api;
 
+import com.wf.wflib.core.api.Ground;
 import com.wf.wflib.missile.api.WFEventType;
 import com.wf.wflib.work.api.WorkAssignment;
 import net.minecraft.nbt.CompoundTag;
@@ -163,12 +164,13 @@ public final class DroneOrders {
         if (!this.classified || destination == null) {
             return true;
         }
+        Ground ground = Ground.of(level);
         double radiusSqr = ExchangeManager.WATCH_RADIUS * ExchangeManager.WATCH_RADIUS;
         for (Player player : level.players()) {
             if (player.isSpectator() || player.isDeadOrDying()) {
                 continue;
             }
-            if (player.distanceToSqr(destination) <= radiusSqr) {
+            if (ground.distanceSq(destination, player.position()) <= radiusSqr) {
                 return false;
             }
         }
@@ -186,13 +188,14 @@ public final class DroneOrders {
             }
             return List.of();
         }
+        Ground ground = Ground.of(level);
         double radiusSqr = WATCH_RADIUS * WATCH_RADIUS;
         List<String> fresh = null;
         for (Player player : level.players()) {
             if (player.isSpectator() || player.isDeadOrDying()) {
                 continue;
             }
-            if (player.distanceToSqr(destination) > radiusSqr) {
+            if (ground.distanceSq(destination, player.position()) > radiusSqr) {
                 continue;
             }
             if (this.seenContacts.add(player.getUUID())) {

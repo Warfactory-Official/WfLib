@@ -1,5 +1,6 @@
 package com.wf.wflib.recon;
 
+import com.wf.wflib.core.api.Ground;
 import com.mojang.serialization.MapCodec;
 import com.wf.wflib.recon.api.ReconNet;
 import com.wf.wflib.recon.api.ReconNetwork;
@@ -203,7 +204,7 @@ public class ReconProbeBlock extends BaseEntityBlock {
         int covered = 0;
         for (SensorHandle handle : net.sensorHandles()) {
             BlockPos at = handle.pos();
-            if (net.coverageAt(at.getX() + 0.5, at.getY() + 0.5, at.getZ() + 0.5) > 0.0) {
+            if (net.coverageAt(Ground.of(level), at.getX() + 0.5, at.getY() + 0.5, at.getZ() + 0.5) > 0.0) {
                 covered++;
             }
         }

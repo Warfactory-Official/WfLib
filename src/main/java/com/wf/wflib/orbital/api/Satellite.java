@@ -1,5 +1,6 @@
 package com.wf.wflib.orbital.api;
 
+import com.wf.wflib.core.api.Ground;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceLocation;
@@ -120,8 +121,8 @@ public final class Satellite {
     }
 
     /** Where this bird is at a tick. */
-    public Vec3 position(long gameTime) {
-        return parked ? new Vec3(parkX, elements.altitude(), parkZ) : elements.at(gameTime);
+    public Vec3 position(Ground ground, long gameTime) {
+        return parked ? new Vec3(parkX, elements.altitude(), parkZ) : elements.at(ground, gameTime);
     }
 
     public boolean parked() {
@@ -327,8 +328,8 @@ public final class Satellite {
     }
 
     /** @return an immutable snapshot for anybody outside this package. */
-    public SatView view(long gameTime) {
-        Vec3 at = position(gameTime);
+    public SatView view(Ground ground, long gameTime) {
+        Vec3 at = position(ground, gameTime);
         return new SatView(satId(), payloadId, netId, owner, callsign, elements, at.x, at.y, at.z,
                 parked, parkX, parkZ, fuel, fuelCapacity, power, powerCapacity,
                 swath(), resolution(), magazine, pointDefence, threatTicks, inContact, gameTime);

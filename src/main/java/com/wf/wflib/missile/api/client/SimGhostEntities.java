@@ -1,5 +1,7 @@
 package com.wf.wflib.missile.api.client;
 
+import com.wf.wflib.core.api.Turn;
+import com.wf.wflib.core.api.Ground;
 import com.wf.wflib.missile.api.SimGhostSyncPacket;
 import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap;
 import net.minecraft.client.Minecraft;
@@ -113,13 +115,16 @@ public final class SimGhostEntities {
             clear();
             return;
         }
+        Ground ground = Ground.of(level);
         for (Ghost g : GHOSTS.values()) {
             if (!g.entity.isAddedToLevel()) {
                 continue;
             }
             g.age++;
             g.entity.setOldPosAndRot();
-            place(g.entity, g.at.add(g.velocity.scale(g.age)), g.velocity);
+            Vec3 at = g.at.add(g.velocity.scale(g.age));
+            Turn turn = ground.leaving(g.at.x, g.at.z, at.x, at.z);
+            place(g.entity, turn.point(at), turn.direction(g.velocity));
         }
     }
 

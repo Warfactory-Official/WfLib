@@ -1,5 +1,6 @@
 package com.wf.wflib.drone.debug;
 
+import com.wf.wflib.core.api.Ground;
 import com.wf.wflib.core.api.WorkerPool;
 
 import com.wf.wflib.sim.api.SimTier;
@@ -427,7 +428,7 @@ public final class DroneCommands {
             src.sendSuccess(() -> Component.literal(n + ". " + task.label()), false);
         }
         Vec3 origin = src.getPosition();
-        int route = (int) program.routeLength(origin, origin);
+        int route = (int) program.routeLength(Ground.of(src.getLevel()), origin, origin);
         src.sendSuccess(() -> Component.literal(tasks.size() + " step(s), " + route + "m of route")
                 .withStyle(ChatFormatting.GRAY), false);
         return tasks.size();
@@ -487,7 +488,7 @@ public final class DroneCommands {
                 "Launched %d drone(s) in %s formation (%s) on a %d-step program (%dm of route)",
                 result.ordered(), mission.formationId.getPath(),
                 mission.coordinationId.getPath(), program.tasks().size(),
-                (int) mission.outboundDistance(origin))), true);
+                (int) mission.outboundDistance(Ground.of(src.getLevel()), origin))), true);
         return result.ordered();
     }
 
@@ -525,8 +526,8 @@ public final class DroneCommands {
             return 0;
         }
 
-        boolean roundTrip = mission.canRoundTrip(origin, withCrate);
-        int dist = (int) origin.distanceTo(destination);
+        boolean roundTrip = mission.canRoundTrip(Ground.of(src.getLevel()), origin, withCrate);
+        int dist = (int) Ground.of(src.getLevel()).distance(origin, destination);
         src.sendSuccess(() -> Component.literal(String.format(
                 "Dispatched %d drone(s) in %s formation (%s) to %d, %d, %d (%dm)%s",
                 result.ordered(), mission.formationId.getPath(), mission.coordinationId.getPath(),
@@ -695,7 +696,7 @@ public final class DroneCommands {
         DroneEntity nearest = null;
         double best = Double.MAX_VALUE;
         for (DroneEntity drone : DroneTracker.drones(src.getLevel())) {
-            double d = drone.position().distanceToSqr(from);
+            double d = Ground.of(src.getLevel()).distanceSq(from, drone.position());
             if (d < best) {
                 best = d;
                 nearest = drone;
@@ -750,7 +751,7 @@ public final class DroneCommands {
                 "Launched %d strike drone(s) with %s at %d, %d, %d (%dm)",
                 result.ordered(), mission.payloadId.getPath(),
                 (int) destination.x, (int) destination.y, (int) destination.z,
-                (int) origin.distanceTo(destination))), true);
+                (int) Ground.of(src.getLevel()).distance(origin, destination))), true);
         return result.ordered();
     }
 
@@ -797,7 +798,7 @@ public final class DroneCommands {
                 "Launched %d minelayer(s): %d x %s each, %.0fm strip at %d, %d, %d (%dm out)",
                 result.ordered(), rack.capacity(), presetId.getPath(), rack.laneLength(),
                 (int) destination.x, (int) destination.y, (int) destination.z,
-                (int) origin.distanceTo(destination))), true);
+                (int) Ground.of(src.getLevel()).distance(origin, destination))), true);
         return result.ordered();
     }
 
@@ -970,9 +971,9 @@ public final class DroneCommands {
         for (SimDrone sd : new ArrayList<>(simulated)) {
             Vec3 flat = sd.pos.multiply(1, 0, 1);
             String dest = sd.destination == null ? "done"
-                    : (int) flat.distanceTo(sd.destination.multiply(1, 0, 1)) + "m";
+                    : horizontal(src, flat, sd.destination) + "m";
             String line = String.format("• %-11s y=%-4.0f dst %-6s exf %-5dm  %3.0f%% battery  %-16s  [SIM]",
-                    sd.state, sd.pos.y, dest, (int) flat.distanceTo(sd.exfil.multiply(1, 0, 1)),
+                    sd.state, sd.pos.y, dest, horizontal(src, flat, sd.exfil),
                     100.0 * sd.charge / sd.capacity, load(sd.cargo != null, sd.payloadId, sd.mines));
             src.sendSuccess(() -> Component.literal(line).withStyle(ChatFormatting.AQUA), false);
         }
@@ -980,18 +981,18 @@ public final class DroneCommands {
             return simulated.size();
         }
         List<DroneEntity> sorted = new ArrayList<>(drones);
-        sorted.sort(Comparator.comparingDouble(d -> d.position().distanceToSqr(from)));
+        sorted.sort(Comparator.comparingDouble(d -> Ground.of(src.getLevel()).distanceSq(from, d.position())));
         src.sendSuccess(() -> Component.literal(sorted.size() + " drone(s):").withStyle(ChatFormatting.GOLD), false);
         for (DroneEntity drone : sorted.subList(0, Math.min(sorted.size(), 30))) {
             Vec3 flat = drone.position().multiply(1, 0, 1);
             String shownDest = drone.route().getDestination() == null ? "done"
-                    : (int) flat.distanceTo(drone.route().getDestination().multiply(1, 0, 1)) + "m";
+                    : horizontal(src, flat, drone.route().getDestination()) + "m";
             DronePath path = drone.route().getPath();
             String dest = drone.orders().isClassified() ? "[CLSFD]" : shownDest;
             String line = String.format(
                     "• %-11s y=%-4.0f dst %-6s exf %-5dm  %3.0f%% bat  %-8s spd%.2f thr%.2f tilt%2.0f° agl%-4.0f %s%s",
                     drone.flight().getDroneState(), drone.getY(), dest,
-                    (int) flat.distanceTo(drone.route().getExfil().multiply(1, 0, 1)),
+                    horizontal(src, flat, drone.route().getExfil()),
                     drone.battery().percent(), load(drone.hold().hasCargo(), drone.hold().getPayloadId(), drone.hold().getMines()),
                     drone.getDeltaMovement().horizontalDistance(),
                     drone.flight().getAttitude().throttle(), Math.toDegrees(drone.flight().getAttitude().tilt()),
@@ -1002,5 +1003,9 @@ public final class DroneCommands {
                     drone.flight().getDroneState() == DroneState.DEPLETED ? ChatFormatting.RED : ChatFormatting.YELLOW), false);
         }
         return sorted.size();
+    }
+
+    private static int horizontal(CommandSourceStack src, Vec3 from, Vec3 to) {
+        return (int) Math.sqrt(Ground.of(src.getLevel()).horizontalSq(from.x, from.z, to.x, to.z));
     }
 }

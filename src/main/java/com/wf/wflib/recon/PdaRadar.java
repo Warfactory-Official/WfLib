@@ -1,5 +1,7 @@
 package com.wf.wflib.recon;
 
+import com.wf.wflib.core.api.Turn;
+import com.wf.wflib.core.api.Ground;
 import com.wf.wflib.pda.api.Uplink;
 import com.wf.wflib.recon.api.PdaRadarSource;
 import com.wf.wflib.recon.api.ReconNet;
@@ -60,12 +62,18 @@ public final class PdaRadar {
     private static void send(ServerPlayer player, double range) {
         Uplink.Link link = Pda.carries(player) ? Uplink.of(player) : Uplink.Link.NONE;
         long netId = ReconOwners.netOf(player);
-        ScopeFrame frame = link == Uplink.Link.NONE ? null : ScopeFrame.of(netId, player.getX(), player.getY(),
+        ScopeFrame frame = link == Uplink.Link.NONE ? null : ScopeFrame.of(Ground.of(player.level()), netId, player.getX(), player.getY(),
                 player.getZ(), range, ReconNet.picture(player.serverLevel(), netId));
         List<PdaRadarSource.Contact> extras = link == Uplink.Link.NONE ? List.of() : PdaRadarSource.SOURCES.values()
-                .stream().flatMap(source -> source.contacts(player).stream()).limit(ScopeFrame.MAX_BLIPS).toList();
+                .stream().flatMap(source -> source.contacts(player).stream()).limit(ScopeFrame.MAX_BLIPS)
+                .map(contact -> seen(player, contact)).toList();
         PacketDistributor.sendToPlayer(player, new PdaRadarPacket(netId != ReconNet.UNAFFILIATED, link, frame,
                 extras));
+    }
+
+    private static PdaRadarSource.Contact seen(ServerPlayer player, PdaRadarSource.Contact c) {
+        Turn t = Ground.of(player.level()).view(player.getX(), player.getZ(), c.x(), c.z());
+        return t.isNone() ? c : new PdaRadarSource.Contact(c.name(), (float) t.x(c.x(), c.z()), c.y(), (float) t.z(c.x(), c.z()));
     }
 
     @SubscribeEvent

@@ -1,5 +1,6 @@
 package com.wf.wflib.drone.exchange;
 
+import com.wf.wflib.core.api.Ground;
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
 
@@ -58,10 +59,10 @@ public final class Obfuscation {
      *
      * @return waypoints to visit before the destination
      */
-    public static List<Vec3> approachLegs(RandomGenerator rng, Vec3 origin, Vec3 target) {
-        double homeBearing = bearing(target, origin);
+    public static List<Vec3> approachLegs(Ground ground, RandomGenerator rng, Vec3 origin, Vec3 target) {
+        double homeBearing = bearing(target, ground.seen(target, origin));
         double approach = approachBearing(rng, homeBearing);
-        return List.of(staging(target, approach, stagingDistance(rng)));
+        return List.of(ground.real(target, staging(target, approach, stagingDistance(rng))));
     }
 
     /**
@@ -69,10 +70,10 @@ public final class Obfuscation {
      *
      * @return waypoints to visit before the exfil point
      */
-    public static List<Vec3> egressLegs(RandomGenerator rng, Vec3 dropPoint, Vec3 home) {
-        double homeBearing = bearing(dropPoint, home);
+    public static List<Vec3> egressLegs(Ground ground, RandomGenerator rng, Vec3 dropPoint, Vec3 home) {
+        double homeBearing = bearing(dropPoint, ground.seen(dropPoint, home));
         double departure = approachBearing(rng, homeBearing);
-        return List.of(staging(dropPoint, departure, stagingDistance(rng)));
+        return List.of(ground.real(dropPoint, staging(dropPoint, departure, stagingDistance(rng))));
     }
 
     private static double stagingDistance(RandomGenerator rng) {
@@ -80,7 +81,8 @@ public final class Obfuscation {
     }
 
     /** Pick where two stations should meet. */
-    public static Vec3 rendezvous(RandomGenerator rng, Vec3 a, Vec3 b) {
+    public static Vec3 rendezvous(Ground ground, RandomGenerator rng, Vec3 a, Vec3 station) {
+        Vec3 b = ground.seen(a, station);
         Vec3 midpoint = a.add(b).scale(0.5);
         double separation = horizontal(a, b);
         double spread = Mth.clamp(separation * 0.35, RENDEZVOUS_MIN_OFFSET, RENDEZVOUS_MAX_OFFSET);
@@ -95,7 +97,7 @@ public final class Obfuscation {
             reach += RENDEZVOUS_STANDOFF * 0.5;
             point = staging(midpoint, direction, reach);
         }
-        return point;
+        return ground.real(a, point);
     }
 
     /**

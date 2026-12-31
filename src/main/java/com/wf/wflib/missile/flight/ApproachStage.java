@@ -25,7 +25,7 @@ public final class ApproachStage implements FlightStage {
 
     @Override
     public Vec3 guide(MissileEntity missile, FlightContext ctx) {
-        Vec3 approach = missile.flight().getAttackApproachDir();
+        Vec3 approach = missile.flight().getApproachSide();
         if (approach == null) {
             return CruiseStage.INSTANCE.guide(missile, ctx);
         }
@@ -80,7 +80,7 @@ public final class ApproachStage implements FlightStage {
     @Override
     @Nullable
     public MissileEntity.Phase next(MissileEntity missile, FlightContext ctx) {
-        Vec3 approach = missile.flight().getAttackApproachDir();
+        Vec3 approach = missile.flight().getApproachSide();
         if (approach == null) {
             return CruiseStage.INSTANCE.next(missile, ctx);
         }

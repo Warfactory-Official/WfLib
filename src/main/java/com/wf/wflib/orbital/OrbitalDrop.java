@@ -1,5 +1,6 @@
 package com.wf.wflib.orbital;
 
+import com.wf.wflib.core.api.Ground;
 import net.minecraft.core.SectionPos;
 import com.wf.wflib.missile.api.SimMissileManager;
 import com.wf.wflib.missile.api.MissileEntity;
@@ -34,7 +35,9 @@ public final class OrbitalDrop {
     public static UUID release(ServerLevel level, Satellite self, double targetX, double targetZ,
                         ResourceLocation warhead, double speed, float rcs) {
         long now = level.getGameTime();
-        Vec3 above = self.position(now);
+        Ground ground = Ground.of(level);
+        Vec3 aim = new Vec3(targetX, OrbitalConfig.RELEASE_ALTITUDE, targetZ);
+        Vec3 above = ground.seen(aim, self.position(ground, now));
         double dx = above.x - targetX;
         double dz = above.z - targetZ;
         double len = Math.sqrt(dx * dx + dz * dz);
@@ -49,11 +52,8 @@ public final class OrbitalDrop {
 
         SimMissile sm = new SimMissile();
         sm.id = UUID.randomUUID();
-        sm.pos = new Vec3(targetX + ux * OrbitalConfig.RELEASE_DISTANCE,
-                OrbitalConfig.RELEASE_ALTITUDE,
-                targetZ + uz * OrbitalConfig.RELEASE_DISTANCE);
+        course(ground, sm, aim, ux, uz);
         sm.simY = OrbitalConfig.RELEASE_ALTITUDE;
-        sm.target = new Vec3(targetX - ux * OVERSHOOT, OrbitalConfig.RELEASE_ALTITUDE, targetZ - uz * OVERSHOOT);
         sm.speed = speed;
         sm.cruiseMode = MissileEntity.CruiseMode.HIGH_ALTITUDE;
         sm.cruiseAltitude = OrbitalConfig.RELEASE_ALTITUDE;
@@ -69,6 +69,13 @@ public final class OrbitalDrop {
         OrbitalDescentData.get(level).add(sm.id,
                 new OrbitalDescentData.Descent(targetX, targetZ, warhead, self.owner()));
         return sm.id;
+    }
+
+    /** (ux, uz): from the aim to the release point, in the coordinates of {@code aim}. */
+    static void course(Ground ground, SimMissile sm, Vec3 aim, double ux, double uz) {
+        sm.pos = ground.real(aim, aim.add(ux * OrbitalConfig.RELEASE_DISTANCE, 0.0, uz * OrbitalConfig.RELEASE_DISTANCE));
+        sm.target = aim;
+        sm.overshoot = OVERSHOOT;
     }
 
     public static double groundAt(ServerLevel level, double x, double z) {

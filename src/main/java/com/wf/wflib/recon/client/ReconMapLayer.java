@@ -1,5 +1,6 @@
 package com.wf.wflib.recon.client;
 
+import com.wf.wflib.core.api.Ground;
 import com.wf.wflib.map.api.client.MapHover;
 import com.wf.wflib.map.api.client.MapPoint;
 import com.wf.wflib.map.api.client.MapShape;
@@ -7,6 +8,8 @@ import com.wf.wflib.map.api.client.MapStyle;
 import com.wf.wflib.map.api.client.WFMaps;
 import com.wf.wflib.recon.api.Band;
 import com.wf.wflib.recon.map.ReconMapView;
+import net.minecraft.client.Minecraft;
+import net.minecraft.world.phys.Vec3;
 import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.level.Level;
@@ -91,8 +94,11 @@ public final class ReconMapLayer implements ReconMapClient.Listener {
 
     private MapShape link(ResourceKey<Level> dimension, String net, ReconMapView.Node node, ReconMapView.Node parent) {
         double reach = Math.min(node.linkRange(), parent.linkRange());
-        double span = Math.sqrt(node.pos().distSqr(parent.pos()));
-        return new MapShape.Area(segment(node.pos(), parent.pos()), Math.max(node.pos().getY(), parent.pos().getY()),
+        Level level = Minecraft.getInstance().level;
+        Ground ground = level != null && level.dimension().equals(dimension) ? Ground.of(level) : Ground.FLAT;
+        BlockPos seen = BlockPos.containing(ground.seen(Vec3.atCenterOf(node.pos()), Vec3.atCenterOf(parent.pos())));
+        double span = Math.sqrt(node.pos().distSqr(seen));
+        return new MapShape.Area(segment(node.pos(), seen), Math.max(node.pos().getY(), parent.pos().getY()),
                 MapStyle.fill(COLOUR_LINK, 0.7f),
                 MapShape.Look.of(GROUP_LINKS, 5).title(String.format(Locale.ROOT,
                                 "%s -> %s%nspans %.0f of %.0f blocks (%.0f%% used)%nhop %d of net %s",

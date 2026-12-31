@@ -1,5 +1,6 @@
 package com.wf.wflib.orbital.payload;
 
+import com.wf.wflib.core.api.Ground;
 import com.wf.wflib.compat.api.WarforgeCompat;
 import com.wf.wflib.orbital.api.DeorbitReason;
 import com.wf.wflib.orbital.api.OrbitElements;
@@ -80,9 +81,10 @@ public final class HunterPayload implements SatPayload {
                 parked = object.parked();
                 parkX = object.parkX();
                 parkZ = object.parkZ();
-                Vec3 guess = predict(level.getGameTime());
+                Ground ground = Ground.of(level);
+                Vec3 guess = predict(ground, level.getGameTime());
                 separation = Math.max(OrbitalConfig.HUNTER_KILL_RANGE,
-                        guess.distanceTo(self.position(level.getGameTime())));
+                        ground.distance(guess, self.position(ground, level.getGameTime())));
                 lastReason = "closing on " + object.observations() + "-pass elements";
                 return String.format(Locale.ROOT, "hunting %06X, %.0f blocks out", want, separation);
             }
@@ -101,7 +103,7 @@ public final class HunterPayload implements SatPayload {
             return;
         }
         long now = level.getGameTime();
-        Vec3 predicted = predict(now);
+        Vec3 predicted = predict(Ground.of(level), now);
         Satellite target = find(level, self, predicted);
         if (target == null) {
             solution = null;
@@ -131,8 +133,8 @@ public final class HunterPayload implements SatPayload {
             return;
         }
         if (!target.jammed() && target.spendPower(OrbitalConfig.EVADE_POWER)
-                && target.manoeuvre(level.getGameTime(), target.position(level.getGameTime()).x,
-                target.position(level.getGameTime()).z, target.elements().heading() + 0.7)) {
+                && target.manoeuvre(level.getGameTime(), target.position(Ground.of(level), level.getGameTime()).x,
+                target.position(Ground.of(level), level.getGameTime()).z, target.elements().heading() + 0.7)) {
             solution = null;
             designator = -1L;
             separation = 0.0;
@@ -164,19 +166,20 @@ public final class HunterPayload implements SatPayload {
         return !WarforgeCompat.areFactionsFriendly(hunter.owner(), target.owner());
     }
 
-    private Vec3 predict(long gameTime) {
-        return parked ? new Vec3(parkX, solution.altitude(), parkZ) : solution.at(gameTime);
+    private Vec3 predict(Ground ground, long gameTime) {
+        return parked ? new Vec3(parkX, solution.altitude(), parkZ) : solution.at(ground, gameTime);
     }
 
     private static Satellite find(ServerLevel level, Satellite self, Vec3 predicted) {
         Satellite best = null;
         double bestSq = ACQUIRE_TOLERANCE * ACQUIRE_TOLERANCE;
         long now = level.getGameTime();
+        Ground ground = Ground.of(level);
         for (Satellite other : OrbitalData.get(level).all()) {
             if (other == self || other.netId() == self.netId()) {
                 continue;
             }
-            double distSq = other.position(now).distanceToSqr(predicted);
+            double distSq = ground.distanceSq(other.position(ground, now), predicted);
             if (distSq <= bestSq) {
                 bestSq = distSq;
                 best = other;

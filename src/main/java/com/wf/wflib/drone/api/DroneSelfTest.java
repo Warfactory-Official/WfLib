@@ -1,5 +1,6 @@
 package com.wf.wflib.drone.api;
 
+import com.wf.wflib.core.api.Ground;
 import com.wf.wflib.build.api.BuildSelfTest;
 import com.wf.wflib.drone.ai.PowerPolicy;
 import com.wf.wflib.drone.ai.Steering;
@@ -645,7 +646,7 @@ public final class DroneSelfTest {
 
         Vec3 origin = new Vec3(0.0, 80.0, 0.0);
         Vec3 target = new Vec3(600.0, 80.0, 0.0);
-        List<Vec3> legs = Obfuscation.approachLegs(rng, origin, target);
+        List<Vec3> legs = Obfuscation.approachLegs(Ground.FLAT, rng, origin, target);
         out.add(check("exchange/approach-has-a-staging-point", legs.size() == 1,
                 "an indirect approach should turn in from exactly one staging point"));
         double stagingRange = Obfuscation.horizontal(target, legs.get(0));
@@ -658,16 +659,16 @@ public final class DroneSelfTest {
         indirect.mode = ExchangeMode.INDIRECT;
         indirect.destination = target;
         indirect.exfil = origin;
-        indirect.planObfuscation(rng, origin);
+        indirect.planObfuscation(Ground.FLAT, rng, origin);
         DroneMission direct = new DroneMission();
         direct.destination = target;
         direct.exfil = origin;
         out.add(check("exchange/indirect-costs-more",
-                indirect.outboundDistance(origin) > direct.outboundDistance(origin)
-                        && indirect.returnDistance(origin) > direct.returnDistance(origin),
+                indirect.outboundDistance(Ground.FLAT, origin) > direct.outboundDistance(Ground.FLAT, origin)
+                        && indirect.returnDistance(Ground.FLAT, origin) > direct.returnDistance(Ground.FLAT, origin),
                 String.format("indirect flew %.0f out and %.0f back against a direct %.0f/%.0f",
-                        indirect.outboundDistance(origin), indirect.returnDistance(origin),
-                        direct.outboundDistance(origin), direct.returnDistance(origin))));
+                        indirect.outboundDistance(Ground.FLAT, origin), indirect.returnDistance(Ground.FLAT, origin),
+                        direct.outboundDistance(Ground.FLAT, origin), direct.returnDistance(Ground.FLAT, origin))));
         out.add(check("exchange/direct-has-no-legs",
                 direct.approachLegs.isEmpty() && direct.egressLegs.isEmpty(),
                 "a direct delivery should fly straight there and straight back"));
@@ -678,7 +679,7 @@ public final class DroneSelfTest {
         boolean offTheLine = true;
         Set<String> distinctPoints = new HashSet<>();
         for (int i = 0; i < 2000; i++) {
-            Vec3 point = Obfuscation.rendezvous(rng, stationA, stationB);
+            Vec3 point = Obfuscation.rendezvous(Ground.FLAT, rng, stationA, stationB);
             if (Obfuscation.horizontal(point, stationA) < Obfuscation.RENDEZVOUS_STANDOFF
                     || Obfuscation.horizontal(point, stationB) < Obfuscation.RENDEZVOUS_STANDOFF) {
                 standsOff = false;
@@ -893,7 +894,7 @@ public final class DroneSelfTest {
      */
     private static Vec3 slotCommand(DroneSnapshot self, SquadView squad, Vec3 leaderVelocity, float leaderYaw) {
         DroneSnapshot leader = squad.leader();
-        DronePlan plan = new DronePlan(leader.id(), leader.gameTime(), leaderVelocity, leader.attitude(),
+        DronePlan plan = new DronePlan(leader.id(), leader.gameTime(), leader.pos(), leaderVelocity, leader.attitude(),
                 leaderYaw, null, List.of(), leaderVelocity, Vec3.ZERO);
         SquadAnchor seeded = LeaderFollower.INSTANCE.advance(squad, null);
         return LeaderFollower.INSTANCE.guide(self, squad,
@@ -1911,7 +1912,7 @@ public final class DroneSelfTest {
                 "a saved program should load back identical"));
 
         Vec3 origin = at(0, 0);
-        double route = program.routeLength(origin, origin);
+        double route = program.routeLength(Ground.FLAT, origin, origin);
         double firstHop = origin.distanceTo(at(100, 0));
         out.add(check("program/prices-every-stop", route > firstHop * 2.0,
                 "a four-step program priced at " + (int) route + "m should cost far more than its first "
@@ -2020,6 +2021,11 @@ public final class DroneSelfTest {
         StubCarrier(UUID id, boolean leader) {
             this.id = id;
             this.leader = leader;
+        }
+
+        @Override
+        public Vec3 position() {
+            return Vec3.ZERO;
         }
 
         @Override

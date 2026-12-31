@@ -1,5 +1,7 @@
 package com.wf.wflib.missile;
 
+import com.wf.wflib.core.api.Turn;
+import com.wf.wflib.core.api.Ground;
 import com.wf.wflib.missile.api.AttackProfile;
 import com.wf.wflib.missile.api.MissileFlight;
 import com.wf.wflib.missile.api.MissileBuilder;
@@ -181,9 +183,11 @@ public final class LaunchConfig {
         int loiter = LoiterStage.loiterTicksOf(cruiseStageId);
         Vec3 approachDir = (attackApproachX != 0.0 || attackApproachZ != 0.0)
                 ? new Vec3(attackApproachX, 0.0, attackApproachZ) : null;
+        Turn there = Ground.of(level).view(pos.getX() + 0.5, pos.getZ() + 0.5, targetX, targetZ);
         int fuel = fuelTicks > 0 ? fuelTicks
-                : ArrivalEstimator.fuelToReach(Vec3.atCenterOf(pos), target, speed,
-                MissileFlight.ascentSpeedFor(speed), cruiseAltitudeY, loiter, approachDir, approachJoinCap);
+                : ArrivalEstimator.fuelToReach(Vec3.atCenterOf(pos), there.point(target), speed,
+                MissileFlight.ascentSpeedFor(speed), cruiseAltitudeY, loiter,
+                approachDir == null ? null : there.direction(approachDir), approachJoinCap);
 
         MissileBuilder builder = MissileEntity.builder(MissileContent.STEALTH_MISSILE.get(), level)
                 .target(target)

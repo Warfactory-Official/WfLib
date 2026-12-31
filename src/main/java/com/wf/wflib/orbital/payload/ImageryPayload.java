@@ -1,5 +1,7 @@
 package com.wf.wflib.orbital.payload;
 
+import com.wf.wflib.core.api.Ground;
+import com.wf.wflib.core.api.Turn;
 import com.wf.wflib.missile.api.DetonationChunkGuard;
 import com.wf.wflib.orbital.OrbitalConfig;
 import com.wf.wflib.orbital.api.SatPayload;
@@ -54,7 +56,7 @@ public final class ImageryPayload implements SatPayload {
                 return "stowed";
             }
             case "survey" -> {
-                Vec3 at = self.position(level.getGameTime());
+                Vec3 at = self.position(Ground.of(level), level.getGameTime());
                 SurveyTile tile = SurveyRasterData.get(level).existing(self.netId(),
                         SurveyTile.tileOf(at.x), SurveyTile.tileOf(at.z));
                 int done = tile == null ? 0 : tile.imaged();
@@ -82,7 +84,8 @@ public final class ImageryPayload implements SatPayload {
             return;
         }
         long now = level.getGameTime();
-        Vec3 at = self.position(now);
+        Ground ground = Ground.of(level);
+        Vec3 at = self.position(ground, now);
         double swath = Math.min(self.swath(), OrbitalConfig.IMAGERY_PRELOAD_CHUNKS * 16.0);
         SurveyRasterData raster = SurveyRasterData.get(level);
 
@@ -101,7 +104,9 @@ public final class ImageryPayload implements SatPayload {
             if (!(dx * dx + dz * dz <= swath * swath)) {
                 continue;
             }
-            if (!sample(level, raster, self.netId(), wx, wz, now)) {
+            Turn there = ground.leaving(at.x, at.z, wx + 0.5, wz + 0.5);
+            if (!sample(level, raster, self.netId(), Mth.floor(there.x(wx + 0.5, wz + 0.5)),
+                    Mth.floor(there.z(wx + 0.5, wz + 0.5)), now)) {
                 misses++;
             } else {
                 columns++;

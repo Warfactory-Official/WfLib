@@ -1,5 +1,8 @@
 package com.wf.wflib.missile.api;
 
+import java.util.ArrayList;
+import com.wf.wflib.core.api.Turn;
+import com.wf.wflib.core.api.Ground;
 import com.wf.wflib.grenade.api.SightBlocker;
 import com.wf.wflib.recon.api.Band;
 import com.wf.wflib.recon.api.EntityTargetSource;
@@ -75,6 +78,9 @@ public final class MissileSeeker {
     /** Unit line of sight last ordered. */
     private Vec3 aim = Vec3.ZERO;
     private boolean operated;
+    /** Edge last run over, while orders given before it may still arrive. */
+    @Nullable
+    private Turn edge;
 
     public MissileSeeker(MissileEntity missile) {
         this.missile = missile;
@@ -127,10 +133,13 @@ public final class MissileSeeker {
         if (lock == null) {
             return;
         }
-        Vec3 at = lock.getBoundingBox().getCenter();
-        Vec3 v = lock.getDeltaMovement();
-        double t = Lead.time(at.subtract(this.missile.position()), v, this.missile.flight().getCruiseSpeed());
-        this.missile.flight().setTarget(t > 0.0 ? at.add(v.scale(t)) : at);
+        Vec3 from = this.missile.position();
+        Ground ground = Ground.of(level);
+        Turn there = ground.view(from.x, from.z, lock.getX(), lock.getZ());
+        Vec3 at = there.point(lock.getBoundingBox().getCenter());
+        Vec3 v = there.direction(lock.getDeltaMovement());
+        double t = Lead.time(at.subtract(from), v, this.missile.flight().getCruiseSpeed());
+        this.missile.flight().setTarget(ground.real(from, t > 0.0 ? at.add(v.scale(t)) : at));
         if (this.mode.emits() && this.missile.tickCount % WARN_INTERVAL == 0) {
             NeoForge.EVENT_BUS.post(new SeekerLockEvent(this.missile, lock, this.mode));
         }
@@ -190,7 +199,11 @@ public final class MissileSeeker {
         Entity best = null;
         double bestAngle = Double.MAX_VALUE;
         AABB box = this.missile.getBoundingBox().inflate(this.radarRange);
-        for (Entity e : level.getEntities(this.missile, box, e -> e.isAlive() && !e.isSpectator())) {
+        List<Entity> found = new ArrayList<>();
+        for (AABB area : Ground.of(level).areas(box)) {
+            found.addAll(level.getEntities(this.missile, area, e -> e.isAlive() && !e.isSpectator()));
+        }
+        for (Entity e : found) {
             if (e.getVehicle() != null || e == this.launcher(level) || !this.radarVisible(level, e)
                     || e instanceof MissileEntity other && this.missile.isFriendly(other)) {
                 continue;
@@ -207,7 +220,7 @@ public final class MissileSeeker {
     /** Jamming shortens {@link #radarRange} to its burn-through range; water hides. */
     private boolean radarVisible(ServerLevel level, Entity e) {
         double reach = this.radarRange * Interference.radarReach(level, e.position());
-        return e.distanceToSqr(this.missile) <= reach * reach && SignatureProviders.of(e).radarRcs() > 0.0f
+        return Ground.of(level).distanceSq(this.missile.position(), e.position()) <= reach * reach && SignatureProviders.of(e).radarRcs() > 0.0f
                 && !EntityTargetSource.submerged(e);
     }
 
@@ -224,9 +237,12 @@ public final class MissileSeeker {
             return lock;
         }
         float lockWeight = SignatureProviders.of(lock).on(band);
-        List<Entity> decoys = level.getEntities(lock, lock.getBoundingBox().inflate(DECOY_RADIUS),
-                e -> e instanceof SeekerDecoy d && d.decoyStrength(band) > 0.0f && !this.judged.contains(e.getId())
-                        && this.inCone(e));
+        List<Entity> decoys = new ArrayList<>();
+        for (AABB area : Ground.of(level).areas(lock.getBoundingBox().inflate(DECOY_RADIUS))) {
+            decoys.addAll(level.getEntities(lock, area,
+                    e -> e instanceof SeekerDecoy d && d.decoyStrength(band) > 0.0f && !this.judged.contains(e.getId())
+                            && this.inCone(e)));
+        }
         for (Entity e : decoys) {
             this.judged.add(e.getId());
             if (!Float.isNaN(this.decoyChance)) {
@@ -258,10 +274,24 @@ public final class MissileSeeker {
         if (beam == null) {
             return;
         }
-        Vec3 rel = this.missile.position().subtract(beam.origin());
-        double along = Math.max(0.0, rel.dot(beam.direction()))
+        Vec3 at = this.missile.position();
+        Ground ground = Ground.of(level);
+        Turn there = ground.view(at.x, at.z, beam.origin().x, beam.origin().z);
+        Vec3 origin = there.point(beam.origin());
+        Vec3 direction = there.direction(beam.direction());
+        double along = Math.max(0.0, at.subtract(origin).dot(direction))
                 + this.missile.flight().getCruiseSpeed() * BEAM_LEAD_TICKS;
-        this.missile.flight().setTarget(beam.origin().add(beam.direction().scale(along)));
+        this.missile.flight().setTarget(ground.real(at, origin.add(direction.scale(along))));
+    }
+
+    void crossed(Turn turn) {
+        this.aim = turn.direction(this.aim);
+        this.edge = turn;
+    }
+
+    /** Its centre in the missile's coordinates. */
+    private Vec3 seen(Entity e) {
+        return Ground.of(e.level()).seen(this.missile.position(), e.getBoundingBox().getCenter());
     }
 
     private boolean inCone(Entity e) {
@@ -271,7 +301,7 @@ public final class MissileSeeker {
     /** Degrees between the heading and the line to {@code e}. */
     private double offBoresight(Entity e) {
         Vec3 heading = CameraSource.Guided.heading(this.missile);
-        Vec3 to = e.getBoundingBox().getCenter().subtract(this.missile.position());
+        Vec3 to = this.seen(e).subtract(this.missile.position());
         double len = to.length();
         if (len < 1.0E-6) {
             return 0.0;
@@ -281,8 +311,15 @@ public final class MissileSeeker {
 
     /** No occluding block and no {@link SightBlocker} between the nose and {@code e}. */
     private boolean canSee(ServerLevel level, Entity e) {
-        Vec3 from = this.missile.position();
-        Vec3 to = e.getBoundingBox().getCenter();
+        for (Ground.Leg leg : Ground.of(level).legs(this.missile.position(), this.seen(e))) {
+            if (!this.clear(level, leg.from(), leg.to())) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    private boolean clear(ServerLevel level, Vec3 from, Vec3 to) {
         BlockHitResult block = level.clip(new ClipContext(from, to, ClipContext.Block.VISUAL,
                 ClipContext.Fluid.NONE, this.missile));
         if (block.getType() != HitResult.Type.MISS) {
@@ -319,11 +356,24 @@ public final class MissileSeeker {
                 this.designatedTargetId = null;
                 this.missile.recordEvent(WFEventType.OPERATOR, "on");
             }
-            this.aim = order;
+            this.aim = this.turned(order);
         } else if (this.operated) {
             this.operated = false;
             this.release(level);
         }
+    }
+
+    private Vec3 turned(Vec3 order) {
+        if (this.edge == null) {
+            return order;
+        }
+        Vec3 heading = CameraSource.Guided.heading(this.missile);
+        Vec3 turned = this.edge.direction(order);
+        if (turned.dot(heading) > order.dot(heading)) {
+            return turned;
+        }
+        this.edge = null;
+        return order;
     }
 
     /** Operator's order this tick, or null when flying on the stages. Not during ASCEND. */
@@ -342,13 +392,25 @@ public final class MissileSeeker {
         Vec3 dir = this.aim.lengthSqr() < 1.0E-8 ? heading : this.aim.normalize();
         Vec3 from = this.missile.position().add(heading.scale(this.missile.noseForward()));
         Vec3 to = from;
+        Ground ground = Ground.of(level);
         for (double d = LOCK_STEP; d <= LOCK_RANGE; d += LOCK_STEP) {
             Vec3 next = from.add(dir.scale(d));
-            if (!level.isLoaded(BlockPos.containing(next))) {
+            if (!level.isLoaded(BlockPos.containing(ground.real(from, next)))) {
                 break;
             }
             to = next;
         }
+        this.designatedTargetId = null;
+        for (Ground.Leg leg : ground.legs(from, to)) {
+            if (this.lockAlong(level, leg.from(), leg.to())) {
+                return;
+            }
+        }
+        this.missile.flight().setTarget(ground.real(from, from.add(dir.scale(LOCK_RANGE))));
+        this.missile.recordEvent(WFEventType.OPERATOR, "sight");
+    }
+
+    private boolean lockAlong(ServerLevel level, Vec3 from, Vec3 to) {
         BlockHitResult block = level.clip(new ClipContext(from, to, ClipContext.Block.COLLIDER,
                 ClipContext.Fluid.NONE, this.missile));
         Vec3 end = block.getType() == HitResult.Type.MISS ? to : block.getLocation();
@@ -359,11 +421,14 @@ public final class MissileSeeker {
             this.designatedTargetId = hit.getEntity().getUUID();
             this.missile.flight().setTarget(hit.getEntity().getBoundingBox().getCenter());
             this.missile.recordEvent(WFEventType.OPERATOR, "entity");
-            return;
+            return true;
         }
-        this.designatedTargetId = null;
-        this.missile.flight().setTarget(block.getType() == HitResult.Type.MISS ? from.add(dir.scale(LOCK_RANGE)) : end);
-        this.missile.recordEvent(WFEventType.OPERATOR, block.getType() == HitResult.Type.MISS ? "sight" : "block");
+        if (block.getType() == HitResult.Type.MISS) {
+            return false;
+        }
+        this.missile.flight().setTarget(end);
+        this.missile.recordEvent(WFEventType.OPERATOR, "block");
+        return true;
     }
 
     /** Camera of a TV round; null = not operable. */

@@ -1,5 +1,6 @@
 package com.wf.wflib.work.api;
 
+import java.util.function.UnaryOperator;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceLocation;
@@ -61,6 +62,13 @@ public record WorkAssignment(UUID jobId, ResourceLocation kind, int orderId, @Nu
     public WorkAssignment withOrder(@Nullable BlockPos order, int orderId, int data) {
         return new WorkAssignment(this.jobId, this.kind, orderId, order, data, this.station, this.siteOpen,
                 Double.NEGATIVE_INFINITY, this.lane);
+    }
+
+    /** For looking at only: the order is a block of the level and is finished by its real position. */
+    public WorkAssignment mapped(UnaryOperator<Vec3> positions) {
+        return new WorkAssignment(this.jobId, this.kind, this.orderId,
+                this.order == null ? null : BlockPos.containing(positions.apply(Vec3.atCenterOf(this.order))), this.data,
+                this.station == null ? null : positions.apply(this.station), this.siteOpen, this.clear, this.lane);
     }
 
     public WorkAssignment withClear(double clear) {

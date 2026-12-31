@@ -1,11 +1,29 @@
 package com.wf.wflib.drone.api;
 
+import java.util.function.UnaryOperator;
 import com.wf.wflib.missile.api.WFEventType;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.phys.Vec3;
 
 /** A world change the brain decided on but is not allowed to perform itself. */
 public sealed interface DroneAction {
+
+    default DroneAction mapped(UnaryOperator<Vec3> positions) {
+        return switch (this) {
+            case DropCargo drop -> new DropCargo(positions.apply(drop.at()));
+            case DropPayload drop -> new DropPayload(positions.apply(drop.aim()));
+            case LayMine lay -> new LayMine(positions.apply(lay.aim()));
+            case Retarget retarget -> new Retarget(positions.apply(retarget.destination()));
+            case PickUpCargo pick -> new PickUpCargo(positions.apply(pick.at()));
+            case FinishWork work -> new FinishWork(BlockPos.containing(positions.apply(Vec3.atCenterOf(work.at()))));
+            case CompleteMission ignored -> this;
+            case AdvanceLeg ignored -> this;
+            case AdvanceTask ignored -> this;
+            case AbortProgram ignored -> this;
+            case ExchangeSupplies ignored -> this;
+            case Log ignored -> this;
+        };
+    }
 
     /**
      * Release the slung crate so it falls to the ground at {@code at}.

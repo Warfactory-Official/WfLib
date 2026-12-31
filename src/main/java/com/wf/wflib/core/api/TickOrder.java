@@ -17,6 +17,8 @@ public final class TickOrder {
     public static final int COUPLING = 1990;
     /** Bodies carried by non-stepped carriers, after their carrier moved. */
     public static final int CARRIED = 1980;
+    /** After every pose of a joined group, before anything that measures or sends them. */
+    public static final int EDGES = 1978;
     /** Before the ragdoll: a fall starts in the tick of the hit. */
     public static final int KNOCKDOWN = 1975;
     public static final int RAGDOLL = 1970;

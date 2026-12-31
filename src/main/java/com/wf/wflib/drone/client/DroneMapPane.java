@@ -1,5 +1,6 @@
 package com.wf.wflib.drone.client;
 
+import com.wf.wflib.core.api.Ground;
 import com.wf.gemrender.ui.Canvas;
 import com.wf.wflib.drone.api.DroneTask;
 import com.wf.wflib.map.api.Marker;
@@ -191,8 +192,8 @@ final class DroneMapPane implements WidgetDef {
                 float tx = sx(target.x);
                 float ty = sy(target.z);
                 canvas.frame(tx - 7, ty - 7, tx + 7, ty + 7, 1.5f, 0xFFFFFFFF);
-                tag(canvas, DronesApp.targetName() + ", " + DronesApp.distance((int) Math.hypot(target.x - from.x,
-                        target.z - from.z)), tx, ty + 9, 0xFFA4281D);
+                tag(canvas, DronesApp.targetName() + ", " + DronesApp.distance((int) Math.sqrt(Ground.of(
+                        Minecraft.getInstance().level).horizontalSq(from.x, from.z, target.x, target.z))), tx, ty + 9, 0xFFA4281D);
             }
             Vec3 station = DronesApp.stationAt();
             if (station != null) {

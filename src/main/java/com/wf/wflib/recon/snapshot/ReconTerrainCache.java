@@ -1,11 +1,14 @@
 package com.wf.wflib.recon.snapshot;
 
+import com.wf.wflib.core.api.Turn;
+import com.wf.wflib.core.api.Ground;
 import com.wf.wflib.core.api.WorldThread;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.QuartPos;
 import net.minecraft.core.SectionPos;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.util.Mth;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.biome.Biome;
@@ -13,6 +16,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.material.MapColor;
+import net.minecraft.world.phys.AABB;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -61,7 +65,8 @@ public final class ReconTerrainCache {
     }
 
     /**
-     * Condense the ground around a sensor into a field the detection pass can take away with it.
+     * Condense the ground around a sensor, in the sensor's own coordinates, into a field the detection pass can take away
+     * with it.
      *
      * @return the field, or null if this dimension has already spent its build allowance this tick.
      */
@@ -71,6 +76,9 @@ public final class ReconTerrainCache {
             return null;
         }
         buildsThisTick++;
+        AABB around = new AABB(centreX - radius, 0, centreZ - radius, centreX + radius, 1, centreZ + radius);
+        Ground ground = Ground.of(level);
+        boolean plain = ground.areas(around).size() == 1;
 
         int cells = Math.min(MAX_CELLS, Math.max(1, (int) Math.ceil(2.0 * radius / ReconTerrain.CELL) + 1));
         double reach = Math.min(radius, (MAX_CELLS - 1) * ReconTerrain.CELL / 2.0);
@@ -82,10 +90,19 @@ public final class ReconTerrainCache {
         byte[] material = new byte[cells * cells];
         byte[] climate = new byte[cells * cells];
         for (int cz = 0; cz < cells; cz++) {
-            int worldZ = originZ + cz * ReconTerrain.CELL;
+            int seenZ = originZ + cz * ReconTerrain.CELL;
             for (int cx = 0; cx < cells; cx++) {
-                int worldX = originX + cx * ReconTerrain.CELL;
+                int seenX = originX + cx * ReconTerrain.CELL;
                 int i = cz * cells + cx;
+                int worldX = seenX;
+                int worldZ = seenZ;
+                if (!plain) {
+                    double mx = seenX + ReconTerrain.CELL * 0.5;
+                    double mz = seenZ + ReconTerrain.CELL * 0.5;
+                    Turn there = ground.leaving(centreX, centreZ, mx, mz);
+                    worldX = Mth.floor(there.x(mx, mz));
+                    worldZ = Mth.floor(there.z(mx, mz));
+                }
                 short[] cached = chunkCells(level, SectionPos.blockToSectionCoord(worldX),
                         SectionPos.blockToSectionCoord(worldZ));
                 if (cached == null) {

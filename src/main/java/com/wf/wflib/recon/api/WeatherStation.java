@@ -1,5 +1,6 @@
 package com.wf.wflib.recon.api;
 
+import com.wf.wflib.core.api.Ground;
 import net.minecraft.core.BlockPos;
 
 /** A met probe as the network sees it: a position, how far its sample is good for, and when it last said so. */
@@ -68,11 +69,9 @@ public final class WeatherStation {
     /**
      * @return how well this station's sample describes that position, 0 to 1.
      */
-    public double coverageAt(double x, double y, double z) {
-        double dx = pos.getX() + 0.5 - x;
+    public double coverageAt(Ground ground, double x, double y, double z) {
         double dy = pos.getY() + 0.5 - y;
-        double dz = pos.getZ() + 0.5 - z;
-        double dist = Math.sqrt(dx * dx + dy * dy + dz * dz);
+        double dist = Math.sqrt(ground.horizontalSq(pos.getX() + 0.5, pos.getZ() + 0.5, x, z) + dy * dy);
         double full = range * FULL_FRACTION;
         if (dist <= full) {
             return 1.0;

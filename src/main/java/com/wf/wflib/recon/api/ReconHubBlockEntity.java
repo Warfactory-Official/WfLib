@@ -1,7 +1,9 @@
 package com.wf.wflib.recon.api;
 
+import com.wf.wflib.core.api.Ground;
 import com.wf.wflib.core.api.ChunkTicketOps;
 import com.wf.wflib.recon.ScopeFramePacket;
+import net.minecraft.world.phys.Vec3;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
@@ -171,7 +173,7 @@ public class ReconHubBlockEntity extends BlockEntity implements ReconBound, Name
             return;
         }
         this.sentAt = picture.gameTime();
-        ScopeFrame frame = ScopeFrame.of(netId, this.worldPosition.getX() + 0.5,
+        ScopeFrame frame = ScopeFrame.of(Ground.of(sl), netId, this.worldPosition.getX() + 0.5,
                 this.worldPosition.getY() + ReconConfig.get().hubMast(), this.worldPosition.getZ() + 0.5,
                 this.reach(), picture, this.events.recent(ScopeFrame.MAX_EVENTS), sl.getGameTime());
         PacketDistributor.sendToPlayersTrackingChunk(sl, new ChunkPos(this.worldPosition),
@@ -185,11 +187,13 @@ public class ReconHubBlockEntity extends BlockEntity implements ReconBound, Name
         if (grid == null) {
             return out;
         }
+        Ground ground = Ground.of(this.level);
+        Vec3 here = Vec3.atCenterOf(this.worldPosition);
         for (var node : grid.nodes()) {
             if (!node.online()) {
                 continue;
             }
-            double dist = Math.sqrt(node.pos().distSqr(this.worldPosition));
+            double dist = ground.distance(here, Vec3.atCenterOf(node.pos()));
             out = Math.max(out, dist + 64.0);
         }
         return Math.min(out, 2048.0);

@@ -1,5 +1,6 @@
 package com.wf.wflib.recon.api;
 
+import com.wf.wflib.core.api.Turn;
 
 /**
  * One thing a sensor might detect, condensed to primitives so a worker can look at it.
@@ -61,6 +62,12 @@ public record TargetSnapshot(long sourceId, ContactClass kind,
             }
         }
         return emcon.apply(out);
+    }
+
+    /** The same target laid into other coordinates. */
+    public TargetSnapshot turned(Turn t) {
+        return t.isNone() ? this : new TargetSnapshot(sourceId, kind, t.x(x, z), y, t.z(x, z),
+                t.directionX(vx, vz), vy, t.directionZ(vx, vz), signature, countermeasure, emcon, iffCode, buried, inWater);
     }
 
     public double distanceSqTo(double px, double py, double pz) {

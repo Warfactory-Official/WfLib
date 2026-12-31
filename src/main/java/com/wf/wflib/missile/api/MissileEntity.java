@@ -1,5 +1,8 @@
 package com.wf.wflib.missile.api;
 
+import com.wf.wflib.core.api.Ground;
+import com.wf.wflib.core.api.EdgeCrosser;
+import com.wf.wflib.core.api.Turn;
 import com.wf.wflib.core.api.HitRouter;
 import com.mojang.logging.LogUtils;
 import com.wf.wflib.damage.api.Threat;
@@ -61,7 +64,7 @@ import com.wf.wflib.platform.nbt.Nbt;
  * behaviour lives in the components under {@link com.wf.wflib.missile}.
  */
 public class MissileEntity extends Projectile implements OBBEntity, InterceptTarget, IMissileListener, WarheadCarrier,
-        ModelledProjectile, ThreatSource, TelemetryReporter {
+        ModelledProjectile, ThreatSource, TelemetryReporter, EdgeCrosser {
     private static final Logger LOGGER = LogUtils.getLogger();
     private static final int LOG_INTERVAL = 4;
 
@@ -210,10 +213,27 @@ public class MissileEntity extends Projectile implements OBBEntity, InterceptTar
         MissileTicker.tick(this, (ServerLevel) this.level());
     }
 
+    @Override
+    public void crossed(Turn turn) {
+        this.flight.crossed(turn);
+        this.seeker.crossed(turn);
+    }
+
+    /** Into other coordinates, with everything it keeps. */
+    void turn(Turn turn) {
+        if (turn.isNone()) {
+            return;
+        }
+        this.setPos(turn.point(this.position()));
+        this.setDeltaMovement(turn.direction(this.getDeltaMovement()));
+        this.setYRot(this.getYRot() + turn.yaw());
+        this.crossed(turn);
+    }
+
     /** Preloads the target chunk (ticket, async) and takes its surface height when it arrives. */
     public void setGroundTarget() {
         this.groundTarget = true;
-        this.chunkLoader.setTargetPreload(this.flight.getTarget(), 1);
+        this.chunkLoader.setTargetPreload(Ground.of(this.level()), this.flight.getTarget(), 1);
     }
 
     private void snapGroundTarget() {
@@ -231,7 +251,7 @@ public class MissileEntity extends Projectile implements OBBEntity, InterceptTar
     public void noteFuelOut(Vec3 at) {
         if (!this.fuelOutRecorded && !this.damage.isDowned()) {
             this.fuelOutRecorded = true;
-            this.chunkLoader.setTargetPreload(at, Math.max(1, this.fuze.getImpactPreloadRadius()));
+            this.chunkLoader.setTargetPreload(Ground.of(this.level()), at, Math.max(1, this.fuze.getImpactPreloadRadius()));
             this.recordEvent(WFEventType.FUEL_OUT, "ballistic");
         }
     }

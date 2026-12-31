@@ -1,5 +1,6 @@
 package com.wf.wflib.missile.api;
 
+import com.wf.wflib.core.api.Ground;
 import com.mojang.logging.LogUtils;
 import com.wf.wflib.core.api.ViewRange;
 import com.wf.wflib.missile.debug.MissileDebug;
@@ -95,7 +96,7 @@ public final class SimMissileManager implements SimKind<SimMissile> {
             if (dt <= 0) {
                 continue;
             }
-            advance(sm, dt, byId);
+            advance(tier.ground(), sm, dt, byId);
             sm.fuel -= (int) dt;
             if (sm.role == SimMissile.Role.NORMAL && !sm.swarmMembers.isEmpty()) {
                 for (SimMissile mem : sm.swarmMembers) {
@@ -110,10 +111,11 @@ public final class SimMissileManager implements SimKind<SimMissile> {
     public void resolve(ServerLevel level, SimTier<SimMissile> tier) {
         drainOffloads(level);
         long now = level.getGameTime();
+        Ground ground = Ground.of(level);
         List<SimMissile> all = new ArrayList<>(tier.view());
         MissileListenerData listeners = MissileListenerData.get(level);
         for (SimMissile sm : all) {
-            listeners.noteThreat(sm.pos, now);
+            listeners.noteThreat(ground, sm.pos, now);
         }
         listeners.tickWakeups(level, now);
         DetonationChunkGuard.tick(level, now);
@@ -168,9 +170,9 @@ public final class SimMissileManager implements SimKind<SimMissile> {
             if (dead.contains(sm) || sm.role == SimMissile.Role.INTERCEPTOR) {
                 continue;
             }
-            double dx = sm.target.x - sm.pos.x;
-            double dz = sm.target.z - sm.pos.z;
-            if (Math.sqrt(dx * dx + dz * dz) <= MissileConfig.destinationRange()) {
+            double near = MissileConfig.destinationRange();
+            if (sm.overshoot == 0.0
+                    && ground.horizontalSq(sm.pos.x, sm.pos.z, sm.target.x, sm.target.z) <= near * near) {
                 respawn(level, sm, sm.pos);
                 dead.add(sm);
                 continue;
@@ -187,25 +189,26 @@ public final class SimMissileManager implements SimKind<SimMissile> {
         tier.setDirty();
     }
 
-    private static void advance(SimMissile sm, long dt, Map<UUID, SimMissile> byId) {
+    private static void advance(Ground ground, SimMissile sm, long dt, Map<UUID, SimMissile> byId) {
         if (sm.role == SimMissile.Role.INTERCEPTOR) {
             SimMissile target = sm.interceptTarget == null ? null : byId.get(sm.interceptTarget);
             if (target == null) {
                 return;
             }
-            Vec3 to = target.pos.subtract(sm.pos);
+            Vec3 to = ground.seen(sm.pos, target.pos).subtract(sm.pos);
             double dist = to.length();
             double step = Math.min(dt * sm.speed, dist);
             if (dist > 1.0E-6) {
-                sm.pos = sm.pos.add(to.scale(step / dist));
+                sm.moveTo(ground, sm.pos.add(to.scale(step / dist)));
             }
         } else {
-            double dx = sm.target.x - sm.pos.x;
-            double dz = sm.target.z - sm.pos.z;
+            Vec3 aim = ground.seen(sm.pos, sm.target);
+            double dx = aim.x - sm.pos.x;
+            double dz = aim.z - sm.pos.z;
             double horiz = Math.sqrt(dx * dx + dz * dz);
             double step = Math.min(dt * sm.speed, horiz);
             if (horiz > 1.0E-6) {
-                sm.pos = new Vec3(sm.pos.x + dx / horiz * step, sm.simY, sm.pos.z + dz / horiz * step);
+                sm.moveTo(ground, new Vec3(sm.pos.x + dx / horiz * step, sm.simY, sm.pos.z + dz / horiz * step));
             }
         }
     }
@@ -215,7 +218,7 @@ public final class SimMissileManager implements SimKind<SimMissile> {
      */
     private static void resolveByChance(ServerLevel level, SimMissile interceptor, SimMissile target, Set<SimMissile> dead) {
         double d = MissileSimConfig.INTERCEPT_DISTANCE;
-        if (interceptor.pos.distanceToSqr(target.pos) <= d * d) {
+        if (Ground.of(level).distanceSq(interceptor.pos, target.pos) <= d * d) {
             double boosted = target.speed * 2.0; // approximates the evasive boost burst
             double speedFactor = Math.min(1.0, boosted / Math.max(1.0E-3, interceptor.speed));
             float escape = (float) (target.evasion * speedFactor);
@@ -239,7 +242,8 @@ public final class SimMissileManager implements SimKind<SimMissile> {
      * closest-approach roll ({@link MissileEntity#tryIntercept}) play out the kill in the loaded world.
      */
     private static void resolveInWorld(ServerLevel level, SimMissile interceptor, SimMissile target, Set<SimMissile> dead) {
-        CollisionPredictor.Result p = CollisionPredictor.predict(interceptor, target);
+        Ground ground = Ground.of(level);
+        CollisionPredictor.Result p = CollisionPredictor.predict(ground, interceptor, target);
         if (p == null || p.ticks() > MissileSimConfig.INTERCEPT_LEAD_TICKS) {
             return; // no imminent collision yet; keep simulating
         }
@@ -247,8 +251,9 @@ public final class SimMissileManager implements SimKind<SimMissile> {
         double dist = MissileSimConfig.INTERCEPT_SPAWN_DISTANCE;
 
         // Target: a short way back along its heading toward the meeting point.
-        Vec3 tHeading = horizontalUnit(target.pos, target.target);
-        Vec3 tSpawn = new Vec3(c.x - tHeading.x * dist, target.simY, c.z - tHeading.z * dist);
+        Vec3 tHeading = horizontalUnit(target.pos, ground.seen(target.pos, target.target));
+        Vec3 meet = ground.view(interceptor.pos.x, interceptor.pos.z, target.pos.x, target.pos.z).inverse().point(c);
+        Vec3 tSpawn = new Vec3(meet.x - tHeading.x * dist, target.simY, meet.z - tHeading.z * dist);
         respawn(level, target, tSpawn);
 
         Vec3 toC = c.subtract(interceptor.pos);
@@ -272,16 +277,17 @@ public final class SimMissileManager implements SimKind<SimMissile> {
     }
 
     private static Vec3 firstListenerSpawnPos(ServerLevel level, Vec3 p0, Vec3 p1) {
+        Ground ground = Ground.of(level);
         double bestT = Double.MAX_VALUE;
 
         for (MissileListenerData.ListenerView l : MissileListenerData.get(level).views()) {
-            double t = RayMath.segmentSphereEntry(p0, p1, l.center(), l.range());
+            double t = RayMath.segmentSphereEntry(p0, p1, ground.seen(p1, l.center()), l.range());
             if (!Double.isNaN(t) && t < bestT) {
                 bestT = t;
             }
         }
         for (ServerPlayer p : level.players()) {
-            double t = RayMath.segmentSphereEntry(p0, p1, p.position(), ViewRange.blocks());
+            double t = RayMath.segmentSphereEntry(p0, p1, ground.seen(p1, p.position()), ViewRange.blocks());
             if (!Double.isNaN(t) && t < bestT) {
                 bestT = t;
             }
@@ -302,15 +308,16 @@ public final class SimMissileManager implements SimKind<SimMissile> {
     }
 
     static boolean nearAnyListener(ServerLevel level, Vec3 pos) {
+        Ground ground = Ground.of(level);
         for (MissileListenerData.ListenerView l : MissileListenerData.get(level).views()) {
             double r = l.range() + MissileConfig.listenerSpawnMargin();
-            if (l.center().distanceToSqr(pos) <= r * r) {
+            if (ground.distanceSq(pos, l.center()) <= r * r) {
                 return true;
             }
         }
         for (ServerPlayer p : level.players()) {
             double r = ViewRange.blocks() + MissileConfig.listenerSpawnMargin();
-            if (p.position().distanceToSqr(pos) <= r * r) {
+            if (ground.distanceSq(pos, p.position()) <= r * r) {
                 return true;
             }
         }
@@ -368,11 +375,9 @@ public final class SimMissileManager implements SimKind<SimMissile> {
             return;
         }
         SimMissile lead = SimMissile.fromEntity(commander);
-        Vec3 cpos = commander.position();
+        Ground ground = Ground.of(level);
         for (MissileEntity sub : subordinates) {
-            SimMissile member = SimMissile.fromEntity(sub);
-            member.formationOffset = sub.position().subtract(cpos);
-            lead.swarmMembers.add(member);
+            SimMissile.fromEntity(sub).join(ground, lead);
         }
         tier(level).add(lead);
         commander.recordEvent(WFEventType.OFFLOAD, "swarm to sim");
@@ -392,10 +397,15 @@ public final class SimMissileManager implements SimKind<SimMissile> {
         return spawnPos.y >= safe ? spawnPos : new Vec3(spawnPos.x, safe, spawnPos.z);
     }
 
+    /** @param spawnPos in the coordinates of {@code sm.pos} */
     private static void respawn(ServerLevel level, SimMissile sm, Vec3 spawnPos) {
-        spawnOne(level, sm, spawnPos);
+        Ground ground = Ground.of(level);
+        sm.moveTo(ground, spawnPos);
+        spawnOne(level, sm, sm.pos);
         for (SimMissile member : sm.swarmMembers) {
-            spawnOne(level, member, spawnPos.add(member.formationOffset));
+            member.pos = sm.pos;
+            member.moveTo(ground, sm.pos.add(member.formationOffset));
+            spawnOne(level, member, member.pos);
         }
     }
 

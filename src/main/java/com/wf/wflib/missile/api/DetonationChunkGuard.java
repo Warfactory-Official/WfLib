@@ -1,5 +1,7 @@
 package com.wf.wflib.missile.api;
 
+import com.wf.wflib.core.api.Turn;
+import com.wf.wflib.core.api.Ground;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.SectionPos;
 import net.minecraft.server.level.ServerLevel;
@@ -41,18 +43,27 @@ public final class DetonationChunkGuard {
         BlockPos owner = BlockPos.containing(center);
         int cx = SectionPos.blockToSectionCoord(center.x);
         int cz = SectionPos.blockToSectionCoord(center.z);
+        Ground ground = Ground.of(level);
         int side = 2 * r + 1;
         long[] chunks = new long[side * side];
         int i = 0;
         for (int ox = -r; ox <= r; ox++) {
             for (int oz = -r; oz <= r; oz++) {
-                int x = cx + ox;
-                int z = cz + oz;
-                chunks[i++] = ChunkPos.asLong(x, z);
-                ChunkTicketOps.force(CONTROLLER, level, owner, x, z, true, true);
+                long chunk = chunkSeen(ground, center, cx + ox, cz + oz);
+                chunks[i++] = chunk;
+                ChunkTicketOps.force(CONTROLLER, level, owner, ChunkPos.getX(chunk), ChunkPos.getZ(chunk), true, true);
             }
         }
         HOLDS.add(new Hold(level, owner, chunks, level.getGameTime() + ticks));
+    }
+
+    /** Level chunk under chunk (x, z) of the coordinates of {@code from}. */
+    static long chunkSeen(Ground ground, Vec3 from, int x, int z) {
+        double bx = SectionPos.sectionToBlockCoord(x, 8);
+        double bz = SectionPos.sectionToBlockCoord(z, 8);
+        Turn t = ground.leaving(from.x, from.z, bx, bz);
+        return t.isNone() ? ChunkPos.asLong(x, z) : ChunkPos.asLong(
+                SectionPos.blockToSectionCoord(t.x(bx, bz)), SectionPos.blockToSectionCoord(t.z(bx, bz)));
     }
 
     public static void tick(ServerLevel level, long now) {

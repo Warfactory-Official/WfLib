@@ -1,5 +1,7 @@
 package com.wf.wflib.drone.api;
 
+import net.minecraft.world.phys.Vec3;
+import com.wf.wflib.core.api.Ground;
 import com.wf.wflib.core.api.LevelCache;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
@@ -153,14 +155,16 @@ public final class StationData extends SavedData {
     /**
      * @return every station in this dimension willing to do {@code role}, nearest first.
      */
-    public List<StationRecord> withRole(ResourceKey<Level> dimension, BlockPos near, StationRole role) {
+    public List<StationRecord> withRole(Level level, BlockPos near, StationRole role) {
         List<StationRecord> found = new ArrayList<>();
         for (StationRecord record : byCode.values()) {
-            if (record.dimension().equals(dimension) && record.has(role)) {
+            if (record.dimension().equals(level.dimension()) && record.has(role)) {
                 found.add(record);
             }
         }
-        found.sort(Comparator.comparingDouble(record -> record.pos().distSqr(near)));
+        Ground ground = Ground.of(level);
+        Vec3 from = Vec3.atCenterOf(near);
+        found.sort(Comparator.comparingDouble(record -> ground.distanceSq(from, Vec3.atCenterOf(record.pos()))));
         return found;
     }
 

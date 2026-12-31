@@ -1,7 +1,10 @@
 package com.wf.wflib.recon.api;
 
+import com.wf.wflib.core.api.Turn;
+import com.wf.wflib.core.api.Ground;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.util.Mth;
 import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.Vec3;
@@ -170,6 +173,7 @@ public final class ReconGrid {
 
     /** Breadth-first from every hub, so each node ends up on its shortest path to one. */
     private void relink(ServerLevel level) {
+        Ground ground = Ground.of(level);
         for (GridNode node : nodes.values()) {
             node.clearRoute();
         }
@@ -194,7 +198,7 @@ public final class ReconGrid {
             }
             for (Iterator<GridNode> it = unvisited.iterator(); it.hasNext(); ) {
                 GridNode to = it.next();
-                if (!from.withinRange(to) || !clearBetween(level, from, to)) {
+                if (!from.withinRange(ground, to) || !clearBetween(level, from, to)) {
                     continue;
                 }
                 to.route(from.pendingHops() + 1, from.id(), from.pendingCluster());
@@ -231,6 +235,7 @@ public final class ReconGrid {
 
     /** The search tests no link between nodes two hubs already claimed; one such link joins both halves. */
     private void mergeClusters(ServerLevel level) {
+        Ground ground = Ground.of(level);
         List<GridNode> online = new ArrayList<>(nodes.size());
         for (GridNode node : nodes.values()) {
             if (node.pendingHops() >= 0) {
@@ -243,7 +248,7 @@ public final class ReconGrid {
                 GridNode b = online.get(j);
                 long from = b.pendingCluster();
                 long into = a.pendingCluster();
-                if (from == into || !a.withinRange(b) || !clearBetween(level, a, b)) {
+                if (from == into || !a.withinRange(ground, b) || !clearBetween(level, a, b)) {
                     continue;
                 }
                 for (GridNode node : online) {
@@ -261,11 +266,13 @@ public final class ReconGrid {
     }
 
     /** Surface line of sight, as a height-profile walk; unloaded ground is taken as clear. */
-    static boolean clear(ServerLevel level, Vec3 from, Vec3 to) {
+    static boolean clear(ServerLevel level, Vec3 from, Vec3 target) {
         ReconConfig.Snapshot config = ReconConfig.get();
         if (!config.terrain()) {
             return true;
         }
+        Ground ground = Ground.of(level);
+        Vec3 to = ground.seen(from, target);
         double x0 = from.x;
         double z0 = from.z;
         double y0 = from.y;
@@ -281,8 +288,9 @@ public final class ReconGrid {
         int cz = 0;
         for (int i = 1; i < steps; i++) {
             double t = (double) i / steps;
-            int sx = (int) Math.floor(x0 + dx * t);
-            int sz = (int) Math.floor(z0 + dz * t);
+            Turn there = ground.leaving(x0, z0, x0 + dx * t, z0 + dz * t);
+            int sx = Mth.floor(there.x(x0 + dx * t, z0 + dz * t));
+            int sz = Mth.floor(there.z(x0 + dx * t, z0 + dz * t));
             if (sx >> 4 != cx || sz >> 4 != cz) {
                 cx = sx >> 4;
                 cz = sz >> 4;
@@ -295,9 +303,9 @@ public final class ReconGrid {
             // both discounted. MOTION_BLOCKING_NO_LEAVES counts water as surface and on its own makes a
             // submerged node unreachable at any range - a hydrophone is wired along the bottom, not talking
             // through the sea - while OCEAN_FLOOR counts a leaf canopy as ground.
-            int ground = Math.min(chunk.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, sx & 15, sz & 15),
+            int solid = Math.min(chunk.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, sx & 15, sz & 15),
                     chunk.getHeight(Heightmap.Types.OCEAN_FLOOR, sx & 15, sz & 15));
-            if (ground - config.terrainMargin() > y0 + dy * t) {
+            if (solid - config.terrainMargin() > y0 + dy * t) {
                 return false;
             }
         }

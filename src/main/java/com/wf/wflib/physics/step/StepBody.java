@@ -1,5 +1,6 @@
 package com.wf.wflib.physics.step;
 
+import com.wf.wflib.core.api.Turn;
 import com.wf.wflib.physics.api.BodyState;
 import com.wf.wflib.physics.api.BoxBuffer;
 import com.wf.wflib.physics.api.CellTops;
@@ -1286,6 +1287,26 @@ public final class StepBody {
         for (int i = 0; i < springs; i++) {
             springCache[i] = buf.readFloat();
         }
+    }
+
+    /** Body turned with its ground: normals and friction impulses go along. */
+    void turnWarm(Turn turn) {
+        Vector3f n = new Vector3f(), first = new Vector3f(), second = new Vector3f(), friction = new Vector3f();
+        for (int o = 0, end = cacheCount * 9; o < end; o += 9) {
+            n.set(cache[o + 3], cache[o + 4], cache[o + 5]);
+            RigidSolver.tangents(n, first, second);
+            turned(turn, friction.set(first).mul(cache[o + 7]).fma(cache[o + 8], second));
+            RigidSolver.tangents(turned(turn, n), first, second);
+            cache[o + 3] = n.x;
+            cache[o + 4] = n.y;
+            cache[o + 5] = n.z;
+            cache[o + 7] = friction.dot(first);
+            cache[o + 8] = friction.dot(second);
+        }
+    }
+
+    private static Vector3f turned(Turn turn, Vector3f v) {
+        return v.set((float) turn.directionX(v.x, v.z), v.y, (float) turn.directionZ(v.x, v.z));
     }
 
     /** Not captured this tick (partition rule): active (dedup), result as a failed island's. */

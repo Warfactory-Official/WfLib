@@ -1,5 +1,6 @@
 package com.wf.wflib.sim.api;
 
+import com.wf.wflib.core.api.Ground;
 import com.wf.wflib.missile.api.SimGhostSyncPacket;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -48,13 +49,14 @@ public final class SimTargets {
     /** Every sim at a position {@code where} accepts -> real entity; for server-side lock scans. */
     public static void onloadWhere(ServerLevel level, Predicate<Vec3> where) {
         List<UUID> hit = new ArrayList<>();
+        Ground ground = Ground.of(level);
         for (SimMissile sm : SimMissileManager.tier(level).view()) {
             if (where.test(sm.pos)) {
                 hit.add(sm.id);
                 continue;
             }
             for (SimMissile member : sm.swarmMembers) {
-                if (where.test(sm.pos.add(member.formationOffset))) {
+                if (where.test(ground.real(sm.pos, sm.pos.add(member.formationOffset)))) {
                     hit.add(member.id);
                     break;
                 }

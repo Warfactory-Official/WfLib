@@ -1,5 +1,6 @@
 package com.wf.wflib.orbital.api;
 
+import com.wf.wflib.core.api.Ground;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
@@ -57,14 +58,14 @@ public record OrbitElements(long epoch, double altitude, double trackX, double t
     }
 
     /** Where this bird is at a given tick. */
-    public Vec3 at(long gameTime) {
+    public Vec3 at(Ground ground, long gameTime) {
         double revs = revolutions(gameTime);
         double pass = Math.floor(revs);
         double along = (revs - pass - 0.5) * TRACK_LENGTH;
         double side = Mth.positiveModulo(pass * driftPerPass + TRACK_LENGTH / 2, TRACK_LENGTH) - TRACK_LENGTH / 2;
         double cos = Math.cos(heading);
         double sin = Math.sin(heading);
-        return new Vec3(trackX + cos * along - sin * side, altitude, trackZ + sin * along + cos * side);
+        return ground.travel(trackX, altitude, trackZ, cos * along - sin * side, sin * along + cos * side);
     }
 
     /**

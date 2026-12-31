@@ -1,5 +1,8 @@
 package com.wf.wflib.missile.api;
 
+import net.minecraft.world.phys.AABB;
+import com.wf.wflib.core.api.Turn;
+import com.wf.wflib.core.api.Ground;
 import com.wf.wflib.damage.api.event.ProjectileStrikeEvent;
 import com.wf.wflib.damage.api.Threat;
 import com.wf.wflib.damage.api.ThreatKind;
@@ -68,6 +71,10 @@ public final class MissileFuze {
         this.detonation = Warheads.get(id);
     }
 
+    private Ground ground() {
+        return Ground.of(this.missile.level());
+    }
+
     /** Live once clear of the launcher (or after the failsafe). */
     public boolean isArmed() {
         if (this.armed) {
@@ -96,7 +103,7 @@ public final class MissileFuze {
     boolean airburstDue(Vec3 target) {
         double r = this.explosionOffset;
         return r > 0.0 && this.missile.flight().getPhase() == MissileEntity.Phase.ATTACK
-                && this.missile.position().distanceToSqr(target) <= r * r;
+                && this.ground().distanceSq(this.missile.position(), target) <= r * r;
     }
 
     /** Any hittable entity within {@link #proximityRadius}. */
@@ -106,8 +113,14 @@ public final class MissileFuze {
         }
         double r2 = (double) this.proximityRadius * this.proximityRadius;
         Vec3 at = this.missile.position();
-        return !level.getEntities(this.missile, this.missile.getBoundingBox().inflate(this.proximityRadius),
-                e -> this.missile.isHitCandidate(e) && e.getBoundingBox().distanceToSqr(at) <= r2).isEmpty();
+        Ground ground = this.ground();
+        for (AABB area : ground.areas(this.missile.getBoundingBox().inflate(this.proximityRadius))) {
+            if (!level.getEntities(this.missile, area, e -> this.missile.isHitCandidate(e)
+                    && e.getBoundingBox().distanceToSqr(ground.seen(e.position(), at)) <= r2).isEmpty()) {
+                return true;
+            }
+        }
+        return false;
     }
 
     void impact(HitResult hit) {
@@ -238,11 +251,15 @@ public final class MissileFuze {
     /**
      * Remove the missile, running the full warhead or, {@code intercepted}, the (typically neutralised)
      * {@link Warheads#getIntercept intercept effect}.
+     * @param at in the missile's coordinates; past an edge => goes off on the ground there
      */
-    public void detonate(Vec3 pos, boolean intercepted) {
+    public void detonate(Vec3 at, boolean intercepted) {
         if (this.detonated) {
             return;
         }
+        Turn turn = this.ground().leaving(this.missile.getX(), this.missile.getZ(), at.x, at.z);
+        this.missile.turn(turn);
+        Vec3 pos = turn.point(at);
         this.detonated = true; // before the blast: it can hurt() this missile before discard()
         this.missile.recordEvent(intercepted ? WFEventType.INTERCEPTED : WFEventType.DETONATED, "");
         if (intercepted) {

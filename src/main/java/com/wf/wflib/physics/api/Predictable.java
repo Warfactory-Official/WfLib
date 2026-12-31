@@ -1,5 +1,6 @@
 package com.wf.wflib.physics.api;
 
+import com.wf.wflib.core.api.Turn;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.Level;
 import org.jetbrains.annotations.Nullable;
@@ -35,6 +36,9 @@ public interface Predictable<I> {
     byte[] snapshot();
 
     void restoreSnapshot(byte[] state);
+
+    /** {@code state} as it reads past an edge of the ground; leaves the body in it. */
+    byte[] turnSnapshot(byte[] state, Turn turn);
 
     /** Client: null while not predicted. */
     @Nullable

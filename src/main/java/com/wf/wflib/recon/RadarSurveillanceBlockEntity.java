@@ -1,5 +1,6 @@
 package com.wf.wflib.recon;
 
+import com.wf.wflib.core.api.Ground;
 import com.wf.wflib.core.api.ChunkTicketOps;
 import com.wf.wflib.recon.api.ReconBound;
 import com.wf.wflib.recon.api.ReconNet;
@@ -101,7 +102,7 @@ public class RadarSurveillanceBlockEntity extends BlockEntity implements ReconBo
             return;
         }
         this.sentAt = picture.gameTime();
-        ScopeFrame frame = ScopeFrame.of(ReconNet.netId(this.cachedTeamId),
+        ScopeFrame frame = ScopeFrame.of(Ground.of(sl), ReconNet.netId(this.cachedTeamId),
                 this.worldPosition.getX() + 0.5, this.worldPosition.getY() + MAST,
                 this.worldPosition.getZ() + 0.5, range(), picture);
         PacketDistributor.sendToPlayersTrackingChunk(sl, new ChunkPos(this.worldPosition),
@@ -209,7 +210,7 @@ public class RadarSurveillanceBlockEntity extends BlockEntity implements ReconBo
 
     /** @return nearest track, or null; spares callers from querying {@link #picture()} directly. */
     public Track nearest() {
-        return this.picture().nearest(this.worldPosition.getX() + 0.5, this.worldPosition.getY() + MAST,
+        return this.picture().nearest(Ground.of(this.level), this.worldPosition.getX() + 0.5, this.worldPosition.getY() + MAST,
                 this.worldPosition.getZ() + 0.5, range(), t -> true);
     }
 

@@ -1,5 +1,6 @@
 package com.wf.wflib.sim.api;
 
+import com.wf.wflib.core.api.Ground;
 import com.wf.wflib.core.api.Hardware;
 import com.wf.wflib.core.api.WorldThread;
 import net.minecraft.server.level.ServerLevel;
@@ -64,6 +65,7 @@ public final class SimScheduler {
     private static <R> void begin(ServerLevel level, SimTier<R> tier, long now) {
         tier.await();
         SimKind<R> kind = tier.kind();
+        tier.ground(Ground.of(level));
         kind.prepare(level, tier);
         ExecutorService workers = pool;
         if (kind.async() && workers != null && !tier.passRecords().isEmpty()) {

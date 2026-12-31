@@ -1,5 +1,6 @@
 package com.wf.wflib.missile.api;
 
+import com.wf.wflib.core.api.Ground;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -80,12 +81,13 @@ public final class SwarmManager {
         }
         double r2 = radius * radius;
         Vec3 pos = missile.position();
+        Ground ground = Ground.of(missile.level());
         List<MissileEntity> out = new ArrayList<>();
         for (MissileEntity other : set) {
             if (other == missile || !other.isAlive()) {
                 continue;
             }
-            if (other.position().distanceToSqr(pos) <= r2) {
+            if (ground.distanceSq(pos, other.position()) <= r2) {
                 out.add(other);
             }
         }
@@ -146,7 +148,7 @@ public final class SwarmManager {
             if (m == dying || m.swarm().isCommander() || !m.isAlive() || m.isRemoved()) {
                 continue;
             }
-            double d = m.position().distanceToSqr(dying.position());
+            double d = Ground.of(level).distanceSq(dying.position(), m.position());
             if (d < bestSq) {
                 bestSq = d;
                 best = m;

@@ -1,5 +1,6 @@
 package com.wf.wflib.missile;
 
+import com.wf.wflib.core.api.Ground;
 import com.wf.wflib.missile.api.MissileEntity;
 import com.wf.wflib.missile.api.InterceptTarget;
 import com.wf.wflib.missile.api.InterceptBattery;
@@ -153,7 +154,7 @@ public abstract class TurretInterceptorBlockEntity extends BlockEntity implement
                 .withStyle(ChatFormatting.RED);
         double r2 = WARN_RADIUS * WARN_RADIUS;
         for (ServerPlayer p : sl.players()) {
-            if (p.position().distanceToSqr(c) <= r2) {
+            if (Ground.of(sl).distanceSq(c, p.position()) <= r2) {
                 p.displayClientMessage(msg, true);
                 sl.playSound(null, p.blockPosition(), SoundEvents.BELL_BLOCK, SoundSource.BLOCKS, 1.0f, 0.5f);
             }

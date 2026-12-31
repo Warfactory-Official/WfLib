@@ -1,5 +1,6 @@
 package com.wf.wflib.missile.api;
 
+import com.wf.wflib.core.api.Ground;
 import com.wf.wflib.core.api.ChunkTicketOps;
 import net.minecraft.world.entity.Entity;
 import it.unimi.dsi.fastutil.longs.LongIterator;
@@ -22,7 +23,7 @@ public final class MissileChunkLoader {
                 ChunkPos.getX(chunkKey), ChunkPos.getZ(chunkKey), add, ticking);
     }
 
-    private static void collectSweptTicking(LongOpenHashSet out, Vec3 pos, Vec3 vel) {
+    private static void collectSweptTicking(LongOpenHashSet out, Ground ground, Vec3 pos, Vec3 vel) {
         double nextX = pos.x + vel.x;
         double nextZ = pos.z + vel.z;
         int minCX = SectionPos.blockToSectionCoord(Math.min(pos.x, nextX)) - 1;
@@ -32,11 +33,12 @@ public final class MissileChunkLoader {
         for (int cx = minCX; cx <= maxCX; cx++) {
             for (int cz = minCZ; cz <= maxCZ; cz++) {
                 out.add(ChunkPos.asLong(cx, cz));
+                out.add(DetonationChunkGuard.chunkSeen(ground, pos, cx, cz));
             }
         }
     }
 
-    private static void collectFan(LongOpenHashSet out, Vec3 pos, Vec3 vel) {
+    private static void collectFan(LongOpenHashSet out, Ground ground, Vec3 pos, Vec3 vel) {
         double dirX = 0.0;
         double dirZ = 0.0;
         double horiz = Math.sqrt(vel.x * vel.x + vel.z * vel.z);
@@ -60,12 +62,12 @@ public final class MissileChunkLoader {
 
         for (int cx = minCX; cx <= maxCX; cx++) {
             for (int cz = minCZ; cz <= maxCZ; cz++) {
-                out.add(ChunkPos.asLong(cx, cz));
+                out.add(DetonationChunkGuard.chunkSeen(ground, pos, cx, cz));
             }
         }
     }
 
-    public void setTargetPreload(Vec3 center, int chunkRadius) {
+    public void setTargetPreload(Ground ground, Vec3 center, int chunkRadius) {
         if (center == null || chunkRadius <= 0) {
             this.targetPreload.clear();
             this.targetCenter = Long.MAX_VALUE;
@@ -83,23 +85,24 @@ public final class MissileChunkLoader {
         this.targetPreload.clear();
         for (int ox = -chunkRadius; ox <= chunkRadius; ox++) {
             for (int oz = -chunkRadius; oz <= chunkRadius; oz++) {
-                this.targetPreload.add(ChunkPos.asLong(cx + ox, cz + oz));
+                this.targetPreload.add(DetonationChunkGuard.chunkSeen(ground, center, cx + ox, cz + oz));
             }
         }
     }
 
     public void update(Entity flier, ServerLevel level, Vec3 pos, Vec3 vel, boolean loadFan) {
+        Ground ground = Ground.of(level);
         long ownChunk = flier.chunkPosition().toLong();
 
         LongOpenHashSet desiredTicking = new LongOpenHashSet();
         desiredTicking.add(ownChunk);
-        collectSweptTicking(desiredTicking, pos, vel);
+        collectSweptTicking(desiredTicking, ground, pos, vel);
         desiredTicking.addAll(this.targetPreload);
 
 
         LongOpenHashSet desiredNonTicking = new LongOpenHashSet();
         if (loadFan) {
-            collectFan(desiredNonTicking, pos, vel);
+            collectFan(desiredNonTicking, ground, pos, vel);
             desiredNonTicking.removeAll(desiredTicking);
         }
 

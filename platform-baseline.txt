@@ -404,6 +404,7 @@ src/main/java/com/wf/wflib/compat/gametest/WeightLabGameTest.java:net.minecraft.
 src/main/java/com/wf/wflib/compat/gametest/WeightLabGameTest.java:net.neoforged.neoforge.gametest.PrefixGameTestTemplate
 src/main/java/com/wf/wflib/compat/gt/gametest/GregtechEMPGameTest.java:net.minecraft.gametest.framework.GameTest
 src/main/java/com/wf/wflib/compat/gt/gametest/GregtechEMPGameTest.java:net.neoforged.neoforge.gametest.PrefixGameTestTemplate
+src/main/java/com/wf/wflib/compat/spacecore/SpaceCoreCompat.java:net.neoforged.neoforge.common.NeoForge
 src/main/java/com/wf/wflib/contract/ContractService.java:net.neoforged.neoforge.common.NeoForge
 src/main/java/com/wf/wflib/contract/ContractSystem.java:net.neoforged.neoforge.common.NeoForge
 src/main/java/com/wf/wflib/contract/ContractSystem.java:net.neoforged.neoforge.event.AddReloadListenerEvent

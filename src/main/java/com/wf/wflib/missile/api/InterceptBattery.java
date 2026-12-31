@@ -1,5 +1,8 @@
 package com.wf.wflib.missile.api;
 
+import java.util.ArrayList;
+import com.wf.wflib.core.api.Turn;
+import com.wf.wflib.core.api.Ground;
 import com.wf.wflib.compat.api.WarforgeCompat;
 import com.wf.wflib.recon.api.ContactClass;
 import com.wf.wflib.recon.api.ReconNet;
@@ -46,7 +49,7 @@ public final class InterceptBattery {
         }
     }
 
-    /** A track-derived early shot: the target's identity and the meeting point solved from the network picture. */
+    /** In the battery's coordinates. A track-derived early shot: the target's identity and the meeting point solved from the network picture. */
     public record EarlyShot(UUID targetId, Vec3 targetPos, Vec3 targetVel, long observedTick, Vec3 meetPoint) {
     }
 
@@ -168,9 +171,11 @@ public final class InterceptBattery {
         this.targetNet.claim(this.targetTrack.id(), this.claimant, sl.getGameTime(), CLAIM_TICKS);
         Entity e = engaged.interceptEntity();
         Vec3 muzzle = this.mount.muzzle();
-        Vec3 d = e.position().subtract(muzzle);
-        double t = Lead.time(d, e.getDeltaMovement(), speed);
-        if (!this.mount.lay(t > 0.0 ? e.position().add(e.getDeltaMovement().scale(t)) : e.position())) {
+        Turn there = Ground.of(sl).view(muzzle.x, muzzle.z, e.getX(), e.getZ());
+        Vec3 at = there.point(e.position());
+        Vec3 velocity = there.direction(e.getDeltaMovement());
+        double t = Lead.time(at.subtract(muzzle), velocity, speed);
+        if (!this.mount.lay(t > 0.0 ? at.add(velocity.scale(t)) : at)) {
             if (++this.laying > LAY_TIMEOUT) {
                 this.forget();
             }
@@ -238,8 +243,9 @@ public final class InterceptBattery {
         }
         net.claim(track.id(), this.claimant, now, CLAIM_TICKS);
         Vec3 muzzle = this.mount.muzzle();
-        Vec3 tPos = Vec3.ZERO.add(track.predictedX(now), track.predictedY(now), track.predictedZ(now));
-        Vec3 tVel = Vec3.ZERO.add(track.vx(), track.vy(), track.vz());
+        Track seen = track.seenFrom(Ground.of(sl), muzzle.x, muzzle.z);
+        Vec3 tPos = Vec3.ZERO.add(seen.predictedX(now), seen.predictedY(now), seen.predictedZ(now));
+        Vec3 tVel = Vec3.ZERO.add(seen.vx(), seen.vy(), seen.vz());
         double t = Lead.time(tPos.subtract(muzzle), tVel, speed);
         if (t <= 0.0) {
             this.forget();
@@ -291,10 +297,11 @@ public final class InterceptBattery {
     @Nullable
     private UUID acquireEarly(ServerLevel sl, ReconNetwork net, long now) {
         Vec3 m = this.mount.muzzle();
+        Ground ground = Ground.of(sl);
         List<Track> candidates = net.picture().tracks().stream()
                 .filter(t -> this.trackEngageable(t)
                         && !net.claimedByOther(t.id(), this.claimant, now))
-                .sorted(Comparator.comparingDouble(t -> t.distanceSqTo(m.x, m.y, m.z)))
+                .sorted(Comparator.comparingDouble(t -> distanceSq(ground, t, m)))
                 .toList();
         for (Track track : candidates) {
             UUID id = this.resolveEarlyTarget(sl, track, now);
@@ -305,6 +312,10 @@ public final class InterceptBattery {
             }
         }
         return null;
+    }
+
+    private static double distanceSq(Ground ground, Track t, Vec3 from) {
+        return t.seenFrom(ground, from.x, from.z).distanceSqTo(from.x, from.y, from.z);
     }
 
     private boolean trackEngageable(Track t) {
@@ -319,16 +330,15 @@ public final class InterceptBattery {
         double px = track.predictedX(now);
         double py = track.predictedY(now);
         double pz = track.predictedZ(now);
+        Ground ground = Ground.of(sl);
         SimMissile best = null;
         double bestSq = error * error;
         for (SimMissile sm : SimMissileManager.tier(sl).view()) {
             if (!this.hostileSim(sm)) {
                 continue;
             }
-            double dx = sm.pos.x - px;
             double dy = sm.simY - py;
-            double dz = sm.pos.z - pz;
-            double dsq = dx * dx + dy * dy + dz * dz;
+            double dsq = ground.horizontalSq(px, pz, sm.pos.x, sm.pos.z) + dy * dy;
             if (dsq <= bestSq) {
                 bestSq = dsq;
                 best = sm;
@@ -366,14 +376,15 @@ public final class InterceptBattery {
     private InterceptTarget acquire(ServerLevel sl, ReconNetwork net, double range) {
         long now = sl.getGameTime();
         Vec3 m = this.mount.muzzle();
+        Ground ground = Ground.of(sl);
         double r2 = range * range;
         List<Track> candidates = net.picture().tracks().stream()
                 .filter(t -> (t.guess() == ContactClass.UNKNOWN || ENGAGED_CLASSES.contains(t.guess()))
                         && t.quality().atLeast(TrackQuality.CONFIRMED)
                         && t.iff() != IffState.FRIENDLY
-                        && t.distanceSqTo(m.x, m.y, m.z) <= r2
+                        && distanceSq(ground, t, m) <= r2
                         && !net.claimedByOther(t.id(), this.claimant, now))
-                .sorted(Comparator.comparingDouble(t -> t.distanceSqTo(m.x, m.y, m.z)))
+                .sorted(Comparator.comparingDouble(t -> distanceSq(ground, t, m)))
                 .toList();
         for (Track track : candidates) {
             Entity resolved = TrackResolver.resolve(sl, Entity.class, track, MAX_TRACK_ERROR,
@@ -415,12 +426,16 @@ public final class InterceptBattery {
         double cos = Math.cos(cone);
         Entity best = null;
         double bestCos = cos;
-        for (Entity e : level.getEntities((Entity) null, new AABB(eye, end).inflate(range * Math.tan(cone) + 1.0),
-                e -> {
-                    InterceptTarget t = InterceptTargets.of(e);
-                    return t != null && t.interceptEngageable() && filter.test(e);
-                })) {
-            Vec3 to = e.getBoundingBox().getCenter().subtract(eye);
+        Ground ground = Ground.of(level);
+        List<Entity> found = new ArrayList<>();
+        for (AABB area : ground.areas(new AABB(eye, end).inflate(range * Math.tan(cone) + 1.0))) {
+            found.addAll(level.getEntities((Entity) null, area, e -> {
+                InterceptTarget t = InterceptTargets.of(e);
+                return t != null && t.interceptEngageable() && filter.test(e);
+            }));
+        }
+        for (Entity e : found) {
+            Vec3 to = ground.seen(eye, e.getBoundingBox().getCenter()).subtract(eye);
             double len = to.length();
             if (len < 1.0e-3 || len > range) {
                 continue;

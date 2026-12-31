@@ -1,5 +1,6 @@
 package com.wf.wflib.orbital.api;
 
+import com.wf.wflib.core.api.Ground;
 import com.wf.wflib.core.api.WorldThread;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.phys.Vec3;
@@ -80,7 +81,7 @@ public final class OrbitalNet {
     /** A snapshot of one bird as it is this tick. */
     public static Optional<SatView> view(ServerLevel level, SatId id) {
         Satellite sat = OrbitalData.get(level).byId(id);
-        return sat == null ? Optional.empty() : Optional.of(sat.view(level.getGameTime()));
+        return sat == null ? Optional.empty() : Optional.of(sat.view(Ground.of(level), level.getGameTime()));
     }
 
     /**
@@ -89,7 +90,7 @@ public final class OrbitalNet {
      */
     public static Optional<SatView> byCallsign(ServerLevel level, String callsign) {
         Satellite sat = OrbitalData.get(level).byCallsign(callsign);
-        return sat == null ? Optional.empty() : Optional.of(sat.view(level.getGameTime()));
+        return sat == null ? Optional.empty() : Optional.of(sat.view(Ground.of(level), level.getGameTime()));
     }
 
     /** Last reply line ({@link #commandBy} results land here once executed); "" if none. */
@@ -108,12 +109,11 @@ public final class OrbitalNet {
             return -1;
         }
         long now = level.getGameTime();
+        Ground ground = Ground.of(level);
         double swath = sat.swath();
         for (int t = 0; t <= horizon; t += step) {
-            Vec3 at = sat.position(now + t);
-            double dx = at.x - x;
-            double dz = at.z - z;
-            if (dx * dx + dz * dz <= swath * swath) {
+            Vec3 at = sat.position(ground, now + t);
+            if (ground.horizontalSq(at.x, at.z, x, z) <= swath * swath) {
                 return t;
             }
         }
@@ -123,14 +123,13 @@ public final class OrbitalNet {
     /** Everything of this network whose footprint currently covers {@code (x, z)}. */
     public static List<SatView> overhead(ServerLevel level, long netId, double x, double z) {
         long now = level.getGameTime();
+        Ground ground = Ground.of(level);
         List<SatView> out = new ArrayList<>();
         for (Satellite sat : OrbitalData.get(level).onNet(netId)) {
-            Vec3 at = sat.position(now);
+            Vec3 at = sat.position(ground, now);
             double swath = sat.swath();
-            double dx = at.x - x;
-            double dz = at.z - z;
-            if (dx * dx + dz * dz <= swath * swath) {
-                out.add(sat.view(now));
+            if (ground.horizontalSq(at.x, at.z, x, z) <= swath * swath) {
+                out.add(sat.view(ground, now));
             }
         }
         return out;
@@ -139,9 +138,10 @@ public final class OrbitalNet {
     /** @return every bird on a network, in launch order. */
     public static List<SatView> onNet(ServerLevel level, long netId) {
         long now = level.getGameTime();
+        Ground ground = Ground.of(level);
         List<SatView> out = new ArrayList<>();
         for (Satellite sat : OrbitalData.get(level).onNet(netId)) {
-            out.add(sat.view(now));
+            out.add(sat.view(ground, now));
         }
         return out;
     }
@@ -149,9 +149,10 @@ public final class OrbitalNet {
     /** @return every bird in this dimension, for a readout or an admin tool. */
     public static List<SatView> all(ServerLevel level) {
         long now = level.getGameTime();
+        Ground ground = Ground.of(level);
         List<SatView> out = new ArrayList<>();
         for (Satellite sat : OrbitalData.get(level).all()) {
-            out.add(sat.view(now));
+            out.add(sat.view(ground, now));
         }
         return out;
     }

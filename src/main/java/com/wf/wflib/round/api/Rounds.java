@@ -1,5 +1,7 @@
 package com.wf.wflib.round.api;
 
+import com.wf.wflib.core.api.Turn;
+import com.wf.wflib.core.api.Ground;
 import com.wf.wflib.damage.api.BodyImpulses;
 import net.minecraft.core.SectionPos;
 import com.mojang.logging.LogUtils;
@@ -201,7 +203,7 @@ public final class Rounds implements SimKind<RoundBatch> {
         SimTier<RoundBatch> tier = SimWorld.get(level).tier(KIND);
         List<RoundBatch> view = tier.view();
         if (view.isEmpty()) {
-            tier.add(new RoundBatch());
+            tier.add(new RoundBatch(Ground.of(level)));
         }
         return view.get(0);
     }
@@ -497,19 +499,46 @@ public final class Rounds implements SimKind<RoundBatch> {
     /** Falling this far below the build range => expired (vanilla {@code Entity.checkBelowWorld} depth). */
     public static final int VOID_DEPTH = 64;
 
+    /** Edges one tick of flight can run over. */
+    private static final int EDGES = 4;
+
     /** @return false if round {@code i} ended (the next round now sits at {@code i}) */
     private static boolean step(ServerLevel level, RoundBatch b, int i) {
+        if (b.ground.flat() || b.rest[i] >= 0) {
+            return fly(level, b, i, 1.0);
+        }
+        for (int k = 0; k < EDGES; k++) {
+            b.cross(i);
+            double until = b.until(i);
+            if (until >= 1.0) {
+                break;
+            }
+            b.flown = false;
+            if (!fly(level, b, i, until)) {
+                return false;
+            }
+            if (!b.flown) {
+                return true;
+            }
+        }
+        return fly(level, b, i, 1.0);
+    }
+
+    /** {@code until}: fraction of the tick to fly to, from {@link RoundBatch#done}. @return as {@link #step} */
+    private static boolean fly(ServerLevel level, RoundBatch b, int i, double until) {
         if (b.parked != null && b.parked.containsKey(b.key[i])) {
             return true;
         }
         KineticPreset preset = b.preset[i];
         b.dark[i] = false;
-        if (--b.life[i] <= 0 || b.y[i] < level.getMinBuildHeight() - VOID_DEPTH && b.vy[i] <= 0.0) {
+        boolean fresh = b.done[i] == 0.0;
+        double share = until - b.done[i];
+        if (fresh && --b.life[i] <= 0 || b.y[i] < level.getMinBuildHeight() - VOID_DEPTH && b.vy[i] <= 0.0) {
             end(level, b, i, RoundEnd.EXPIRED);
             return false;
         }
         if (preset.loadsChunks()) {
-            if (ground(level, b, i) == Ground.WAIT) {
+            if (ground(level, b, i, share) == Columns.WAIT) {
                 return true;
             }
         } else if (b.rest[i] >= 0 && !loaded(level, b.x[i], b.z[i])) {
@@ -523,7 +552,7 @@ public final class Rounds implements SimKind<RoundBatch> {
             return rest(level, b, i, shooter);
         }
         long key = b.key[i];
-        if (preset.hasEffects(ImpactTrigger.FLIGHT)) {
+        if (fresh && preset.hasEffects(ImpactTrigger.FLIGHT)) {
             ImpactEffects.fire(new ImpactContext(level, ImpactTrigger.FLIGHT, preset, key, null, shooter,
                     b.faction[i], new Vec3(b.x[i], b.y[i], b.z[i]), new Vec3(b.vx[i], b.vy[i], b.vz[i]), null, null,
                     null, null, null, preset.lifeTicks() - b.life[i]));
@@ -536,6 +565,9 @@ public final class Rounds implements SimKind<RoundBatch> {
         boolean led = b.lead[i] > 0.0f;
         if (led) {
             to = from.lerp(to, 1.0 - b.lead[i]);
+        }
+        if (share < 1.0) {
+            to = from.lerp(to, share);
         }
         int span = preset.loadsChunks() ? LOADED : span(level, from, to);
         // Undecoded column ahead: fly the decoded prefix now (targets short of it), wait at its edge.
@@ -824,11 +856,25 @@ public final class Rounds implements SimKind<RoundBatch> {
             b.passing[i] = -1;
         }
         if (fuseTripped(level, terrain, preset, new Vec3(b.x[i], b.y[i], b.z[i]),
-                new Vec3(b.vx[i], b.vy[i], b.vz[i]), canHit)) {
+                new Vec3(b.vx[i], b.vy[i], b.vz[i]).scale(share), canHit)) {
             detonate(level, b, i, new Vec3(b.x[i], b.y[i], b.z[i]), shooter, RoundEnd.FUSE);
             return false;
         }
-        if (pierced > 0 || bounced || redirected || partial || led) {
+        if (until < 1.0 && !partial) {
+            b.x[i] = to.x;
+            b.y[i] = to.y;
+            b.z[i] = to.z;
+            b.vx[i] = velocity.x;
+            b.vy[i] = velocity.y;
+            b.vz[i] = velocity.z;
+            b.done[i] = until;
+            b.flown = true;
+            if (pierced > 0 || bounced || redirected) {
+                RoundNetwork.sync(level, b, i);
+            }
+            return true;
+        }
+        if (pierced > 0 || bounced || redirected || partial || led || !fresh) {
             b.x[i] = to.x;
             b.y[i] = to.y;
             b.z[i] = to.z;
@@ -836,6 +882,9 @@ public final class Rounds implements SimKind<RoundBatch> {
             b.vy[i] = velocity.y;
             b.vz[i] = velocity.z;
             b.lead[i] = 0.0f;
+            if (!partial) {
+                b.done[i] = 0.0;
+            }
             if (partial || led) {
                 // Sub-tick advance: no decay/gravity; the client learns the delay from the resync.
                 RoundNetwork.sync(level, b, i);
@@ -899,6 +948,7 @@ public final class Rounds implements SimKind<RoundBatch> {
         b.vx[i] = 0.0;
         b.vy[i] = 0.0;
         b.vz[i] = 0.0;
+        b.done[i] = 0.0;
         b.rest[i] = b.preset[i].fuseDelay();
         b.burrow[i] = b.preset[i].burrow();
         RoundNetwork.sync(level, b, i);
@@ -930,19 +980,19 @@ public final class Rounds implements SimKind<RoundBatch> {
         return false;
     }
 
-    private enum Ground { FLY, WAIT }
+    private enum Columns { FLY, WAIT }
 
     /**
      * Chunk-loading round, this tick's segment: every column loaded or wholly above the build limit => fly; else
      * tickets on the segment's columns (loaded ones kept: a released one may unload => never all loaded), others
      * released, and wait in place (life refunded). Never a synchronous load.
      */
-    private static Ground ground(ServerLevel level, RoundBatch b, int i) {
-        double ex = b.x[i] + b.vx[i];
-        double ey = b.y[i] + b.vy[i];
-        double ez = b.z[i] + b.vz[i];
+    private static Columns ground(ServerLevel level, RoundBatch b, int i, double share) {
+        double ex = b.x[i] + b.vx[i] * share;
+        double ey = b.y[i] + b.vy[i] * share;
+        double ez = b.z[i] + b.vz[i] * share;
         if (ey >= level.getMaxBuildHeight() && b.y[i] >= level.getMaxBuildHeight()) {
-            return Ground.FLY;
+            return Columns.FLY;
         }
         LongArrayList segment = walk(b.x[i], b.z[i], ex, ez);
         boolean all = true;
@@ -951,7 +1001,7 @@ public final class Rounds implements SimKind<RoundBatch> {
             all = level.getChunkSource().getChunkNow(ChunkPos.getX(c), ChunkPos.getZ(c)) != null;
         }
         if (all) {
-            return Ground.FLY;
+            return Columns.FLY;
         }
         UUID owner = ticket(b.key[i]);
         for (long c : b.chunks[i]) {
@@ -968,8 +1018,10 @@ public final class Rounds implements SimKind<RoundBatch> {
             }
         }
         b.chunks[i] = held;
-        b.life[i]++;
-        return Ground.WAIT;
+        if (b.done[i] == 0.0) {
+            b.life[i]++;
+        }
+        return Columns.WAIT;
     }
 
     private static boolean contains(long[] xs, long x) {
@@ -1008,13 +1060,22 @@ public final class Rounds implements SimKind<RoundBatch> {
         double az = to.z + (to.z - from.z) * LOOKAHEAD;
         if (flags == SOME_LOADED) {
             if (!loaded(level, ax, az)) {
-                columns(level, AsyncTerrainSource.of(level), to.x, to.z, ax, az);
+                ahead(level, to, ax, az);
             }
             return LOADED;
         }
-        columns(level, AsyncTerrainSource.of(level), to.x, to.z, ax, az);
+        ahead(level, to, ax, az);
         return (flags & UNDECODED) != 0 ? PENDING
                 : (flags & SOME_LOADED) != 0 || loadedNear(level, from, to) ? MIXED : DARK;
+    }
+
+    private static void ahead(ServerLevel level, Vec3 to, double ax, double az) {
+        AsyncTerrainSource terrain = AsyncTerrainSource.of(level);
+        columns(level, terrain, to.x, to.z, ax, az);
+        Turn t = Ground.of(level).leaving(to.x, to.z, ax, az);
+        if (!t.isNone()) {
+            columns(level, terrain, t.x(to.x, to.z), t.z(to.x, to.z), t.x(ax, az), t.z(ax, az));
+        }
     }
 
     /** Pullback off the first undecoded column's face, fraction of the segment: its voxels stay out of the clip. */
@@ -1183,10 +1244,8 @@ public final class Rounds implements SimKind<RoundBatch> {
     }
 
     private static boolean near(ServerPlayer player, double x, double z) {
-        double dx = player.getX() - x;
-        double dz = player.getZ() - z;
         double r = ViewRange.blocks();
-        return dx * dx + dz * dz <= r * r;
+        return Ground.of(player.level()).horizontalSq(player.getX(), player.getZ(), x, z) <= r * r;
     }
 
     private static void defer(ServerLevel level, RoundBatch b, int i, boolean landed, Vec3 at, Vec3 velocity,

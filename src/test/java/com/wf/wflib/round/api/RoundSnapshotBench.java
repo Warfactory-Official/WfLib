@@ -1,11 +1,12 @@
 package com.wf.wflib.round.api;
 
+import com.wf.wflib.core.api.Ground;
 import org.junit.jupiter.api.Test;
 
 class RoundSnapshotBench {
 
     static RoundBatch batch(int n) {
-        RoundBatch b = new RoundBatch();
+        RoundBatch b = new RoundBatch(Ground.FLAT);
         while (b.key.length < n) {
             b.key = java.util.Arrays.copyOf(b.key, n);
             b.preset = java.util.Arrays.copyOf(b.preset, n);

@@ -22,7 +22,7 @@ public final class DirectStage implements FlightStage {
         if (length < 1.0E-3) {
             return v;
         }
-        if (missile.seeker().getDesignatedTargetId() == null && !aimInsideBlock(missile, ctx.target())
+        if (missile.seeker().getDesignatedTargetId() == null && !aimInsideBlock(missile, missile.flight().getTarget())
                 && missile.flight().passedAimPoint(los, v)) {
             double speed = v.length();
             return speed < 1.0E-6 ? v : v.scale(missile.flight().getCruiseSpeed() / speed);

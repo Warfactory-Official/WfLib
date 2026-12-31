@@ -1,5 +1,6 @@
 package com.wf.wflib.build.api;
 
+import com.wf.wflib.core.api.Ground;
 import com.wf.wflib.drone.api.DroneEntity;
 import com.wf.wflib.drone.api.DroneMission;
 import com.wf.wflib.drone.api.DroneState;
@@ -143,16 +144,17 @@ public final class WorkBases {
         entry.lanes.put(drone.getUUID(), drone.orders().lane());
         Vec3 pad = entry.base.pad(drone.orders().lane());
         drone.route().setExfil(pad);
+        Ground ground = Ground.of(level);
         WorkAssignment work = drone.orders().assignment();
         if (work != null) {
-            if (work.hasStation() && work.station().distanceTo(pad) > FOLLOW) {
+            if (work.hasStation() && ground.distance(work.station(), pad) > FOLLOW) {
                 drone.orders().setAssignment(work.withStation(pad));
                 drone.route().setDestination(pad);
             }
             return;
         }
         DroneState state = drone.flight().getDroneState();
-        double away = drone.position().subtract(pad).horizontalDistance();
+        double away = ground.seen(pad, drone.position()).subtract(pad).horizontalDistance();
         boolean down = state == DroneState.IDLE;
         if (down && away <= COLLECT || state == DroneState.LANDING && away <= CATCH && drone.getY() <= pad.y + 1) {
             drone.hold().unloadTo(entry.base.stores());

@@ -1,5 +1,6 @@
 package com.wf.wflib.drone.api;
 
+import com.wf.wflib.core.api.Ground;
 import com.wf.wflib.drone.exchange.Obfuscation;
 import com.mojang.logging.LogUtils;
 import net.minecraft.server.MinecraftServer;
@@ -75,7 +76,7 @@ public final class ExchangeManager {
             return Result.refused("that station is in another dimension");
         }
 
-        Vec3 rendezvous = Obfuscation.rendezvous(SECURE, sender.launchPoint(), recipient.launchPoint());
+        Vec3 rendezvous = Obfuscation.rendezvous(Ground.of(level), SECURE, sender.launchPoint(), recipient.launchPoint());
         Exchange exchange = new Exchange(UUID.randomUUID(), sender.dimension(), rendezvous,
                 new Exchange.Party(senderCode, senderSending),
                 new Exchange.Party(recipientCode, recipientSending),
@@ -121,12 +122,13 @@ public final class ExchangeManager {
      * @return true if any player who could actually see it is within {@link #WATCH_RADIUS} of the zone.
      */
     public static boolean watched(ServerLevel level, Vec3 zone) {
+        Ground ground = Ground.of(level);
         double radiusSqr = WATCH_RADIUS * WATCH_RADIUS;
         for (Player player : level.players()) {
             if (player.isSpectator() || player.isDeadOrDying()) {
                 continue;
             }
-            if (player.distanceToSqr(zone) <= radiusSqr) {
+            if (ground.distanceSq(zone, player.position()) <= radiusSqr) {
                 return true;
             }
         }

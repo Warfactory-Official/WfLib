@@ -1,5 +1,6 @@
 package com.wf.wflib.recon.api;
 
+import com.wf.wflib.core.api.Ground;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
@@ -46,12 +47,13 @@ public final class TrackPicture {
      * @return the closest track to a point that passes the filter, within range, or null.
      */
     @Nullable
-    public Track nearest(double x, double y, double z, double range, Predicate<Track> filter) {
+    public Track nearest(Ground ground, double x, double y, double z, double range, Predicate<Track> filter) {
         Track best = null;
         double bestSq = range * range;
         for (int i = 0; i < tracks.size(); i++) {
             Track track = tracks.get(i);
-            double distSq = track.distanceSqTo(x, y, z);
+            double dy = track.y() - y;
+            double distSq = ground.horizontalSq(x, z, track.x(), track.z()) + dy * dy;
             if (distSq <= bestSq && filter.test(track)) {
                 bestSq = distSq;
                 best = track;

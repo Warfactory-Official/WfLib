@@ -1,5 +1,6 @@
 package com.wf.wflib.recon.track;
 
+import com.wf.wflib.core.api.Ground;
 import com.wf.wflib.recon.api.Band;
 import com.wf.wflib.recon.api.ContactClass;
 import com.wf.wflib.recon.api.Plot;
@@ -17,8 +18,8 @@ class TrackerTest {
     @Test
     void fastTargetAssociatesAcrossSweeps() {
         Tracker tracker = new Tracker();
-        tracker.update(List.of(plot(10_000.0, 0L)), 0L);
-        tracker.update(List.of(plot(9_760.0, 20L)), 20L);
+        tracker.update(Ground.FLAT, List.of(plot(10_000.0, 0L)), 0L);
+        tracker.update(Ground.FLAT, List.of(plot(9_760.0, 20L)), 20L);
         TrackPicture picture = tracker.publish(20L);
         assertEquals(1, picture.tracks().size());
         Track track = picture.tracks().get(0);

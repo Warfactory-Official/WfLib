@@ -816,7 +816,8 @@ public final class RigidSolver {
         return body.inverseMass + rn.dot(body.inverseInertia.transform(t5.set(rn)));
     }
 
-    private static void tangents(Vector3f n, Vector3f first, Vector3f second) {
+    /** Friction directions of a contact with normal {@code n}. */
+    public static void tangents(Vector3f n, Vector3f first, Vector3f second) {
         if (Math.abs(n.x) < 0.57735f) {
             first.set(0, n.z, -n.y);
         } else {

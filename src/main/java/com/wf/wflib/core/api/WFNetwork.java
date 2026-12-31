@@ -1,5 +1,6 @@
 package com.wf.wflib.core.api;
 
+import java.util.function.Function;
 import com.wf.wflib.explosion.api.FxMute;
 import net.minecraft.core.SectionPos;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
@@ -43,6 +44,22 @@ public final class WFNetwork {
     /**
      * Radius-based fallback when an explicit cutoff (rather than view distance) is wanted.
      */
+    /** Within {@code radius} of (x, y, z) over the ground; {@code msg}: given the turn into the receiver's coordinates. */
+    public static void sendToAllSeeing(Level level, double x, double y, double z, double radius, Function<Turn, CustomPacketPayload> msg) {
+        if (!(level instanceof ServerLevel sl) || FxMute.active()) return;
+        Ground ground = Ground.of(level);
+        if (ground.flat()) {
+            sendToAllAround(level, x, y, z, radius, msg.apply(Turn.NONE));
+            return;
+        }
+        for (ServerPlayer player : sl.players()) {
+            Turn turn = ground.view(player.getX(), player.getZ(), x, z);
+            if (player.distanceToSqr(turn.x(x, z), y, turn.z(x, z)) < radius * radius) {
+                sendToPlayer(player, msg.apply(turn));
+            }
+        }
+    }
+
     public static void sendToAllAround(Level level, double x, double y, double z, double radius, CustomPacketPayload msg) {
         if (!(level instanceof ServerLevel sl) || FxMute.active()) return;
         PacketDistributor.sendToPlayersNear(sl, null, x, y, z, radius, msg);

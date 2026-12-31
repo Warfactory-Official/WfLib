@@ -1,5 +1,7 @@
 package com.wf.wflib.drone.api;
 
+import com.wf.wflib.core.api.Ground;
+import com.wf.wflib.core.api.Turn;
 import com.wf.wflib.drone.nav.DroneNavigation;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
@@ -44,6 +46,13 @@ public final class DroneRoute {
     @Nullable
     public DronePath getPath() {
         return this.path;
+    }
+
+    /** @see com.wf.wflib.core.api.EdgeCrosser */
+    public void crossed(Turn turn) {
+        if (this.path != null) {
+            this.path = this.path.turned(turn);
+        }
     }
 
     public void adoptPath(DronePath path) {
@@ -104,6 +113,9 @@ public final class DroneRoute {
     public DroneNav sampleNav(ServerLevel level, Vec3 pos, double groundY, long gameTime) {
         DroneFlight flight = this.drone.flight();
         Vec3 goal = DroneNavigation.goal(flight.getDroneState(), this.legs.peek(), this.destination, this.exfil);
+        if (goal != null) {
+            goal = Ground.of(level).seen(pos, goal);
+        }
         boolean overdue = this.pathRequestedAt == NEVER
                 || gameTime - this.pathRequestedAt > DroneNavigation.PLAN_RETRY_TICKS;
         boolean due = overdue && DroneNavigation.needsPlan(this.path, pos, goal, gameTime);

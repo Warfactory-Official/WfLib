@@ -1,5 +1,6 @@
 package com.wf.wflib.round.api;
 
+import com.wf.wflib.core.api.Turn;
 import com.wf.wflib.round.RoundPacket;
 import io.netty.buffer.ByteBuf;
 import net.minecraft.core.BlockPos;
@@ -46,14 +47,14 @@ final class RoundNetwork {
         RoundPierce p = new RoundPierce(b.key[i], entry.getBlockPos().asLong(), at.x, at.y, at.z, entry.getDirection(),
                 pass.point().x, pass.point().y, pass.point().z, pass.exited());
         for (ServerPlayer player : recipients(level, b, i)) {
-            outbox(level, player).pierces.add(p);
+            outbox(level, player).pierces.add(p.seen(seenBy(player, b, i)));
         }
     }
 
     static void ricocheted(ServerLevel level, RoundBatch b, int i, Vec3 at, Vec3 n, RoundSurface surface, long block) {
         RoundRicochet r = new RoundRicochet(b.key[i], at.x, at.y, at.z, (float) n.x, (float) n.y, (float) n.z, surface, block);
         for (ServerPlayer player : recipients(level, b, i)) {
-            outbox(level, player).ricochets.add(r);
+            outbox(level, player).ricochets.add(r.seen(seenBy(player, b, i)));
         }
     }
 
@@ -66,7 +67,7 @@ final class RoundNetwork {
         UUID[] viewers = new UUID[to.size()];
         for (int k = 0; k < viewers.length; k++) {
             ServerPlayer player = to.get(k);
-            outbox(level, player).spawns.add(spawn);
+            outbox(level, player).spawns.add(spawn.seen(seenBy(player, b, i)));
             viewers[k] = player.getUUID();
         }
         b.viewers[i] = viewers;
@@ -75,8 +76,13 @@ final class RoundNetwork {
     static void ended(ServerLevel level, RoundBatch b, int i, Vec3 at, RoundEnd reason) {
         RoundEnded end = new RoundEnded(b.key[i], at.x, at.y, at.z, reason);
         for (ServerPlayer player : recipients(level, b, i)) {
-            outbox(level, player).ends.add(end);
+            outbox(level, player).ends.add(end.seen(seenBy(player, b, i)));
         }
+    }
+
+    /** Clients fly their copy straight on over edges, in their own coordinates. */
+    private static Turn seenBy(ServerPlayer player, RoundBatch b, int i) {
+        return b.ground.view(player.getX(), player.getZ(), b.x[i], b.z[i]);
     }
 
     /** Audience of round {@code i} now, plus its viewers still in the level. */

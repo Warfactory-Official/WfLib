@@ -18,6 +18,11 @@ public interface ControllableDrone extends DroneCarrier, TelemetryReporter {
 
     Entity asEntity();
 
+    @Override
+    default Vec3 position() {
+        return asEntity().position();
+    }
+
     DroneFlight flight();
 
     DroneRoute route();

@@ -1,5 +1,6 @@
 package com.wf.wflib.missile.api;
 
+import com.wf.wflib.core.api.Ground;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
@@ -147,11 +148,11 @@ public final class MissileListenerData extends SavedData {
      * Note that a missile is at {@code threatPos} this tick: any block listener within range wakes (or stays awake)
      * for {@link #THREAT_TTL_TICKS}.
      */
-    public void noteThreat(Vec3 threatPos, long now) {
+    public void noteThreat(Ground ground, Vec3 threatPos, long now) {
         BlockRecord[] records = snapshot;
         for (BlockRecord r : records) {
             double reach = r.range + WAKE_MARGIN;
-            if (r.center.distanceToSqr(threatPos) <= reach * reach) {
+            if (ground.distanceSq(r.center, threatPos) <= reach * reach) {
                 BlockRecord.LAST_THREAT.setOpaque(r, now);
             }
         }

@@ -1,5 +1,8 @@
 package com.wf.wflib.drone.api;
 
+import net.minecraft.world.phys.Vec3;
+import com.wf.wflib.core.api.Ground;
+import com.wf.wflib.core.api.Turn;
 import com.mojang.logging.LogUtils;
 import com.wf.wflib.core.api.OrderedRegistry;
 import com.wf.wflib.core.api.WorkerPool;
@@ -41,7 +44,7 @@ public final class DroneAiScheduler {
      */
     private final Map<UUID, Future<SquadPlan>> inFlight = new HashMap<>();
     /** Each squad's reference frame as of the last plan that landed, keyed by squad. */
-    private final Map<Long, SquadAnchor> anchors = new HashMap<>();
+    private final Map<Long, SquadFlight.Held> anchors = new HashMap<>();
     /** In-flight route searches, keyed by drone. */
     private final Map<UUID, Future<DronePath>> pathJobs = new HashMap<>();
 
@@ -89,7 +92,7 @@ public final class DroneAiScheduler {
     private void run(ServerLevel level, List<DroneCarrier> carriers) {
         long now = level.getGameTime();
         collectFinished();
-        collectRoutes(carriers);
+        collectRoutes(level, carriers);
         applyPlans(level, carriers, now);
         dispatch(level, carriers, now);
     }
@@ -97,7 +100,7 @@ public final class DroneAiScheduler {
     /**
      * Hand out routes from searches that have finished, whenever they finish.
      */
-    private void collectRoutes(List<DroneCarrier> carriers) {
+    private void collectRoutes(ServerLevel level, List<DroneCarrier> carriers) {
         if (pathJobs.isEmpty()) {
             return;
         }
@@ -114,7 +117,9 @@ public final class DroneAiScheduler {
                 }
                 for (DroneCarrier carrier : carriers) {
                     if (carrier.droneId().equals(entry.getKey()) && carrier.carrierAlive()) {
-                        carrier.adoptPath(path);
+                        Vec3 at = carrier.position();
+                        Vec3 from = path.waypoints().get(0);
+                        carrier.adoptPath(path.turned(Ground.of(level).view(at.x, at.z, from.x, from.z)));
                         break;
                     }
                 }
@@ -141,7 +146,7 @@ public final class DroneAiScheduler {
                     ready.put(plan.droneId(), plan);
                 }
                 if (squadPlan.squadId() != 0L && squadPlan.anchor() != null) {
-                    anchors.put(squadPlan.squadId(), squadPlan.anchor());
+                    anchors.put(squadPlan.squadId(), SquadFlight.Held.of(squadPlan));
                 }
             } catch (InterruptedException e) {
                 Thread.currentThread().interrupt();
@@ -153,6 +158,7 @@ public final class DroneAiScheduler {
     }
 
     private void applyPlans(ServerLevel level, List<DroneCarrier> carriers, long now) {
+        Ground ground = Ground.of(level);
         for (DroneCarrier carrier : carriers) {
             if (!carrier.carrierAlive()) {
                 ready.remove(carrier.droneId());
@@ -160,7 +166,7 @@ public final class DroneAiScheduler {
             }
             DronePlan plan = ready.remove(carrier.droneId());
             if (plan != null && now - plan.sourceGameTime() <= MAX_PLAN_AGE) {
-                carrier.apply(level, plan);
+                carrier.apply(level, plan.at(ground, carrier.position()));
             } else {
                 carrier.coast(level);
             }
@@ -174,8 +180,9 @@ public final class DroneAiScheduler {
         if (WorkerPool.pool() == null) {
             return;
         }
-        for (SquadView squad : buildSquads(level, carriers, now)) {
-            for (DroneSnapshot member : squad.slots()) {
+        for (SquadFlight flight : buildSquads(level, carriers, now)) {
+            SquadView squad = flight.squad();
+            for (DroneSnapshot member : flight.own()) {
                 if (member.nav().canPlan() && !pathJobs.containsKey(member.id())) {
                     pathJobs.put(member.id(), WorkerPool.pool().submit(() -> DroneBrain.planRoute(member)));
                 }
@@ -184,7 +191,7 @@ public final class DroneAiScheduler {
             if (inFlight.containsKey(key)) {
                 continue;
             }
-            inFlight.put(key, WorkerPool.pool().submit(() -> DroneBrain.planSquad(squad)));
+            inFlight.put(key, WorkerPool.pool().submit(flight::plan));
         }
     }
 
@@ -201,11 +208,12 @@ public final class DroneAiScheduler {
         if (scheduler == null || carriers.isEmpty()) {
             return List.of();
         }
-        return scheduler.buildSquads(level, carriers, level.getGameTime());
+        return scheduler.buildSquads(level, carriers, level.getGameTime()).stream().map(SquadFlight::squad).toList();
     }
 
-    /** Group live carriers into squads and snapshot them. */
-    private List<SquadView> buildSquads(ServerLevel level, List<DroneCarrier> carriers, long now) {
+    /** Group live carriers into squads and snapshot them, each squad in its leader's coordinates. */
+    private List<SquadFlight> buildSquads(ServerLevel level, List<DroneCarrier> carriers, long now) {
+        Ground ground = Ground.of(level);
         Map<Long, List<DroneCarrier>> bySquad = new LinkedHashMap<>();
         List<DroneCarrier> solo = new ArrayList<>();
         for (DroneCarrier carrier : carriers) {
@@ -219,10 +227,10 @@ public final class DroneAiScheduler {
             }
         }
 
-        List<SquadView> out = new ArrayList<>(bySquad.size() + solo.size());
+        List<SquadFlight> out = new ArrayList<>(bySquad.size() + solo.size());
         for (DroneCarrier carrier : solo) {
-            DroneSnapshot snapshot = carrier.snapshot(level, now);
-            out.add(SquadView.solo(snapshot));
+            DroneSnapshot snapshot = carrier.snapshot(level, now).unfolded(ground);
+            out.add(new SquadFlight(SquadView.solo(snapshot), List.of(snapshot), List.of(Turn.NONE)));
         }
         for (Map.Entry<Long, List<DroneCarrier>> entry : bySquad.entrySet()) {
             List<DroneCarrier> members = entry.getValue();
@@ -233,10 +241,9 @@ public final class DroneAiScheduler {
             for (DroneCarrier member : members) {
                 snapshots.add(member.snapshot(level, now));
             }
-            out.add(new SquadView(entry.getKey(), members.get(0).formationId(),
-                    Formation.clampSpacing(members.get(0).formationSpacing()),
-                    members.get(0).coordinationId(), anchors.get(entry.getKey()), snapshots.get(0),
-                    List.copyOf(snapshots)));
+            out.add(SquadFlight.of(ground, entry.getKey(), members.get(0).formationId(),
+                    Formation.clampSpacing(members.get(0).formationSpacing()), members.get(0).coordinationId(),
+                    anchors.get(entry.getKey()), snapshots));
         }
         anchors.keySet().retainAll(bySquad.keySet());
         return out;
