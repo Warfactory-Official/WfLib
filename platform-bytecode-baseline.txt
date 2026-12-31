@@ -2722,10 +2722,14 @@ com.wf.wflib.knockdown.StaggerPacket -> net.minecraft.network.FriendlyByteBuf#wr
 com.wf.wflib.knockdown.StaggerPacket -> net.minecraft.network.codec.StreamCodec
 com.wf.wflib.knockdown.StaggerPacket -> net.minecraft.network.protocol.common.custom.CustomPacketPayload
 com.wf.wflib.knockdown.StaggerPacket -> net.neoforged.neoforge.network.handling.IPayloadContext
+com.wf.wflib.knockdown.StaggerRun -> net.minecraft.world.phys.Vec3#<init>
+com.wf.wflib.knockdown.StaggerServer -> net.minecraft.server.network.ServerGamePacketListenerImpl#teleport
+com.wf.wflib.knockdown.StaggerServer -> net.minecraft.world.phys.Vec3#<init>
+com.wf.wflib.knockdown.StaggerServer -> net.neoforged.neoforge.network.PacketDistributor#sendToPlayersTrackingEntity
 com.wf.wflib.knockdown.client.StaggerClient -> net.minecraft.client.player.Input
-com.wf.wflib.knockdown.client.StaggerClient -> net.minecraft.util.Mth#clamp
 com.wf.wflib.knockdown.client.StaggerClient -> net.minecraft.util.Mth#cos
 com.wf.wflib.knockdown.client.StaggerClient -> net.minecraft.util.Mth#sin
+com.wf.wflib.knockdown.client.StaggerClient -> net.minecraft.world.phys.Vec3#<init>
 com.wf.wflib.knockdown.client.StaggerClient -> net.neoforged.neoforge.client.event.MovementInputUpdateEvent#getInput
 com.wf.wflib.knockdown.gametest.KnockdownGameTest -> net.minecraft.gametest.framework.GameTest
 com.wf.wflib.knockdown.gametest.KnockdownGameTest -> net.minecraft.server.level.ServerPlayer#moveTo

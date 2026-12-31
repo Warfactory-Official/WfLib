@@ -172,7 +172,7 @@ public final class RagdollServer {
         }
     }
 
-    private enum Kind {HIT, BLAST, RAM, LANDED}
+    private enum Kind {HIT, BLAST, RAM, LANDED, TOPPLED}
 
     private record Pending(long tick, Vec3 at, Vec3 impulse, Kind kind) {
     }
@@ -319,6 +319,15 @@ public final class RagdollServer {
         LOCK.lock();
         try {
             hold(player, new Pending(player.level().getGameTime(), Vec3.ZERO, Vec3.ZERO, Kind.LANDED));
+        } finally {
+            LOCK.unlock();
+        }
+    }
+
+    public static void toppled(ServerPlayer player, double floor, double height, double vx, double vz) {
+        LOCK.lock();
+        try {
+            hold(player, new Pending(player.level().getGameTime(), new Vec3(height, floor, 0), new Vec3(vx, 0, vz), Kind.TOPPLED));
         } finally {
             LOCK.unlock();
         }
@@ -813,6 +822,10 @@ public final class RagdollServer {
                 case RAM -> sim.ram(pending.at.y, pending.impulse.x, pending.impulse.y, pending.impulse.z);
                 case HIT -> body.reflexes.hit(shove(sim, pending.at, pending.impulse));
                 case LANDED -> body.impact.charged();
+                case TOPPLED -> {
+                    sim.topple(pending.at.y, pending.at.x, pending.impulse.x, pending.impulse.z);
+                    body.reflexes.alert();
+                }
             }
         }
     }

@@ -393,6 +393,20 @@ public final class Ragdoll {
 
     private static final double RAM_LAG = 0.5;
 
+    /** Upright body going over about its feet at {@code floor}, its middle, {@code height} up, at {@code (vx, vz)}. */
+    public void topple(double floor, double height, double vx, double vz) {
+        wake();
+        for (int i = 0; i < n; i++) {
+            double k = (x[i * 3 + 1] - floor) / height;
+            v[i * 3] = vx * k;
+            v[i * 3 + 1] = 0;
+            v[i * 3 + 2] = vz * k;
+            w[i * 3] = vz / height;
+            w[i * 3 + 1] = 0;
+            w[i * 3 + 2] = -vx / height;
+        }
+    }
+
     /** Centre of mass velocity, m/s. */
     public void drift(double[] out) {
         double x = 0, y = 0, z = 0;

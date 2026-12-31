@@ -4,7 +4,6 @@ import com.wf.ahf.stance.AhfStance;
 import com.wf.ahf.stance.Posture;
 import com.wf.ahf.stance.StanceRequest;
 import com.wf.ahf.stance.StanceState;
-import com.wf.wflib.core.api.WFNetwork;
 import com.wf.wflib.damage.api.BodyImpulses;
 import com.wf.wflib.knockdown.api.Knockdowns;
 import com.wf.wflib.ragdoll.api.Ragdolls;
@@ -12,7 +11,6 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.neoforge.common.util.FakePlayer;
 import net.neoforged.neoforge.event.entity.living.LivingFallEvent;
 
 import java.util.Iterator;
@@ -26,13 +24,13 @@ public final class KnockdownServer {
     private static final int DOWN_TICKS = 20, CALM_TICKS = 8;
     private static final double MAX_SEVERITY = 3.0;
     private static final double CALM_SPEED = 0.6;
-    private static final int STAGGER_TICKS = 14;
     private static final double PRONE_BLAST = 0.5;
 
     private static final Map<ServerPlayer, State> STATES = new ConcurrentHashMap<>();
 
     private static final class State {
         final Balance balance = new Balance();
+        final StaggerServer stagger;
         /** Horizontal impulse x height above the feet, N m s. */
         double momentX, momentZ;
         Vec3 push = Vec3.ZERO, ram = Vec3.ZERO;
@@ -42,6 +40,10 @@ public final class KnockdownServer {
         /** Released under a low ceiling without keys out of prone: up as soon as there is room. */
         boolean cramped;
         int age, calm, least;
+
+        State(ServerPlayer p) {
+            stagger = new StaggerServer(p);
+        }
     }
 
     static final BodyImpulses.Listener LISTENER = new BodyImpulses.Listener() {
@@ -50,7 +52,7 @@ public final class KnockdownServer {
             if (exempt(p)) {
                 return;
             }
-            State s = STATES.computeIfAbsent(p, k -> new State());
+            State s = STATES.computeIfAbsent(p, k -> new State(k));
             double arm = Mth.clamp(at.y - p.getY(), 0.0, p.getBbHeight());
             synchronized (s) {
                 s.momentX += impulse.x * arm;
@@ -63,7 +65,7 @@ public final class KnockdownServer {
             if (exempt(p)) {
                 return;
             }
-            State s = STATES.computeIfAbsent(p, k -> new State());
+            State s = STATES.computeIfAbsent(p, k -> new State(k));
             synchronized (s) {
                 s.push = s.push.add(push);
             }
@@ -74,7 +76,7 @@ public final class KnockdownServer {
             if (exempt(p)) {
                 return;
             }
-            State s = STATES.computeIfAbsent(p, k -> new State());
+            State s = STATES.computeIfAbsent(p, k -> new State(k));
             synchronized (s) {
                 if (gained.lengthSqr() > s.ram.lengthSqr()) {
                     s.ram = gained;
@@ -88,7 +90,7 @@ public final class KnockdownServer {
         if (limit == 0 || fall <= limit || !(event.getEntity() instanceof ServerPlayer p) || exempt(p) || Ragdolls.active(p)) {
             return;
         }
-        State s = STATES.computeIfAbsent(p, k -> new State());
+        State s = STATES.computeIfAbsent(p, k -> new State(k));
         synchronized (s) {
             s.fall = fall / limit;
         }
@@ -123,6 +125,7 @@ public final class KnockdownServer {
             Map.Entry<ServerPlayer, State> e = it.next();
             ServerPlayer p = e.getKey();
             if (p.isRemoved() || !p.isAlive()) {
+                e.getValue().stagger.cancel();
                 it.remove();
                 continue;
             }
@@ -132,11 +135,15 @@ public final class KnockdownServer {
             State s = e.getValue();
             synchronized (s) {
                 judge(p, s);
+                if (!s.down && s.stagger.tick()) {
+                    floor(p, s, Balance.FALL);
+                }
                 if (s.down) {
                     lie(p, s);
                 } else if (s.cramped) {
                     s.cramped = AhfStance.posture(p) == Posture.PRONE && !AhfStance.request(p, StanceRequest.STAND);
-                } else if (s.balance.steady()) {
+                } else if (s.balance.steady() && s.stagger.idle()) {
+                    s.stagger.cancel();
                     it.remove();
                 }
             }
@@ -152,15 +159,17 @@ public final class KnockdownServer {
         s.ram = Vec3.ZERO;
         double ratio = ratio(p, way.length(), push.length(), ram.length());
         double load = Math.max(s.balance.take(ratio), s.fall);
+        if (push.lengthSqr() > 0 || ram.lengthSqr() > 0) {
+            s.stagger.disturb();
+        }
         s.fall = 0;
         BiConsumer<Double, Double> watch = ratio > 0 ? WATCHES.remove(p) : null;
         if (watch != null) {
             watch.accept(ratio, load);
         }
         if (load >= Balance.FALL) {
-            int least = (int) (DOWN_TICKS * Math.min(load, MAX_SEVERITY));
             if (s.down) {
-                s.least = Math.max(s.least, s.age + least);
+                s.least = Math.max(s.least, s.age + (int) (DOWN_TICKS * Math.min(load, MAX_SEVERITY)));
                 if (s.rising) {
                     s.rising = false;
                     s.calm = 0;
@@ -168,15 +177,27 @@ public final class KnockdownServer {
                 }
                 return;
             }
-            s.down = true;
-            s.age = 0;
-            s.calm = 0;
-            s.least = least;
-            Ragdolls.set(p, Ragdolls.Reason.KNOCKDOWN, true);
+            floor(p, s, load);
         } else if (load >= Balance.STAGGER && !s.down && !Ragdolls.active(p) && way.add(push).add(ram).lengthSqr() > 0.0) {
-            if (!(p instanceof FakePlayer)) {
-                Vec3 dir = way.lengthSqr() > 0.0 ? way.normalize() : push.add(ram).multiply(1, 0, 1).normalize();
-                WFNetwork.sendToPlayer(p, new StaggerPacket((float) dir.x, (float) dir.z, (float) load, STAGGER_TICKS));
+            Vec3 dir = way.lengthSqr() > 0.0 ? way.normalize() : push.add(ram).multiply(1, 0, 1).normalize();
+            s.stagger.shove(dir.x * load, dir.z * load);
+        }
+    }
+
+    /** Still on the stagger's feet: the body starts from that pose. */
+    private static void floor(ServerPlayer p, State s, double load) {
+        s.down = true;
+        s.age = 0;
+        s.calm = 0;
+        s.least = (int) (DOWN_TICKS * Math.min(load, MAX_SEVERITY));
+        Ragdolls.set(p, Ragdolls.Reason.KNOCKDOWN, true);
+    }
+
+    static void begun(ServerPlayer p, int shove) {
+        State s = STATES.get(p);
+        if (s != null) {
+            synchronized (s) {
+                s.stagger.begun(shove);
             }
         }
     }
@@ -194,6 +215,9 @@ public final class KnockdownServer {
 
     private static void lie(ServerPlayer p, State s) {
         s.age++;
+        if (s.age > 1) {
+            s.stagger.cancel();
+        }
         double speed = Ragdolls.speed(p);
         if (Double.isNaN(speed)) {
             // Not begun yet, or ended by the ragdoll itself (mounted, other level).
@@ -263,6 +287,7 @@ public final class KnockdownServer {
 
     static void stopped() {
         STATES.clear();
+        StaggerRun.of(false).clear();
         WATCHES.clear();
     }
 }

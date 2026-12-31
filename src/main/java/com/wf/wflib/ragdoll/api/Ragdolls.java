@@ -107,6 +107,16 @@ public final class Ragdolls {
         }
     }
 
+    /**
+     * Server: lost balance on the feet: the body {@link #set} next goes over about {@code floor}, its middle, {@code height} up,
+     * at {@code (vx, vz)} m/s, hands already coming up.
+     */
+    public static void toppled(ServerPlayer player, double floor, double height, double vx, double vz) {
+        if (WFSystems.enabled("ragdoll")) {
+            RagdollServer.toppled(player, floor, height, vx, vz);
+        }
+    }
+
     /** Entity tag: a client sim draws the corpse; server-side corpse motion is invisible. */
     public static final String CLIENT_CORPSE = "wflib_client_ragdoll";
 

@@ -1,6 +1,7 @@
 package com.wf.wflib.soldier.api;
 
 import com.mojang.authlib.GameProfile;
+import com.wf.wflib.core.api.Clientless;
 import com.wf.wflib.core.api.RegionLease;
 import com.wf.wflib.soldier.SoldierProfiler;
 import net.minecraft.server.MinecraftServer;
@@ -22,12 +23,12 @@ import net.minecraft.server.TickTask;
  * factions) treats it as one, and {@link SoldierAi} supplies the input a keyboard would. Its connection discards
  * packets ({@code mixin.soldier.ServerCommonPacketListenerImplMixin}).
  */
-public final class SoldierPlayer extends ServerPlayer {
+public final class SoldierPlayer extends ServerPlayer implements Clientless {
     /** Chat lines about soldiers (joining, dying) are dropped while this is set. */
     private static boolean quiet;
 
     private float forward, strafe;
-    private boolean sprint, sneak;
+    private boolean sprint, sneak, letGo;
 
     static boolean quiet() {
         return quiet;
@@ -47,6 +48,11 @@ public final class SoldierPlayer extends ServerPlayer {
         this.strafe = strafe;
         this.sprint = sprint;
         this.sneak = sneak;
+    }
+
+    @Override
+    public void letGo() {
+        letGo = true;
     }
 
     /** A menu nobody can open: a soldier has no client, so syncing its inventory to one is pure waste each tick. */
@@ -88,10 +94,12 @@ public final class SoldierPlayer extends ServerPlayer {
             RegionLease.moveOnMain(serverLevel(), this);
         }
         if (tickCount % 20 == 0) getFoodData().setFoodLevel(20);
-        zza = forward * (sneak ? 0.3f : 1);
-        xxa = strafe * (sneak ? 0.3f : 1);
-        setSprinting(sprint);
-        setShiftKeyDown(sneak);
+        float held = letGo ? 0 : sneak ? 0.3f : 1;
+        zza = forward * held;
+        xxa = strafe * held;
+        setSprinting(sprint && held > 0);
+        setShiftKeyDown(sneak && held > 0);
+        letGo = false;
         long start = System.nanoTime();
         super.tick();
         doTick();                                          // the connection that would tick it does not exist

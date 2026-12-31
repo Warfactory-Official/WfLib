@@ -9,18 +9,23 @@ import net.minecraft.world.entity.EquipmentSlot;
 import com.wf.wflib.armor.api.ArmorContent;
 import com.wf.wflib.armor.api.ArmorPreset;
 import com.wf.wflib.armor.api.ArmorStacks;
+import com.wf.ahf.geometry.Obb;
+import com.wf.ahf.rig.HumanoidRig;
 import com.wf.ahf.stance.StanceRequest;
 import com.wf.ahf.stance.AhfStance;
 import com.wf.ahf.stance.Posture;
 import com.wf.wflib.core.api.WFLib;
 import com.wf.wflib.damage.api.BodyImpulses;
 import com.wf.wflib.knockdown.KnockdownServer;
+import com.wf.wflib.knockdown.api.Knockdowns;
 import com.wf.wflib.ragdoll.api.Ragdolls;
 import com.wf.wflib.ragdoll.api.sim.Skeleton;
 import com.wf.wflib.platform.ids.Ids;
 import com.wf.wflib.round.api.KineticPreset;
 import com.wf.wflib.round.api.KineticPresets;
 import com.wf.wflib.round.api.Rounds;
+import com.wf.wflib.soldier.api.SoldierSpec;
+import com.wf.wflib.soldier.api.Soldiers;
 import com.wf.wflib.testkit.api.ForcedChunks;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
@@ -364,5 +369,125 @@ public class KnockdownGameTest {
                 .thenExecuteAfter(3, () -> helper.assertTrue(KnockdownServer.down(p[0]), "2.5 m/s left them standing"))
                 .thenWaitUntil(() -> helper.assertFalse(KnockdownServer.down(p[0]), "still down"))
                 .thenSucceed();
+    }
+
+    /** Load 0.8. */
+    private static final Vec3 STAGGER = new Vec3(13.0, 0, 0);
+
+    /** {@code scene} built round the floor block {@code at}, one stagger towards +x, then {@code then}. */
+    private static void stagger(GameTestHelper helper, BlockPos at, String name, Consumer<ServerLevel> scene, Consumer<ServerPlayer> then) {
+        ServerPlayer[] p = new ServerPlayer[1];
+        lane(helper, at)
+                .thenExecute(() -> {
+                    p[0] = stand(helper.getLevel(), at, name);
+                    scene.accept(helper.getLevel());
+                    chest(p[0], STAGGER);
+                })
+                .thenExecuteAfter(2, () -> helper.assertTrue(Knockdowns.staggering(p[0]), "no stagger"))
+                .thenExecuteAfter(30, () -> then.accept(p[0]))
+                .thenExecute(() -> Ragdolls.set(p[0], Ragdolls.Reason.KNOCKDOWN, false))
+                .thenSucceed();
+    }
+
+    @GameTest(templateNamespace = WFLib.MODID, template = "empty", batch = "wflib_knockdown", timeoutTicks = 200)
+    public static void aStaggerStepsAndStaysUp(GameTestHelper helper) {
+        BlockPos at = new BlockPos(1320, Y, 9832);
+        stagger(helper, at, "stagger-flat", level -> {
+        }, p -> {
+            double way = p.getX() - at.getX() - 0.5;
+            helper.assertFalse(KnockdownServer.down(p) || Knockdowns.staggering(p), "still at it");
+            helper.assertTrue(way > 0.3 && way < 1, "went " + way);
+            helper.assertTrue(Math.abs(p.getZ() - at.getZ() - 0.5) < 0.15, "veered " + p.getZ());
+        });
+    }
+
+    @GameTest(templateNamespace = WFLib.MODID, template = "empty", batch = "wflib_knockdown", timeoutTicks = 200)
+    public static void aStaggerOffALedgeFalls(GameTestHelper helper) {
+        BlockPos at = new BlockPos(1352, Y, 9864);
+        stagger(helper, at, "stagger-ledge", level -> {
+            for (int x = 1; x <= 7; x++) {
+                for (int z = -7; z <= 7; z++) {
+                    level.setBlockAndUpdate(at.offset(x, 0, z), Blocks.AIR.defaultBlockState());
+                }
+            }
+        }, p -> helper.assertTrue(KnockdownServer.down(p), "stands on air at " + p.position()));
+    }
+
+    @GameTest(templateNamespace = WFLib.MODID, template = "empty", batch = "wflib_knockdown", timeoutTicks = 200)
+    public static void aWallCatchesAStagger(GameTestHelper helper) {
+        BlockPos at = new BlockPos(1384, Y, 9896);
+        stagger(helper, at, "stagger-wall", level -> wall(level, at, 3), p -> {
+            helper.assertFalse(KnockdownServer.down(p) || Knockdowns.staggering(p), "fell against the wall");
+            helper.assertTrue(p.getX() < at.getX() + 0.71, "in the wall");
+        });
+    }
+
+    @GameTest(templateNamespace = WFLib.MODID, template = "empty", batch = "wflib_knockdown", timeoutTicks = 200)
+    public static void aLowBlockTripsAStagger(GameTestHelper helper) {
+        BlockPos at = new BlockPos(1416, Y, 9928);
+        stagger(helper, at, "stagger-trip", level -> wall(level, at, 1),
+                p -> helper.assertTrue(KnockdownServer.down(p), "stands at " + p.position()));
+    }
+
+    private static void wall(ServerLevel level, BlockPos at, int height) {
+        for (int y = 1; y <= height; y++) {
+            for (int z = -2; z <= 2; z++) {
+                level.setBlockAndUpdate(at.offset(1, y, z), Blocks.STONE.defaultBlockState());
+            }
+        }
+    }
+
+    /** Hitboxes: the standing foot stays on its spot while the body moves over it. */
+    @GameTest(templateNamespace = WFLib.MODID, template = "empty", batch = "wflib_knockdown", timeoutTicks = 200)
+    public static void hitboxesTakeTheSteps(GameTestHelper helper) {
+        BlockPos at = new BlockPos(1448, Y, 9960);
+        ServerPlayer[] p = new ServerPlayer[1];
+        Vec3[] feet = new Vec3[4];
+        GameTestSequence seq = lane(helper, at).thenExecute(() -> {
+            p[0] = stand(helper.getLevel(), at, "stagger-boxes");
+            chest(p[0], STAGGER);
+        }).thenExecuteAfter(4, () -> {
+            feet[0] = sole(p[0], HumanoidRig.LocalRig.Slot.RIGHT_SHIN);
+            feet[1] = sole(p[0], HumanoidRig.LocalRig.Slot.LEFT_SHIN);
+        });
+        seq.thenExecuteAfter(2, () -> {
+            feet[2] = sole(p[0], HumanoidRig.LocalRig.Slot.RIGHT_SHIN);
+            feet[3] = sole(p[0], HumanoidRig.LocalRig.Slot.LEFT_SHIN);
+            double right = feet[2].distanceTo(feet[0]), left = feet[3].distanceTo(feet[1]);
+            helper.assertTrue(Math.min(right, left) < 0.05 && Math.max(right, left) > 0.1, "feet moved " + right + ", " + left);
+        }).thenSucceed();
+    }
+
+    /** A soldier's own legs stop pushing while it catches itself. */
+    @GameTest(templateNamespace = WFLib.MODID, template = "empty", batch = "wflib_knockdown", timeoutTicks = 200)
+    public static void aSoldierStaggersToo(GameTestHelper helper) {
+        BlockPos at = new BlockPos(1480, Y, 9992);
+        ServerPlayer[] p = new ServerPlayer[1];
+        double[] from = new double[1];
+        lane(helper, at)
+                .thenExecute(() -> {
+                    stand(helper.getLevel(), at, "stagger-floor");
+                    p[0] = Soldiers.spawn(helper.getLevel(), Vec3.atBottomCenterOf(at.above()), 0,
+                            new SoldierSpec("stagger", "Stagger", false, null, List.of(), Map.of(), 0), null);
+                })
+                .thenExecuteAfter(20, () -> {
+                    from[0] = p[0].getX();
+                    chest(p[0], STAGGER);
+                })
+                .thenExecuteAfter(2, () -> helper.assertTrue(Knockdowns.staggering(p[0]), "no stagger"))
+                .thenExecuteAfter(30, () -> {
+                    double way = p[0].getX() - from[0];
+                    boolean down = KnockdownServer.down(p[0]);
+                    Soldiers.remove(p[0]);
+                    helper.assertTrue(!down && way > 0.3 && way < 1, "went " + way + ", down " + down);
+                })
+                .thenSucceed();
+    }
+
+    private static Vec3 sole(ServerPlayer p, HumanoidRig.LocalRig.Slot shin) {
+        Obb o = shin.get(HumanoidRig.compute(p));
+        Vec3 c = o.center(), down = o.axisY().scale(o.axisY().y > 0 ? -o.half().y : o.half().y).add(c);
+        double yaw = Math.toRadians(p.yBodyRot), fx = -Math.sin(yaw), fz = Math.cos(yaw);
+        return p.position().add(-down.x * fz + down.z * fx, down.y, down.x * fx + down.z * fz);
     }
 }
