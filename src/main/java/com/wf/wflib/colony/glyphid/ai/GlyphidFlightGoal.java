@@ -1,8 +1,10 @@
 package com.wf.wflib.colony.glyphid.ai;
 
 import com.wf.wflib.colony.api.EntityGlyphid;
+import com.wf.wflib.colony.glyphid.nav.NestRoutes;
 import com.wf.wflib.colony.api.GlyphidTasks;
 import com.wf.wflib.colony.glyphid.flight.GlyphidFlight;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.EntitySelector;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.goal.Goal;
@@ -39,7 +41,8 @@ public class GlyphidFlightGoal extends Goal {
         }
         return glyphid.getCurrentTask() == GlyphidTasks.TASK_FOLLOW
                 && !glyphid.isAtDestination()
-                && destinationDistance() > TAKEOFF_RANGE;
+                && destinationDistance() > TAKEOFF_RANGE
+                && !(glyphid.level() instanceof ServerLevel level && NestRoutes.underground(level, glyphid));
     }
 
     @Override

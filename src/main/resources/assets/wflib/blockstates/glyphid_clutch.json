@@ -1,0 +1,140 @@
+{
+  "variants": {
+    "eggs=0,royal=false": [
+      {
+        "model": "wflib:block/glyphid_clutch_0"
+      },
+      {
+        "model": "wflib:block/glyphid_clutch_0",
+        "y": 90
+      },
+      {
+        "model": "wflib:block/glyphid_clutch_0",
+        "y": 180
+      },
+      {
+        "model": "wflib:block/glyphid_clutch_0",
+        "y": 270
+      }
+    ],
+    "eggs=1,royal=false": [
+      {
+        "model": "wflib:block/glyphid_clutch_1"
+      },
+      {
+        "model": "wflib:block/glyphid_clutch_1",
+        "y": 90
+      },
+      {
+        "model": "wflib:block/glyphid_clutch_1",
+        "y": 180
+      },
+      {
+        "model": "wflib:block/glyphid_clutch_1",
+        "y": 270
+      }
+    ],
+    "eggs=2,royal=false": [
+      {
+        "model": "wflib:block/glyphid_clutch_2"
+      },
+      {
+        "model": "wflib:block/glyphid_clutch_2",
+        "y": 90
+      },
+      {
+        "model": "wflib:block/glyphid_clutch_2",
+        "y": 180
+      },
+      {
+        "model": "wflib:block/glyphid_clutch_2",
+        "y": 270
+      }
+    ],
+    "eggs=3,royal=false": [
+      {
+        "model": "wflib:block/glyphid_clutch_3"
+      },
+      {
+        "model": "wflib:block/glyphid_clutch_3",
+        "y": 90
+      },
+      {
+        "model": "wflib:block/glyphid_clutch_3",
+        "y": 180
+      },
+      {
+        "model": "wflib:block/glyphid_clutch_3",
+        "y": 270
+      }
+    ],
+    "eggs=0,royal=true": [
+      {
+        "model": "wflib:block/glyphid_clutch_royal_0"
+      },
+      {
+        "model": "wflib:block/glyphid_clutch_royal_0",
+        "y": 90
+      },
+      {
+        "model": "wflib:block/glyphid_clutch_royal_0",
+        "y": 180
+      },
+      {
+        "model": "wflib:block/glyphid_clutch_royal_0",
+        "y": 270
+      }
+    ],
+    "eggs=1,royal=true": [
+      {
+        "model": "wflib:block/glyphid_clutch_royal_1"
+      },
+      {
+        "model": "wflib:block/glyphid_clutch_royal_1",
+        "y": 90
+      },
+      {
+        "model": "wflib:block/glyphid_clutch_royal_1",
+        "y": 180
+      },
+      {
+        "model": "wflib:block/glyphid_clutch_royal_1",
+        "y": 270
+      }
+    ],
+    "eggs=2,royal=true": [
+      {
+        "model": "wflib:block/glyphid_clutch_royal_1"
+      },
+      {
+        "model": "wflib:block/glyphid_clutch_royal_1",
+        "y": 90
+      },
+      {
+        "model": "wflib:block/glyphid_clutch_royal_1",
+        "y": 180
+      },
+      {
+        "model": "wflib:block/glyphid_clutch_royal_1",
+        "y": 270
+      }
+    ],
+    "eggs=3,royal=true": [
+      {
+        "model": "wflib:block/glyphid_clutch_royal_1"
+      },
+      {
+        "model": "wflib:block/glyphid_clutch_royal_1",
+        "y": 90
+      },
+      {
+        "model": "wflib:block/glyphid_clutch_royal_1",
+        "y": 180
+      },
+      {
+        "model": "wflib:block/glyphid_clutch_royal_1",
+        "y": 270
+      }
+    ]
+  }
+}

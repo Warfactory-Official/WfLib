@@ -15,11 +15,7 @@
     "height": 1.0
   },
   "skin": "wflib:textures/entity/glyphid_bombardier.png",
-  "spawn": {
-    "evolution": 0.1,
-    "weight": 4,
-    "ramp": true
-  },
+  "egg": "96C846",
   "senses": {
     "range": 16,
     "extended": true,

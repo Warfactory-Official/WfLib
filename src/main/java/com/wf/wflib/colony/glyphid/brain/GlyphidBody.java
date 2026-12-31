@@ -9,6 +9,8 @@ import com.wf.wflib.colony.api.GlyphidTasks;
 import com.wf.wflib.colony.glyphid.ai.GlyphidPathCache;
 import com.wf.wflib.colony.api.GlyphidFlowField;
 import com.wf.wflib.colony.glyphid.nav.GlyphidFlowFields;
+import com.wf.wflib.colony.glyphid.nav.NestRoutes;
+import com.wf.wflib.platform.world.Levels;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.Mth;
@@ -36,6 +38,12 @@ import com.wf.wflib.colony.api.GlyphidSnapshot;
 public final class GlyphidBody {
     /** Blocks between the boxes. */
     private static final double CONTACT = 0.1;
+
+    /** Further from the tunnel than this, a glyphid walks to it. */
+    private static final double CRAWL_SQ = 16.0;
+    /** Less than a wall and the body behind it. */
+    private static final double SQUEEZE_SQ = 2.25;
+    private static final int SQUEEZE_TICKS = 20;
 
     /** Ticks between jaw swings while chewing. Cosmetic: it is what drives the jaws in the model. */
     private static final int SWING_INTERVAL = 10;
@@ -96,7 +104,8 @@ public final class GlyphidBody {
                 targetInReach,
                 SwarmBench.chargeMelee(),
                 stagger,
-                flowStep(glyphid, target));
+                flowStep(glyphid, target),
+                glyphid.level() instanceof ServerLevel level ? NestRoutes.step(level, glyphid, target, targetVisible) : null);
     }
 
     /** Ask the shared field which way, for a glyphid that is marching. */
@@ -150,6 +159,27 @@ public final class GlyphidBody {
                         glyphid.aiSpeed());
                 settle(glyphid, mind, plan, true);
             }
+            case TUNNEL -> {
+                glyphid.getNavigation().stop();
+                glyphid.getMoveControl().setWantedPosition(plan.hopX() + 0.5, plan.hopY(), plan.hopZ() + 0.5,
+                        glyphid.aiSpeed());
+                Vec3 to = plan.destination();
+                if (glyphid.position().distanceToSqr(mind.crawledFrom) > 0.25 || mind.crawledAt > glyphid.tickCount) {
+                    mind.crawledFrom = glyphid.position();
+                    mind.crawledAt = glyphid.tickCount;
+                } else if (glyphid.tickCount - mind.crawledAt > GlyphidBrain.STUCK_TICKS) {
+                    mind.crawledAt = glyphid.tickCount;
+                    if (glyphid.level().noBlockCollision(glyphid, Levels.moved(glyphid.getBoundingBox(), to.subtract(glyphid.position())).deflate(1.0E-4))
+                            && to.distanceToSqr(glyphid.position()) < SQUEEZE_SQ) {
+                        mind.squeezeUntil = glyphid.tickCount + SQUEEZE_TICKS;
+                    } else {
+                        pickBlockToChew(glyphid, to);
+                    }
+                }
+                if (!mind.chewing && to.equals(mind.tunnelTo) && to.distanceToSqr(glyphid.position()) <= CRAWL_SQ) {
+                    mind.crawlUntil = glyphid.tickCount + 2;
+                }
+            }
             case PATH -> settle(glyphid, mind, plan, walk(glyphid, plan));
         }
 
@@ -178,7 +208,7 @@ public final class GlyphidBody {
             return;
         }
         Vec3 chew = GlyphidBrain.resolve(plan, mind, accepted);
-        if (chew != null) {
+        if (chew != null && !glyphid.climbing()) {
             pickBlockToChew(glyphid, chew);
         }
     }

@@ -30,6 +30,11 @@ public final class Nbt {
         return tag.getAsString();
     }
 
+    /** Empty tag. */
+    public static CompoundTag tag() {
+        return new CompoundTag();
+    }
+
     /** {@code null} unless the entry is an int array of length 3. */
     @Nullable
     public static BlockPos readBlockPos(CompoundTag tag, String key) {

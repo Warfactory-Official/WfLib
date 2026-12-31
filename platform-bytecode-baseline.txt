@@ -1159,8 +1159,6 @@ com.wf.wflib.colony.GlyphidDeathPacket -> net.minecraft.network.FriendlyByteBuf#
 com.wf.wflib.colony.GlyphidDeathPacket -> net.minecraft.network.RegistryFriendlyByteBuf
 com.wf.wflib.colony.GlyphidDeathPacket -> net.minecraft.network.codec.StreamCodec
 com.wf.wflib.colony.GlyphidDeathPacket -> net.minecraft.network.protocol.common.custom.CustomPacketPayload
-com.wf.wflib.colony.GlyphidNest -> net.minecraft.util.Mth#clamp
-com.wf.wflib.colony.GlyphidNest -> net.minecraft.world.level.LevelHeightAccessor#getMaxBuildHeight
 com.wf.wflib.colony.GlyphidNest -> net.minecraft.world.level.LevelReader#getMinBuildHeight
 com.wf.wflib.colony.GlyphidNest -> net.neoforged.neoforge.registries.DeferredHolder
 com.wf.wflib.colony.GlyphidPackSyncPacket -> net.minecraft.network.codec.ByteBufCodecs
@@ -1177,8 +1175,6 @@ com.wf.wflib.colony.GlyphidSpawnerBlock -> net.neoforged.neoforge.registries.Def
 com.wf.wflib.colony.GlyphidSpawnerBlockEntity -> net.minecraft.world.entity.Entity#moveTo
 com.wf.wflib.colony.GlyphidSpawnerBlockEntity -> net.minecraft.world.entity.EntityType#create
 com.wf.wflib.colony.GlyphidSpawnerBlockEntity -> net.minecraft.world.level.Level#getGameTime
-com.wf.wflib.colony.GlyphidSpawnerBlockEntity -> net.minecraft.world.level.LevelHeightAccessor#getMaxBuildHeight
-com.wf.wflib.colony.GlyphidSpawnerBlockEntity -> net.minecraft.world.level.LevelReader#getMinBuildHeight
 com.wf.wflib.colony.GlyphidSpawnerBlockEntity -> net.neoforged.neoforge.registries.DeferredHolder
 com.wf.wflib.colony.GlyphidSquad -> net.minecraft.world.phys.Vec3#<init>
 com.wf.wflib.colony.GlyphidSquads -> net.minecraft.server.level.ServerPlayer#isCreative
@@ -1210,7 +1206,6 @@ com.wf.wflib.colony.WarbandMaterialiser -> net.minecraft.world.level.LevelReader
 com.wf.wflib.colony.WarbandMaterialiser -> net.minecraft.world.phys.Vec3#<init>
 com.wf.wflib.colony.WarbandMaterialiser -> net.neoforged.neoforge.registries.DeferredHolder
 com.wf.wflib.colony.api.Colony -> net.minecraft.nbt.CompoundTag#<init>
-com.wf.wflib.colony.api.Colony -> net.minecraft.nbt.CompoundTag#putIntArray
 com.wf.wflib.colony.api.Colony -> net.minecraft.world.level.ChunkPos#<init>
 com.wf.wflib.colony.api.ColonyContent -> net.neoforged.neoforge.registries.DeferredHolder
 com.wf.wflib.colony.api.EntityGlyphid -> net.minecraft.nbt.CompoundTag#<init>
@@ -5887,3 +5882,6 @@ com.wf.wflib.xray.api.XrScreen -> net.minecraft.client.renderer.PostChain#<init>
 com.wf.wflib.xray.api.XrScreen -> net.minecraft.client.renderer.PostChain#process
 com.wf.wflib.xray.api.XrScreen -> net.minecraft.client.renderer.PostChain#resize
 com.wf.wflib.xray.api.XrScreen -> net.minecraft.client.renderer.PostChain#setUniform
+com.wf.wflib.colony.gametest.ColonyGameTest -> net.minecraft.gametest.framework.GameTest
+com.wf.wflib.colony.gametest.ColonyGameTest -> net.minecraft.nbt.CompoundTag#<init>
+com.wf.wflib.colony.gametest.ColonyGameTest -> net.neoforged.neoforge.gametest.PrefixGameTestTemplate

@@ -15,11 +15,7 @@
     "height": 1.0
   },
   "skin": "wflib:textures/entity/glyphid_digger.png",
-  "spawn": {
-    "evolution": 0.35,
-    "weight": 3,
-    "ramp": true
-  },
+  "egg": "B08050",
   "senses": {
     "range": 16,
     "extended": true,

@@ -29,9 +29,9 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class GlyphidPackTest {
 
     private static final String ROOT = "/data/wflib/wflib/";
-    private static final String[] CASTES = {"grunt", "scout", "bombardier", "blaster", "brawler", "digger", "behemoth",
+    static final String[] CASTES = {"grunt", "scout", "bombardier", "blaster", "brawler", "digger", "behemoth",
             "nuclear", "brenda"};
-    private static final String[] DOCTRINES = {"machines", "breach", "player"};
+    static final String[] DOCTRINES = {"machines", "breach", "player"};
 
     @BeforeAll
     static void capabilities() {
@@ -52,7 +52,7 @@ class GlyphidPackTest {
         return GlyphidBodyPlan.parse(id, JsonParser.parseString(file("glyphid_body_plans/" + name + ".json")).getAsJsonObject());
     }
 
-    private static Map<ResourceLocation, String> files(String dir, String... names) {
+    static Map<ResourceLocation, String> files(String dir, String... names) {
         Map<ResourceLocation, String> out = new HashMap<>();
         for (String n : names) {
             out.put(Ids.of("wflib", n), file(dir + "/" + n + ".json"));
@@ -61,7 +61,7 @@ class GlyphidPackTest {
     }
 
     private static GlyphidCastes.Table parse(Map<ResourceLocation, String> castes) {
-        return GlyphidCastes.parse(files("glyphid_body_plans", "standard"), castes, files("glyphid_doctrines", DOCTRINES));
+        return GlyphidCastes.parse(files("glyphid_body_plans", "standard"), castes, files("glyphid_doctrines", DOCTRINES), Map.of());
     }
 
     private static GlyphidCaste caste(GlyphidCastes.Table t, String name) {
@@ -109,22 +109,6 @@ class GlyphidPackTest {
     }
 
     @Test
-    void warbandRosterFillsDoctrineFirst() {
-        GlyphidCastes.replace(parse(files("glyphid_castes", CASTES)));
-        Map<ResourceLocation, Integer> wants = GlyphidCastes.wants(GlyphidObjective.Kind.MACHINES);
-        java.util.List<ResourceLocation> late = GlyphidComposition.roster(net.minecraft.util.RandomSource.create(1), 1.0F,
-                10, wants);
-        assertEquals(10, late.size());
-        assertTrue(late.stream().anyMatch(id -> GlyphidCastes.get(id).has(GlyphidTags.SABOTAGE)));
-        assertTrue(late.stream().filter(id -> GlyphidCastes.get(id).has(GlyphidTags.SIEGE)).count() >= 2);
-        // Evolution 0: no sabotage caste unlocked; the want is skipped, the roster still full.
-        java.util.List<ResourceLocation> early = GlyphidComposition.roster(net.minecraft.util.RandomSource.create(1), 0.0F,
-                10, wants);
-        assertEquals(10, early.size());
-        assertTrue(early.stream().noneMatch(id -> GlyphidCastes.get(id).has(GlyphidTags.SABOTAGE)));
-    }
-
-    @Test
     void refusesBadPacks() {
         Map<ResourceLocation, String> noGrunt = files("glyphid_castes", CASTES);
         noGrunt.remove(GlyphidCastes.FALLBACK);
@@ -142,6 +126,6 @@ class GlyphidPackTest {
         Map<ResourceLocation, String> shares = Map.of(Ids.of("wflib", "standard"),
                 file("glyphid_body_plans/standard.json").replace("0.36", "0.5"));
         assertTrue(assertThrows(IllegalArgumentException.class,
-                () -> GlyphidCastes.parse(shares, files("glyphid_castes", CASTES), Map.of())).getMessage().contains("sum"));
+                () -> GlyphidCastes.parse(shares, files("glyphid_castes", CASTES), Map.of(), Map.of())).getMessage().contains("sum"));
     }
 }

@@ -1,6 +1,8 @@
 package com.wf.wflib.platform.world;
 
 import net.minecraft.world.level.dimension.LevelStem;
+import net.minecraft.sounds.SoundEvent;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.world.item.ItemStack;
@@ -9,6 +11,8 @@ import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.particles.ItemParticleOption;
 import com.wf.wflib.platform.threading.AnyThread;
 import net.minecraft.core.BlockPos;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.core.Direction;
 import net.minecraft.core.Registry;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
@@ -27,6 +31,12 @@ import net.minecraft.world.phys.shapes.CollisionContext;
 import java.util.Comparator;
 import java.util.Optional;
 import java.util.concurrent.CompletableFuture;
+import java.util.function.Predicate;
+import com.wf.wflib.platform.ids.Ids;
+import net.minecraft.core.Holder;
+import net.minecraft.core.QuartPos;
+import net.minecraft.tags.TagKey;
+import net.minecraft.world.level.biome.Biome;
 
 @AnyThread
 public final class Levels {
@@ -61,6 +71,23 @@ public final class Levels {
         return new Vec3(x, y, z);
     }
 
+    /** Unit vector. */
+    public static Vec3 vec(Direction direction) {
+        return new Vec3(direction.getStepX(), direction.getStepY(), direction.getStepZ());
+    }
+
+    public static AABB moved(AABB box, Vec3 by) {
+        return box.move(by);
+    }
+
+    /** Generator's biome at {@code y = 64}, chunk loaded or not, against {@code ns:id} or {@code #ns:tag}. */
+    public static Predicate<String> surfaceBiome(ServerLevel level, int x, int z) {
+        Holder<Biome> biome = level.getUncachedNoiseBiome(QuartPos.fromBlock(x), QuartPos.fromBlock(64), QuartPos.fromBlock(z));
+        return name -> name.startsWith("#")
+                ? biome.is(TagKey.create(Registries.BIOME, Ids.parse(name.substring(1))))
+                : biome.is(ResourceKey.create(Registries.BIOME, Ids.parse(name)));
+    }
+
     public static BlockPos spawn(ServerLevel level) {
         return level.getSharedSpawnPos();
     }
@@ -93,6 +120,11 @@ public final class Levels {
     public static void crumbs(ServerLevel level, Item item, Vec3 at, int count, double spread, double speed) {
         level.sendParticles(new ItemParticleOption(ParticleTypes.ITEM, new ItemStack(item)), at.x, at.y, at.z, count,
                 spread, spread / 3, spread, speed);
+    }
+
+    /** Server: heard by everyone in range. */
+    public static void sound(ServerLevel level, Vec3 at, SoundEvent sound, SoundSource source, float volume, float pitch) {
+        level.playSound(null, at.x, at.y, at.z, sound, source, volume, pitch);
     }
 
     public static LevelStem overworldStem(RegistryAccess access) {

@@ -193,7 +193,8 @@ public final class SimGlyphid implements GlyphidCarrier {
                 false,
                 SwarmBench.chargeMelee(),
                 stagger,
-                flowStep(destination));
+                flowStep(destination),
+                null);
     }
 
     public void apply(SimWorld world, GlyphidPlan plan) {
@@ -202,7 +203,7 @@ public final class SimGlyphid implements GlyphidCarrier {
         prevZ = z;
 
         switch (plan.move()) {
-            case FLOW ->
+            case FLOW, TUNNEL ->
                 // The field hands back the floor of the column, so the step is already a world position.
                     walk(world, plan.hopX() + 0.5, plan.hopY(), plan.hopZ() + 0.5, false);
             case PATH ->

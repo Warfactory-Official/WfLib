@@ -1,5 +1,7 @@
 package com.wf.wflib.colony.glyphid.capability;
 
+import com.wf.wflib.colony.api.Colony;
+import org.jetbrains.annotations.Nullable;
 import com.google.gson.JsonObject;
 import com.wf.wflib.colony.ColonyData;
 import com.wf.wflib.colony.ColonyManager;
@@ -92,9 +94,14 @@ public final class FoundNestCapability implements GlyphidCapability<FoundNestCap
             s.settling = 0;
             s.settleQueued = true;
             int x = bug.getBlockX(), y = bug.getBlockY(), z = bug.getBlockZ();
-            ChunkTicketOps.run(server, () -> s.settleResult = ColonyManager.settle(server, x, y, z) == null ? -1 : 1);
+            ChunkTicketOps.run(server, () -> s.settleResult = ColonyManager.settle(server, x, y, z, home(server, bug)) == null ? -1 : 1);
             applySettle(bug, s);
         }
+    }
+
+    private static @Nullable Colony home(ServerLevel server, EntityGlyphid bug) {
+        Colony near = bug.hasHome ? ColonyData.get(server).nearest(bug.homeX, bug.homeZ) : null;
+        return near != null && near.x == bug.homeX && near.z == bug.homeZ ? near : null;
     }
 
     private static void chooseSite(EntityGlyphid bug, Params p, State s, ServerLevel server) {

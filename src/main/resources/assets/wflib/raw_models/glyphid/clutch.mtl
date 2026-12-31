@@ -1,0 +1,10 @@
+newmtl shell
+Kd 1 1 1
+d 1
+map_Kd #shell
+neoforge_TintIndex 0
+
+newmtl flesh
+Kd 1 1 1
+d 1
+map_Kd #flesh

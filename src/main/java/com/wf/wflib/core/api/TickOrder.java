@@ -40,6 +40,8 @@ public final class TickOrder {
     public static final int COLONY_BRIDGES = 260;
     /** Last of the colony steps, so a field built this tick is flooded from terrain the diggers already changed. */
     public static final int COLONY_FLOW = 250;
+    /** After every step that may move or drop a player. */
+    public static final int COLONY_EGGS = 240;
     public static final int RECON = 200;
     /** After {@link #RECON}, before {@link #RECON_MAP}. */
     public static final int ORBITAL = 190;

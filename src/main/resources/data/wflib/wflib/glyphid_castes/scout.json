@@ -15,11 +15,7 @@
     "height": 0.75
   },
   "skin": "wflib:textures/entity/glyphid_scout.png",
-  "spawn": {
-    "evolution": 0.0,
-    "weight": 1,
-    "ramp": true
-  },
+  "egg": "78C8BE",
   "senses": {
     "range": 10,
     "extended": false,

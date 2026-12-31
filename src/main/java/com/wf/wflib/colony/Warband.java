@@ -33,6 +33,8 @@ public final class Warband {
     public boolean arrived;
     /** Castes still to place, head first; planned at the first materialisation, null before. */
     public @Nullable List<ResourceLocation> roster;
+    /** The origin's spawn profile at dispatch: outlives the origin. */
+    public @Nullable ResourceLocation profile;
 
     public Warband(UUID id, UUID origin, double x, double z, int targetX, int targetZ, int count, int tier) {
         this.id = id;
@@ -92,6 +94,9 @@ public final class Warband {
         tag.putInt("age", age);
         tag.putBoolean("arrived", arrived);
         tag.putBoolean("flying", flying);
+        if (profile != null) {
+            tag.putString("profile", profile.toString());
+        }
         if (roster != null) {
             ListTag list = new ListTag();
             roster.forEach(id -> list.add(StringTag.valueOf(id.toString())));
@@ -108,6 +113,9 @@ public final class Warband {
         warband.age = Nbt.getInt(tag, "age");
         warband.arrived = Nbt.getBoolean(tag, "arrived");
         warband.flying = Nbt.getBoolean(tag, "flying");
+        if (Nbt.contains(tag, "profile")) {
+            warband.profile = Ids.parse(Nbt.getString(tag, "profile"));
+        }
         if (Nbt.contains(tag, "roster")) {
             warband.roster = new ArrayList<>();
             for (Tag t : Nbt.getList(tag, "roster", Tag.TAG_STRING)) {

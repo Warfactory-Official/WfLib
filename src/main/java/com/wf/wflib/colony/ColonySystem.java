@@ -60,6 +60,7 @@ import net.neoforged.neoforge.event.AddReloadListenerEvent;
 import net.neoforged.neoforge.event.OnDatapackSyncEvent;
 import net.neoforged.neoforge.network.PacketDistributor;
 import com.wf.wflib.colony.api.GlyphidCastes;
+import com.wf.wflib.colony.api.GlyphidEggs;
 import com.wf.wflib.colony.glyphid.capability.Capabilities;
 import net.neoforged.neoforge.registries.DeferredRegister;
 
@@ -94,6 +95,10 @@ public final class ColonySystem implements WFSystem {
             out.accept(ColonyContent.GLYPHID_NEST_ITEM.get());
             out.accept(ColonyContent.GLYPHID_NEST_REINFORCED_ITEM.get());
             out.accept(ColonyContent.GLYPHID_SPAWNER_ITEM.get());
+            if (GlyphidCastes.loaded()) {
+                GlyphidCastes.all().forEach(caste -> out.accept(GlyphidEggs.cold(caste.id(), false)));
+                out.accept(GlyphidEggs.cold(GlyphidEggs.ROYAL_BROOD, true));
+            }
         });
         ServerTicks.LEVEL_POST.register(Ids.of("wflib", "colony"), TickOrder.COLONY, ColonyManager::tick);
         ServerTicks.LEVEL_POST.register(Ids.of("wflib", "colony_squads"), TickOrder.COLONY_SQUADS, GlyphidSquads::tick);
@@ -101,6 +106,7 @@ public final class ColonySystem implements WFSystem {
         ServerTicks.LEVEL_POST.register(Ids.of("wflib", "colony_separation"), TickOrder.COLONY_SEPARATION, GlyphidSeparation::tick);
         ServerTicks.LEVEL_POST.register(Ids.of("wflib", "colony_bridges"), TickOrder.COLONY_BRIDGES, GlyphidBridges::tick);
         ServerTicks.LEVEL_POST.register(Ids.of("wflib", "colony_flow"), TickOrder.COLONY_FLOW, GlyphidFlowFields::tick);
+        ServerTicks.LEVEL_POST.register(Ids.of("wflib", "colony_eggs"), TickOrder.COLONY_EGGS, EggWatch::tick);
         ServerTicks.STOPPING.register(Ids.of("wflib", "colony"), TickOrder.COLONY_STOP, server -> ColonyEvents.shutdown());
         ServerTicks.STOPPING.register(Ids.of("wflib", "colony_nav"), TickOrder.COLONY_NAV_STOP, server -> {
             GlyphidBridges.clear();
@@ -139,6 +145,9 @@ public final class ColonySystem implements WFSystem {
                 .mapColor(MapColor.COLOR_BROWN).strength(2.5f, 30.0f).sound(SoundType.WOOL).noLootTable()));
         blocks.register("glyphid_spawner", () -> new GlyphidSpawnerBlock(BlockBehaviour.Properties.of()
                 .mapColor(MapColor.COLOR_ORANGE).strength(0.5f).sound(SoundType.WOOL).noLootTable()));
+        blocks.register("glyphid_clutch", () -> new GlyphidClutchBlock(BlockBehaviour.Properties.of()
+                .mapColor(MapColor.COLOR_ORANGE).strength(0.3f).sound(SoundType.SLIME_BLOCK).noCollission().noOcclusion()
+                .randomTicks().lightLevel(state -> state.getValue(GlyphidClutchBlock.EGGS) > 0 ? 4 : 0).noLootTable()));
         blocks.register(modBus);
         DeferredRegister<Item> items = DeferredRegister.create(Registries.ITEM, WFLib.MODID);
         items.register("glyphid_nest",
@@ -147,11 +156,15 @@ public final class ColonySystem implements WFSystem {
                 () -> new BlockItem(ColonyContent.GLYPHID_NEST_REINFORCED.get(), new Item.Properties()));
         items.register("glyphid_spawner",
                 () -> new BlockItem(ColonyContent.GLYPHID_SPAWNER.get(), new Item.Properties()));
+        items.register("glyphid_egg", () -> new GlyphidEggItem(new Item.Properties().stacksTo(4)));
         items.register(modBus);
+        GlyphidEggs.register(modBus);
         DeferredRegister<BlockEntityType<?>> blockEntities =
                 DeferredRegister.create(Registries.BLOCK_ENTITY_TYPE, WFLib.MODID);
         blockEntities.register("glyphid_spawner", () -> BlockEntityType.Builder.of(GlyphidSpawnerBlockEntity::new,
                 ColonyContent.GLYPHID_SPAWNER.get()).build(null));
+        blockEntities.register("glyphid_clutch", () -> BlockEntityType.Builder.of(GlyphidClutchBlockEntity::new,
+                ColonyContent.GLYPHID_CLUTCH.get()).build(null));
         blockEntities.register(modBus);
 
         Capabilities.init();

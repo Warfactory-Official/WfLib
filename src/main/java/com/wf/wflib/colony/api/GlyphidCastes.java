@@ -5,7 +5,6 @@ import com.google.gson.JsonParser;
 import com.wf.wflib.colony.api.capability.CapabilitySlot;
 import com.wf.wflib.colony.glyphid.GlyphidBodyPlan;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.util.RandomSource;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
@@ -21,14 +20,26 @@ import com.wf.wflib.platform.ids.Ids;
  */
 public final class GlyphidCastes {
 
-    /** @param source file id -> JSON text, as loaded: what the client is sent */
-    /** @param doctrines server only: never synced, clients get none */
+    /**
+     * @param doctrines server only: never synced, clients get none
+     * @param profiles server only, sorted by id, switched off ones left out
+     * @param plans file id -> JSON text, as loaded: what the client is sent; {@code castes} likewise
+     */
     public record Table(List<GlyphidCaste> all, Map<ResourceLocation, GlyphidCaste> byId, GlyphidCaste fallback,
-                        Map<GlyphidObjective.Kind, GlyphidDoctrine> doctrines, Map<ResourceLocation, String> plans,
-                        Map<ResourceLocation, String> castes, int generation) {
+                        Map<GlyphidObjective.Kind, GlyphidDoctrine> doctrines, List<SpawnProfile> profiles,
+                        Map<ResourceLocation, String> plans, Map<ResourceLocation, String> castes, int generation) {
+
+        public @Nullable SpawnProfile profile(ResourceLocation id) {
+            for (SpawnProfile p : profiles) {
+                if (p.id().equals(id)) {
+                    return p;
+                }
+            }
+            return null;
+        }
     }
 
-    /** Entity without a caste, unknown caste, nothing unlocked. Required. */
+    /** Entity without a caste, unknown caste, nothing to field. Required. */
     public static final ResourceLocation FALLBACK = Ids.of("wflib", "grunt");
 
     /** Sim tier sends the index as one byte. */
@@ -41,7 +52,7 @@ public final class GlyphidCastes {
 
     /** @throws IllegalArgumentException naming the bad file; nothing replaced */
     public static Table parse(Map<ResourceLocation, String> plans, Map<ResourceLocation, String> castes,
-                              Map<ResourceLocation, String> doctrines) {
+                              Map<ResourceLocation, String> doctrines, Map<ResourceLocation, String> spawns) {
         Map<ResourceLocation, GlyphidBodyPlan> parsedPlans = new HashMap<>();
         plans.forEach((id, json) -> parsedPlans.put(id, read("body plan", id, () -> GlyphidBodyPlan.parse(id, object(json)))));
         TreeMap<ResourceLocation, String> sorted = new TreeMap<>(castes);
@@ -74,9 +85,16 @@ public final class GlyphidCastes {
                         + d.objective());
             }
         });
+        List<SpawnProfile> profiles = new ArrayList<>();
+        new TreeMap<>(spawns).forEach((id, json) -> {
+            SpawnProfile p = read("spawn profile", id, () -> SpawnProfile.parse(id, object(json), byId::containsKey));
+            if (p != null) {
+                profiles.add(p);
+            }
+        });
         Table old = table;
-        return new Table(List.copyOf(all), Map.copyOf(byId), fallback, byKind, Map.copyOf(plans), Map.copyOf(castes),
-                old == null ? 1 : old.generation + 1);
+        return new Table(List.copyOf(all), Map.copyOf(byId), fallback, byKind, List.copyOf(profiles), Map.copyOf(plans),
+                Map.copyOf(castes), old == null ? 1 : old.generation + 1);
     }
 
     private static JsonObject object(String json) {
@@ -151,24 +169,5 @@ public final class GlyphidCastes {
     public static @Nullable GlyphidCaste byIndex(int index) {
         List<GlyphidCaste> all = table().all;
         return index >= 0 && index < all.size() ? all.get(index) : null;
-    }
-
-    /** One bug's caste at {@code evolution}; nothing unlocked => grunt. */
-    public static GlyphidCaste roll(RandomSource random, float evolution) {
-        List<GlyphidCaste> all = all();
-        float total = 0.0F;
-        for (GlyphidCaste caste : all) {
-            total += caste.weightAt(evolution);
-        }
-        if (total > 0.0F) {
-            float pick = random.nextFloat() * total;
-            for (GlyphidCaste caste : all) {
-                pick -= caste.weightAt(evolution);
-                if (pick <= 0.0F && caste.weightAt(evolution) > 0.0F) {
-                    return caste;
-                }
-            }
-        }
-        return fallback();
     }
 }

@@ -15,6 +15,8 @@ import net.minecraft.world.entity.EntityDimensions;
 import net.minecraft.world.entity.Pose;
 import com.wf.wflib.colony.glyphid.GlyphidAnimator;
 import com.wf.wflib.colony.glyphid.GlyphidMotion;
+import com.wf.wflib.colony.glyphid.GlyphidStance;
+import com.wf.wflib.colony.glyphid.nav.SurfaceWalk;
 import com.wf.wflib.colony.glyphid.GlyphidSkeleton;
 import org.joml.Quaterniond;
 import com.wf.wflib.geom.api.OBB;
@@ -516,6 +518,7 @@ public class EntityGlyphid extends Monster implements DynamicResistance, Glyphid
             yBodyRot = !level().isClientSide || ++dragTicks > DRAG_FLIP ? Mth.approachDegrees(yBodyRotO, to, 12) : yBodyRotO;
             yHeadRot = yBodyRot;
         }
+        stance.step(this, isBesideClimbableBlock() && !isAirborne() && !isDeadOrDying(), yBodyRot);
         stepAnimation();
         if (!level().isClientSide) {
             bleed();
@@ -557,6 +560,11 @@ public class EntityGlyphid extends Monster implements DynamicResistance, Glyphid
             if (!level().isClientSide) {
                 fly();
             }
+        } else if (!level().isClientSide && tickCount < mind.crawlUntil && mind.tunnelTo != null) {
+            surfaceWalk.stop();
+            crawl(mind.tunnelTo);
+        } else if (!level().isClientSide && walkSurface()) {
+            resetFallDistance();
         } else {
             super.travel(travelVector);
             if (!level().isClientSide) {
@@ -687,6 +695,93 @@ public class EntityGlyphid extends Monster implements DynamicResistance, Glyphid
     private static final float SPIRAL = 24.0F;
     private static final double SPIRAL_LEAN = 0.7;
     private boolean spiralling;
+
+    /** Straight at the spot, up walls and along ceilings, as fast as it walks. */
+    private void crawl(Vec3 to) {
+        Vec3 way = to.subtract(position());
+        double distance = way.length();
+        double pace = Math.min(distance, crawlPace());
+        setDeltaMovement(distance < 1.0E-4 ? Vec3.ZERO : way.scale(pace / distance));
+        noPhysics = tickCount < mind.squeezeUntil;
+        move(MoverType.SELF, getDeltaMovement());
+        noPhysics = false;
+        resetFallDistance();
+        if (way.horizontalDistanceSqr() > 0.01) {
+            setYRot(getYRot() + 0.3F * Mth.wrapDegrees((float) (Mth.atan2(way.z, way.x) * (180.0 / Math.PI)) - 90.0F - getYRot()));
+            yBodyRot = getYRot();
+        }
+        calculateEntityAnimation(false);
+    }
+
+    private double crawlPace() {
+        double speed = aiSpeed() * getAttributeValue(Attributes.MOVEMENT_SPEED);
+        return Math.max(MIN_CRAWL, GROUND_PACE * speed * speed);
+    }
+
+    private final SurfaceWalk surfaceWalk = new SurfaceWalk();
+    private int surfaceUntil, surfaceSince;
+
+    /** Out of paths below its prey. */
+    private boolean preyOverhead(LivingEntity prey) {
+        return onGround() && !mind.chewing && !feeding() && getNavigation().isDone() && prey.getY() - getY() > SurfaceWalk.LEDGE
+                && prey.position().subtract(position()).horizontalDistanceSqr() < WALL_RANGE_SQ;
+    }
+
+    private static final double WALL_RANGE_SQ = 12.0 * 12.0;
+
+    /** On a wall or ceiling and not there for so long that it must be going round in circles. */
+    public boolean climbing() {
+        return surfaceWalk.active() && tickCount - surfaceSince < CLIMB_TICKS;
+    }
+
+    private static final int CLIMB_TICKS = 400;
+
+    /** Up a wall it runs into, across ceilings and round edges. */
+    private boolean walkSurface() {
+        if (anchored || isInWater() || isPassenger() || getHealth() <= 0) {
+            surfaceWalk.stop();
+            return false;
+        }
+        LivingEntity prey = getTarget();
+        Vec3 goal = getMoveControl().hasWanted()
+                ? new Vec3(getMoveControl().getWantedX(), getMoveControl().getWantedY(), getMoveControl().getWantedZ()) : null;
+        if (prey != null && (surfaceWalk.active() || goal == null && preyOverhead(prey))) {
+            goal = prey.position();
+        }
+        if (!surfaceWalk.active()) {
+            if (goal != null && !getMoveControl().hasWanted()) {
+                getMoveControl().setWantedPosition(goal.x, getY(), goal.z, aiSpeed());
+            }
+            if (goal == null || !horizontalCollision) {
+                return false;
+            }
+            surfaceWalk.approach(this, goal);
+            if (!surfaceWalk.active()) {
+                return false;
+            }
+            surfaceSince = tickCount;
+        }
+        if (goal != null) {
+            surfaceUntil = tickCount + HOLD_TICKS;
+        } else if (tickCount > surfaceUntil) {
+            surfaceWalk.stop();
+            return false;
+        }
+        Vec3 move = surfaceWalk.step(this, mind.chewing ? null : goal, crawlPace());
+        if (move == null) {
+            return false;
+        }
+        setDeltaMovement(move);
+        move(MoverType.SELF, move);
+        return true;
+    }
+
+    /** Hangs on without anywhere to go for this long, then drops. */
+    private static final int HOLD_TICKS = 200;
+
+    /** Steady walking pace on plain ground = this * speed^2. */
+    private static final double GROUND_PACE = 2.16;
+    private static final double MIN_CRAWL = 0.08;
 
     /** Autorotation about the wing still on; ends at the ground. */
     private void spiral() {
@@ -912,7 +1007,12 @@ public class EntityGlyphid extends Monster implements DynamicResistance, Glyphid
                 FlightAttitude.leanRotationPrecise(roll * Math.cos(heading) + pitch * Math.sin(heading),
                         pitch * Math.cos(heading) - roll * Math.sin(heading), new Quaterniond()).mul(orient, orient);
             }
-            GlyphidAnatomy.boxes(boxes, lost, getX(), getY(), getZ(), orient, getGlyphidScale(), pose());
+            Vec3 feet = position();
+            if (stance.tilted()) {
+                stance.rotation(orient);
+                feet = feet.add(stance.offset(1));
+            }
+            GlyphidAnatomy.boxes(boxes, lost, feet.x, feet.y, feet.z, orient, getGlyphidScale(), pose());
             GlyphidAnatomy.stroke(boxes, lost, animator.fly(1), getGlyphidScale());
             boxTick = tickCount;
             boxX = getX();
@@ -1355,7 +1455,7 @@ public class EntityGlyphid extends Monster implements DynamicResistance, Glyphid
             capSlots.get(i).serverStep(this, capStates[i]);
         }
 
-        setBesideClimbableBlock(horizontalCollision);
+        setBesideClimbableBlock(surfaceWalk.active() || tickCount < mind.crawlUntil);
         setGait(!anchored && (getNavigation().isInProgress() || getMoveControl().hasWanted()));
 
         if (tickCount % 100 == 0) {
@@ -1866,10 +1966,10 @@ public class EntityGlyphid extends Monster implements DynamicResistance, Glyphid
         return MAX_AIR;
     }
 
-    /** Climbing is off in the air: vanilla clamps a climber's motion, so a brushed wall would drop it. */
+    /** Climbing is off in the air: vanilla clamps a climber's motion, so a brushed wall would drop it. Ledges too low for {@link SurfaceWalk}: straight up. */
     @Override
     public boolean onClimbable() {
-        return !isAirborne() && isBesideClimbableBlock();
+        return !isAirborne() && (isBesideClimbableBlock() || horizontalCollision && !level().isClientSide);
     }
 
     public boolean isBesideClimbableBlock() {
@@ -1909,12 +2009,18 @@ public class EntityGlyphid extends Monster implements DynamicResistance, Glyphid
 
     private static final int GAIT_SYNC = 10;
 
+    private final GlyphidStance stance = new GlyphidStance();
+
+    public GlyphidStance stance() {
+        return stance;
+    }
+
     /** Both sides; climbing counts (vertical motion), turning on the spot counts. */
     private void stepAnimation() {
         double dx = getX() - xo, dy = getY() - yo, dz = getZ() - zo;
         double moved = Math.sqrt(dx * dx + dy * dy + dz * dz);
         double yaw = Math.toRadians(yBodyRot);
-        boolean back = dz * Math.cos(yaw) - dx * Math.sin(yaw) < -0.5 * moved;
+        boolean back = !stance.tilted() && dz * Math.cos(yaw) - dx * Math.sin(yaw) < -0.5 * moved;
         animator.step((back ? -moved : moved) / getGlyphidScale(), Mth.wrapDegrees(yBodyRot - yBodyRotO),
                 entityData.get(DW_GAIT), isAirborne() || crashing());
         if (!level().isClientSide && tickCount % GAIT_SYNC == 0) {

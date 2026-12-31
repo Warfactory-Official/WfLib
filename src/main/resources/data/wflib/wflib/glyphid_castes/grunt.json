@@ -15,11 +15,7 @@
     "height": 1.0
   },
   "skin": "wflib:textures/entity/glyphid.png",
-  "spawn": {
-    "evolution": 0.0,
-    "weight": 10,
-    "ramp": false
-  },
+  "egg": "DECEA0",
   "senses": {
     "range": 16,
     "extended": true,

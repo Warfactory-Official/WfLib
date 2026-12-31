@@ -88,7 +88,7 @@ public final class GlyphidBrain {
         return switch (errand) {
             case ERRAND_MELEE -> melee(self, mind);
             case ERRAND_MARCH -> march(self, mind);
-            default -> GlyphidPlan.IDLE;
+            default -> self.nestStep() != null ? tunnel(self.nestStep(), null, false) : GlyphidPlan.IDLE;
         };
     }
 
@@ -126,12 +126,21 @@ public final class GlyphidBrain {
         return advance(self, mind, destination, null, false);
     }
 
+    /** No progress check: a way out of a nest leads away from the target. */
+    private static GlyphidPlan tunnel(Vec3 step, @Nullable Vec3 lookAt, boolean bite) {
+        return new GlyphidPlan(GlyphidPlan.Move.TUNNEL, Mth.floor(step.x), Mth.floor(step.y), Mth.floor(step.z), false,
+                step, lookAt, bite, GlyphidPlan.KEEP_TASK, 0, 0.0);
+    }
+
     /** Decide whether this is a tick to repath on, and if so where to. */
     private static GlyphidPlan advance(GlyphidSnapshot self, GlyphidMind mind, Vec3 destination,
                                        @Nullable Vec3 lookAt, boolean bite) {
         if (mind.chewing) {
             return new GlyphidPlan(GlyphidPlan.Move.CHEW, mind.chewX, mind.chewY, mind.chewZ, false,
                     destination, lookAt, bite, GlyphidPlan.KEEP_TASK, 0, 0.0);
+        }
+        if (self.nestStep() != null) {
+            return tunnel(self.nestStep(), lookAt, bite);
         }
         Vec3 flow = self.flowStep();
         if (flow != null) {

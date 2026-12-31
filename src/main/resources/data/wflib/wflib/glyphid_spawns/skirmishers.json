@@ -1,0 +1,11 @@
+{
+  "weight": 10,
+  "nest": "spiral",
+  "when": {"max_tier": 2},
+  "castes": {
+    "wflib:grunt": {"weight": 65},
+    "wflib:scout": {"weight": 30},
+    "wflib:bombardier": {"weight": 8, "per_evolution": 6},
+    "wflib:brawler": {"weight": -2, "per_tier": 2, "per_evolution": 8}
+  }
+}

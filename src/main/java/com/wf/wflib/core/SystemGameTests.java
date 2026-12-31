@@ -87,6 +87,7 @@ import com.wf.wflib.warhead.gametest.ShapedChargeGameTest;
 import com.wf.wflib.warhead.gametest.ThermobaricGameTest;
 import com.wf.wflib.world.site.gametest.SiteGameTest;
 import net.neoforged.neoforge.event.RegisterGameTestsEvent;
+import com.wf.wflib.colony.gametest.ColonyGameTest;
 
 import java.util.List;
 import java.util.Map;
@@ -96,6 +97,7 @@ import net.neoforged.fml.ModList;
 public final class SystemGameTests {
     private static final Map<String, List<Class<?>>> BY_SYSTEM = Map.ofEntries(
             Map.entry("labs", List.of(LabServeGameTest.class)),
+            Map.entry("colony", List.of(ColonyGameTest.class)),
             Map.entry("sim", List.of(SimRegistryGameTest.class)),
             Map.entry("physics", List.of(PhysicsGameTest.class,
                     StepGameTest.class,

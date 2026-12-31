@@ -3,6 +3,7 @@ package com.wf.wflib.colony.glyphid.ai;
 import com.wf.wflib.colony.debug.SwarmBench;
 import com.wf.wflib.colony.api.EntityGlyphid;
 import com.wf.wflib.colony.glyphid.brain.GlyphidBrain;
+import com.wf.wflib.colony.glyphid.nav.NestRoutes;
 import com.wf.wflib.colony.api.GlyphidPlan;
 import com.wf.wflib.colony.api.GlyphidSnapshot;
 import com.wf.wflib.colony.glyphid.nav.GlyphidBridges;
@@ -24,7 +25,8 @@ public class GlyphidBrainGoal extends Goal {
 
     @Override
     public boolean canUse() {
-        return glyphid.hasBridgeSlot() || errand() != GlyphidBrain.ERRAND_NONE;
+        return glyphid.hasBridgeSlot() || errand() != GlyphidBrain.ERRAND_NONE
+                || glyphid.level() instanceof ServerLevel level && NestRoutes.leaving(level, glyphid);
     }
 
     @Override
@@ -49,7 +51,7 @@ public class GlyphidBrainGoal extends Goal {
         if (!(glyphid.level() instanceof ServerLevel level)) {
             return;
         }
-        if (glyphid.tickBridgeSlot(level) || GlyphidBridges.recruit(level, glyphid)) {
+        if (glyphid.tickBridgeSlot(level) || !NestRoutes.underground(level, glyphid) && GlyphidBridges.recruit(level, glyphid)) {
             return;
         }
         GlyphidSnapshot self = glyphid.snapshot(level);

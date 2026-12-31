@@ -10,6 +10,10 @@ public final class Stacks {
     private Stacks() {
     }
 
+    public static ItemStack of(Item item) {
+        return new ItemStack(item);
+    }
+
     /** Item and components; count ignored. */
     public static boolean same(ItemStack a, ItemStack b) {
         return ItemStack.isSameItemSameComponents(a, b);

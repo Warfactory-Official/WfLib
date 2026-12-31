@@ -55,6 +55,7 @@ public final class ColonyConfig {
     private static final ModConfigSpec.DoubleValue GLYPHID_ACID_RADIUS;
     private static final ModConfigSpec.BooleanValue GLYPHID_ACID_CORRODES;
     private static final ModConfigSpec.IntValue GLYPHID_BOMB_BLAST;
+    private static final ModConfigSpec.IntValue GLYPHID_EGG_MINUTES;
 
     private record Values(int safeRadius,
                          int fullStrengthDistance,
@@ -100,10 +101,11 @@ public final class ColonyConfig {
                          double acidDamage,
                          double acidRadius,
                          boolean acidCorrodesBlocks,
-                         int bombBlastRadius) {
+                         int bombBlastRadius,
+                         int eggHatchMinutes) {
     }
 
-    private static volatile Values values = new Values(512, 12_000, 4, 0.35, 20, 0.02, 100.0, 8, 25, 12_000, 900, 0.55, 12, 4_800, 1, 1, 0.35, 20, 0.35, 250, 24_000, 1_500, 1_800, 4, 512, 0.7, 128, 4, 0.2, 3.0, 4.0E-5, 2.0E-8, 0.5, 1.25, false, true, true, false, true, 4, 30, 3.0, 3.0, true, 3);
+    private static volatile Values values = new Values(512, 12_000, 4, 0.35, 20, 0.02, 100.0, 8, 25, 12_000, 900, 0.55, 12, 4_800, 1, 1, 0.35, 20, 0.35, 250, 24_000, 1_500, 1_800, 4, 512, 0.7, 128, 4, 0.2, 3.0, 4.0E-5, 2.0E-8, 0.5, 1.25, false, true, true, false, true, 4, 30, 3.0, 3.0, true, 3, 60);
 
     static {
         ModConfigSpec.Builder b = new ModConfigSpec.Builder();
@@ -162,11 +164,11 @@ public final class ColonyConfig {
                         "the outpost cooldown, so a cluster fills in faster than the frontier moves.")
                 .defineInRange("budCooldownTicks", 4_800, 1, 10_000_000);
         COLONY_BUD_CAP_BASE = b
-                .comment("Mounds a tier-0 colony may bud, beyond the one it starts as.")
+                .comment("Rooms a tier-0 nest may dig beyond the two it starts with. Never more than its shape holds:",
+                        "three in all at tier 0, one more per tier up to seven.")
                 .defineInRange("budCapBase", 1, 0, 1_000);
         COLONY_BUD_CAP_PER_TIER = b
-                .comment("How many more each tier adds. At the defaults a tier-0 colony tops out at two mounds",
-                        "and a tier-4 one at six, so how sprawling a hive is says how far from spawn it is.")
+                .comment("How many more each tier adds, within the same limit.")
                 .defineInRange("budCapPerTier", 1, 0, 1_000);
         COLONY_REINFORCED_EVOLUTION = b
                 .comment("Evolution at which colonies start laying reinforced flesh: the same nest block with",
@@ -293,6 +295,9 @@ public final class ColonyConfig {
         GLYPHID_BOMB_BLAST = b
                 .comment("Blast radius for the explosive payload, used by castes that drop it instead of acid.")
                 .defineInRange("bombBlastRadius", 3, 1, 64);
+        GLYPHID_EGG_MINUTES = b
+                .comment("Minutes of game time until a stolen egg hatches wherever it is, unless it is kept cold.")
+                .defineInRange("eggHatchMinutes", 60, 1, 100_000);
         b.pop();
 
         SPEC = b.build();
@@ -374,12 +379,12 @@ public final class ColonyConfig {
         return values.budCooldownTicks();
     }
 
-    /** Mounds a tier-0 colony may bud, beyond the one it starts as. */
+    /** Rooms a tier-0 nest may dig beyond the first two. */
     public static int budCapBase() {
         return values.budCapBase();
     }
 
-    /** How many more each tier adds. At the defaults a tier-0 colony reaches two mounds and a tier-4 one six. */
+    /** How many more each tier adds. */
     public static int budCapPerTier() {
         return values.budCapPerTier();
     }
@@ -529,6 +534,10 @@ public final class ColonyConfig {
         return values.bombBlastRadius();
     }
 
+    public static int eggHatchMinutes() {
+        return values.eggHatchMinutes();
+    }
+
     public static void onLoad(ModConfigEvent event) {
         if (event.getConfig().getSpec() != SPEC) {
             return;
@@ -556,7 +565,8 @@ public final class ColonyConfig {
                 Math.max(0.05, GLYPHID_PACE.get()), GLYPHID_EXTENDED_TARGETING.get(), GLYPHID_DIG.get(),
                 GLYPHID_DIG_OVERLAY.get(), GLYPHID_WAYPOINT_DEBUG.get(), GLYPHID_BOMBING.get(),
                 GLYPHID_BOMB_LOAD.get(), GLYPHID_BOMB_INTERVAL.get(), GLYPHID_ACID_DAMAGE.get(),
-                GLYPHID_ACID_RADIUS.get(), GLYPHID_ACID_CORRODES.get(), GLYPHID_BOMB_BLAST.get());
+                GLYPHID_ACID_RADIUS.get(), GLYPHID_ACID_CORRODES.get(), GLYPHID_BOMB_BLAST.get(),
+                GLYPHID_EGG_MINUTES.get());
     }
 
     private static double clamp01(double value) {

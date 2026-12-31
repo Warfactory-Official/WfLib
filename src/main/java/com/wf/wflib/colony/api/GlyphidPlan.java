@@ -46,6 +46,8 @@ public record GlyphidPlan(
         /** Step into the next column the shared flow field points at. Separate from {@link #CHARGE} only so
          * the profiler can tell them apart and so the field can be switched off in one branch. */
         FLOW,
+        /** Walk or climb to a spot in a nest's tunnels, holding on to the wall. */
+        TUNNEL,
         /** Keep eating the block the mind is chewing. Movement planning is suspended while this runs. */
         CHEW,
         /** Drop the current path, so a glyphid does not keep walking to where its dead target used to be. */

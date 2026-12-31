@@ -15,11 +15,7 @@
     "height": 1.125
   },
   "skin": "wflib:textures/entity/glyphid_blaster.png",
-  "spawn": {
-    "evolution": 0.5,
-    "weight": 2,
-    "ramp": true
-  },
+  "egg": "F08232",
   "senses": {
     "range": 16,
     "extended": true,
