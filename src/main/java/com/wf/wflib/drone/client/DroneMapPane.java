@@ -210,7 +210,10 @@ final class DroneMapPane implements WidgetDef {
         }
 
         private void leg(Canvas canvas, Vec3 a, Vec3 b, int colour) {
-            canvas.dashed(sx(a.x), sy(a.z), sx(b.x), sy(b.z), 1.5f, 4, 3, colour);
+            Ground ground = Ground.of(Minecraft.getInstance().level);
+            for (Ground.Leg leg : ground.legs(a, ground.seen(a, b))) {
+                canvas.dashed(sx(leg.from().x), sy(leg.from().z), sx(leg.to().x), sy(leg.to().z), 1.5f, 4, 3, colour);
+            }
         }
 
         private static void small(Canvas canvas, String text, float x, float y, int colour) {

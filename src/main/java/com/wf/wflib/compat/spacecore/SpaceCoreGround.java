@@ -158,6 +158,25 @@ public final class SpaceCoreGround implements Ground {
         return out;
     }
 
+    @Override
+    public List<Turn> within(double x, double z, double reach) {
+        CubeFace face = SeamViews.faceAt(geometry, x, z);
+        if (face == null) {
+            return List.of(Turn.NONE);
+        }
+        AABB box = new AABB(x - reach, 0, z - reach, x + reach, 1, z + reach);
+        List<Turn> out = new ArrayList<>(3);
+        out.add(Turn.NONE);
+        SeamViews.Edges edges = SeamViews.edges(geometry);
+        for (FaceTopology.Side side : FaceTopology.Side.values()) {
+            Turn t = turn(edges.map(face, side));
+            if (t.box(box).intersects(region(edges.neighbour(face, side), box))) {
+                out.add(t);
+            }
+        }
+        return out;
+    }
+
     private AABB region(CubeFace face, AABB heights) {
         FaceLayout layout = geometry.layout();
         int x = layout.originX(face);

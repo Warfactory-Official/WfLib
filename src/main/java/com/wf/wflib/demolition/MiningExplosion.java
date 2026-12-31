@@ -1,5 +1,6 @@
 package com.wf.wflib.demolition;
 
+import com.wf.wflib.core.api.Ground;
 import com.wf.wflib.audio.api.AudioCategory;
 import com.wf.wflib.audio.api.WfAudio;
 import com.wf.wflib.compat.api.WarforgeCompat;
@@ -318,20 +319,21 @@ public final class MiningExplosion {
     }
 
     private static void damageEntities(ServerLevel level, BlockPos center, int radius, @Nullable Player player) {
-        double cx = center.getX() + 0.5;
-        double cy = center.getY() + 0.5;
-        double cz = center.getZ() + 0.5;
         double range = radius + 1.0;
         DamageSource source = level.damageSources()
                 .explosion(null, player);
-        for (LivingEntity entity : level.getEntitiesOfClass(LivingEntity.class, new AABB(center).inflate(range))) {
-            double dist = Math.sqrt(entity.distanceToSqr(cx, cy, cz));
-            if (dist > range) {
-                continue;
-            }
-            float damage = (float) (MAX_DAMAGE * (1.0 - dist / range));
-            if (damage > 0) {
-                entity.hurt(source, damage);
+        Ground ground = Ground.of(level);
+        Vec3 at = Vec3.atCenterOf(center);
+        for (AABB area : ground.areas(new AABB(center).inflate(range))) {
+            for (LivingEntity entity : level.getEntitiesOfClass(LivingEntity.class, area)) {
+                double dist = ground.distance(at, entity.position());
+                if (dist > range) {
+                    continue;
+                }
+                float damage = (float) (MAX_DAMAGE * (1.0 - dist / range));
+                if (damage > 0) {
+                    entity.hurt(source, damage);
+                }
             }
         }
     }

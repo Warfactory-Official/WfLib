@@ -1,5 +1,8 @@
 package com.wf.wflib.map.api.client;
 
+import com.wf.wflib.core.api.Ground;
+import net.minecraft.world.phys.Vec3;
+import java.util.ArrayList;
 import net.minecraft.resources.ResourceLocation;
 import org.jetbrains.annotations.Nullable;
 
@@ -43,6 +46,30 @@ public sealed interface MapShape permits MapShape.Area, MapShape.Line, MapShape.
             return new Look(group, title, label, order, textColour, fullscreen, minBlocksPerPixel,
                     maxBlocksPerPixel, listener);
         }
+    }
+
+    /** {@code path} over the ground, a piece for every stretch on one face: a map shows faces apart. */
+    static List<List<MapPoint>> pieces(Ground ground, List<MapPoint> path) {
+        if (ground.flat() || path.size() < 2) {
+            return List.of(path);
+        }
+        List<List<MapPoint>> out = new ArrayList<>();
+        List<MapPoint> piece = new ArrayList<>();
+        piece.add(path.getFirst());
+        for (int i = 1; i < path.size(); i++) {
+            Vec3 from = new Vec3(path.get(i - 1).x(), 0.0, path.get(i - 1).z());
+            List<Ground.Leg> legs = ground.legs(from, ground.seen(from, new Vec3(path.get(i).x(), 0.0, path.get(i).z())));
+            for (int k = 0; k < legs.size(); k++) {
+                if (k > 0) {
+                    out.add(piece);
+                    piece = new ArrayList<>();
+                    piece.add(new MapPoint(legs.get(k).from().x, legs.get(k).from().z));
+                }
+                piece.add(new MapPoint(legs.get(k).to().x, legs.get(k).to().z));
+            }
+        }
+        out.add(piece);
+        return out;
     }
 
     /** Closed polygon, clockwise in x/z (JourneyMap: other winding = hole). */

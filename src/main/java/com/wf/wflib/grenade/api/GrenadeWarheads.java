@@ -1,5 +1,7 @@
 package com.wf.wflib.grenade.api;
 
+import java.util.ArrayList;
+import com.wf.wflib.core.api.Ground;
 import com.wf.wflib.fire.api.Melting;
 import com.wf.wflib.recon.api.Interference;
 import com.wf.wflib.recon.api.Band;
@@ -197,27 +199,33 @@ public final class GrenadeWarheads {
         if (!(source.level() instanceof ServerLevel level)) {
             return;
         }
+        Ground ground = Ground.of(level);
         for (ServerPlayer p : level.players()) {
             Vec3 eye = p.getEyePosition();
-            double d = eye.distanceTo(pos);
+            Vec3 at = ground.seen(eye, pos);
+            double d = eye.distanceTo(at);
             if (d > FLASH_REACH * 2) {
                 continue;
             }
-            boolean seen = clear(level, pos, eye);
-            float flash = seen ? flashFor(d, p.getViewVector(1f).dot(pos.subtract(eye).normalize())) : 0;
+            boolean seen = clear(level, at, eye);
+            float flash = seen ? flashFor(d, p.getViewVector(1f).dot(at.subtract(eye).normalize())) : 0;
             float deaf = deafFor(d, seen);
-            WFNetwork.sendToPlayer(p, new FlashPacket(pos.x, pos.y, pos.z, flash, deaf));
+            WFNetwork.sendToPlayer(p, new FlashPacket(at.x, at.y, at.z, flash, deaf));
         }
         Entity direct = source instanceof Entity e ? e : null;
-        for (Entity e : level.getEntities(direct, new AABB(pos, pos).inflate(FLASH_REACH / 2),
-                x -> x instanceof LivingEntity && x.isAlive())) {
-            double d = e.getEyePosition().distanceTo(pos);
+        List<Entity> near = new ArrayList<>();
+        for (AABB area : ground.areas(new AABB(pos, pos).inflate(FLASH_REACH / 2))) {
+            near.addAll(level.getEntities(direct, area, x -> x instanceof LivingEntity && x.isAlive()));
+        }
+        for (Entity e : near) {
+            Vec3 at = ground.seen(e.getEyePosition(), pos);
+            double d = e.getEyePosition().distanceTo(at);
             if (d < CONCUSSION) {
                 e.hurt(WFDamageSources.create(level, DamageClass.EXPLOSIVE, source.exploder(), direct,
                         source.igniterFactionId()),
                         (float) (CONCUSSION_PEAK * (1 - d / CONCUSSION)));
             }
-            if (e instanceof Mob mob && clear(level, pos, e.getEyePosition())) {
+            if (e instanceof Mob mob && clear(level, at, e.getEyePosition())) {
                 float s = flashFor(d, 1);
                 if (s > 0.1f) {
                     int t = Math.round(MOB_DAZE * s);

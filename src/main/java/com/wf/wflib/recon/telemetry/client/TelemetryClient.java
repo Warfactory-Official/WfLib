@@ -1,5 +1,7 @@
 package com.wf.wflib.recon.telemetry.client;
 
+import net.minecraft.client.Minecraft;
+import com.wf.wflib.core.api.Ground;
 import com.wf.wflib.map.api.client.MapPoint;
 import com.wf.wflib.map.api.client.MapShape;
 import com.wf.wflib.map.api.client.MapStyle;
@@ -201,6 +203,8 @@ public final class TelemetryClient {
         if (dimension == null) {
             return;
         }
+        Level level = Minecraft.getInstance().level;
+        Ground ground = level != null && level.dimension().equals(dimension) ? Ground.of(level) : Ground.FLAT;
         List<MapShape> shapes = new ArrayList<>();
         for (Track track : TRACKS.values()) {
             int colour = colour(track);
@@ -211,8 +215,10 @@ public final class TelemetryClient {
             List<MapPoint> path = new ArrayList<>(track.trail);
             path.add(new MapPoint(track.x, track.z));
             if (path.size() >= 2) {
-                shapes.add(new MapShape.Line(path, (int) track.y, 2.0f, MapStyle.fill(colour, 0.75f),
-                        MapShape.Look.of(GROUP, 30)));
+                for (List<MapPoint> piece : MapShape.pieces(ground, path)) {
+                    shapes.add(new MapShape.Line(piece, (int) track.y, 2.0f, MapStyle.fill(colour, 0.75f),
+                            MapShape.Look.of(GROUP, 30)));
+                }
             }
             shapes.add(new MapShape.Icon(new MapPoint(track.x, track.z), (int) track.y,
                     track.kind == TelemetryKind.MISSILE ? ICON_MISSILE : ICON_DRONE, 32, 16.0f, track.heading,

@@ -1,5 +1,6 @@
 package com.wf.wflib.cam;
 
+import com.wf.wflib.core.api.Ground;
 import com.wf.wflib.cam.api.CameraNet;
 import com.wf.wflib.cam.api.CameraSpec;
 import net.minecraft.core.BlockPos;
@@ -122,7 +123,7 @@ public class SecurityCameraBlockEntity extends BlockEntity {
             }
             if (aim != null) {
                 Vec3 eye = lens();
-                Vec3 at = aim.getEyePosition();
+                Vec3 at = Ground.of(level).seen(eye, aim.getEyePosition());
                 double dx = at.x - eye.x, dz = at.z - eye.z, dy = at.y - eye.y;
                 wantPan = Mth.wrapDegrees((float) Math.toDegrees(Math.atan2(-dx, dz)) - mountYaw());
                 wantTilt = (float) -Math.toDegrees(Math.atan2(dy, Math.sqrt(dx * dx + dz * dz)));
@@ -164,25 +165,36 @@ public class SecurityCameraBlockEntity extends BlockEntity {
 
     private boolean canSee(ServerLevel level, LivingEntity e) {
         Vec3 eye = lens();
-        Vec3 at = e.getEyePosition();
+        Ground ground = Ground.of(level);
+        Vec3 at = ground.seen(eye, e.getEyePosition());
         double d2 = eye.distanceToSqr(at);
         if (d2 > RANGE * RANGE) {
             return false;
         }
         // Lens sits inside the housing's collision box: start the ray past the block's own faces.
         Vec3 from = d2 > 1.0 ? eye.add(at.subtract(eye).normalize().scale(0.9)) : eye;
-        return level.clip(new ClipContext(from, at, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, e))
-                .getType() == HitResult.Type.MISS;
+        for (Ground.Leg leg : ground.legs(from, at)) {
+            if (level.clip(new ClipContext(leg.from(), leg.to(), ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, e))
+                    .getType() != HitResult.Type.MISS) {
+                return false;
+            }
+        }
+        return true;
     }
 
     /** The nearest hostile mob or player in the arc the mount can reach and in line of sight; none while nothing qualifies. */
     private LivingEntity findTarget(ServerLevel level, CameraSpec spec) {
         Vec3 eye = lens();
         float mount = mountYaw();
-        return level.getEntitiesOfClass(LivingEntity.class, new AABB(eye, eye).inflate(RANGE), e -> interesting(e)
-                        && Math.abs(Mth.wrapDegrees((float) Math.toDegrees(Math.atan2(-(e.getX() - eye.x), e.getZ() - eye.z)) - mount)) <= spec.yawRange()
-                        && canSee(level, e)).stream()
-                .min(Comparator.comparingDouble(e -> e.distanceToSqr(eye))).orElse(null);
+        Ground ground = Ground.of(level);
+        return ground.areas(new AABB(eye, eye).inflate(RANGE)).stream()
+                .flatMap(area -> level.getEntitiesOfClass(LivingEntity.class, area, e -> {
+                    Vec3 at = ground.seen(eye, e.position());
+                    return interesting(e)
+                            && Math.abs(Mth.wrapDegrees((float) Math.toDegrees(Math.atan2(-(at.x - eye.x), at.z - eye.z)) - mount)) <= spec.yawRange()
+                            && canSee(level, e);
+                }).stream())
+                .min(Comparator.comparingDouble(e -> ground.distanceSq(eye, e.position()))).orElse(null);
     }
 
     private static boolean interesting(LivingEntity e) {

@@ -1,5 +1,7 @@
 package com.wf.wflib.grenade.api;
 
+import com.wf.wflib.core.api.Turn;
+import com.wf.wflib.core.api.Ground;
 import com.wf.wflib.armor.ArmorSystem;
 import com.wf.wflib.armor.api.shield.Shields;
 import com.wf.wflib.round.api.RoundDamageSource;
@@ -76,6 +78,18 @@ public final class FragRays {
         Quaternionf turn = new Quaternionf().rotationXYZ(random.nextFloat() * 6.2832f, random.nextFloat() * 6.2832f,
                 random.nextFloat() * 6.2832f);
         Vec3[] dirs = directions(rays, turn);
+        int victims = 0;
+        int hits = 0;
+        for (Turn side : Ground.of(level).within(pos.x, pos.z, range)) {
+            Result r = burst(level, side.point(pos), dirs, range, perHit, decay, attacker, direct, faction);
+            victims += r.victims();
+            hits += r.hits();
+        }
+        return new Result(victims, hits);
+    }
+
+    private static Result burst(Level level, Vec3 pos, Vec3[] dirs, double range, float perHit, double decay,
+                                @Nullable Entity attacker, @Nullable Entity direct, @Nullable UUID faction) {
         int victims = 0;
         int hits = 0;
         for (Entity victim : level.getEntities(direct, new AABB(pos, pos).inflate(range),

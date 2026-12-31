@@ -1,5 +1,7 @@
 package com.wf.wflib.world;
 
+import com.wf.wflib.map.api.client.MapShape;
+import com.wf.wflib.map.api.client.MapPoint;
 import com.golem.spacecore.planet.world.PlanetGeometry;
 import com.golem.spacecore.planet.world.PlanetSettings;
 
@@ -41,6 +43,42 @@ class PlanetGroundTest {
         Vec3 a = onFace(2, 100, 200), b = onFace(2, 39_000, 12_345);
         assertSame(Turn.NONE, GROUND.view(a.x, a.z, b.x, b.z));
         assertEquals(a.distanceTo(b), GROUND.distance(a, b), 1e-9);
+    }
+
+    @Test
+    void whatSpreadsReachesEveryFaceWithinReach() {
+        for (int face = 0; face < 6; face++) {
+            assertEquals(List.of(Turn.NONE), GROUND.within(onFace(face, 9_000, 9_000).x, onFace(face, 9_000, 9_000).z, 400));
+            Vec3 at = onFace(face, 12, FACE - 20);
+            List<Turn> turns = GROUND.within(at.x, at.z, 60);
+            assertEquals(3, turns.size(), "face " + face);
+            assertSame(Turn.NONE, turns.getFirst());
+            for (Vec3 straight : List.of(at.add(-40, 0, -5), at.add(5, 0, 45))) {
+                Vec3 real = GROUND.real(at, straight);
+                double nearest = turns.stream().mapToDouble(t -> t.point(at).distanceTo(real)).min().orElseThrow();
+                assertEquals(at.distanceTo(straight), nearest, 1e-6, "face " + face);
+            }
+        }
+    }
+
+    @Test
+    void aMapPathIsCutAtTheEdge() {
+        for (int face = 0; face < 6; face++) {
+            Vec3 a = onFace(face, 9_000, FACE - 900);
+            Vec3 b = onFace(face, 9_000, FACE - 300);
+            Vec3 c = GROUND.real(b, b.add(40, 0, 700));
+            List<List<MapPoint>> pieces = MapShape.pieces(GROUND,
+                    List.of(new MapPoint(a.x, a.z), new MapPoint(b.x, b.z), new MapPoint(c.x, c.z)));
+            assertEquals(List.of(3, 2), pieces.stream().map(List::size).toList(), "face " + face);
+            double length = 0;
+            for (List<MapPoint> piece : pieces) {
+                for (int i = 1; i < piece.size(); i++) {
+                    length += Math.hypot(piece.get(i).x() - piece.get(i - 1).x(), piece.get(i).z() - piece.get(i - 1).z());
+                }
+            }
+            assertEquals(600 + Math.hypot(40, 700), length, 0.01, "face " + face);
+            assertEquals(new MapPoint(c.x, c.z), pieces.getLast().getLast());
+        }
     }
 
     @Test

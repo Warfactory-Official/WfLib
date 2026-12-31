@@ -1,5 +1,6 @@
 package com.wf.wflib.drone.api;
 
+import com.wf.wflib.core.api.Ground;
 import com.wf.wflib.core.api.EdgeCrosser;
 import com.wf.wflib.core.api.Turn;
 import com.wf.wflib.recon.api.ReconOwners;
@@ -497,16 +498,21 @@ public class DroneEntity extends Entity implements OBBEntity, InterceptTarget, C
     /** Push out of any drone this one ended the tick inside of. */
     private void resolveContacts() {
         AABB box = this.getBoundingBox();
-        List<DroneEntity> touching = this.level().getEntitiesOfClass(DroneEntity.class, box,
-                other -> other != this && other.isAlive()
-                        // Climbing off a pad through others' lanes: neither ever gives way.
-                        && (this.orders.lane() == 0 || other.orders.lane() == 0));
+        Ground ground = Ground.of(this.level());
+        List<DroneEntity> touching = new ArrayList<>();
+        for (AABB area : ground.areas(box)) {
+            touching.addAll(this.level().getEntitiesOfClass(DroneEntity.class, area,
+                    other -> other != this && other.isAlive()
+                            // Climbing off a pad through others' lanes: neither ever gives way.
+                            && (this.orders.lane() == 0 || other.orders.lane() == 0)));
+        }
         if (touching.isEmpty()) {
             return;
         }
         Vec3 escape = Vec3.ZERO;
         for (DroneEntity other : touching) {
-            escape = escape.add(Contacts.escape(box, other.getBoundingBox(), this.getId() < other.getId()));
+            AABB there = ground.view(this.getX(), this.getZ(), other.getX(), other.getZ()).box(other.getBoundingBox());
+            escape = escape.add(Contacts.escape(box, there, this.getId() < other.getId()));
         }
         Vec3 step = Contacts.step(escape);
         if (step.lengthSqr() < 1.0E-12) {

@@ -218,6 +218,7 @@ public class EntityProcessorCross implements IEntityProcessor {
     }
 
     /** Entity-damage reach = 2x size, after any range mutator. */
+    @Override
     public float blastRadius(ExplosionAEF explosion, float size) {
         float radius = size * 2.0F;
         return range != null ? range.mutateRange(explosion, radius) : radius;

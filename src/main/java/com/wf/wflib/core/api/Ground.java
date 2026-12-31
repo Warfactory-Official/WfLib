@@ -40,6 +40,11 @@ public interface Ground {
         public List<AABB> areas(AABB box) {
             return List.of(box);
         }
+
+        @Override
+        public List<Turn> within(double x, double z, double reach) {
+            return List.of(Turn.NONE);
+        }
     };
 
     static Ground of(Level level) {
@@ -63,6 +68,12 @@ public interface Ground {
 
     /** Where in the level the ground under {@code box} is, the box being in the coordinates of its own centre. */
     List<AABB> areas(AABB box);
+
+    /**
+     * Into the coordinates of each face with ground within {@code reach}, its own first: something that spreads from
+     * (x, z) acts on every one of them from where it is seen there.
+     */
+    List<Turn> within(double x, double z, double reach);
 
     /** One face's stretch of a line, in level positions. */
     record Leg(Vec3 from, Vec3 to) {
@@ -121,8 +132,10 @@ public interface Ground {
         return dx * dx + dz * dz;
     }
 
-    /** Set once, by the mod that brings planets. */
-    static void install(Function<Level, Ground> grounds) {
+    /** By the mod that brings planets. @return the one replaced */
+    static Function<Level, Ground> install(Function<Level, Ground> grounds) {
+        Function<Level, Ground> was = Grounds.provider;
         Grounds.provider = grounds;
+        return was;
     }
 }

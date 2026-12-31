@@ -2,7 +2,9 @@ package com.wf.wflib.explosion.api;
 
 import com.wf.wflib.damage.api.WFDamage;
 import com.wf.wflib.damage.api.WFDamageTypes;
+import com.wf.wflib.core.api.Ground;
 import com.wf.wflib.core.api.HitRouter;
+import com.wf.wflib.core.api.Turn;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
@@ -26,6 +28,12 @@ public final class ExplosionNukeGeneric {
     }
 
     public static void dealDamage(Level world, double x, double y, double z, double radius, float maxDamage) {
+        for (Turn turn : Ground.of(world).within(x, z, radius)) {
+            dealSeen(world, turn.x(x, z), y, turn.z(x, z), radius, maxDamage);
+        }
+    }
+
+    private static void dealSeen(Level world, double x, double y, double z, double radius, float maxDamage) {
         AABB box = new AABB(x, y, z, x, y, z).inflate(radius);
         DamageSource source = world.damageSources().source(WFDamageTypes.EXPLOSIVE);
 

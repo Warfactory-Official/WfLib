@@ -1,5 +1,6 @@
 package com.wf.wflib.explosion.api;
 
+import com.wf.wflib.core.api.Turn;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.phys.AABB;
@@ -28,6 +29,22 @@ public class EntityProcessorCone extends EntityProcessorCross {
         double halfAngle = Math.toRadians(Mth.clamp(halfAngleDeg, 1.0F, 89.0F));
         this.cosHalfAngle = Math.cos(halfAngle);
         this.sinHalfAngle = Math.sin(halfAngle);
+    }
+
+    private EntityProcessorCone(EntityProcessorCone of, Vec3 axis) {
+        super(of.nodeDist);
+        this.axis = axis;
+        this.cosHalfAngle = of.cosHalfAngle;
+        this.sinHalfAngle = of.sinHalfAngle;
+        this.range = of.range;
+        this.damage = of.damage;
+        this.knockbackMult = of.knockbackMult;
+        this.allowSelfDamage = of.allowSelfDamage;
+    }
+
+    @Override
+    public IEntityProcessor turned(Turn turn) {
+        return new EntityProcessorCone(this, turn.direction(this.axis));
     }
 
     /**

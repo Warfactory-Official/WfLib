@@ -1,5 +1,7 @@
 package com.wf.wflib.explosion.api;
 
+import com.wf.wflib.core.api.Turn;
+import com.wf.wflib.core.api.Ground;
 import com.wf.wflib.explosion.standard.*;
 import com.wf.wflib.compat.api.WarforgeCompat;
 import com.wf.wflib.explosion.debug.ExplosionTrace;
@@ -116,6 +118,22 @@ public class ExplosionAEF {
         }
     }
 
+    /** Entity stages on another face, from where the blast is seen there. */
+    private void beyond(Turn turn) {
+        ExplosionAEF seen = new ExplosionAEF(level, turn.x(posX, posZ), posY, turn.z(posX, posZ), size, exploder);
+        seen.igniterFaction = igniterFaction;
+        seen.payload = payload();
+        seen.jetAxis = jetAxis == null ? null : turn.direction(jetAxis);
+        seen.entityProcessor = entityProcessor.turned(turn);
+        RUNNING.set(seen);
+        try {
+            playerProcessor.process(seen, level, seen.posX, seen.posY, seen.posZ,
+                    seen.entityProcessor.process(seen, level, seen.posX, seen.posY, seen.posZ, size));
+        } finally {
+            RUNNING.set(this);
+        }
+    }
+
     private void run() {
         if (level instanceof ServerLevel serverLevel) {
             SeismicEvents.report(serverLevel, posX, posY, posZ, size);
@@ -153,6 +171,13 @@ public class ExplosionAEF {
         // 3 + 4: entity damage, now against the already-breached level.
         if (processEntities) affectedPlayers = entityProcessor.process(this, level, posX, posY, posZ, size);
         if (processEntities) playerProcessor.process(this, level, posX, posY, posZ, affectedPlayers);
+        if (processEntities) {
+            for (Turn turn : Ground.of(level).within(posX, posZ, entityProcessor.blastRadius(this, size) + 1.0)) {
+                if (!turn.isNone()) {
+                    beyond(turn);
+                }
+            }
+        }
 
         if (processBlocks) compat.getToBlow().addAll(affectedBlocks);
 

@@ -1,5 +1,8 @@
 package com.wf.wflib.mine;
 
+import java.util.ArrayList;
+import com.wf.wflib.core.api.Turn;
+import com.wf.wflib.core.api.Ground;
 import com.wf.wflib.explosion.api.BlastPayload;
 import com.wf.wflib.explosion.api.ExplosionAEF;
 import com.wf.wflib.explosion.api.BlockAllocatorShapedCharge;
@@ -161,8 +164,10 @@ public final class MineWarheads {
         if (level.isClientSide) {
             return;
         }
-        for (Entity victim : exposed(level, pos, BLAST_RADIUS)) {
-            double falloff = falloff(victim, pos, BLAST_RADIUS);
+        for (Exposed s : exposed(level, pos, BLAST_RADIUS)) {
+            Entity victim = s.victim();
+            Vec3 at = s.turn().point(pos);
+            double falloff = falloff(victim, at, BLAST_RADIUS);
             hurt(level, source, victim, (float) (BLAST_PEAK * falloff));
             victim.addDeltaMovement(new Vec3(0.0, BLAST_LIFT * falloff, 0.0));
         }
@@ -179,14 +184,16 @@ public final class MineWarheads {
         // Solid angle of a band +/-e either side of the horizontal, out of the whole sphere: 4*pi*sin(e).
         double band = Math.toRadians(FRAG_BAND_DEG);
         double solidAngle = 4.0 * Math.PI * Math.sin(band);
-        for (Entity victim : exposed(level, pos, FRAG_RANGE)) {
+        for (Exposed s : exposed(level, pos, FRAG_RANGE)) {
+            Entity victim = s.victim();
+            Vec3 at = s.turn().point(pos);
             // Outside the band entirely: standing on the mine, or standing on the roof above it.
-            if (!inBand(pos, victim, band)) {
+            if (!inBand(at, victim, band)) {
                 continue;
             }
             double distanceSq = victim.getBoundingBox()
                     .getCenter()
-                    .distanceToSqr(pos);
+                    .distanceToSqr(at);
             float damage = (float) (expectedHits(fragments, solidAngle, distanceSq, silhouette(victim))
                     * FRAG_PER_FRAGMENT);
             hurt(level, source, victim, damage);
@@ -207,17 +214,19 @@ public final class MineWarheads {
         Vec3 axis = source.angle();
         double half = Math.toRadians(Math.max(1.0f, source.blastHalfAngleDeg()));
         double solidAngle = 2.0 * Math.PI * (1.0 - Math.cos(half));
-        for (Entity victim : exposed(level, pos, DIRECTIONAL_RANGE)) {
-            Vec3 to = victim.getBoundingBox().getCenter().subtract(pos);
+        for (Exposed s : exposed(level, pos, DIRECTIONAL_RANGE)) {
+            Entity victim = s.victim();
+            Vec3 at = s.turn().point(pos);
+            Vec3 to = victim.getBoundingBox().getCenter().subtract(at);
             double distanceSq = to.lengthSqr();
             if (distanceSq < 1.0E-6) {
                 continue;
             }
-            if (inCone(pos, victim, axis, half)) {
+            if (inCone(at, victim, s.turn().direction(axis), half)) {
                 hurt(level, source, victim, (float) (expectedHits(fragments, solidAngle, distanceSq,
                         silhouette(victim)) * DIRECTIONAL_PER_FRAGMENT));
             } else if (distanceSq <= BACKBLAST_RADIUS * BACKBLAST_RADIUS) {
-                hurt(level, source, victim, (float) (BACKBLAST_PEAK * falloff(victim, pos, BACKBLAST_RADIUS)));
+                hurt(level, source, victim, (float) (BACKBLAST_PEAK * falloff(victim, at, BACKBLAST_RADIUS)));
             }
         }
         ExplosionSmallCreator.composeEffect(level, pos.x, pos.y, pos.z, 2, 1.0f, 0.5f);
@@ -238,9 +247,11 @@ public final class MineWarheads {
                 .explode();
 
         double half = Math.toRadians(Math.max(1.0f, source.blastHalfAngleDeg()));
-        for (Entity victim : exposed(level, pos, HEAT_JET_RANGE)) {
+        for (Exposed s : exposed(level, pos, HEAT_JET_RANGE)) {
+            Entity victim = s.victim();
+            Vec3 at = s.turn().point(pos);
             // The jet does not fall off across a target's own depth: it either reaches you or it does not.
-            if (inCone(pos, victim, axis, half)) {
+            if (inCone(at, victim, s.turn().direction(axis), half)) {
                 hurt(level, source, victim, HEAT_PEAK);
             }
         }
@@ -254,19 +265,23 @@ public final class MineWarheads {
             return;
         }
         boolean underwater = !level.getFluidState(BlockPos.containing(pos)).isEmpty();
-        List<Entity> candidates = level.getEntities((Entity) null,
-                new AABB(pos, pos).inflate(NAVAL_RADIUS), Entity::isAlive);
+        Ground ground = Ground.of(level);
+        List<Entity> candidates = new ArrayList<>();
+        for (AABB area : ground.areas(new AABB(pos, pos).inflate(NAVAL_RADIUS))) {
+            candidates.addAll(level.getEntities((Entity) null, area, Entity::isAlive));
+        }
         for (Entity victim : candidates) {
+            Vec3 at = ground.seen(victim.position(), pos);
             if (victim.ignoreExplosion(null)) {
                 continue;
             }
-            double distance = Math.sqrt(victim.distanceToSqr(pos));
+            double distance = Math.sqrt(victim.distanceToSqr(at));
             if (distance > NAVAL_RADIUS) {
                 continue;
             }
             // Sharing the water is what makes the shock reach you; anything else has to be in the open.
             boolean wet = underwater && victim.isInWater();
-            if (!wet && !clearPath(level, pos, victim.getEyePosition())) {
+            if (!wet && !clearPath(level, at, victim.getEyePosition())) {
                 continue;
             }
             float share = wet ? 1.0f : NAVAL_IN_AIR;
@@ -390,13 +405,22 @@ public final class MineWarheads {
     }
 
     /** Everything within {@code radius} that the charge can actually see. */
-    private static List<Entity> exposed(Level level, Vec3 pos, double radius) {
-        List<Entity> candidates = level.getEntities((Entity) null,
-                new AABB(pos, pos).inflate(radius), Entity::isAlive);
-        candidates.removeIf(victim -> victim.ignoreExplosion(null)
-                || victim.distanceToSqr(pos) > radius * radius
-                || !clearPath(level, pos, victim.getEyePosition()));
-        return candidates;
+    private static List<Exposed> exposed(Level level, Vec3 pos, double radius) {
+        List<Exposed> out = new ArrayList<>();
+        for (Turn turn : Ground.of(level).within(pos.x, pos.z, radius)) {
+            Vec3 at = turn.point(pos);
+            for (Entity victim : level.getEntities((Entity) null, new AABB(at, at).inflate(radius), Entity::isAlive)) {
+                if (!victim.ignoreExplosion(null) && victim.distanceToSqr(at) <= radius * radius
+                        && clearPath(level, at, victim.getEyePosition())) {
+                    out.add(new Exposed(victim, turn));
+                }
+            }
+        }
+        return out;
+    }
+
+    /** @param turn into the victim's coordinates */
+    private record Exposed(Entity victim, Turn turn) {
     }
 
     /** Linear falloff from the charge out to {@code radius}, 1 at the centre and 0 at the edge. */

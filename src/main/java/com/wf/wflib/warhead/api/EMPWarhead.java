@@ -1,5 +1,6 @@
 package com.wf.wflib.warhead.api;
 
+import com.wf.wflib.core.api.Ground;
 import com.wf.wflib.compat.api.ClaimPolicy;
 import com.wf.wflib.explosion.api.ExplosionAEF;
 import com.wf.wflib.explosion.api.BlockAllocatorBlockEntities;
@@ -46,9 +47,12 @@ public final class EMPWarhead {
         emp.explode();
 
         EMPCreator.compose(level, pos.x, pos.y, pos.z, radius);
-        for (Entity e : level.getEntities((Entity) null, new AABB(pos, pos).inflate(radius),
-                e -> !(e instanceof Player) && e.position().distanceToSqr(pos) <= radius * radius)) {
-            Datalink.jam(e, ReconConfig.get().empTicks());
+        Ground ground = Ground.of(level);
+        for (AABB area : ground.areas(new AABB(pos, pos).inflate(radius))) {
+            for (Entity e : level.getEntities((Entity) null, area,
+                    e -> !(e instanceof Player) && ground.distanceSq(pos, e.position()) <= radius * radius)) {
+                Datalink.jam(e, ReconConfig.get().empTicks());
+            }
         }
     }
 }

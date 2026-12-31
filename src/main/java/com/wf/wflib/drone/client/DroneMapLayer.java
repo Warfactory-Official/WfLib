@@ -1,5 +1,6 @@
 package com.wf.wflib.drone.client;
 
+import com.wf.wflib.core.api.Ground;
 import com.wf.gemrender.ui.Canvas;
 import com.wf.wflib.core.api.WFLib;
 import com.wf.wflib.drone.api.DroneTask;
@@ -79,8 +80,10 @@ final class DroneMapLayer implements MapTool {
             path.add(new MapPoint(p.x, p.z));
         }
         int y = (int) points.getFirst().y;
-        shapes.add(new MapShape.Line(path, y, queue ? 1.5f : 2.0f, MapStyle.fill(colour, 0.85f),
-                MapShape.Look.of(GROUP, 32).title(name)));
+        for (List<MapPoint> piece : MapShape.pieces(Ground.of(Minecraft.getInstance().level), path)) {
+            shapes.add(new MapShape.Line(piece, y, queue ? 1.5f : 2.0f, MapStyle.fill(colour, 0.85f),
+                    MapShape.Look.of(GROUP, 32).title(name)));
+        }
         for (int i = 1; i < points.size(); i++) {
             Vec3 p = points.get(i);
             String label = (queue ? "Q" : "") + i;
@@ -101,12 +104,15 @@ final class DroneMapLayer implements MapTool {
         if (view.dimension() != Minecraft.getInstance().level.dimension()) {
             return;
         }
+        Ground ground = Ground.of(Minecraft.getInstance().level);
         for (Route route : ROUTES) {
             for (int i = 1; i < route.points().size(); i++) {
                 Vec3 a = route.points().get(i - 1);
                 Vec3 b = route.points().get(i);
-                leg(canvas, (float) view.toScreenX(a.x), (float) view.toScreenY(a.z), (float) view.toScreenX(b.x),
-                        (float) view.toScreenY(b.z), route.colour());
+                for (Ground.Leg leg : ground.legs(a, ground.seen(a, b))) {
+                    leg(canvas, (float) view.toScreenX(leg.from().x), (float) view.toScreenY(leg.from().z),
+                            (float) view.toScreenX(leg.to().x), (float) view.toScreenY(leg.to().z), route.colour());
+                }
             }
         }
     }

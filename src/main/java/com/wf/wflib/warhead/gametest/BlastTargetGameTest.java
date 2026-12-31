@@ -1,5 +1,11 @@
 package com.wf.wflib.warhead.gametest;
 
+import java.util.function.Function;
+import java.util.List;
+import net.minecraft.world.phys.AABB;
+import com.wf.wflib.grenade.api.FragRays;
+import com.wf.wflib.core.api.Turn;
+import com.wf.wflib.core.api.Ground;
 import com.wf.wflib.core.api.WFLib;
 import com.wf.wflib.explosion.api.BlastPayload;
 import com.wf.wflib.explosion.api.BlastTarget;
@@ -165,6 +171,66 @@ public class BlastTargetGameTest {
         helper.assertTrue(onAxis.explosion.jetAxis() != null && onAxis.explosion.jetAxis().distanceTo(X) < 1e-9,
                 "jet axis " + onAxis.explosion.jetAxis());
         helper.assertTrue(beside.calls == 0, "target behind the charge was resolved " + beside.calls);
+        helper.succeed();
+    }
+
+    /** {@code there} seen through {@code turn} from round {@code at}; flat elsewhere. */
+    private record Folded(Vec3 at, Turn turn) implements Ground {
+        @Override
+        public Turn view(double fromX, double fromZ, double x, double z) {
+            return Turn.NONE;
+        }
+
+        @Override
+        public Turn leaving(double fromX, double fromZ, double x, double z) {
+            return Turn.NONE;
+        }
+
+        @Override
+        public double edge(double fromX, double fromZ, double x, double z) {
+            return 1.0;
+        }
+
+        @Override
+        public Vec3 travel(double fromX, double y, double fromZ, double dx, double dz) {
+            return FLAT.travel(fromX, y, fromZ, dx, dz);
+        }
+
+        @Override
+        public List<AABB> areas(AABB box) {
+            return List.of(box);
+        }
+
+        @Override
+        public List<Turn> within(double x, double z, double reach) {
+            return Math.hypot(x - at.x, z - at.z) < 1.0 ? List.of(Turn.NONE, turn) : List.of(Turn.NONE);
+        }
+    }
+
+    @GameTest(templateNamespace = WFLib.MODID, template = TEMPLATE, batch = BATCH)
+    public static void aBlastReachesOverAnEdgeFromWhereItIsSeen(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        Vec3 c = centre(helper);
+        TargetCow onAxis = place(helper, new TargetCow(level), c.add(4.0, 0.0, 0.0));
+        TargetCow behind = place(helper, new TargetCow(level), c.add(-3.0, 0.0, 3.5));
+        Cow plain = place(helper, EntityType.COW.create(level), c.add(0.0, 0.0, -3.0));
+        onAxis.setDeltaMovement(Vec3.ZERO);
+        Vec3 at = c.add(0.0, 0.0, 300.0);
+        Turn turn = new Turn(0, -1, 1, 0, c.x + at.z, c.z - at.x);
+        Function<Level, Ground> was = Ground.install(l -> l == level ? new Folded(at, turn) : Ground.FLAT);
+        try {
+            new ExplosionAEF(level, at.x, at.y, at.z, SIZE).makeShapedCharge(new Vec3(0.0, 0.0, -1.0), 22f, 4f)
+                    .setBlockAllocator(null).explode();
+            FragRays.burst(level, at, 400, 8.0, 2.0f, 6.0, null, null, level.random);
+        } finally {
+            Ground.install(was);
+        }
+        helper.assertTrue(onAxis.calls == 1, "target on the jet, calls " + onAxis.calls);
+        helper.assertTrue(onAxis.centre.distanceTo(c) < 1e-6, "centre " + onAxis.centre + ", not " + c);
+        helper.assertTrue(onAxis.explosion.jetAxis().distanceTo(X) < 1e-6, "jet " + onAxis.explosion.jetAxis());
+        helper.assertTrue(onAxis.getDeltaMovement().x > 0.05, "pushed " + onAxis.getDeltaMovement());
+        helper.assertTrue(behind.calls == 0, "target behind the charge, calls " + behind.calls);
+        helper.assertTrue(plain.getHealth() < plain.getMaxHealth(), "fragments missed over the edge");
         helper.succeed();
     }
 

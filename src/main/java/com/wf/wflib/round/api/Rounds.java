@@ -1718,9 +1718,12 @@ public final class Rounds implements SimKind<RoundBatch> {
                                        Vec3 at, Vec3 v, Predicate<Entity> canHit) {
         double proximity = preset.proximityRadius();
         if (proximity > 0.0) {
-            for (Entity e : level.getEntities((Entity) null, new AABB(at, at).inflate(proximity), canHit)) {
-                if (e.distanceToSqr(at) <= proximity * proximity) {
-                    return true;
+            Ground ground = Ground.of(level);
+            for (AABB area : ground.areas(new AABB(at, at).inflate(proximity))) {
+                for (Entity e : level.getEntities((Entity) null, area, canHit)) {
+                    if (ground.distanceSq(at, e.position()) <= proximity * proximity) {
+                        return true;
+                    }
                 }
             }
         }

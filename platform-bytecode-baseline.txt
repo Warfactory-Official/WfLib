@@ -2712,6 +2712,7 @@ com.wf.wflib.map.api.Marker -> net.minecraft.network.RegistryFriendlyByteBuf
 com.wf.wflib.map.api.MarkerData -> net.minecraft.nbt.CompoundTag#<init>
 com.wf.wflib.map.api.MarkerData -> net.minecraft.nbt.ListTag#<init>
 com.wf.wflib.map.api.MarkerData -> net.minecraft.server.level.ServerLevel#getDataStorage
+com.wf.wflib.map.api.client.MapShape -> net.minecraft.world.phys.Vec3#<init>
 com.wf.wflib.map.api.client.MarkerClient -> net.minecraft.resources.ResourceKey#location
 com.wf.wflib.map.api.client.MarkerClient -> net.neoforged.fml.common.EventBusSubscriber
 com.wf.wflib.map.api.client.MarkerClient -> net.neoforged.neoforge.network.PacketDistributor#sendToServer

@@ -55,6 +55,11 @@ public class EdgeRecordGameTest {
         public List<AABB> areas(AABB box) {
             return List.of(box);
         }
+
+        @Override
+        public List<Turn> within(double x, double z, double reach) {
+            return List.of(Turn.NONE);
+        }
     }
 
     @GameTest(templateNamespace = WFLib.MODID, template = "empty", timeoutTicks = 20)
