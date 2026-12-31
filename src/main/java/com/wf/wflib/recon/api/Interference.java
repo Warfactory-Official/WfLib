@@ -3,9 +3,11 @@ package com.wf.wflib.recon.api;
 import com.wf.wflib.sim.api.WorldInbox;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -32,11 +34,24 @@ public final class Interference implements TargetSource {
      * @param factor multiplier on the band's signature
      * @param until game time it lapses
      * @param heat thermal signature of the centre contact; 0 = none
+     * @param aim unit axis of a cone from {@code at}; null = sphere
+     * @param cosHalfAngle of the cone
+     * @param emitter {@link SourceIds} id of what radiates it, never hidden by it; 0 = none
      */
-    public record Area(Band band, Scope scope, Vec3 at, double radius, float factor, long until, float heat) {
+    public record Area(Band band, Scope scope, Vec3 at, double radius, float factor, long until, float heat,
+                       @Nullable Vec3 aim, double cosHalfAngle, long emitter) {
+
+        public Area(Band band, Scope scope, Vec3 at, double radius, float factor, long until, float heat) {
+            this(band, scope, at, radius, factor, until, heat, null, -1.0, 0L);
+        }
 
         boolean covers(double x, double y, double z) {
-            return this.at.distanceToSqr(x, y, z) <= this.radius * this.radius;
+            double sq = this.at.distanceToSqr(x, y, z);
+            if (sq > this.radius * this.radius) {
+                return false;
+            }
+            return this.aim == null || (x - this.at.x) * this.aim.x + (y - this.at.y) * this.aim.y
+                    + (z - this.at.z) * this.aim.z > this.cosHalfAngle * Math.sqrt(sq);
         }
     }
 
@@ -103,9 +118,13 @@ public final class Interference implements TargetSource {
 
     /** Product of every {@code band} TARGET area covering {@code at}. */
     public static float factorAt(ServerLevel level, Band band, Vec3 at) {
+        return factorAt(level, band, Scope.TARGET, at, 0L);
+    }
+
+    private static float factorAt(ServerLevel level, Band band, Scope scope, Vec3 at, long self) {
         float f = 1.0f;
         for (Area a : live(level)) {
-            if (a.band == band && a.scope == Scope.TARGET && a.covers(at.x, at.y, at.z)) {
+            if (a.band == band && a.scope == scope && (self == 0L || a.emitter != self) && a.covers(at.x, at.y, at.z)) {
                 f *= a.factor;
             }
         }
@@ -114,8 +133,21 @@ public final class Interference implements TargetSource {
 
     /** Fraction of a radar's normal range at which it sees something at {@code at} through jamming. */
     public static double radarReach(ServerLevel level, Vec3 at) {
-        float f = factorAt(level, Band.RADAR, at);
-        return f >= 1.0f ? 1.0 : Math.pow(Math.max(0.0f, f), 0.25);
+        return reach(factorAt(level, Band.RADAR, at));
+    }
+
+    /** {@link #radarReach(ServerLevel, Vec3)} of {@code target}, its own jamming excepted. */
+    public static double radarReach(ServerLevel level, Entity target) {
+        return reach(factorAt(level, Band.RADAR, Scope.TARGET, target.position(), SourceIds.of(target)));
+    }
+
+    /** Fraction of its normal range left to a radar standing at {@code at}: SENSOR areas. */
+    public static double radarSight(ServerLevel level, Vec3 at) {
+        return reach(factorAt(level, Band.RADAR, Scope.SENSOR, at, 0L));
+    }
+
+    private static double reach(float factor) {
+        return factor >= 1.0f ? 1.0 : Math.pow(Math.max(0.0f, factor), 0.25);
     }
 
     /** {@code snapshot} plus every area that reaches it; heat contacts are never their own glare. */
@@ -125,7 +157,8 @@ public final class Interference implements TargetSource {
         }
         List<Countermeasure> extra = null;
         for (Area a : areas) {
-            if (a.scope == Scope.SENSOR || a.covers(snapshot.x(), snapshot.y(), snapshot.z())) {
+            if (a.scope == Scope.SENSOR || (a.emitter == 0L || a.emitter != snapshot.sourceId())
+                    && a.covers(snapshot.x(), snapshot.y(), snapshot.z())) {
                 if (extra == null) {
                     extra = new ArrayList<>(2);
                 }
