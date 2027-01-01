@@ -53,6 +53,7 @@ public final class OrbitalDrop {
         SimMissile sm = new SimMissile();
         sm.id = UUID.randomUUID();
         course(ground, sm, aim, ux, uz);
+        sm.simOnly = true;
         sm.simY = OrbitalConfig.RELEASE_ALTITUDE;
         sm.speed = speed;
         sm.cruiseMode = MissileEntity.CruiseMode.HIGH_ALTITUDE;

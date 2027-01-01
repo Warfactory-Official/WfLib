@@ -3,6 +3,7 @@ package com.wf.wflib.mixin.world.client.journeymap;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 
+import com.wf.wflib.platform.compat.JourneyMapDraw;
 import com.wf.wflib.world.WorldSystem;
 import com.wf.wflib.world.reveal.client.journeymap.JourneyMapReveal;
 import com.wf.wflib.world.reveal.client.journeymap.JourneyMapUnderlay;
@@ -10,13 +11,11 @@ import com.wf.wflib.world.reveal.client.journeymap.JourneyMapUnderlay;
 import journeymap.client.model.map.MapState;
 import journeymap.client.model.map.MapType;
 import journeymap.client.model.region.RegionCoord;
-import journeymap.client.render.draw.DrawUtil;
 import journeymap.client.render.map.MapRenderer;
 import journeymap.client.render.map.RegionTile;
 import journeymap.client.render.map.TileGrid;
 
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.core.BlockPos;
 
@@ -26,6 +25,7 @@ import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Coerce;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
@@ -68,7 +68,7 @@ public abstract class MixinMapRendererReveal {
     @Inject(method = "render", at = @At(value = "INVOKE",
             target = "Ljourneymap/client/render/map/TileGrid;sortedValues(Ljava/lang/Object;)Ljava/util/List;"),
             remap = false)
-    private void wflib$underlay(GuiGraphics graphics, MultiBufferSource.BufferSource buffers, double offsetX,
+    private void wflib$underlay(@Coerce Object graphics, MultiBufferSource.BufferSource buffers, double offsetX,
             double offsetZ, float alpha, boolean showGrid, CallbackInfo ci) {
         RegionCoord centre = centerRegion;
         if (!WorldSystem.active() || centre == null || zoom >= JourneyMapUnderlay.REGIONS_FROM) {
@@ -86,8 +86,8 @@ public abstract class MixinMapRendererReveal {
         }
         var window = Minecraft.getInstance().getWindow();
         MapType type = state.getMapType();
-        JourneyMapUnderlay.draw((buffer, left, top, width, height, u0, v0, u1, v1) -> DrawUtil.drawQuad(graphics, buffer,
-                0xFFFFFF, alpha, left, top, width, height, u0, v0, u1, v1, 0.0, false), buffers,
+        JourneyMapUnderlay.draw((buffer, left, top, width, height, u0, v0, u1, v1) -> JourneyMapDraw.quad(graphics, buffer,
+                alpha, left, top, width, height, u0, v0, u1, v1), buffers,
                 x - (double) centre.regionX * zoom, z - (double) centre.regionZ * zoom, zoom, window.getScreenWidth(),
                 window.getScreenHeight(), type, live);
     }

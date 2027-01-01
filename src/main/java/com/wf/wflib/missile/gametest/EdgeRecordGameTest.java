@@ -1,8 +1,11 @@
 package com.wf.wflib.missile.gametest;
 
+import com.wf.wflib.platform.world.Levels;
+import net.minecraft.world.entity.decoration.ArmorStand;
 import com.wf.wflib.core.api.Ground;
 import com.wf.wflib.core.api.Turn;
 import com.wf.wflib.core.api.WFLib;
+import com.wf.wflib.missile.api.MissileChunkLoader;
 import com.wf.wflib.missile.api.MissileEntity;
 import com.wf.wflib.missile.api.MissileModels;
 import com.wf.wflib.missile.api.MissilePreset;
@@ -11,6 +14,9 @@ import com.wf.wflib.missile.api.SimMissileManager;
 import com.wf.wflib.platform.ids.Ids;
 import com.wf.wflib.sim.api.SimTier;
 import com.wf.wflib.warhead.api.Warheads;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.util.Mth;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.world.phys.AABB;
@@ -60,6 +66,21 @@ public class EdgeRecordGameTest {
         public List<Turn> within(double x, double z, double reach) {
             return List.of(Turn.NONE);
         }
+    }
+
+    /** Past an edge a flying body is in the straight-on chunks until it is moved: they are held ahead of it too. */
+    @GameTest(templateNamespace = WFLib.MODID, template = "empty", timeoutTicks = 100)
+    public static void theChunksStraightOnPastAnEdgeAreHeldAhead(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        Vec3 pos = new Vec3(-9000.5, 150.0, 9000.5);
+        Ground ground = new Folded(pos.x + 8.0, new Turn(0, -1, 1, 0, 0.0, FACE));
+        Entity flier = new ArmorStand(level, pos.x, pos.y, pos.z);
+        MissileChunkLoader loader = new MissileChunkLoader();
+        loader.update(ground, flier, level, pos, new Vec3(1.0, 0.0, 0.0), true);
+        boolean held = loader.holds(Levels.chunkKey(Mth.floor(pos.x + 56.0) >> 4, Mth.floor(pos.z) >> 4));
+        loader.releaseAll(flier, level);
+        helper.assertTrue(held, "the fan skipped the chunks past the edge");
+        helper.succeed();
     }
 
     @GameTest(templateNamespace = WFLib.MODID, template = "empty", timeoutTicks = 20)

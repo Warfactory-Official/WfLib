@@ -53,7 +53,7 @@ public final class SimMissileManager implements SimKind<SimMissile> {
     public static boolean onload(ServerLevel level, UUID id) {
         SimTier<SimMissile> tier = tier(level);
         SimMissile sm = tier.find(r -> r.id.equals(id) || r.swarmMembers.stream().anyMatch(m -> m.id.equals(id)));
-        if (sm == null) {
+        if (sm == null || sm.simOnly) {
             return false;
         }
         respawn(level, sm, sm.pos);
@@ -134,6 +134,10 @@ public final class SimMissileManager implements SimKind<SimMissile> {
             Vec3 prev = sm.prevPos == null ? sm.pos : sm.prevPos;
             if (sm.role == SimMissile.Role.NORMAL && sm.fuel <= 0) {
                 sm.fuel = 0;
+                if (sm.simOnly) {
+                    dead.add(sm);
+                    continue;
+                }
                 WFTelemetryService.record(sm.id, WFEventType.FUEL_OUT, now, sm.pos, true, "ballistic respawn");
                 respawn(level, sm, sm.pos);
                 dead.add(sm);
@@ -158,7 +162,7 @@ public final class SimMissileManager implements SimKind<SimMissile> {
                 dead.add(sm);
                 continue;
             }
-            if (MissileConfig.interceptMode() == MissileSimConfig.InterceptResolution.CHANCE_ROLL) {
+            if (target.simOnly || MissileConfig.interceptMode() == MissileSimConfig.InterceptResolution.CHANCE_ROLL) {
                 resolveByChance(level, sm, target, dead);
             } else {
                 resolveInWorld(level, sm, target, dead);
@@ -167,7 +171,7 @@ public final class SimMissileManager implements SimKind<SimMissile> {
 
         // 3) Terminal / listener respawns
         for (SimMissile sm : all) {
-            if (dead.contains(sm) || sm.role == SimMissile.Role.INTERCEPTOR) {
+            if (dead.contains(sm) || sm.simOnly || sm.role == SimMissile.Role.INTERCEPTOR) {
                 continue;
             }
             double near = MissileConfig.destinationRange();

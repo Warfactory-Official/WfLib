@@ -62,6 +62,9 @@ public final class MissileChunkLoader {
 
         for (int cx = minCX; cx <= maxCX; cx++) {
             for (int cz = minCZ; cz <= maxCZ; cz++) {
+                // Both: past an edge the body flies the straight-on chunks until it is moved, and they tick entities
+                // only once their neighbours are generated.
+                out.add(ChunkPos.asLong(cx, cz));
                 out.add(DetonationChunkGuard.chunkSeen(ground, pos, cx, cz));
             }
         }
@@ -91,7 +94,10 @@ public final class MissileChunkLoader {
     }
 
     public void update(Entity flier, ServerLevel level, Vec3 pos, Vec3 vel, boolean loadFan) {
-        Ground ground = Ground.of(level);
+        update(Ground.of(level), flier, level, pos, vel, loadFan);
+    }
+
+    public void update(Ground ground, Entity flier, ServerLevel level, Vec3 pos, Vec3 vel, boolean loadFan) {
         long ownChunk = flier.chunkPosition().toLong();
 
         LongOpenHashSet desiredTicking = new LongOpenHashSet();
@@ -131,6 +137,10 @@ public final class MissileChunkLoader {
 
         this.ticking = desiredTicking;
         this.nonTicking = desiredNonTicking;
+    }
+
+    public boolean holds(long chunk) {
+        return ticking.contains(chunk) || nonTicking.contains(chunk);
     }
 
     public void releaseAll(Entity flier, ServerLevel level) {

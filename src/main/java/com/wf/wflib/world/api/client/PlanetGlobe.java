@@ -1,8 +1,8 @@
 package com.wf.wflib.world.api.client;
 
+import com.wf.wflib.platform.gui.GuiPainter;
 import com.wf.wflib.world.api.PlanetShape;
 
-import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.world.level.biome.BiomeSource;
 import net.minecraft.world.level.levelgen.NoiseGeneratorSettings;
@@ -40,7 +40,7 @@ public interface PlanetGlobe extends AutoCloseable {
 
     void frame();
 
-    void draw(GuiGraphics g, int left, int top, int right, int bottom);
+    GuiPainter painter(int left, int top, int right, int bottom);
 
     void drag(double dx, double dy);
 

@@ -191,11 +191,17 @@ public final class RoadIndex {
         return types.get(link.type);
     }
 
-    /** Stations on ground / bridge / tunnel, indexed by {@link RoadProfile} modes. Resolves every link. */
+    /**
+     * Stations on ground / bridge / tunnel, indexed by {@link RoadProfile} modes. Only links already resolved:
+     * resolving the rest probes terrain for minutes on a planet.
+     */
     public long[] modeHistogram() {
         long[] counts = new long[3];
         for (int i = 0; i < links.size(); i++) {
-            LinkGeometry link = link(i);
+            if (!resolved[i].done) {
+                continue;
+            }
+            LinkGeometry link = links.get(i);
             for (int station = 0; station < link.stationCount(); station++) {
                 counts[link.mode(station)]++;
             }

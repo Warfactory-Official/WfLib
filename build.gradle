@@ -295,6 +295,7 @@ dependencies {
     // vanilla for performance, we find out immediately whether Lithium already patched it or, worse,
     // patched it a different way. Vanilla's PathTypeCache is exactly that kind of contested ground.
     localRuntime "maven.modrinth:lithium:${lithium_version}"
+    compileOnly("maven.modrinth:lithostitched:${lithostitched_version}") { transitive = false }
     localRuntime("maven.modrinth:lithostitched:${lithostitched_version}") { transitive = false }
     localRuntime("maven.modrinth:lithosphere:${lithosphere_version}") { transitive = false }
 

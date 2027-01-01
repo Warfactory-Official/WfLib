@@ -43,6 +43,8 @@ public final class Levels {
     private static final int HOLD_TICKS = 1200;
     private static final TicketType<ChunkPos> HOLD = TicketType.create("wflib_load",
             Comparator.comparingLong(ChunkPos::toLong), HOLD_TICKS);
+    private static final TicketType<ChunkPos> BRIEF = TicketType.create("wflib_brief",
+            Comparator.comparingLong(ChunkPos::toLong), 40);
 
     private Levels() {
     }
@@ -114,6 +116,15 @@ public final class Levels {
                 .thenComposeAsync(v -> level.getChunkSource().getChunkFuture(chunkX, chunkZ, ChunkStatus.FULL, true))
                 .thenApply(r -> (LevelChunk) r.orElseThrow(() -> new IllegalStateException(
                         "chunk " + chunkX + ", " + chunkZ + ": " + r.getError())));
+    }
+
+    /**
+     * Server thread. Forced-chunk level until 40 ticks after the last call; unlike a forced chunk, never loads on the
+     * calling thread.
+     */
+    public static void holdBriefly(ServerLevel level, long chunkKey) {
+        ChunkPos pos = new ChunkPos(chunkKey);
+        level.getChunkSource().addRegionTicket(BRIEF, pos, 2, pos);
     }
 
     /** Server: {@code count} bits of {@code item}, as when it is eaten. */

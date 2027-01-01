@@ -6,10 +6,10 @@ import com.golem.spacecore.client.design.DesignGlobe;
 
 import com.google.gson.JsonObject;
 
+import com.wf.wflib.platform.gui.GuiPainter;
 import com.wf.wflib.platform.ids.Ids;
 import com.wf.wflib.world.api.client.PlanetGlobe;
 
-import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.phys.Vec3;
 
@@ -52,8 +52,8 @@ final class SpaceCoreGlobe implements PlanetGlobe {
     }
 
     @Override
-    public void draw(GuiGraphics g, int left, int top, int right, int bottom) {
-        globe.draw(g, left, top, right, bottom);
+    public GuiPainter painter(int left, int top, int right, int bottom) {
+        return g -> globe.draw(g, left, top, right, bottom);
     }
 
     @Override
