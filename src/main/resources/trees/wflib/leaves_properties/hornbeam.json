@@ -1,0 +1,5 @@
+{
+  "block_registry_name": "wflib:dynamic_hornbeam_leaves",
+  "primitive_leaves": "wflib:hornbeam_leaves",
+  "smother": 4
+}

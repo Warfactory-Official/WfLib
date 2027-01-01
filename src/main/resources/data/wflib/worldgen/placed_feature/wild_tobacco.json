@@ -1,0 +1,25 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "wflib:system",
+      "system": "tobacco"
+    }
+  ],
+  "feature": "wflib:wild_tobacco",
+  "placement": [
+    {
+      "type": "minecraft:rarity_filter",
+      "chance": 48
+    },
+    {
+      "type": "minecraft:in_square"
+    },
+    {
+      "type": "minecraft:heightmap",
+      "heightmap": "MOTION_BLOCKING"
+    },
+    {
+      "type": "minecraft:biome"
+    }
+  ]
+}

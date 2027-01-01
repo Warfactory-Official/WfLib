@@ -1,0 +1,11 @@
+{
+  "values": [
+    "wflib:stripped_pine_log",
+    "wflib:stripped_larch_log",
+    "wflib:stripped_beech_log",
+    "wflib:stripped_maple_log",
+    "wflib:stripped_hornbeam_log",
+    "wflib:stripped_poplar_log",
+    "wflib:stripped_willow_log"
+  ]
+}

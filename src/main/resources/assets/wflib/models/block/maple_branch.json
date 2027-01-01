@@ -1,0 +1,7 @@
+{
+  "loader": "dynamictrees:branch",
+  "textures": {
+    "bark": "wflib:block/maple_log",
+    "rings": "wflib:block/maple_log_top"
+  }
+}

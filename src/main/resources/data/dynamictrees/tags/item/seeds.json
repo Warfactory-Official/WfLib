@@ -1,0 +1,32 @@
+{
+  "values": [
+    {
+      "id": "wflib:pine_seed",
+      "required": false
+    },
+    {
+      "id": "wflib:larch_seed",
+      "required": false
+    },
+    {
+      "id": "wflib:beech_seed",
+      "required": false
+    },
+    {
+      "id": "wflib:maple_seed",
+      "required": false
+    },
+    {
+      "id": "wflib:hornbeam_seed",
+      "required": false
+    },
+    {
+      "id": "wflib:poplar_seed",
+      "required": false
+    },
+    {
+      "id": "wflib:willow_seed",
+      "required": false
+    }
+  ]
+}

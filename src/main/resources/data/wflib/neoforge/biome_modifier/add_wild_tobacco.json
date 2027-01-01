@@ -1,0 +1,12 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "wflib:system",
+      "system": "tobacco"
+    }
+  ],
+  "type": "neoforge:add_features",
+  "biomes": "#wflib:has_feature/wild_tobacco",
+  "features": "wflib:wild_tobacco",
+  "step": "vegetal_decoration"
+}

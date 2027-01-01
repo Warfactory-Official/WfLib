@@ -1,0 +1,11 @@
+{
+  "values": [
+    "wflib:pine_sapling",
+    "wflib:larch_sapling",
+    "wflib:beech_sapling",
+    "wflib:maple_sapling",
+    "wflib:hornbeam_sapling",
+    "wflib:poplar_sapling",
+    "wflib:willow_sapling"
+  ]
+}

@@ -1,0 +1,5 @@
+{
+  "block_registry_name": "wflib:dynamic_willow_leaves",
+  "primitive_leaves": "wflib:willow_leaves",
+  "smother": 3
+}

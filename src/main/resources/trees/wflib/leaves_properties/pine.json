@@ -1,0 +1,6 @@
+{
+  "block_registry_name": "wflib:dynamic_pine_leaves",
+  "primitive_leaves": "wflib:pine_leaves",
+  "cell_kit": "dynamictrees:conifer",
+  "smother": 3
+}

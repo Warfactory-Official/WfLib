@@ -23,7 +23,7 @@ config = "wflib.mixins.json"
 modId = "neoforge"
 type = "required"
 versionRange = "${neo_version_range}"
-ordering = "NONE"
+ordering = "AFTER"
 side = "BOTH"
 
 # --- Required: Minecraft ---
@@ -63,6 +63,14 @@ side = "BOTH"
 # superbwarfare:destroyable_projectile tag so its missiles, anti-air and radar can lock onto them.
 [[dependencies.wflib]]
 modId = "superbwarfare"
+type = "optional"
+versionRange = "*"
+ordering = "AFTER"
+side = "BOTH"
+
+# Treepack biome entries splice into Dynamic Trees' own.
+[[dependencies.wflib]]
+modId = "dynamictrees"
 type = "optional"
 versionRange = "*"
 ordering = "AFTER"

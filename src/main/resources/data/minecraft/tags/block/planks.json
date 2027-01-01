@@ -1,0 +1,11 @@
+{
+  "values": [
+    "wflib:pine_planks",
+    "wflib:larch_planks",
+    "wflib:beech_planks",
+    "wflib:maple_planks",
+    "wflib:hornbeam_planks",
+    "wflib:poplar_planks",
+    "wflib:willow_planks"
+  ]
+}

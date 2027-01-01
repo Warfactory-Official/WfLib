@@ -80,6 +80,9 @@ import com.wf.wflib.soldier.InvestigateGameTest;
 import com.wf.wflib.soldier.LightGameTest;
 import com.wf.wflib.soldier.VoiceGameTest;
 import com.wf.wflib.testkit.gametest.ForcedChunksGameTest;
+import com.wf.wflib.tree.gametest.TreeGameTest;
+import com.wf.wflib.tobacco.gametest.TobaccoGameTest;
+import com.wf.wflib.poppy.gametest.PoppyGameTest;
 import com.wf.wflib.warhead.gametest.AgentOrangeGameTest;
 import com.wf.wflib.warhead.gametest.BlastAhfGameTest;
 import com.wf.wflib.warhead.gametest.BlastTargetGameTest;
@@ -173,9 +176,12 @@ public final class SystemGameTests {
                     InvestigateGameTest.class, DeathGameTest.class,
                     ForceGameTest.class)),
             Map.entry("packs", List.of(PacksGameTest.class)),
+            Map.entry("tobacco", List.of(TobaccoGameTest.class)),
+            Map.entry("poppy", List.of(PoppyGameTest.class)),
             Map.entry("carry", List.of(CarryGameTest.class)),
             Map.entry("ragdoll", List.of(RagdollGameTest.class)),
             Map.entry("flag", List.of(FlagGameTest.class)),
+            Map.entry("tree", List.of(TreeGameTest.class)),
             Map.entry("knockdown", List.of(KnockdownGameTest.class)),
             Map.entry("corpse", List.of(com.wf.wflib.corpse.CorpseGameTest.class)),
             Map.entry("radiation", List.of(

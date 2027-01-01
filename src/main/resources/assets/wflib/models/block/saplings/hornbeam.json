@@ -1,0 +1,8 @@
+{
+  "parent": "dynamictrees:block/smartmodel/sapling",
+  "render_type": "minecraft:cutout_mipped",
+  "textures": {
+    "leaves": "wflib:block/hornbeam_leaves",
+    "log": "wflib:block/hornbeam_log"
+  }
+}

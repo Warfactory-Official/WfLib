@@ -1,0 +1,6 @@
+{
+  "common_leaves": "wflib:beech",
+  "common_species": "wflib:beech",
+  "primitive_log": "wflib:beech_log",
+  "primitive_stripped_log": "wflib:stripped_beech_log"
+}

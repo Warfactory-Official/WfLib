@@ -1,0 +1,17 @@
+{
+  "family": "wflib:beech",
+  "leaves_properties": "wflib:beech",
+  "sapling_name": "dynamic_beech_sapling",
+  "primitive_sapling": "wflib:beech_sapling",
+  "tapering": 0.3,
+  "signal_energy": 14.0,
+  "up_probability": 1,
+  "lowest_branch_height": 4,
+  "growth_rate": 0.7,
+  "preferred_climate": "temperate",
+  "climate_tolerance": 0.5,
+  "features": [
+    "rot_soil",
+    "mushroom_rot"
+  ]
+}

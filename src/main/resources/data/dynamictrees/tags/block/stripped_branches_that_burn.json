@@ -1,0 +1,32 @@
+{
+  "values": [
+    {
+      "id": "wflib:stripped_pine_branch",
+      "required": false
+    },
+    {
+      "id": "wflib:stripped_larch_branch",
+      "required": false
+    },
+    {
+      "id": "wflib:stripped_beech_branch",
+      "required": false
+    },
+    {
+      "id": "wflib:stripped_maple_branch",
+      "required": false
+    },
+    {
+      "id": "wflib:stripped_hornbeam_branch",
+      "required": false
+    },
+    {
+      "id": "wflib:stripped_poplar_branch",
+      "required": false
+    },
+    {
+      "id": "wflib:stripped_willow_branch",
+      "required": false
+    }
+  ]
+}

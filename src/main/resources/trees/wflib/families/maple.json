@@ -1,0 +1,6 @@
+{
+  "common_leaves": "wflib:maple",
+  "common_species": "wflib:maple",
+  "primitive_log": "wflib:maple_log",
+  "primitive_stripped_log": "wflib:stripped_maple_log"
+}

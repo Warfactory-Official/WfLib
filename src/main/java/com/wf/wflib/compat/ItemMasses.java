@@ -7,8 +7,10 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.Item;
 
+import java.util.HashMap;
 import java.util.Map;
 import com.wf.wflib.missile.api.MissileItem;
+import com.wf.wflib.tree.api.WFWood;
 import com.wf.wflib.mine.api.MineItem;
 import com.wf.wflib.core.api.WFLib;
 import com.wf.wflib.barrel.api.BarrelSpec;
@@ -52,7 +54,9 @@ public final class ItemMasses {
             Map.entry("phantom_star", 4.09), Map.entry("sun", 3.29), Map.entry("tapeworm", 0.83),
             Map.entry("scar", 1.3),
             Map.entry("headlamp", 0.12), Map.entry("soldier_spawn_egg", 0.05), Map.entry("detector_echo", 0.44), Map.entry("detector_bear", 0.36),
-            Map.entry("detector_veles", 0.29), Map.entry("bolt", 0.05), Map.entry("cigarette", 0.001), Map.entry("kerosene_bucket", 4.2), Map.entry("agent_orange_bucket", 4.5), Map.entry("napalm_bucket", 4.0),
+            Map.entry("detector_veles", 0.29), Map.entry("bolt", 0.05), Map.entry("cigarette", 0.001), Map.entry("tobacco_seeds", 0.001), Map.entry("tobacco_leaf", 0.05),
+            Map.entry("dried_tobacco_leaf", 0.01), Map.entry("cut_tobacco", 0.005), Map.entry("wild_tobacco", 0.2), Map.entry("opium_poppy_seeds", 0.001), Map.entry("poppy_pod", 0.02),
+            Map.entry("kerosene_bucket", 4.2), Map.entry("agent_orange_bucket", 4.5), Map.entry("napalm_bucket", 4.0),
             Map.entry("nvg_gen1", 2.0), Map.entry("nvg_pvs7", 0.68), Map.entry("nvg_pvs14", 0.4),
             Map.entry("nvg_pvs31", 0.85), Map.entry("nvg_gpnvg18", 0.5),
             Map.entry("plate_carrier", 2.0), Map.entry("test_ceramic_plate", 2.0), Map.entry("test_steel_plate", 3.2),
@@ -85,7 +89,22 @@ public final class ItemMasses {
             Map.entry("silo_hatch_large", 6000.0), Map.entry("sliding_blast_door", 1500.0),
             Map.entry("sliding_seal_door", 250.0), Map.entry("transition_seal", 200.0),
             Map.entry("vault_door", 2500.0), Map.entry("water_door", 180.0));
+    private static final Map<String, Double> WOODS = woods();
+
     private ItemMasses() {
+    }
+
+    private static Map<String, Double> woods() {
+        Map<String, Double> out = new HashMap<>();
+        for (WFWood wood : WFWood.values()) {
+            out.put(wood.id() + "_log", 2.4);
+            out.put("stripped_" + wood.id() + "_log", 2.4);
+            out.put(wood.id() + "_planks", 0.45);
+            out.put(wood.id() + "_leaves", 0.1);
+            out.put(wood.id() + "_sapling", 0.2);
+            out.put(wood.id() + "_seed", 0.01);
+        }
+        return out;
     }
 
     public static double unit(Item item) {
@@ -97,7 +116,11 @@ public final class ItemMasses {
             case SpareBarrelItem b when WFSystems.enabled("barrel") -> BarrelSpec.DEFAULT.spareKg();
             default -> {
                 ResourceLocation id = BuiltInRegistries.ITEM.getKey(item);
-                yield id.getNamespace().equals(WFLib.MODID) ? TABLE.getOrDefault(id.getPath(), 0.0) : 0;
+                if (!id.getNamespace().equals(WFLib.MODID)) {
+                    yield 0;
+                }
+                Double wood = WOODS.get(id.getPath());
+                yield wood != null ? wood : TABLE.getOrDefault(id.getPath(), 0.0);
             }
         };
     }

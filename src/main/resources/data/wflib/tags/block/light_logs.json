@@ -1,0 +1,11 @@
+{
+  "values": [
+    "#wflib:pine_logs",
+    "#wflib:poplar_logs",
+    "#wflib:willow_logs",
+    "minecraft:spruce_log",
+    "minecraft:stripped_spruce_log",
+    "minecraft:spruce_wood",
+    "minecraft:stripped_spruce_wood"
+  ]
+}
