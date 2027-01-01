@@ -1,5 +1,6 @@
 package com.wf.wflib.spacesuit.api;
 
+import com.wf.wflib.backpack.api.WornGear;
 import com.wf.wflib.core.api.OrderedRegistry;
 import com.wf.wflib.core.api.WFLib;
 import com.wf.wflib.platform.ids.Ids;
@@ -26,11 +27,9 @@ public final class SpaceSuits {
 
     public static final ResourceKey<DamageType> NO_AIR = ResourceKey.create(Registries.DAMAGE_TYPE, Ids.of(WFLib.MODID, "no_air"));
 
-    /** Seconds of air / of full thrust used; absent = full. */
+    /** Seconds of the suit's own air used; absent = full. */
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<Integer>> AIR_USED =
             DeferredHolder.create(Registries.DATA_COMPONENT_TYPE, Ids.of(WFLib.MODID, "suit_air_used"));
-    public static final DeferredHolder<DataComponentType<?>, DataComponentType<Integer>> FUEL_USED =
-            DeferredHolder.create(Registries.DATA_COMPONENT_TYPE, Ids.of(WFLib.MODID, "suit_fuel_used"));
 
     @Nullable
     private static volatile SpaceEnvironment environment;
@@ -66,27 +65,24 @@ public final class SpaceSuits {
         return player.getItemBySlot(EquipmentSlot.CHEST);
     }
 
+    /** Without the pack's. */
     public static int airLeft(ItemStack stack, SpaceSuit suit) {
         return Math.max(0, suit.air() - stack.getOrDefault(AIR_USED.get(), 0));
     }
 
-    public static int fuelLeft(ItemStack stack, SpaceSuit.Thrusters thrusters) {
-        return Math.max(0, thrusters.fuel() - stack.getOrDefault(FUEL_USED.get(), 0));
-    }
-
-    /** May fly: thrusters with fuel, or creative mode. */
+    /** May fly: suit + {@link SuitPack} with both fluids, or creative mode. */
     public static boolean flies(Player player) {
-        return player.hasInfiniteMaterials() || flies(worn(player), of(worn(player)));
+        return player.hasInfiniteMaterials() || flies(of(worn(player)), SuitFeed.of(player));
     }
 
-    public static boolean flies(ItemStack stack, @Nullable SpaceSuit suit) {
-        return suit != null && suit.thrusters().isPresent() && fuelLeft(stack, suit.thrusters().get()) > 0;
+    public static boolean flies(@Nullable SpaceSuit suit, @Nullable SuitFeed pack) {
+        return suit != null && pack != null && pack.thrustSeconds() > 0;
     }
 
-    /** Of the worn suit; null without, and in creative mode, where nothing limits the flight. */
+    /** Of the worn pack; null without, and in creative mode, where nothing limits the flight. */
     @Nullable
-    public static SpaceSuit.Thrusters thrusters(Player player) {
-        SpaceSuit suit = player.hasInfiniteMaterials() ? null : of(worn(player));
-        return suit == null ? null : suit.thrusters().orElse(null);
+    public static SuitPack.Supply thrusters(Player player) {
+        return !player.hasInfiniteMaterials() && WornGear.BACKPACK.worn(player).getItem() instanceof SuitPack pack
+                ? pack.supply() : null;
     }
 }

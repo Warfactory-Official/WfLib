@@ -1,15 +1,18 @@
 package com.wf.wflib.compat.spacecore;
 
+import com.wf.wflib.core.api.WFLib;
 import com.wf.wflib.core.api.WFSystems;
 import com.wf.wflib.cam.api.client.CameraLink;
 import com.wf.wflib.orbital.api.client.SpaceMapGlobes;
 import com.wf.wflib.missile.api.MissileEntity;
 import com.golem.spacecore.api.planet.PlanetEvent;
+import com.golem.spacecore.api.space.SpeedLimits;
 import com.golem.spacecore.api.suit.client.SuitClientEvent;
 import com.golem.spacecore.api.map.client.StarSystemEditor;
 
-import com.wf.wflib.spacesuit.api.SpaceSuit;
+import com.wf.wflib.platform.ids.Ids;
 import com.wf.wflib.spacesuit.api.SpaceSuits;
+import com.wf.wflib.spacesuit.api.SuitPack;
 import com.wf.wflib.spacesuit.api.client.SuitFuel;
 import com.wf.wflib.round.api.client.ClientRounds;
 import com.wf.wflib.world.api.client.PlanetGlobe;
@@ -29,8 +32,13 @@ public final class SpaceCoreClient {
             SpaceMapGlobes.install(SpaceCoreMapLand::of);
         }
         if (WFSystems.enabled("spacesuit")) {
+            // Client only: a server limit would pull back whoever leaves a vehicle faster than this.
+            SpeedLimits.register(Ids.of(WFLib.MODID, "thrusters"), (player, limit) -> {
+                SuitPack.Supply t = player.level().isClientSide() ? SpaceSuits.thrusters(player) : null;
+                return t == null ? limit : Math.min(limit, t.speed() / 20);
+            });
             NeoForge.EVENT_BUS.addListener((SuitClientEvent.Flight event) -> {
-                SpaceSuit.Thrusters t = SpaceSuits.thrusters(event.player());
+                SuitPack.Supply t = SpaceSuits.thrusters(event.player());
                 if (t != null) {
                     event.setSpeed(Math.min(event.limit(), t.speed() / 20));
                     event.setThrust(t.thrust() / 400);
@@ -38,7 +46,7 @@ public final class SpaceCoreClient {
                 }
             });
             NeoForge.EVENT_BUS.addListener((SuitClientEvent.Flown event) -> {
-                SpaceSuit.Thrusters t = SpaceSuits.thrusters(event.player());
+                SuitPack.Supply t = SpaceSuits.thrusters(event.player());
                 if (t != null) {
                     SuitFuel.burn(event.thrust().length() * 400 / t.thrust());
                 }

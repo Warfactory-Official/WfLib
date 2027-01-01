@@ -26,16 +26,14 @@ public final class SpaceSuitSystem implements WFSystem {
 
     @Override
     public Set<String> requires() {
-        return Set.of("armor");
+        return Set.of("armor", "backpack");
     }
 
     @Override
     public void register(IEventBus modBus, ModContainer container) {
         DeferredRegister<DataComponentType<?>> components = DeferredRegister.create(Registries.DATA_COMPONENT_TYPE, WFLib.MODID);
-        for (String used : new String[]{"suit_air_used", "suit_fuel_used"}) {
-            components.register(used, () -> DataComponentType.<Integer>builder()
-                    .persistent(ExtraCodecs.NON_NEGATIVE_INT).networkSynchronized(ByteBufCodecs.VAR_INT).build());
-        }
+        components.register("suit_air_used", () -> DataComponentType.<Integer>builder()
+                .persistent(ExtraCodecs.NON_NEGATIVE_INT).networkSynchronized(ByteBufCodecs.VAR_INT).build());
         components.register(modBus);
         modBus.addListener(RegisterPayloadHandlersEvent.class, e -> e.registrar("1")
                 .playToServer(SuitBurnPacket.TYPE, SuitBurnPacket.STREAM_CODEC, SuitBurnPacket::handle));

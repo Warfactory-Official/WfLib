@@ -5,6 +5,7 @@ import com.wf.wflib.platform.ids.Ids;
 import com.wf.wflib.spacesuit.api.SpaceEnvironment;
 import com.wf.wflib.spacesuit.api.SpaceSuit;
 import com.wf.wflib.spacesuit.api.SpaceSuits;
+import com.wf.wflib.spacesuit.api.SuitFeed;
 import com.wf.wflib.ui.api.Signals;
 import com.wf.wflib.ui.api.Subject;
 import com.wf.wflib.ui.api.UiHud;
@@ -27,7 +28,7 @@ import static com.wf.wflib.ui.api.Ui.sized;
 import static com.wf.wflib.ui.api.Ui.stack;
 import static com.wf.wflib.ui.api.Ui.when;
 
-/** Air and fuel of the worn suit, where there is no air or in flight. */
+/** Air and thrust left in the worn suit + pack, where there is no air or in flight. */
 public final class SuitHud {
     private static final ResourceLocation LAYOUT = Ids.of(WFLib.MODID, "spacesuit");
     private static final int WIDTH = 96;
@@ -49,15 +50,19 @@ public final class SuitHud {
     }
 
     private static double air() {
-        var stack = SpaceSuits.worn(Minecraft.getInstance().player);
+        LocalPlayer player = Minecraft.getInstance().player;
+        var stack = SpaceSuits.worn(player);
         SpaceSuit suit = SpaceSuits.of(stack);
-        return (double) SpaceSuits.airLeft(stack, suit) / suit.air();
+        SuitFeed pack = SuitFeed.of(player);
+        double left = SpaceSuits.airLeft(stack, suit), full = suit.air();
+        return pack == null ? left / full
+                : (left + pack.airSeconds()) / (full + pack.supply().airFull() / pack.supply().breath());
     }
 
     /** -1: no thrusters. */
     private static double fuel() {
-        var stack = SpaceSuits.worn(Minecraft.getInstance().player);
-        return SpaceSuits.of(stack).thrusters().map(t -> (double) SpaceSuits.fuelLeft(stack, t) / t.fuel()).orElse(-1.0);
+        SuitFeed pack = SuitFeed.of(Minecraft.getInstance().player);
+        return pack == null ? -1 : pack.thrustSeconds() * pack.supply().burn() / pack.supply().fuelFull();
     }
 
     public static void register(IEventBus modBus) {

@@ -4,8 +4,9 @@ import com.wf.wflib.armor.api.ArmorStacks;
 import com.wf.wflib.spacesuit.api.SpaceEnvironment;
 import com.wf.wflib.spacesuit.api.SpaceSuit;
 import com.wf.wflib.spacesuit.api.SpaceSuits;
+import com.wf.wflib.spacesuit.api.SuitFeed;
+import com.wf.wflib.spacesuit.api.SuitPack;
 import com.wf.wflib.spacesuit.api.event.BreathEvent;
-import net.minecraft.core.component.DataComponentType;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.common.NeoForge;
@@ -57,20 +58,21 @@ public final class SuitLife {
 
     private static Breath second(ServerPlayer player, SpaceEnvironment env) {
         ItemStack stack = SpaceSuits.worn(player);
-        return second(player, env, stack, SpaceSuits.of(stack));
+        return second(player, env, stack, SpaceSuits.of(stack), SuitFeed.of(player));
     }
 
-    /** One second of {@code player}'s life in {@code env}, {@code stack} worn: what it breathes. */
-    public static Breath second(ServerPlayer player, SpaceEnvironment env, ItemStack stack, @Nullable SpaceSuit suit) {
+    /** One second of {@code player}'s life in {@code env}, {@code stack} and {@code pack} worn: what it breathes. */
+    public static Breath second(ServerPlayer player, SpaceEnvironment env, ItemStack stack, @Nullable SpaceSuit suit,
+                                @Nullable SuitFeed pack) {
         if (player.hasInfiniteMaterials() || player.isSpectator() || !player.isAlive()) {
             return Breath.FREE;
         }
-        if (env.flying(player) && !SpaceSuits.flies(stack, suit)) {
+        if (env.flying(player) && !SpaceSuits.flies(suit, pack)) {
             env.stopFlying(player);
         }
         Breath breath = Breath.FREE;
         if (env.airless(player) && !NeoForge.EVENT_BUS.post(new BreathEvent(player)).supplied()) {
-            if (suit != null && SpaceSuits.airLeft(stack, suit) > 0) {
+            if (suit != null && (SpaceSuits.airLeft(stack, suit) > 0 || pack != null && pack.airSeconds() > 0)) {
                 breath = Breath.SUIT;
                 meter(player).air += 1 + LEAK * (1 - ArmorStacks.seal(stack));
             } else {
@@ -78,14 +80,17 @@ public final class SuitLife {
             }
         }
         if (suit != null) {
-            settle(player, stack, suit);
+            settle(player, stack, suit, pack);
         }
         return breath;
     }
 
     /** The wearer's client's word, capped at full thrust for the time. */
     static void burned(ServerPlayer player, float seconds) {
-        SpaceEnvironment env = SpaceSuits.environment();
+        burned(player, SpaceSuits.environment(), seconds);
+    }
+
+    public static void burned(ServerPlayer player, @Nullable SpaceEnvironment env, float seconds) {
         if (env != null && env.flying(player) && seconds > 0) {
             meter(player).fuel += Math.min(seconds, 1);
         }
@@ -95,20 +100,28 @@ public final class SuitLife {
         return METERS.computeIfAbsent(player.getUUID(), id -> new Meter());
     }
 
-    private static void settle(ServerPlayer player, ItemStack stack, SpaceSuit suit) {
-        Meter m = METERS.get(player.getUUID());
+    /** Thrust first, from the pack alone; then breath from the pack, which also refills the suit; the suit's own air last. */
+    private static void settle(ServerPlayer player, ItemStack stack, SpaceSuit suit, @Nullable SuitFeed pack) {
+        int used = stack.getOrDefault(SpaceSuits.AIR_USED.get(), 0);
+        Meter m = used > 0 && pack != null ? meter(player) : METERS.get(player.getUUID());
         if (m == null || ++m.seconds < SAVED_EVERY) {
             return;
         }
         METERS.remove(player.getUUID());
-        use(stack, SpaceSuits.AIR_USED.get(), m.air, suit.air());
-        suit.thrusters().ifPresent(t -> use(stack, SpaceSuits.FUEL_USED.get(), m.fuel, t.fuel()));
-    }
-
-    private static void use(ItemStack stack, DataComponentType<Integer> used, double seconds, int most) {
-        int more = (int) Math.ceil(seconds);
-        if (more > 0) {
-            stack.set(used, Math.min(most, stack.getOrDefault(used, 0) + more));
+        double missing = used + m.air;
+        if (pack != null) {
+            SuitPack.Supply s = pack.supply();
+            int burned = (int) Math.ceil(m.fuel * s.burn());
+            if (burned > 0) {
+                pack.draw(s.fuel(), burned);
+                pack.draw(s.air(), burned);
+            }
+            int wanted = (int) Math.ceil(missing * s.breath());
+            missing = wanted == 0 ? 0 : missing * (1 - (double) pack.draw(s.air(), wanted) / wanted);
+        }
+        int now = Math.min(suit.air(), (int) Math.ceil(missing));
+        if (now != used) {
+            stack.set(SpaceSuits.AIR_USED.get(), now);
         }
     }
 }

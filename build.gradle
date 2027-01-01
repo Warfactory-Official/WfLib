@@ -651,6 +651,7 @@ sourceSets.test.runtimeClasspath += sourceSets.main.runtimeClasspath
 
 tasks.named('test', Test).configure {
     useJUnitPlatform()
+    maxHeapSize = '1g'
     workingDir = repoRoot
     systemProperty 'wflib.boundaryReportDir', layout.buildDirectory.dir('platform-boundary').get().asFile.path
     // ./gradlew test --tests '*BeltReplayTest' -PbeltReplay=<capture.jsonl>

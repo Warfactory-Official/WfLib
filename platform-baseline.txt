@@ -1700,7 +1700,6 @@ src/main/java/com/wf/wflib/spacesuit/SuitBurnPacket.java:net.minecraft.network.c
 src/main/java/com/wf/wflib/spacesuit/SuitBurnPacket.java:net.minecraft.network.codec.StreamCodec
 src/main/java/com/wf/wflib/spacesuit/SuitBurnPacket.java:net.minecraft.network.protocol.common.custom.CustomPacketPayload
 src/main/java/com/wf/wflib/spacesuit/SuitBurnPacket.java:net.neoforged.neoforge.network.handling.IPayloadContext
-src/main/java/com/wf/wflib/spacesuit/SuitLife.java:net.minecraft.core.component.DataComponentType
 src/main/java/com/wf/wflib/spacesuit/SuitLife.java:net.neoforged.neoforge.common.NeoForge
 src/main/java/com/wf/wflib/spacesuit/SuitLife.java:net.neoforged.neoforge.event.tick.PlayerTickEvent
 src/main/java/com/wf/wflib/spacesuit/api/SpaceSuits.java:net.minecraft.core.component.DataComponentType
