@@ -1,9 +1,14 @@
 package com.wf.wflib.recon.api;
 
+import com.wf.wflib.recon.snapshot.GroundTile;
+import org.jetbrains.annotations.Nullable;
+
+import java.util.Arrays;
+
 /**
- * An immutable, deliberately coarse picture of the ground around one sensor: the surface height and surface
- * material of every {@link #CELL}-block column in a square, captured on the world thread and then read freely by
- * the detection pass on a worker.
+ * A deliberately coarse picture of the ground around one sensor: the surface height and surface material of every
+ * {@link #CELL}-block column, as a read-only window on tiles every sensor shares. Newer samples show up in it by
+ * themselves.
  */
 public final class ReconTerrain {
 
@@ -36,76 +41,65 @@ public final class ReconTerrain {
             new short[]{UNKNOWN}, new short[]{UNKNOWN}, new byte[]{MAT_UNKNOWN}, new byte[]{CLIMATE_UNKNOWN},
             Short.MIN_VALUE / 2);
 
-    private final int originX;
-    private final int originZ;
-    private final int width;
-    private final int depth;
-    private final short[] height;
-    private final short[] seabed;
-    private final byte[] material;
-    private final byte[] climate;
+    private final int tileX;
+    private final int tileZ;
+    private final int side;
+    private final GroundTile[] tiles;
     private final int fallbackHeight;
 
+    /** @param tiles {@code side} x {@code side}, west to east, then north to south, from {@code tileX}, {@code tileZ} on */
+    public ReconTerrain(int tileX, int tileZ, int side, GroundTile[] tiles, int fallbackHeight) {
+        this.tileX = tileX;
+        this.tileZ = tileZ;
+        this.side = side;
+        this.tiles = tiles;
+        this.fallbackHeight = fallbackHeight;
+    }
+
     /**
+     * A field of its own.
+     *
+     * @param originX a multiple of {@link #CELL}, as is {@code originZ}
      * @param height the highest surface in each cell, water included. The maximum over the cell, so the grid
      *      over-reports on purpose and {@code margin} on the sight-line walks is where that bias goes.
      * @param seabed the lowest ground in each cell, water excluded: the deepest channel through it. The
-     *      minimum for the opposite reason — sonar should not invent a wall across a strait narrower
+     *      minimum for the opposite reason: sonar should not invent a wall across a strait narrower
      *      than one cell.
      */
     public ReconTerrain(int originX, int originZ, int width, int depth,
                         short[] height, short[] seabed, byte[] material, byte[] climate, int fallbackHeight) {
-        this.originX = originX;
-        this.originZ = originZ;
-        this.width = width;
-        this.depth = depth;
-        this.height = height;
-        this.seabed = seabed;
-        this.material = material;
-        this.climate = climate;
+        int x0 = originX / CELL;
+        int z0 = originZ / CELL;
+        this.tileX = x0 >> GroundTile.SHIFT;
+        this.tileZ = z0 >> GroundTile.SHIFT;
+        this.side = Math.max((x0 + width - 1 >> GroundTile.SHIFT) - tileX, (z0 + depth - 1 >> GroundTile.SHIFT) - tileZ) + 1;
+        this.tiles = new GroundTile[side * side];
+        Arrays.setAll(tiles, i -> new GroundTile());
         this.fallbackHeight = fallbackHeight;
+        for (int i = 0; i < width * depth; i++) {
+            int x = x0 + i % width;
+            int z = z0 + i / width;
+            tile(x, z).set(GroundTile.index(x, z), height[i], seabed[i], material[i], climate[i]);
+        }
     }
 
-    public int width() {
-        return width;
+    private static int cell(double world) {
+        return (int) Math.floor(world) >> 3;
     }
 
-    public int depth() {
-        return depth;
-    }
-
-    public int fallbackHeight() {
-        return fallbackHeight;
-    }
-
-    /**
-     * @return bytes held, for the leak and cost reporting the design asks for. A 512-block radius is 96 KB:
-     *      two bytes of surface height, two of seabed, one of material and one of climate per
-     *      eight-block column.
-     */
-    public int byteSize() {
-        return height.length * 2 + seabed.length * 2 + material.length + climate.length;
-    }
-
-    public int cellX(double worldX) {
-        return Math.floorDiv((int) Math.floor(worldX) - originX, CELL);
-    }
-
-    public int cellZ(double worldZ) {
-        return Math.floorDiv((int) Math.floor(worldZ) - originZ, CELL);
-    }
-
-    public boolean inBounds(int cx, int cz) {
-        return cx >= 0 && cz >= 0 && cx < width && cz < depth;
+    /** Null outside the window. */
+    @Nullable
+    private GroundTile tile(int cellX, int cellZ) {
+        int x = (cellX >> GroundTile.SHIFT) - tileX;
+        int z = (cellZ >> GroundTile.SHIFT) - tileZ;
+        return x < 0 || z < 0 || x >= side || z >= side ? null : tiles[z * side + x];
     }
 
     public int heightAt(double worldX, double worldZ) {
-        int cx = cellX(worldX);
-        int cz = cellZ(worldZ);
-        if (!inBounds(cx, cz)) {
-            return fallbackHeight;
-        }
-        short h = height[cz * width + cx];
+        int cx = cell(worldX);
+        int cz = cell(worldZ);
+        GroundTile tile = tile(cx, cz);
+        short h = tile == null ? UNKNOWN : tile.height(GroundTile.index(cx, cz));
         return h == UNKNOWN ? fallbackHeight : h;
     }
 
@@ -114,22 +108,18 @@ public final class ReconTerrain {
      *      floor of the water column where there is one.
      */
     public int seabedAt(double worldX, double worldZ) {
-        int cx = cellX(worldX);
-        int cz = cellZ(worldZ);
-        if (!inBounds(cx, cz)) {
-            return fallbackHeight;
-        }
-        short h = seabed[cz * width + cx];
+        int cx = cell(worldX);
+        int cz = cell(worldZ);
+        GroundTile tile = tile(cx, cz);
+        short h = tile == null ? UNKNOWN : tile.seabed(GroundTile.index(cx, cz));
         return h == UNKNOWN ? fallbackHeight : h;
     }
 
     public byte materialAt(double worldX, double worldZ) {
-        int cx = cellX(worldX);
-        int cz = cellZ(worldZ);
-        if (!inBounds(cx, cz)) {
-            return MAT_UNKNOWN;
-        }
-        return material[cz * width + cx];
+        int cx = cell(worldX);
+        int cz = cell(worldZ);
+        GroundTile tile = tile(cx, cz);
+        return tile == null ? MAT_UNKNOWN : tile.material(GroundTile.index(cx, cz));
     }
 
     /** Pack a biome's climate into one byte: temperature in the high nibble, downfall in the low one. */
@@ -162,12 +152,10 @@ public final class ReconTerrain {
     }
 
     private byte climateAt(double worldX, double worldZ) {
-        int cx = cellX(worldX);
-        int cz = cellZ(worldZ);
-        if (!inBounds(cx, cz)) {
-            return CLIMATE_UNKNOWN;
-        }
-        return climate[cz * width + cx];
+        int cx = cell(worldX);
+        int cz = cell(worldZ);
+        GroundTile tile = tile(cx, cz);
+        return tile == null ? CLIMATE_UNKNOWN : tile.climate(GroundTile.index(cx, cz));
     }
 
     /**
@@ -226,13 +214,15 @@ public final class ReconTerrain {
         int samples = 0;
         for (int i = 1; i < steps; i++) {
             double t = (double) i / steps;
-            int cx = cellX(x0 + dx * t);
-            int cz = cellZ(z0 + dz * t);
-            if (!inBounds(cx, cz)) {
+            int cx = cell(x0 + dx * t);
+            int cz = cell(z0 + dz * t);
+            GroundTile tile = tile(cx, cz);
+            if (tile == null) {
                 continue;
             }
-            short surface = height[cz * width + cx];
-            short floor = seabed[cz * width + cx];
+            int index = GroundTile.index(cx, cz);
+            short surface = tile.height(index);
+            short floor = tile.seabed(index);
             // An unsampled cell is not evidence of land, and a field that has not been built yet must not
             // read as a continent: this is the one place the fallback height would be actively wrong.
             if (surface == UNKNOWN || floor == UNKNOWN) {

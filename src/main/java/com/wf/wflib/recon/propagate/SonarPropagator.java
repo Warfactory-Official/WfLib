@@ -48,6 +48,8 @@ public final class SonarPropagator implements Propagator {
     public static final double RAIN_NOISE = 1.0;
     public static final double THUNDER_NOISE = 0.6;
 
+    private static final ReconTerrain.WaterPath DRY = new ReconTerrain.WaterPath(false, 0.0, 0);
+
     private SonarPropagator() {
     }
 
@@ -174,8 +176,9 @@ public final class SonarPropagator implements Propagator {
         double strength = active
                 ? Math.max(noise, ECHO_HULL * Math.sqrt(Math.max(0.0f, target.signature().radarRcs())))
                 : noise;
-        ReconTerrain.WaterPath path = terrain.waterPath(sensor.x(), sensor.eyeY(), sensor.z(),
-                target.x(), target.y(), target.z(), BOTTOM_MARGIN);
+        ReconTerrain.WaterPath path = target.inWater()
+                ? terrain.waterPath(sensor.x(), sensor.eyeY(), sensor.z(), target.x(), target.y(), target.z(), BOTTOM_MARGIN)
+                : DRY;
         return look(sensor, terrain, target.x(), target.y(), target.z(), strength, active, path,
                 !target.inWater(), target.sourceId() == sensor.sensorId());
     }

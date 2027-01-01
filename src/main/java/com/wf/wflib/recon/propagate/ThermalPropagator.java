@@ -138,7 +138,7 @@ public final class ThermalPropagator implements Propagator {
         double detectionRange = spec.baseRange() * Math.sqrt(Math.max(0.0f, thermal)) * environment;
         double range = Math.max(1.0E-4,
                 Math.sqrt(target.distanceSqTo(sensor.x(), sensor.eyeY(), sensor.z())));
-        boolean masked = !terrain.lineOfSight(sensor.x(), sensor.eyeY(), sensor.z(),
+        boolean masked = range <= detectionRange && !terrain.lineOfSight(sensor.x(), sensor.eyeY(), sensor.z(),
                 target.x(), target.y(), target.z(), LOS_MARGIN);
         return new Look(range, detectionRange, thermal, Math.pow(detectionRange / range, 2.0),
                 ambientC, environment, target.buried(), masked);

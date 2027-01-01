@@ -27,8 +27,13 @@ public final class DetectionPass {
         WorldThread.assertOff("recon detection pass");
         double linkScale = sensor.linkErrorScale();
         List<Plot> raw = new ArrayList<>();
+        double reach = sensor.spec().searchRange();
         for (int i = 0; i < targets.size(); i++) {
-            Plot plot = propagator.detect(sensor, targets.get(i), terrain, gameTime);
+            TargetSnapshot target = targets.get(i);
+            if (target.distanceSqTo(sensor.x(), sensor.eyeY(), sensor.z()) > reach * reach) {
+                continue;
+            }
+            Plot plot = propagator.detect(sensor, target, terrain, gameTime);
             if (plot != null) {
                 raw.add(plot.degraded(linkScale));
             }

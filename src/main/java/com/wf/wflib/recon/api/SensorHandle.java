@@ -1,7 +1,8 @@
 package com.wf.wflib.recon.api;
 
-import com.wf.wflib.recon.snapshot.ReconTerrainCache;
+import com.wf.wflib.recon.snapshot.GroundMap;
 import net.minecraft.core.BlockPos;
+import net.minecraft.server.level.ServerLevel;
 
 /** One registered sensor, from the network's side. */
 public final class SensorHandle {
@@ -10,7 +11,6 @@ public final class SensorHandle {
     private final BlockPos pos;
     private volatile SensorSpec spec;
     private ReconTerrain terrain = ReconTerrain.EMPTY;
-    private long terrainStamp;
     private volatile long lastRefresh;
     private volatile boolean live = true;
     private long lastSweep;
@@ -21,7 +21,6 @@ public final class SensorHandle {
         this.spec = spec;
         this.lastRefresh = gameTime;
         this.lastSweep = gameTime - spec.sweepTicks();
-        this.terrainStamp = gameTime - ReconTerrainCache.FIELD_MAX_AGE - 1;
     }
 
     public long id() {
@@ -72,13 +71,11 @@ public final class SensorHandle {
         this.lastSweep = gameTime;
     }
 
-    boolean terrainStale(long gameTime) {
-        return gameTime - terrainStamp > ReconTerrainCache.FIELD_MAX_AGE;
-    }
-
-    void adoptTerrain(ReconTerrain built, long gameTime) {
-        this.terrain = built;
-        this.terrainStamp = gameTime;
+    ReconTerrain terrain(ServerLevel level) {
+        if (terrain == ReconTerrain.EMPTY) {
+            terrain = GroundMap.view(level, pos.getX() + 0.5, pos.getZ() + 0.5);
+        }
+        return terrain;
     }
 
     /**

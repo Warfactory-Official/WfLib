@@ -146,10 +146,12 @@ public final class SeismicPropagator implements Propagator {
                 && !terrain.nearClutter(target.x(), target.y(), target.z(), COUPLING_MARGIN);
         boolean idle = target.speed() < MIN_ACTIVITY;
 
-        double absorption = pathAbsorption(terrain, atmos, sensor.x(), sensor.z(), target.x(), target.z());
-        double amplitude = energy / (range * Math.pow(absorption, range / ABSORB_SCALE));
         double environment = atmos.correct(environment(atmos));
         double floor = 1.0 / Math.max(1.0E-4, spec.baseRange() * environment);
+        double absorption = airborne || idle || energy / range < floor
+                ? 1.0
+                : pathAbsorption(terrain, atmos, sensor.x(), sensor.z(), target.x(), target.z());
+        double amplitude = energy / (range * Math.pow(absorption, range / ABSORB_SCALE));
         return new Look(range, energy, amplitude, amplitude / floor, absorption, environment, airborne, idle);
     }
 

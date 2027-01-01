@@ -1,7 +1,5 @@
 package com.wf.wflib.recon.api;
 
-import com.wf.wflib.core.api.WorkerPool;
-
 import com.mojang.logging.LogUtils;
 import com.wf.wflib.core.api.WorldThread;
 import com.wf.wflib.recon.detect.DetectionPass;
@@ -9,32 +7,29 @@ import com.wf.wflib.recon.event.SeismicEventPass;
 import com.wf.wflib.recon.event.SonarEventPass;
 import com.wf.wflib.recon.fuse.CrossFix;
 import com.wf.wflib.recon.propagate.Propagators;
-import com.wf.wflib.recon.snapshot.ReconTerrainCache;
 import com.wf.wflib.recon.track.Tracker;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.world.phys.AABB;
 import org.slf4j.Logger;
 
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collection;
 import java.util.Collections;
-import java.util.HashMap;
+import java.util.IdentityHashMap;
 import java.util.Iterator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.concurrent.ExecutorService;
+import java.util.Set;
 import java.util.concurrent.Future;
+import java.util.concurrent.FutureTask;
 
 /** One network: a set of sensors that share a picture, and the pass that keeps it up to date. */
 public final class ReconNetwork {
 
     /** Ticks a sensor may go without its owner refreshing it before it is dropped. */
     public static final int SENSOR_TIMEOUT = 60;
-    /** Blocks per side of the grid sensors are grouped into for collection. */
-    private static final int GROUP_CELL = 256;
     /** Seismic fixes a network keeps in hand for its hubs to pull. */
     private static final int EVENT_BUFFER = 64;
 
@@ -253,7 +248,7 @@ public final class ReconNetwork {
         return held != null && held.expires > gameTime && held.claimant != claimant;
     }
 
-    void tick(ServerLevel level) {
+    void tick(ServerLevel level, TargetSweep sweep, List<Runnable> work) {
         WorldThread.assertOn("recon network tick");
         long gameTime = level.getGameTime();
         adopt();
@@ -263,11 +258,7 @@ public final class ReconNetwork {
         if ((sensors.isEmpty() && contributed.isEmpty()) || inFlight != null) {
             return;
         }
-        ExecutorService pool = WorkerPool.pool();
-        if (pool == null) {
-            return;
-        }
-        List<SensorJob> jobs = prepare(level, gameTime);
+        List<SensorJob> jobs = prepare(level, sweep, gameTime);
         if (jobs.isEmpty() && contributed.isEmpty()) {
             return;
         }
@@ -275,7 +266,9 @@ public final class ReconNetwork {
         contributed.clear();
         List<BlastEvent> blasts = SeismicEvents.live(level, gameTime);
         inFlightEpoch = epoch;
-        inFlight = pool.submit(() -> run(jobs, external, blasts, gameTime));
+        FutureTask<PassResult> pass = new FutureTask<>(() -> run(jobs, external, blasts, gameTime));
+        inFlight = pass;
+        work.add(pass);
     }
 
     /**
@@ -324,9 +317,11 @@ public final class ReconNetwork {
         });
     }
 
-    /** Snapshot the sensors that are due a look, collect what is around them, and hand each its terrain. */
-    private List<SensorJob> prepare(ServerLevel level, long gameTime) {
-        Map<Long, List<SensorHandle>> groups = new LinkedHashMap<>();
+    /** Snapshot the sensors that are due a look, each with the ground and the targets around it. */
+    private List<SensorJob> prepare(ServerLevel level, TargetSweep sweep, long gameTime) {
+        List<SensorJob> jobs = new ArrayList<>();
+        Set<List<TargetSnapshot>> counted = Collections.newSetFromMap(new IdentityHashMap<>());
+        Atmosphere weather = null;
         int orphans = 0;
         for (SensorHandle handle : sensors.values()) {
             if (!handle.sweepDue(gameTime)) {
@@ -336,63 +331,38 @@ public final class ReconNetwork {
             if (propagator == null) {
                 continue;
             }
-            if (grid.hopsForSensor(handle.pos()) < 0) {
+            BlockPos at = handle.pos();
+            int hops = grid.hopsForSensor(at);
+            if (hops < 0) {
                 orphans++;
                 continue;
             }
-            BlockPos pos = handle.pos();
-            long key = (((long) Math.floorDiv(pos.getX(), GROUP_CELL)) << 32)
-                    ^ (Math.floorDiv(pos.getZ(), GROUP_CELL) & 0xFFFF_FFFFL);
-            groups.computeIfAbsent(key, k -> new ArrayList<>()).add(handle);
+            if (weather == null) {
+                weather = ReconWeather.sample(level);
+            }
+            Atmosphere atmos = weather.withCoverage(
+                    coverageAt(at.getX() + 0.5, at.getY() + 0.5, at.getZ() + 0.5));
+            List<TargetSnapshot> targets = sweep.around(handle, gameTime);
+            counted.add(targets);
+            handle.swept(gameTime);
+            jobs.add(new SensorJob(handle.snapshot(gameTime, hops, atmos), handle.terrain(level), targets, propagator));
         }
         lastOrphanCount = orphans;
-        if (groups.isEmpty()) {
-            return List.of();
+        if (!jobs.isEmpty()) {
+            census(counted);
+            lastSensorCount = jobs.size();
         }
-
-        List<SensorJob> jobs = new ArrayList<>();
-        Arrays.fill(lastKinds, 0);
-        Atmosphere weather = ReconWeather.sample(level);
-        int targets = 0;
-        int swept = 0;
-        for (List<SensorHandle> group : groups.values()) {
-            AABB volume = null;
-            for (int i = 0; i < group.size(); i++) {
-                SensorHandle handle = group.get(i);
-                AABB box = new AABB(handle.pos()).inflate(handle.spec().baseRange());
-                volume = volume == null ? box : volume.minmax(box);
-            }
-            List<TargetSnapshot> collected = ReconTargets.collect(level, volume);
-            targets += collected.size();
-            for (int i = 0; i < collected.size(); i++) {
-                lastKinds[collected.get(i).kind().ordinal()]++;
-            }
-            for (int i = 0; i < group.size(); i++) {
-                SensorHandle handle = group.get(i);
-                refreshTerrain(level, handle, gameTime);
-                handle.swept(gameTime);
-                swept++;
-                BlockPos at = handle.pos();
-                Atmosphere atmos = weather.withCoverage(
-                        coverageAt(at.getX() + 0.5, at.getY() + 0.5, at.getZ() + 0.5));
-                jobs.add(new SensorJob(handle.snapshot(gameTime, grid.hopsForSensor(at), atmos),
-                        handle.terrain(), collected, Propagators.of(handle.spec().band())));
-            }
-        }
-        lastTargetCount = targets;
-        lastSensorCount = swept;
         return jobs;
     }
 
-    /** Rebuild a sensor's terrain if it has aged out and the level can still afford a build this tick. */
-    private static void refreshTerrain(ServerLevel level, SensorHandle handle, long gameTime) {
-        if (!handle.terrainStale(gameTime)) {
-            return;
-        }
-        ReconTerrain built = ReconTerrainCache.get(level).build(level,
-                handle.pos().getX() + 0.5, handle.pos().getZ() + 0.5, handle.spec().baseRange());
-        if (built != null) {
-            handle.adoptTerrain(built, gameTime);
+    private void census(Collection<List<TargetSnapshot>> collected) {
+        Arrays.fill(lastKinds, 0);
+        lastTargetCount = 0;
+        for (List<TargetSnapshot> targets : collected) {
+            lastTargetCount += targets.size();
+            for (int i = 0; i < targets.size(); i++) {
+                lastKinds[targets.get(i).kind().ordinal()]++;
+            }
         }
     }
 
