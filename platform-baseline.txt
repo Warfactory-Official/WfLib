@@ -1267,6 +1267,9 @@ src/main/java/com/wf/wflib/physics/gametest/StepGameTest.java:net.neoforged.neof
 src/main/java/com/wf/wflib/physics/predict/PredictionState.java:net.minecraft.network.codec.StreamCodec
 src/main/java/com/wf/wflib/physics/predict/PredictionState.java:net.minecraft.network.protocol.common.custom.CustomPacketPayload
 src/main/java/com/wf/wflib/physics/predict/PredictionState.java:net.neoforged.neoforge.network.handling.IPayloadContext
+src/main/java/com/wf/wflib/poppy/PoppySystem.java:net.neoforged.neoforge.registries.DeferredHolder
+src/main/java/com/wf/wflib/poppy/gametest/PoppyGameTest.java:net.minecraft.gametest.framework.GameTest
+src/main/java/com/wf/wflib/poppy/gametest/PoppyGameTest.java:net.neoforged.neoforge.gametest.PrefixGameTestTemplate
 src/main/java/com/wf/wflib/probe/ProbeActionPacket.java:net.minecraft.network.RegistryFriendlyByteBuf
 src/main/java/com/wf/wflib/probe/ProbeActionPacket.java:net.minecraft.network.codec.StreamCodec
 src/main/java/com/wf/wflib/probe/ProbeActionPacket.java:net.minecraft.network.protocol.common.custom.CustomPacketPayload
@@ -1453,6 +1456,8 @@ src/main/java/com/wf/wflib/recon/gametest/NetworkLinkGameTest.java:net.minecraft
 src/main/java/com/wf/wflib/recon/gametest/NetworkLinkGameTest.java:net.neoforged.neoforge.gametest.PrefixGameTestTemplate
 src/main/java/com/wf/wflib/recon/gametest/PdaTelemetryGameTest.java:net.minecraft.gametest.framework.GameTest
 src/main/java/com/wf/wflib/recon/gametest/PdaTelemetryGameTest.java:net.neoforged.neoforge.gametest.PrefixGameTestTemplate
+src/main/java/com/wf/wflib/recon/gametest/SharedGroundGameTest.java:net.minecraft.gametest.framework.GameTest
+src/main/java/com/wf/wflib/recon/gametest/SharedGroundGameTest.java:net.neoforged.neoforge.gametest.PrefixGameTestTemplate
 src/main/java/com/wf/wflib/recon/telemetry/TelemetryLogRequestPacket.java:net.minecraft.network.codec.ByteBufCodecs
 src/main/java/com/wf/wflib/recon/telemetry/TelemetryLogRequestPacket.java:net.minecraft.network.codec.StreamCodec
 src/main/java/com/wf/wflib/recon/telemetry/TelemetryLogRequestPacket.java:net.minecraft.network.protocol.common.custom.CustomPacketPayload
@@ -1731,6 +1736,12 @@ src/main/java/com/wf/wflib/sway/client/SwayClient.java:net.neoforged.neoforge.co
 src/main/java/com/wf/wflib/testkit/gametest/ForcedChunksGameTest.java:net.minecraft.gametest.framework.GameTest
 src/main/java/com/wf/wflib/testkit/gametest/ForcedChunksGameTest.java:net.minecraft.world.entity.projectile.Arrow
 src/main/java/com/wf/wflib/testkit/gametest/ForcedChunksGameTest.java:net.neoforged.neoforge.gametest.PrefixGameTestTemplate
+src/main/java/com/wf/wflib/tobacco/TobaccoSystem.java:net.neoforged.neoforge.registries.DeferredHolder
+src/main/java/com/wf/wflib/tobacco/gametest/TobaccoGameTest.java:net.minecraft.gametest.framework.GameTest
+src/main/java/com/wf/wflib/tobacco/gametest/TobaccoGameTest.java:net.neoforged.neoforge.gametest.PrefixGameTestTemplate
+src/main/java/com/wf/wflib/tree/TreeBlocks.java:net.neoforged.neoforge.registries.DeferredHolder
+src/main/java/com/wf/wflib/tree/gametest/TreeGameTest.java:net.minecraft.gametest.framework.GameTest
+src/main/java/com/wf/wflib/tree/gametest/TreeGameTest.java:net.neoforged.neoforge.gametest.PrefixGameTestTemplate
 src/main/java/com/wf/wflib/ui/SkinShader.java:net.minecraft.client.renderer.ShaderInstance
 src/main/java/com/wf/wflib/ui/SkinShader.java:net.neoforged.neoforge.client.event.RegisterShadersEvent
 src/main/java/com/wf/wflib/ui/UiKeys.java:net.neoforged.neoforge.client.event.ClientTickEvent

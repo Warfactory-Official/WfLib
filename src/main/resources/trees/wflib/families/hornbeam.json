@@ -1,0 +1,6 @@
+{
+  "common_leaves": "wflib:hornbeam",
+  "common_species": "wflib:hornbeam",
+  "primitive_log": "wflib:hornbeam_log",
+  "primitive_stripped_log": "wflib:stripped_hornbeam_log"
+}

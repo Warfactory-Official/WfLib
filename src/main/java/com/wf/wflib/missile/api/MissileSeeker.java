@@ -8,6 +8,7 @@ import com.wf.wflib.recon.api.Band;
 import com.wf.wflib.recon.api.EntityTargetSource;
 import com.wf.wflib.recon.api.Interference;
 import com.wf.wflib.recon.api.SignatureProviders;
+import com.wf.wflib.round.api.Rounds;
 import com.wf.wflib.sim.api.SimTargets;
 import com.wf.wflib.cam.api.CameraSource;
 import com.wf.wflib.cam.api.CameraSpec;
@@ -42,8 +43,6 @@ public final class MissileSeeker {
 
     /** Blocks the release lock looks down the sight line. */
     public static final double LOCK_RANGE = 512.0;
-    /** Lock ray stops at the first unloaded chunk: a clip there loads (and generates) it on the tick thread. */
-    private static final double LOCK_STEP = 8.0;
 
     /** Radar-lock warning cadence. */
     private static final int WARN_INTERVAL = 2;
@@ -321,7 +320,7 @@ public final class MissileSeeker {
     }
 
     private boolean clear(ServerLevel level, Vec3 from, Vec3 to) {
-        BlockHitResult block = level.clip(new ClipContext(from, to, ClipContext.Block.VISUAL,
+        BlockHitResult block = Rounds.clipLoaded(level, new ClipContext(from, to, ClipContext.Block.VISUAL,
                 ClipContext.Fluid.NONE, this.missile));
         if (block.getType() != HitResult.Type.MISS) {
             BlockPos pos = block.getBlockPos();
@@ -392,29 +391,22 @@ public final class MissileSeeker {
         Vec3 heading = CameraSource.Guided.heading(this.missile);
         Vec3 dir = this.aim.lengthSqr() < 1.0E-8 ? heading : this.aim.normalize();
         Vec3 from = this.missile.position().add(heading.scale(this.missile.noseForward()));
-        Vec3 to = from;
         Ground ground = Ground.of(level);
-        for (double d = LOCK_STEP; d <= LOCK_RANGE; d += LOCK_STEP) {
-            Vec3 next = from.add(dir.scale(d));
-            if (!level.isLoaded(BlockPos.containing(ground.real(from, next)))) {
-                break;
-            }
-            to = next;
-        }
+        Vec3 to = from.add(dir.scale(LOCK_RANGE));
         this.designatedTargetId = null;
         for (Ground.Leg leg : ground.legs(from, to)) {
             if (this.lockAlong(level, leg.from(), leg.to())) {
                 return;
             }
         }
-        this.missile.flight().setTarget(ground.real(from, from.add(dir.scale(LOCK_RANGE))));
+        this.missile.flight().setTarget(ground.real(from, to));
         this.missile.recordEvent(WFEventType.OPERATOR, "sight");
     }
 
     private boolean lockAlong(ServerLevel level, Vec3 from, Vec3 to) {
-        BlockHitResult block = level.clip(new ClipContext(from, to, ClipContext.Block.COLLIDER,
+        BlockHitResult block = Rounds.clipLoaded(level, new ClipContext(from, to, ClipContext.Block.COLLIDER,
                 ClipContext.Fluid.NONE, this.missile));
-        Vec3 end = block.getType() == HitResult.Type.MISS ? to : block.getLocation();
+        Vec3 end = block.getLocation();
         EntityHitResult hit = ProjectileUtil.getEntityHitResult(level, this.missile, from, end,
                 new AABB(from, end).inflate(1.0),
                 e -> e.isPickable() && !e.isSpectator() && !(e instanceof MissileEntity), 0.0f);

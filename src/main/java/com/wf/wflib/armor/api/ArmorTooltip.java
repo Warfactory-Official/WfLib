@@ -192,6 +192,7 @@ public final class ArmorTooltip {
     }
 
     private static String trim(double value) {
-        return value == Math.rint(value) ? String.valueOf((long) value) : String.valueOf(value);
+        double shown = Math.rint(value * 100.0D) / 100.0D;
+        return shown == Math.rint(shown) ? String.valueOf((long) shown) : String.valueOf(shown);
     }
 }

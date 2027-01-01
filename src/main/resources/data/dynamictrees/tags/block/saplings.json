@@ -1,0 +1,32 @@
+{
+  "values": [
+    {
+      "id": "wflib:dynamic_pine_sapling",
+      "required": false
+    },
+    {
+      "id": "wflib:dynamic_larch_sapling",
+      "required": false
+    },
+    {
+      "id": "wflib:dynamic_beech_sapling",
+      "required": false
+    },
+    {
+      "id": "wflib:dynamic_maple_sapling",
+      "required": false
+    },
+    {
+      "id": "wflib:dynamic_hornbeam_sapling",
+      "required": false
+    },
+    {
+      "id": "wflib:dynamic_poplar_sapling",
+      "required": false
+    },
+    {
+      "id": "wflib:dynamic_willow_sapling",
+      "required": false
+    }
+  ]
+}

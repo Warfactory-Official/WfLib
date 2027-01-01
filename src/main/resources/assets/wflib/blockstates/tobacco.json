@@ -1,0 +1,28 @@
+{
+  "variants": {
+    "age=0": {
+      "model": "wflib:block/tobacco_stage0"
+    },
+    "age=1": {
+      "model": "wflib:block/tobacco_stage0"
+    },
+    "age=2": {
+      "model": "wflib:block/tobacco_stage1"
+    },
+    "age=3": {
+      "model": "wflib:block/tobacco_stage1"
+    },
+    "age=4": {
+      "model": "wflib:block/tobacco_stage2"
+    },
+    "age=5": {
+      "model": "wflib:block/tobacco_stage2"
+    },
+    "age=6": {
+      "model": "wflib:block/tobacco_stage2"
+    },
+    "age=7": {
+      "model": "wflib:block/tobacco_stage3"
+    }
+  }
+}

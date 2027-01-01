@@ -1,0 +1,5 @@
+{
+  "block_registry_name": "wflib:dynamic_beech_leaves",
+  "primitive_leaves": "wflib:beech_leaves",
+  "smother": 5
+}

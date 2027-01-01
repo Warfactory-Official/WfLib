@@ -1,0 +1,5 @@
+{
+  "block_registry_name": "wflib:dynamic_poplar_leaves",
+  "primitive_leaves": "wflib:poplar_leaves",
+  "smother": 4
+}

@@ -1,0 +1,6 @@
+{
+  "common_leaves": "wflib:willow",
+  "common_species": "wflib:willow",
+  "primitive_log": "wflib:willow_log",
+  "primitive_stripped_log": "wflib:stripped_willow_log"
+}

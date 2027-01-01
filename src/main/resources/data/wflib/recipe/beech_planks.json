@@ -1,0 +1,14 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "building",
+  "group": "planks",
+  "ingredients": [
+    {
+      "tag": "wflib:beech_logs"
+    }
+  ],
+  "result": {
+    "id": "wflib:beech_planks",
+    "count": 4
+  }
+}

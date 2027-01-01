@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:block/cube_column",
+  "textures": {
+    "end": "wflib:block/hornbeam_log_top",
+    "side": "wflib:block/hornbeam_log"
+  }
+}

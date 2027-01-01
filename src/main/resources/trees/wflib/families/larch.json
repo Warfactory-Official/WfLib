@@ -1,0 +1,6 @@
+{
+  "common_leaves": "wflib:larch",
+  "common_species": "wflib:larch",
+  "primitive_log": "wflib:larch_log",
+  "primitive_stripped_log": "wflib:stripped_larch_log"
+}

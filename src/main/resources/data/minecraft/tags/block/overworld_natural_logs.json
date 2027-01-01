@@ -1,0 +1,11 @@
+{
+  "values": [
+    "wflib:pine_log",
+    "wflib:larch_log",
+    "wflib:beech_log",
+    "wflib:maple_log",
+    "wflib:hornbeam_log",
+    "wflib:poplar_log",
+    "wflib:willow_log"
+  ]
+}

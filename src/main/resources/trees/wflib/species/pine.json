@@ -1,0 +1,24 @@
+{
+  "family": "wflib:pine",
+  "leaves_properties": "wflib:pine",
+  "sapling_name": "dynamic_pine_sapling",
+  "primitive_sapling": "wflib:pine_sapling",
+  "tapering": 0.2,
+  "signal_energy": 18.0,
+  "up_probability": 6,
+  "lowest_branch_height": 7,
+  "growth_rate": 0.9,
+  "growth_logic_kit": {
+    "name": "dynamictrees:conifer",
+    "properties": {
+      "energy_divisor": 3.5,
+      "horizontal_limiter": 4.0
+    }
+  },
+  "preferred_climate": "cold",
+  "climate_tolerance": 0.6,
+  "features": [
+    "rot_soil",
+    "mushroom_rot"
+  ]
+}

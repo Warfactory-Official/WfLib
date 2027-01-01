@@ -1,0 +1,7 @@
+{
+  "loader": "dynamictrees:branch",
+  "textures": {
+    "bark": "wflib:block/beech_log",
+    "rings": "wflib:block/beech_log_top"
+  }
+}

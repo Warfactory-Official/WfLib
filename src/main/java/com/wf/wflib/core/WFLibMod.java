@@ -61,6 +61,7 @@ import com.wf.wflib.pda.PdaSystem;
 import com.wf.wflib.pda.gametest.PdaUplinkGameTest;
 import com.wf.wflib.photo.PhotoSystem;
 import com.wf.wflib.physics.PhysicsSystem;
+import com.wf.wflib.poppy.PoppySystem;
 import com.wf.wflib.probe.ProbeSystem;
 import com.wf.wflib.radiation.RadiationSystem;
 import com.wf.wflib.radio.RadioSystem;
@@ -90,6 +91,8 @@ import com.wf.wflib.soldier.SoldierSystem;
 import com.wf.wflib.stream.StreamSystem;
 import com.wf.wflib.suppression.SuppressionSystem;
 import com.wf.wflib.sway.SwaySystem;
+import com.wf.wflib.tobacco.TobaccoSystem;
+import com.wf.wflib.tree.TreeSystem;
 import com.wf.wflib.ui.UiSystem;
 import com.wf.wflib.view.ViewSystem;
 import com.wf.wflib.warhead.WarheadSystem;
@@ -159,6 +162,9 @@ public class WFLibMod {
             new BackpackSystem(),
             new SkinSystem(),
             new SmokingSystem(),
+            new TreeSystem(),
+            new TobaccoSystem(),
+            new PoppySystem(),
             new NameplateSystem(),
             new CarrySystem(),
             new RagdollSystem(),

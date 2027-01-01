@@ -20,6 +20,9 @@
     "minecraft:sugar_cane",
     "minecraft:cactus",
     "minecraft:cocoa",
-    "minecraft:sweet_berry_bush"
+    "minecraft:sweet_berry_bush",
+    {"id": "wflib:wild_tobacco", "required": false},
+    {"id": "wflib:tobacco", "required": false},
+    {"id": "wflib:opium_poppy", "required": false}
   ]
 }

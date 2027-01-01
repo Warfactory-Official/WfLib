@@ -1,0 +1,6 @@
+{
+  "common_leaves": "wflib:pine",
+  "common_species": "wflib:pine",
+  "primitive_log": "wflib:pine_log",
+  "primitive_stripped_log": "wflib:stripped_pine_log"
+}

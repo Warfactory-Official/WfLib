@@ -745,16 +745,15 @@ public final class ReconDebug {
                 owner.coverageAt(Ground.of(level), at.getX() + 0.5, at.getY() + 0.5, at.getZ() + 0.5));
         SensorSnapshot sensor = nearest.snapshot(level.getGameTime(),
                 Math.max(0, owner.grid().hopsForSensor(nearest.pos())), atmos);
-        AABB volume = new AABB(nearest.pos()).inflate(nearest.spec().baseRange());
+        AABB volume = new AABB(nearest.pos()).inflate(nearest.spec().searchRange());
         List<TargetSnapshot> targets = ReconTargets.collect(level, volume);
         SensorHandle sensorHandle = nearest;
         ReconNetwork net = owner;
         source.sendSuccess(() -> Component.literal(String.format(Locale.ROOT,
-                "sensor at %s on net %s: %s %s, range %.0f, beam %.3f rad, sweep %d ticks, terrain %d cells",
+                "sensor at %s on net %s: %s %s, range %.0f, beam %.3f rad, sweep %d ticks",
                 sensorHandle.pos().toShortString(), Long.toHexString(net.netId()),
                 sensorHandle.spec().band(), sensorHandle.spec().role(), sensorHandle.spec().baseRange(),
-                sensorHandle.spec().beamWidth(), sensorHandle.spec().sweepTicks(),
-                sensorHandle.terrain().width() * sensorHandle.terrain().depth()))
+                sensorHandle.spec().beamWidth(), sensorHandle.spec().sweepTicks()))
                 .withStyle(ChatFormatting.GOLD), false);
         source.sendSuccess(() -> Component.literal(String.format(Locale.ROOT,
                 "  conditions: %s, %s, coverage %.2f%s",

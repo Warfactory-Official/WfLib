@@ -1,0 +1,118 @@
+[
+  {
+    "select": {
+      "name": "minecraft:(taiga|old_growth_pine_taiga)"
+    },
+    "apply": {
+      "species": {
+        "method": "splice_before",
+        "random": {
+          "wflib:pine": 1,
+          "...": 3
+        }
+      }
+    }
+  },
+  {
+    "select": {
+      "name": "minecraft:windswept_forest"
+    },
+    "apply": {
+      "species": {
+        "method": "splice_before",
+        "random": {
+          "wflib:pine": 1,
+          "...": 4
+        }
+      }
+    }
+  },
+  {
+    "select": {
+      "name": "minecraft:snowy_plains"
+    },
+    "apply": {
+      "species": {
+        "method": "splice_before",
+        "random": {
+          "wflib:pine": 1,
+          "...": 9
+        }
+      }
+    }
+  },
+  {
+    "select": {
+      "name": "minecraft:(taiga|snowy_taiga)"
+    },
+    "apply": {
+      "species": {
+        "method": "splice_before",
+        "random": {
+          "wflib:larch": 1,
+          "...": 5
+        }
+      }
+    }
+  },
+  {
+    "select": {
+      "name": "minecraft:(forest|flower_forest)"
+    },
+    "apply": {
+      "species": {
+        "method": "splice_before",
+        "random": {
+          "wflib:beech": 2,
+          "wflib:maple": 2,
+          "wflib:hornbeam": 1,
+          "wflib:poplar": 1,
+          "...": 10
+        }
+      }
+    }
+  },
+  {
+    "select": {
+      "name": "minecraft:(plains|sunflower_plains)"
+    },
+    "apply": {
+      "species": {
+        "method": "splice_before",
+        "random": {
+          "wflib:poplar": 1,
+          "...": 2
+        }
+      }
+    }
+  },
+  {
+    "select": {
+      "name": "minecraft:river"
+    },
+    "apply": {
+      "species": {
+        "method": "splice_before",
+        "random": {
+          "wflib:poplar": 2,
+          "wflib:willow": 2,
+          "...": 2
+        }
+      }
+    }
+  },
+  {
+    "select": {
+      "name": "minecraft:swamp"
+    },
+    "apply": {
+      "species": {
+        "method": "splice_before",
+        "random": {
+          "wflib:willow": 1,
+          "...": 3
+        }
+      }
+    }
+  }
+]

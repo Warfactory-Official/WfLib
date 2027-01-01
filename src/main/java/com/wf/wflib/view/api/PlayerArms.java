@@ -1,5 +1,6 @@
 package com.wf.wflib.view.api;
 
+import com.wf.gemrender.direct.CoveredSkins;
 import com.wf.gemrender.direct.DirectPass;
 import com.wf.gemrender.direct.DirectRenderer;
 import com.wf.gemrender.direct.DrawLook;
@@ -209,7 +210,10 @@ public final class PlayerArms {
             }
         }
         bindSkins();
-        draw(base, light, argb, player.getSkin(), !covered[0] && player.isModelPartShown(PlayerModelPart.RIGHT_SLEEVE),
+        PlayerSkin skin = player.getSkin();
+        boolean slim = skin.model() == PlayerSkin.Model.SLIM;
+        draw(base, light, argb, CoveredSkins.of(player, skin.texture(), slim), slim,
+                !covered[0] && player.isModelPartShown(PlayerModelPart.RIGHT_SLEEVE),
                 !covered[1] && player.isModelPartShown(PlayerModelPart.LEFT_SLEEVE), pass);
     }
 
@@ -218,7 +222,7 @@ public final class PlayerArms {
         palette(0, false);
         palette(1, false);
         bindSkins();
-        draw(base, light, argb, skin, true, true, DirectPass.HAND);
+        draw(base, light, argb, skin.texture(), skin.model() == PlayerSkin.Model.SLIM, true, true, DirectPass.HAND);
     }
 
     private void bindSkins() {
@@ -230,11 +234,11 @@ public final class PlayerArms {
         }
     }
 
-    private void draw(Matrix4f base, int light, int argb, PlayerSkin skin, boolean rightSleeveShown,
-                      boolean leftSleeveShown, DirectPass pass) {
+    private void draw(Matrix4f base, int light, int argb, ResourceLocation skin, boolean slimSkin,
+                      boolean rightSleeveShown, boolean leftSleeveShown, DirectPass pass) {
         boolean test = ViewClientConfig.armTestSkin();
-        ResourceLocation texture = test ? TEST_SKIN : skin.texture();
-        boolean slim = !test && skin.model() == PlayerSkin.Model.SLIM;
+        ResourceLocation texture = test ? TEST_SKIN : skin;
+        boolean slim = !test && slimSkin;
         boolean rightSleeve = !test && rightSleeveShown;
         boolean leftSleeve = !test && leftSleeveShown;
         TextureSlots slots = slot -> slot.endsWith("_slim") != slim ? null

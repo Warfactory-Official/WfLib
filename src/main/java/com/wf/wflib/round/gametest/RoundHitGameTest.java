@@ -568,7 +568,7 @@ public class RoundHitGameTest {
         helper.succeed();
     }
 
-    /** WFLib armour on a mob: the struck part's slot, not coverage-weighted. Helmet: DT 6, DR 25%. */
+    /** WFLib armour on a mob: the struck part's slot, not coverage-weighted. Helmet: DT 20. */
     @GameTest(templateNamespace = WFLib.MODID, template = TEMPLATE)
     public static void aStruckPartResolvesItsOwnSlot(GameTestHelper helper) {
         HitRouter.inline(() -> {
@@ -581,7 +581,7 @@ public class RoundHitGameTest {
                 hurt(level, TEN, husk.position().add(0.0, husk.getEyeHeight(), LANE / 2), husk);
                 Hurt head = landed(husk);
                 helper.assertTrue(torso != null && torso.amount() == 10.0f, "torso under a lone helmet: " + torso);
-                helper.assertTrue(head != null && Math.abs(head.amount() - 3.0f) < 1.0e-4f, "helmeted head: " + head);
+                helper.assertTrue(head == null || head.amount() == 0.0f, "helmeted head: " + head);
             } finally {
                 husk.discard();
             }

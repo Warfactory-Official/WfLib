@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "half=lower": {
+      "model": "wflib:block/wild_tobacco_bottom"
+    },
+    "half=upper": {
+      "model": "wflib:block/wild_tobacco_top"
+    }
+  }
+}

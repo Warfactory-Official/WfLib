@@ -1,0 +1,25 @@
+{
+  "family": "wflib:larch",
+  "leaves_properties": "wflib:larch",
+  "sapling_name": "dynamic_larch_sapling",
+  "primitive_sapling": "wflib:larch_sapling",
+  "tapering": 0.25,
+  "signal_energy": 16.0,
+  "up_probability": 4,
+  "lowest_branch_height": 3,
+  "growth_rate": 1.0,
+  "growth_logic_kit": {
+    "name": "dynamictrees:conifer",
+    "properties": {
+      "energy_divisor": 5.0,
+      "horizontal_limiter": 2.0
+    }
+  },
+  "preferred_climate": "cold",
+  "climate_tolerance": 0.5,
+  "features": [
+    "conifer_topper",
+    "rot_soil",
+    "mushroom_rot"
+  ]
+}

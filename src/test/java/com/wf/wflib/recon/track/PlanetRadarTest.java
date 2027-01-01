@@ -11,16 +11,21 @@ import com.wf.wflib.recon.api.Band;
 import com.wf.wflib.recon.api.ContactClass;
 import com.wf.wflib.recon.api.Interference;
 import com.wf.wflib.recon.api.Plot;
+import com.wf.wflib.recon.api.ReconTerrain;
 import com.wf.wflib.recon.api.Signature;
 import com.wf.wflib.recon.api.TargetSnapshot;
 import com.wf.wflib.recon.api.Track;
 import com.wf.wflib.recon.fuse.CrossFix;
+import com.wf.wflib.recon.snapshot.GroundTile;
 
+import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.phys.Vec3;
 
 import org.junit.jupiter.api.Test;
 
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -118,6 +123,37 @@ class PlanetRadarTest {
                 assertFalse(jammed(beam, GROUND.real(at, at.add(aim.scale(400)).add(side.scale(200))), 1L));
                 assertFalse(jammed(beam, GROUND.real(at, at.add(aim.scale(700))), 1L));
                 assertFalse(jammed(beam, at.subtract(aim.scale(50)), 1L));
+            }
+        }
+    }
+
+    private static short height(int cellX, int cellZ) {
+        return (short) ((cellX * 31 + cellZ * 17) % 251);
+    }
+
+    /** What a sensor asks for straight on past each edge is the ground of the face that lies there. */
+    @Test
+    void aSensorReadsTheGroundOverAnEdge() {
+        double[][] edges = { { 500, 9_000, -1, 0 }, { FACE - 500, 9_000, 1, 0 }, { 9_000, 500, 0, -1 },
+                { 9_000, FACE - 500, 0, 1 }, { 9_000, 9_000, 1, 0 } };
+        Map<Long, GroundTile> tiles = new HashMap<>();
+        for (int face = 0; face < 6; face++) {
+            int[] o = SHAPE.faceOrigin(face);
+            for (double[] e : edges) {
+                Vec3 eye = new Vec3(o[0] + e[0] + 0.5, 70, o[1] + e[1] + 0.5);
+                ReconTerrain terrain = ReconTerrain.around(GROUND, eye.x, eye.z, 4096, (x, z) -> tiles.computeIfAbsent(
+                        ChunkPos.asLong(x, z), k -> new GroundTile()), -1_000);
+                for (int far = 100; far <= 4_000; far += 130) {
+                    Vec3 seen = eye.add(e[2] * far, 0, e[3] * far);
+                    Vec3 real = GROUND.real(eye, seen);
+                    int cellX = (int) Math.floor(real.x) >> 3;
+                    int cellZ = (int) Math.floor(real.z) >> 3;
+                    tiles.computeIfAbsent(ChunkPos.asLong(cellX >> GroundTile.SHIFT, cellZ >> GroundTile.SHIFT),
+                            k -> new GroundTile()).set(GroundTile.index(cellX, cellZ), height(cellX, cellZ),
+                            height(cellX, cellZ), ReconTerrain.MAT_ROCK, (byte) 1);
+                    assertEquals(height(cellX, cellZ), terrain.heightAt(seen.x, seen.z), "face " + face + " at " + far);
+                    assertEquals(ReconTerrain.MAT_ROCK, terrain.materialAt(seen.x, seen.z));
+                }
             }
         }
     }

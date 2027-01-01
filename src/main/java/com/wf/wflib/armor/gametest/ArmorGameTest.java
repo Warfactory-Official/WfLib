@@ -179,14 +179,14 @@ public class ArmorGameTest {
         victim.setItemSlot(EquipmentSlot.HEAD, stack("combat_helmet"));
         DamageSource rifle = source(helper, WFDamageTypes.PHYSICAL);
 
-        ArmorResult head = ArmorResolution.resolveSlot(victim, EquipmentSlot.HEAD, rifle, 10.0F, false);
-        ArmorResult foot = ArmorResolution.resolveSlot(victim, EquipmentSlot.FEET, rifle, 10.0F, false);
-        // DT 6 then DR 25% of the remaining 4.
-        if (Math.abs(head.through() - 3.0D) > 1.0E-4D) {
-            helper.fail("helmet let " + head.through() + " through, expected 3");
+        ArmorResult head = ArmorResolution.resolveSlot(victim, EquipmentSlot.HEAD, rifle, 24.0F, false);
+        ArmorResult foot = ArmorResolution.resolveSlot(victim, EquipmentSlot.FEET, rifle, 24.0F, false);
+        // DT 20 then DR 15% of the remaining 4.
+        if (Math.abs(head.through() - 3.4D) > 1.0E-4D) {
+            helper.fail("helmet let " + head.through() + " through, expected 3.4");
             return;
         }
-        if (foot.through() != 10.0D || foot.outcome() != ArmorOutcome.THROUGH) {
+        if (foot.through() != 24.0D || foot.outcome() != ArmorOutcome.THROUGH) {
             helper.fail("a helmet protected a bare foot: " + foot.through() + " through");
             return;
         }
@@ -199,19 +199,19 @@ public class ArmorGameTest {
         victim.setItemSlot(EquipmentSlot.HEAD, stack("combat_helmet"));
         DamageSource rifle = source(helper, WFDamageTypes.PHYSICAL);
 
-        ArmorResult whole = ArmorResolution.resolveWhole(victim, rifle, 10.0F, false);
-        ArmorResult perSlot = ArmorResolution.resolveSlot(victim, EquipmentSlot.HEAD, rifle, 10.0F, false);
+        ArmorResult whole = ArmorResolution.resolveWhole(victim, rifle, 24.0F, false);
+        ArmorResult perSlot = ArmorResolution.resolveSlot(victim, EquipmentSlot.HEAD, rifle, 24.0F, false);
         if (!(whole.through() > perSlot.through())) {
             helper.fail("a helmet weighted by coverage should stop less than a helmet that was hit: "
                     + whole.through() + " vs " + perSlot.through());
             return;
         }
-        if (!(whole.through() < 10.0D)) {
+        if (!(whole.through() < 24.0D)) {
             helper.fail("a helmet should still be worth something: " + whole.through());
             return;
         }
-        // 15% of a body: DT 0.9, then 3.75% off the rest.
-        if (Math.abs(whole.through() - 8.75875D) > 1.0E-4D) {
+        // 15% of a body: DT 3, then 2.25% off the rest.
+        if (Math.abs(whole.through() - 20.5275D) > 1.0E-4D) {
             helper.fail("coverage-weighted helmet let " + whole.through() + " through");
             return;
         }

@@ -1,0 +1,32 @@
+{
+  "values": [
+    {
+      "id": "wflib:dynamic_pine_leaves",
+      "required": false
+    },
+    {
+      "id": "wflib:dynamic_larch_leaves",
+      "required": false
+    },
+    {
+      "id": "wflib:dynamic_beech_leaves",
+      "required": false
+    },
+    {
+      "id": "wflib:dynamic_maple_leaves",
+      "required": false
+    },
+    {
+      "id": "wflib:dynamic_hornbeam_leaves",
+      "required": false
+    },
+    {
+      "id": "wflib:dynamic_poplar_leaves",
+      "required": false
+    },
+    {
+      "id": "wflib:dynamic_willow_leaves",
+      "required": false
+    }
+  ]
+}

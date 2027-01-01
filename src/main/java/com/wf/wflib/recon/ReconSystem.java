@@ -22,6 +22,7 @@ import com.wf.wflib.recon.example.ExampleCountermeasureProvider;
 import com.wf.wflib.recon.example.ExampleSignatureProvider;
 import com.wf.wflib.recon.example.decoy.DecoyTargetSource;
 import com.wf.wflib.recon.map.ReconMapCommand;
+import com.wf.wflib.recon.snapshot.GroundMap;
 import com.wf.wflib.recon.source.SensorTargetSource;
 import com.wf.wflib.recon.source.SimMissileSource;
 import com.wf.wflib.recon.telemetry.TelemetryLogRequestPacket;
@@ -51,7 +52,9 @@ import net.neoforged.neoforge.common.util.TriState;
 import net.neoforged.neoforge.event.RegisterCommandsEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
+import net.neoforged.neoforge.event.level.ChunkEvent;
 import net.neoforged.neoforge.event.level.ExplosionEvent;
+import net.neoforged.neoforge.event.level.LevelEvent;
 import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 import net.neoforged.neoforge.network.registration.PayloadRegistrar;
 import net.neoforged.neoforge.registries.DeferredHolder;
@@ -229,6 +232,8 @@ public final class ReconSystem implements WFSystem {
                 event.setUseBlock(TriState.FALSE);
             }
         });
+        NeoForge.EVENT_BUS.addListener(ChunkEvent.Load.class, GroundMap::onChunkLoad);
+        NeoForge.EVENT_BUS.addListener(LevelEvent.Save.class, GroundMap::onLevelSave);
         NeoForge.EVENT_BUS.addListener(ExplosionEvent.Detonate.class, event -> {
             if (event.getLevel() instanceof ServerLevel level) {
                 Explosion blast = event.getExplosion();

@@ -18,6 +18,8 @@ import net.minecraft.world.level.portal.DimensionTransition;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.TickTask;
 
+import java.util.function.BiConsumer;
+
 /**
  * A server player with no client: it is in the player list, so every mod that handles players (guns, medical, stance,
  * factions) treats it as one, and {@link SoldierAi} supplies the input a keyboard would. Its connection discards
@@ -29,6 +31,7 @@ public final class SoldierPlayer extends ServerPlayer implements Clientless {
 
     private float forward, strafe;
     private boolean sprint, sneak, letGo;
+    private BiConsumer<DamageSource, Float> onBlow = (source, amount) -> { };
 
     static boolean quiet() {
         return quiet;
@@ -48,6 +51,16 @@ public final class SoldierPlayer extends ServerPlayer implements Clientless {
         this.strafe = strafe;
         this.sprint = sprint;
         this.sneak = sneak;
+    }
+
+    /** Listener for {@link #blow}. */
+    public void onBlow(BiConsumer<DamageSource, Float> listener) {
+        onBlow = listener;
+    }
+
+    @Override
+    public void blow(DamageSource source, float amount) {
+        onBlow.accept(source, amount);
     }
 
     @Override

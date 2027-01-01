@@ -1899,13 +1899,18 @@ public final class Rounds implements SimKind<RoundBatch> {
     }
 
     /** {@code Level.clip} (collider shapes, no fluid) reading loaded chunks only; unloaded = air. */
-    static BlockHitResult clipLoaded(ServerLevel level, Vec3 from, Vec3 to) {
+    public static BlockHitResult clipLoaded(ServerLevel level, Vec3 from, Vec3 to) {
         return clip(level, null, from, to);
     }
 
+    /** {@code Level.clip} without its fluid pass, never loading a chunk; unloaded = air. Any thread that may read the level. */
+    public static BlockHitResult clipLoaded(ServerLevel level, ClipContext ctx) {
+        return clipHost(level, null, ctx);
+    }
+
     /**
-     * {@link #clipLoaded}, unloaded voxels from {@code terrain} (solid = unit cube, partial = its state's collision
-     * shape); {@link #PENDING_HIT} on a column still decoding.
+     * {@link #clipLoaded(ServerLevel, Vec3, Vec3)}, unloaded voxels from {@code terrain} (solid = unit cube, partial =
+     * its state's collision shape); {@link #PENDING_HIT} on a column still decoding.
      */
     private static BlockHitResult clip(ServerLevel level, @Nullable AsyncTerrainSource terrain, Vec3 from, Vec3 to) {
         BlockHitResult host = clipHost(level, terrain, from, to);
@@ -1930,10 +1935,13 @@ public final class Rounds implements SimKind<RoundBatch> {
     }
 
     private static BlockHitResult clipHost(ServerLevel level, @Nullable AsyncTerrainSource terrain, Vec3 from, Vec3 to) {
-        ClipContext ctx = new ClipContext(from, to, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE,
-                CollisionContext.empty());
+        return clipHost(level, terrain, new ClipContext(from, to, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE,
+                CollisionContext.empty()));
+    }
+
+    private static BlockHitResult clipHost(ServerLevel level, @Nullable AsyncTerrainSource terrain, ClipContext ctx) {
         DiskCursor disk = terrain == null ? null : new DiskCursor(terrain, level.getSectionsCount());
-        return BlockGetter.traverseBlocks(from, to, ctx, (c, pos) -> {
+        return BlockGetter.traverseBlocks(ctx.getFrom(), ctx.getTo(), ctx, (c, pos) -> {
             LevelChunk chunk = level.getChunkSource().getChunkNow(pos.getX() >> 4, pos.getZ() >> 4);
             if (chunk == null) {
                 return disk == null ? null : disk.clip(c.getFrom(), c.getTo(), pos);

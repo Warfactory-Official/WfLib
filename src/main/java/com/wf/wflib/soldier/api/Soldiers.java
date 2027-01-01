@@ -48,8 +48,23 @@ public final class Soldiers {
      * @return the soldier
      */
     public static ServerPlayer spawn(ServerLevel level, Vec3 at, float yaw, SoldierSpec spec, ServerPlayer owner) {
+        SoldierPlayer p = join(level, at, yaw, spec.namePrefix());
+        wear(p, spec.armour());
+        Headlamp.issue(p);
+        SoldierAi.spawned(level.getServer(), p.getScoreboardName(), spec, owner == null ? null : owner.getUUID(), at, yaw);
+        return p;
+    }
+
+    /** A soldier's body with no AI and no gear, hurt from its first tick; {@link #remove} takes it out. */
+    public static SoldierPlayer body(ServerLevel level, Vec3 at, float yaw, String namePrefix) {
+        SoldierPlayer p = join(level, at, yaw, namePrefix);
+        p.spawnInvulnerableTime = 0;
+        return p;
+    }
+
+    private static SoldierPlayer join(ServerLevel level, Vec3 at, float yaw, String namePrefix) {
         MinecraftServer server = level.getServer();
-        String name = freeName(server, spec.namePrefix());
+        String name = freeName(server, namePrefix);
         GameProfile profile = new GameProfile(UUID.nameUUIDFromBytes(("wflib:soldier:" + name).getBytes(StandardCharsets.UTF_8)), name);
         forgetFiles(server, profile.getId());                       // leftovers of an earlier soldier of that name
         SoldierPlayer p = new SoldierPlayer(server, level, profile);
@@ -69,9 +84,6 @@ public final class Soldiers {
         level.getChunkSource().move(p);
         server.getPlayerList().broadcastAll(new ClientboundRotateHeadPacket(p, (byte) (yaw * 256 / 360)), level.dimension());
         server.getPlayerList().broadcastAll(new ClientboundTeleportEntityPacket(p), level.dimension());
-        wear(p, spec.armour());
-        Headlamp.issue(p);
-        SoldierAi.spawned(server, name, spec, owner == null ? null : owner.getUUID(), at, yaw);
         return p;
     }
 

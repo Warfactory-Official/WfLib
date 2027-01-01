@@ -1,0 +1,19 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "wflib:system",
+      "system": "tobacco"
+    }
+  ],
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {
+      "item": "wflib:dried_tobacco_leaf"
+    }
+  ],
+  "result": {
+    "id": "wflib:cut_tobacco",
+    "count": 2
+  }
+}

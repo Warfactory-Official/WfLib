@@ -1,0 +1,93 @@
+{
+  "values": {
+    "wflib:tobacco_seeds": {
+      "neoforge:conditions": [
+        {
+          "type": "wflib:system",
+          "system": "tobacco"
+        }
+      ],
+      "chance": 0.3,
+      "can_villager_compost": true
+    },
+    "wflib:tobacco_leaf": {
+      "neoforge:conditions": [
+        {
+          "type": "wflib:system",
+          "system": "tobacco"
+        }
+      ],
+      "chance": 0.65
+    },
+    "wflib:wild_tobacco": {
+      "neoforge:conditions": [
+        {
+          "type": "wflib:system",
+          "system": "tobacco"
+        }
+      ],
+      "chance": 0.65
+    },
+    "wflib:pine_leaves": {
+      "chance": 0.3
+    },
+    "wflib:pine_sapling": {
+      "chance": 0.3
+    },
+    "wflib:larch_leaves": {
+      "chance": 0.3
+    },
+    "wflib:larch_sapling": {
+      "chance": 0.3
+    },
+    "wflib:beech_leaves": {
+      "chance": 0.3
+    },
+    "wflib:beech_sapling": {
+      "chance": 0.3
+    },
+    "wflib:maple_leaves": {
+      "chance": 0.3
+    },
+    "wflib:maple_sapling": {
+      "chance": 0.3
+    },
+    "wflib:hornbeam_leaves": {
+      "chance": 0.3
+    },
+    "wflib:hornbeam_sapling": {
+      "chance": 0.3
+    },
+    "wflib:poplar_leaves": {
+      "chance": 0.3
+    },
+    "wflib:poplar_sapling": {
+      "chance": 0.3
+    },
+    "wflib:willow_leaves": {
+      "chance": 0.3
+    },
+    "wflib:willow_sapling": {
+      "chance": 0.3
+    },
+    "wflib:opium_poppy_seeds": {
+      "neoforge:conditions": [
+        {
+          "type": "wflib:system",
+          "system": "poppy"
+        }
+      ],
+      "chance": 0.3,
+      "can_villager_compost": true
+    },
+    "wflib:poppy_pod": {
+      "neoforge:conditions": [
+        {
+          "type": "wflib:system",
+          "system": "poppy"
+        }
+      ],
+      "chance": 0.65
+    }
+  }
+}

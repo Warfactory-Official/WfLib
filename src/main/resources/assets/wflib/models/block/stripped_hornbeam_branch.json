@@ -1,0 +1,7 @@
+{
+  "loader": "dynamictrees:branch",
+  "textures": {
+    "bark": "wflib:block/stripped_hornbeam_log",
+    "rings": "wflib:block/stripped_hornbeam_log_top"
+  }
+}

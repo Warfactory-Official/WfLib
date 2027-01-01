@@ -11,6 +11,7 @@ import com.wf.wflib.missile.flight.ApproachStage;
 import com.wf.wflib.missile.flight.ArrivalEstimator;
 import com.wf.wflib.missile.flight.FlightProfile;
 import com.wf.wflib.missile.flight.LoiterStage;
+import com.wf.wflib.round.api.Rounds;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.SectionPos;
 import net.minecraft.nbt.CompoundTag;
@@ -333,7 +334,7 @@ public final class MissileFlight {
         List<Ground.Leg> legs = this.ground().legs(entry, aim);
         Vec3 end = legs.getLast().to();
         for (Ground.Leg leg : legs) {
-            BlockHitResult hit = this.missile.level().clip(new ClipContext(leg.from(), leg.to(),
+            BlockHitResult hit = Rounds.clipLoaded((ServerLevel) this.missile.level(), new ClipContext(leg.from(), leg.to(),
                     ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, this.missile));
             if (hit.getType() != HitResult.Type.MISS && hit.getLocation().distanceToSqr(end) >= 4.0) {
                 return false;

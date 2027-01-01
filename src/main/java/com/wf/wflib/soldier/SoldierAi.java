@@ -560,6 +560,7 @@ public final class SoldierAi {
     }
 
     static void onServerTick(ServerTickEvent.Post e) {
+        TestPlayers.tick(e.getServer());
         if (BOTS.isEmpty() || !SoldierServices.hasWeapon()) return;       // no gun mod: nothing a soldier could do (and its tick would throw)
         MinecraftServer server = e.getServer();
         boolean filmingServer = filming.test(server);

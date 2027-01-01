@@ -75,6 +75,15 @@ public record SensorSpec(long netId, Band band, SensorRole role,
                 0.02, 1.5, 0.0, 20, 0.0, true, false, netId);
     }
 
+    /** Blocks within which targets are looked up; the strongest are found further out than {@link #baseRange}. */
+    public double searchRange() {
+        return baseRange * switch (band) {
+            case RADAR, THERMAL -> 1.5;
+            case SONAR -> 2.0;
+            default -> 1.0;
+        };
+    }
+
     public SensorSpec withNet(long id) {
         return new SensorSpec(id, band, role, baseRange, beamWidth, rangeError,
                 mastHeight, sweepTicks, notchThreshold, emitting, radiating, iff == netId ? id : iff);

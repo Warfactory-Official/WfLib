@@ -131,7 +131,7 @@ public final class RadarPropagator implements Propagator {
         double range = Math.max(1.0E-4,
                 Math.sqrt(target.distanceSqTo(sensor.x(), sensor.eyeY(), sensor.z())));
 
-        boolean masked = !terrain.lineOfSight(sensor.x(), sensor.eyeY(), sensor.z(),
+        boolean masked = range <= detectionRange && !terrain.lineOfSight(sensor.x(), sensor.eyeY(), sensor.z(),
                 target.x(), target.y(), target.z(), LOS_MARGIN);
 
         double ux = (target.x() - sensor.x()) / range;

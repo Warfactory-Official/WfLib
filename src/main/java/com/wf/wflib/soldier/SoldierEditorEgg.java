@@ -16,6 +16,7 @@ import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.registries.DeferredItem;
 import net.neoforged.neoforge.registries.DeferredRegister;
 import java.util.List;
+import java.util.function.Supplier;
 import com.wf.wflib.platform.nbt.Nbt;
 
 /** Empty egg opens the editor; named eggs resolve their world-owned variant on every placement. */
@@ -23,7 +24,9 @@ public final class SoldierEditorEgg extends Item {
     private static final DeferredRegister.Items ITEMS=DeferredRegister.createItems("wflib");
     public static final DeferredItem<SoldierEditorEgg> ITEM=ITEMS.register("soldier_spawn_egg",()->new SoldierEditorEgg(new Properties()));
     private SoldierEditorEgg(Properties p) { super(p); }
-    static void register(IEventBus bus) { ITEMS.register(bus); CreativeTabs.contribute("soldier_editor",461,out->out.accept(ITEM.get())); }
+    private static final Supplier<TestPlayerEgg> TEST_PLAYER=ITEMS.register("test_player_spawn_egg",()->new TestPlayerEgg(new Properties()));
+
+    static void register(IEventBus bus) { ITEMS.register(bus); CreativeTabs.contribute("test_player",462,out->out.accept(TEST_PLAYER.get())); CreativeTabs.contribute("soldier_editor",461,out->out.accept(ITEM.get())); }
     public static ItemStack egg(SoldierTemplate u) {
         var stack=new ItemStack(ITEM.get()); var tag=new CompoundTag(); tag.putString("soldier_variant",u.id());
         stack.set(DataComponents.CUSTOM_DATA,CustomData.of(tag));

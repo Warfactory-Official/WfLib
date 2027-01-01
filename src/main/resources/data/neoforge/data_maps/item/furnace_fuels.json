@@ -1,0 +1,10 @@
+{
+  "values": {
+    "#wflib:light_logs": {
+      "burn_time": 225
+    },
+    "#wflib:dense_logs": {
+      "burn_time": 375
+    }
+  }
+}

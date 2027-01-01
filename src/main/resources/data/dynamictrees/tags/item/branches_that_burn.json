@@ -1,0 +1,32 @@
+{
+  "values": [
+    {
+      "id": "wflib:pine_branch",
+      "required": false
+    },
+    {
+      "id": "wflib:larch_branch",
+      "required": false
+    },
+    {
+      "id": "wflib:beech_branch",
+      "required": false
+    },
+    {
+      "id": "wflib:maple_branch",
+      "required": false
+    },
+    {
+      "id": "wflib:hornbeam_branch",
+      "required": false
+    },
+    {
+      "id": "wflib:poplar_branch",
+      "required": false
+    },
+    {
+      "id": "wflib:willow_branch",
+      "required": false
+    }
+  ]
+}

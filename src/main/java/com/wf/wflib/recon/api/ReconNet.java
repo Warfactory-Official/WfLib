@@ -1,8 +1,9 @@
 package com.wf.wflib.recon.api;
 
 import com.wf.wflib.core.api.ChunkTicketOps;
+import com.wf.wflib.core.api.WorkerPool;
 import com.wf.wflib.core.api.WorldThread;
-import com.wf.wflib.recon.snapshot.ReconTerrainCache;
+import com.wf.wflib.recon.snapshot.GroundMap;
 import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
@@ -16,6 +17,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.ExecutorService;
 
 /** The entry point. */
 public final class ReconNet {
@@ -225,17 +227,24 @@ public final class ReconNet {
 
     /** Run every network in this dimension. */
     public static void tick(ServerLevel level) {
+        GroundMap.tick(level);
         Map<Long, ReconNetwork> nets = BY_LEVEL.get(level.dimension());
-        if (nets == null || nets.isEmpty()) {
+        ExecutorService pool = WorkerPool.pool();
+        if (nets == null || nets.isEmpty() || pool == null) {
             return;
         }
-        ReconTerrainCache.beginTick(level);
+        // One hand-off a tick: waking a worker per network stalled the world thread for milliseconds.
+        List<Runnable> work = new ArrayList<>();
+        TargetSweep sweep = new TargetSweep(level, nets.values());
         for (Iterator<Map.Entry<Long, ReconNetwork>> it = nets.entrySet().iterator(); it.hasNext(); ) {
             ReconNetwork net = it.next().getValue();
-            net.tick(level);
+            net.tick(level, sweep, work);
             if (net.isQuiet()) {
                 it.remove();
             }
+        }
+        if (!work.isEmpty()) {
+            pool.execute(() -> work.forEach(Runnable::run));
         }
     }
 
@@ -249,7 +258,7 @@ public final class ReconNet {
 
     public static void shutdown() {
         BY_LEVEL.clear();
-        ReconTerrainCache.clear();
+        GroundMap.shutdown();
         ReconWeather.clear();
         SeismicEvents.shutdown();
     }

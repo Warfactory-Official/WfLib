@@ -1,0 +1,9 @@
+{
+  "values": [
+    {
+      "id": "wflib:tobacco",
+      "required": false
+    },
+    {"id": "wflib:opium_poppy", "required": false}
+  ]
+}

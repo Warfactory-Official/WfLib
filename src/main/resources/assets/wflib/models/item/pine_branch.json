@@ -1,0 +1,7 @@
+{
+  "parent": "dynamictrees:item/branch",
+  "textures": {
+    "bark": "wflib:block/pine_log",
+    "rings": "wflib:block/pine_log_top"
+  }
+}

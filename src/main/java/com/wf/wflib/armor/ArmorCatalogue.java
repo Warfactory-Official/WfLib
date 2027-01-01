@@ -1,6 +1,8 @@
 package com.wf.wflib.armor;
 
 import com.wf.wflib.armor.api.ArmorPreset;
+import com.wf.wflib.armor.api.CoreFactors;
+import com.wf.wflib.armor.api.ProtectionRow;
 import com.wf.wflib.armor.api.ProtectionType;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ArmorItem;
@@ -34,8 +36,8 @@ public final class ArmorCatalogue {
                 .row(ProtectionType.IMPACT, 0.0D, 0.05D, 0.0D, 0.0D)
                 .build());
 
-        add(ArmorPreset.piece("combat_helmet", ArmorItem.Type.HELMET, 350)
-                .row(ProtectionType.KINETIC, 6.0D, 0.25D, 5.0D, 0.0D)
+        add(ArmorPreset.piece("combat_helmet", ArmorItem.Type.HELMET, 30)
+                .row(ProtectionType.KINETIC, new ProtectionRow(20.0D, 0.15D, 3.0D, 0.0D, 0.30D, 3.0D, new CoreFactors(0.9D, 0.5D, 0.4D)))
                 .row(ProtectionType.SHARP, 6.0D, 0.40D, 4.0D, 0.0D)
                 .row(ProtectionType.IMPACT, 4.0D, 0.40D, 3.0D, 0.0D)
                 .row(ProtectionType.BLAST, 2.0D, 0.20D, 2.0D, 0.0D)

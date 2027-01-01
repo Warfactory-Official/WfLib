@@ -59,6 +59,7 @@ import com.wf.wflib.knockdown.gametest.KnockdownGameTest;
 import com.wf.wflib.rail.gametest.HardRockBoreGameTest;
 import com.wf.wflib.recon.gametest.NetworkLinkGameTest;
 import com.wf.wflib.recon.gametest.PdaTelemetryGameTest;
+import com.wf.wflib.recon.gametest.SharedGroundGameTest;
 import com.wf.wflib.resistance.gametest.ResistanceGameTest;
 import com.wf.wflib.round.api.RoundSweepBench;
 import com.wf.wflib.round.gametest.BlockDamageGameTest;
@@ -82,6 +83,9 @@ import com.wf.wflib.soldier.InvestigateGameTest;
 import com.wf.wflib.soldier.LightGameTest;
 import com.wf.wflib.soldier.VoiceGameTest;
 import com.wf.wflib.testkit.gametest.ForcedChunksGameTest;
+import com.wf.wflib.tree.gametest.TreeGameTest;
+import com.wf.wflib.tobacco.gametest.TobaccoGameTest;
+import com.wf.wflib.poppy.gametest.PoppyGameTest;
 import com.wf.wflib.warhead.gametest.AgentOrangeGameTest;
 import com.wf.wflib.warhead.gametest.BlastAhfGameTest;
 import com.wf.wflib.warhead.gametest.BlastTargetGameTest;
@@ -155,7 +159,7 @@ public final class SystemGameTests {
                     DroneGameTest.class,
                     PdaDronesGameTest.class,
                     StrappedExplosiveGameTest.class)),
-            Map.entry("recon", List.of(NetworkLinkGameTest.class, PdaTelemetryGameTest.class)),
+            Map.entry("recon", List.of(NetworkLinkGameTest.class, PdaTelemetryGameTest.class, SharedGroundGameTest.class)),
             Map.entry("nvg", List.of(NvgGameTest.class)),
             Map.entry("map", List.of(PdaMarkerGameTest.class)),
             Map.entry("orbital", List.of(PdaSatellitesGameTest.class, SatelliteGameTest.class, SpaceMapGameTest.class)),
@@ -178,9 +182,12 @@ public final class SystemGameTests {
                     InvestigateGameTest.class, DeathGameTest.class,
                     ForceGameTest.class)),
             Map.entry("packs", List.of(PacksGameTest.class)),
+            Map.entry("tobacco", List.of(TobaccoGameTest.class)),
+            Map.entry("poppy", List.of(PoppyGameTest.class)),
             Map.entry("carry", List.of(CarryGameTest.class)),
             Map.entry("ragdoll", List.of(RagdollGameTest.class)),
             Map.entry("flag", List.of(FlagGameTest.class)),
+            Map.entry("tree", List.of(TreeGameTest.class)),
             Map.entry("knockdown", List.of(KnockdownGameTest.class)),
             Map.entry("corpse", List.of(com.wf.wflib.corpse.CorpseGameTest.class)),
             Map.entry("radiation", List.of(

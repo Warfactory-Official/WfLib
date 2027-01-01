@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:block/cube_column_horizontal",
+  "textures": {
+    "end": "wflib:block/stripped_maple_log_top",
+    "side": "wflib:block/stripped_maple_log"
+  }
+}

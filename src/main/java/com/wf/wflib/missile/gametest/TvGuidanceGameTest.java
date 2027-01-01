@@ -8,7 +8,9 @@ import com.wf.wflib.cam.api.CameraSpec;
 import com.wf.wflib.missile.api.FlightStages;
 import com.wf.wflib.missile.api.MissilePreset;
 import com.wf.wflib.missile.api.MissilePresets;
+import com.wf.wflib.missile.api.MissileSeeker;
 import com.wf.wflib.missile.api.TvGuidance;
+import com.wf.wflib.round.api.Rounds;
 import com.wf.wflib.testkit.api.ForcedChunks;
 import com.wf.wflib.warhead.api.Warheads;
 import net.minecraft.core.BlockPos;
@@ -19,6 +21,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.decoration.ArmorStand;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.common.util.FakePlayer;
 import net.neoforged.neoforge.common.util.FakePlayerFactory;
@@ -237,6 +240,20 @@ public class TvGuidanceGameTest {
             helper.fail("wflib:tv builds seeker " + missile.seeker().spec() + ", attack stage " + missile.flight().getAttackStageId());
             return;
         }
+        helper.succeed();
+    }
+
+    @GameTest(templateNamespace = WFLib.MODID, template = TEMPLATE)
+    public static void aLockRayLoadsNoChunk(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        Vec3 from = helper.absoluteVec(new Vec3(1.5, ALTITUDE, 1.5)).add(0, 0, -6000);
+        Vec3 to = from.add(MissileSeeker.LOCK_RANGE, 0, MissileSeeker.LOCK_RANGE * 0.37);
+        helper.assertTrue(level.getChunkSource().getChunkNow(SectionPos.posToSectionCoord(to.x),
+                SectionPos.posToSectionCoord(to.z)) == null, "far end already loaded");
+        int before = level.getChunkSource().getLoadedChunksCount();
+        HitResult hit = Rounds.clipLoaded(level, from, to);
+        helper.assertTrue(level.getChunkSource().getLoadedChunksCount() == before, "the ray loaded a chunk");
+        helper.assertTrue(hit.getType() == HitResult.Type.MISS && hit.getLocation().equals(to), "stopped at " + hit.getLocation());
         helper.succeed();
     }
 

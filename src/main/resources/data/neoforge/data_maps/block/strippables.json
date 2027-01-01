@@ -1,0 +1,25 @@
+{
+  "values": {
+    "wflib:pine_log": {
+      "stripped_block": "wflib:stripped_pine_log"
+    },
+    "wflib:larch_log": {
+      "stripped_block": "wflib:stripped_larch_log"
+    },
+    "wflib:beech_log": {
+      "stripped_block": "wflib:stripped_beech_log"
+    },
+    "wflib:maple_log": {
+      "stripped_block": "wflib:stripped_maple_log"
+    },
+    "wflib:hornbeam_log": {
+      "stripped_block": "wflib:stripped_hornbeam_log"
+    },
+    "wflib:poplar_log": {
+      "stripped_block": "wflib:stripped_poplar_log"
+    },
+    "wflib:willow_log": {
+      "stripped_block": "wflib:stripped_willow_log"
+    }
+  }
+}

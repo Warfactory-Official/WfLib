@@ -1,0 +1,6 @@
+{
+  "common_leaves": "wflib:poplar",
+  "common_species": "wflib:poplar",
+  "primitive_log": "wflib:poplar_log",
+  "primitive_stripped_log": "wflib:stripped_poplar_log"
+}
