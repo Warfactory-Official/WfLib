@@ -4,6 +4,7 @@ import com.wf.wflib.probe.api.ProbeElement;
 import com.wf.wflib.probe.api.ProbeProviders;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import com.wf.wflib.core.api.WFLib;
 import com.wf.wflib.platform.ids.Ids;
@@ -25,7 +26,7 @@ public final class ProbeDefaults {
 
         ProbeProviders.addAnyEntity(Ids.of(WFLib.MODID, "default_entity"), (info, ctx, entity) -> {
             info.titleFallback(entity.getDisplayName());
-            if (entity instanceof LivingEntity living) {
+            if (entity instanceof LivingEntity living && !(entity instanceof Player)) {
                 float health = living.getHealth();
                 float max = Math.max(1.0f, living.getMaxHealth());
                 info.bar(health / max, 90, 0xFFCC3333,

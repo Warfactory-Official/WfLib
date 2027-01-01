@@ -236,7 +236,11 @@ public final class ArmorResolution {
             }
         }
         if (layers.isEmpty()) {
-            return ArmorResult.untouched(type, amount);
+            ArmorResult bare = ArmorResult.untouched(type, amount);
+            if (applyWear) {
+                ArmorSounds.playHit(entity, worn, layers, bare, source);
+            }
+            return bare;
         }
 
         ArmorResult result = ArmorResolver.resolve(layers, type, amount, pierceDT(source), pierceDR(source), penMm(source),
@@ -247,7 +251,7 @@ public final class ArmorResolution {
         }
         if (applyWear) {
             ExoParts.hit(entity, worn, limb, result);
-            ArmorSounds.playHit(entity, worn, result);
+            ArmorSounds.playHit(entity, worn, layers, result, source);
         }
         return result;
     }

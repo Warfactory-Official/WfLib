@@ -88,18 +88,22 @@ public final class ArmorResolver {
         double keptDr = clamp(1.0D - pierceDr, 0.0D, 2.0D);
         double effectiveDr = Math.min(drRated + Math.min(drTotal - drRated, cap) * keptDr, cap);
 
+        double flesh = type == ProtectionType.KINETIC ? core.fleshFactor() : 1.0D;
+        double struck = amount / flesh;
         double absorbedByDt;
         double absorbedByDr;
         double through;
-        if (amount <= piercedDt) {
-            absorbedByDt = amount;
+        if (struck <= piercedDt) {
+            absorbedByDt = struck;
             absorbedByDr = 0.0D;
             through = 0.0D;
         } else {
             absorbedByDt = piercedDt;
-            double afterDt = amount - piercedDt;
+            double afterDt = struck - piercedDt;
             absorbedByDr = afterDt * effectiveDr;
             through = afterDt - absorbedByDr;
+            // Already opened on the armour => bonus fades with the share absorbed.
+            through *= 1.0D + (flesh - 1.0D) * through / struck;
         }
         double absorbed = amount - through;
 

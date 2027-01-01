@@ -1115,5 +1115,73 @@
         "attenuation_distance": 64
       }
     ]
+  },
+  "hit.soft": {
+    "subtitle": "subtitles.wflib.hit.soft",
+    "sounds": [
+      "wflib:hit/soft_1",
+      "wflib:hit/soft_2",
+      "wflib:hit/soft_3",
+      "wflib:hit/soft_4"
+    ]
+  },
+  "hit.plate": {
+    "subtitle": "subtitles.wflib.hit.plate",
+    "sounds": [
+      "wflib:hit/plate_1",
+      "wflib:hit/plate_2",
+      "wflib:hit/plate_3",
+      "wflib:hit/plate_4"
+    ]
+  },
+  "hit.ceramic": {
+    "subtitle": "subtitles.wflib.hit.ceramic",
+    "sounds": [
+      "wflib:hit/ceramic_1",
+      "wflib:hit/ceramic_2",
+      "wflib:hit/ceramic_3",
+      "wflib:hit/ceramic_4"
+    ]
+  },
+  "hit.helmet": {
+    "subtitle": "subtitles.wflib.hit.helmet",
+    "sounds": [
+      "wflib:hit/helmet_1",
+      "wflib:hit/helmet_2",
+      "wflib:hit/helmet_3",
+      "wflib:hit/helmet_4"
+    ]
+  },
+  "hit.pierce": {
+    "subtitle": "subtitles.wflib.hit.pierce",
+    "sounds": [
+      "wflib:hit/pierce_1",
+      "wflib:hit/pierce_2",
+      "wflib:hit/pierce_3"
+    ]
+  },
+  "hit.flesh": {
+    "subtitle": "subtitles.wflib.hit.flesh",
+    "sounds": [
+      "wflib:hit/flesh_1",
+      "wflib:hit/flesh_2",
+      "wflib:hit/flesh_3",
+      "wflib:hit/flesh_4",
+      "wflib:hit/flesh_5",
+      "wflib:hit/flesh_6",
+      "wflib:hit/flesh_7",
+      "wflib:hit/flesh_8",
+      "wflib:hit/flesh_9",
+      "wflib:hit/flesh_10"
+    ]
+  },
+  "hit.blow": {
+    "subtitle": "subtitles.wflib.hit.blow",
+    "sounds": [
+      "wflib:hit/blow_1",
+      "wflib:hit/blow_2",
+      "wflib:hit/blow_3",
+      "wflib:hit/blow_4"
+    ]
   }
 }
