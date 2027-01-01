@@ -1,6 +1,7 @@
 package com.wf.wflib.soldier;
 
 import com.wf.wflib.core.api.WFLib;
+import com.wf.wflib.platform.item.Stacks;
 import com.wf.wflib.soldier.api.SoldierSpec;
 import com.wf.wflib.soldier.api.Soldiers;
 import net.minecraft.gametest.framework.GameTest;
@@ -74,6 +75,41 @@ public class DeathGameTest {
             NeoForge.EVENT_BUS.unregister(onHit);
             Soldiers.remove(p);
         }
+    }
+
+    @GameTest(templateNamespace = WFLib.MODID, template = "empty", timeoutTicks = 200)
+    public static void aProneTestPlayerLiesDown(GameTestHelper h) {
+        var owner = Soldiers.body(h.getLevel(), h.absoluteVec(new Vec3(4, 2, 1)), 0, "ProneOwner");
+        var body = TestPlayers.spawn(owner, h.absoluteVec(new Vec3(1, 2, 1)), 0, TestPlayers.Drill.PRONE);
+        h.startSequence().thenWaitUntil(() -> h.assertTrue(com.wf.ahf.stance.AhfStance.get(body) != null
+                && com.wf.ahf.stance.AhfStance.get(body).effective() == com.wf.ahf.stance.Posture.PRONE, "still up")).thenExecute(() -> {
+            TestPlayers.remove(body);
+            Soldiers.remove(owner);
+        }).thenSucceed();
+    }
+
+    @GameTest(templateNamespace = WFLib.MODID, template = "empty", timeoutTicks = 200)
+    public static void aTestPlayerIsHurtAtOnceAndComesBackInItsGear(GameTestHelper h) {
+        var at = h.absoluteVec(new Vec3(1, 2, 1));
+        var owner = Soldiers.body(h.getLevel(), h.absoluteVec(new Vec3(4, 2, 1)), 0, "TestOwner");
+        owner.getInventory().armor.set(3, Stacks.of(net.minecraft.core.registries.BuiltInRegistries.ITEM.get(HELMET)));
+        var first = TestPlayers.spawn(owner, at, 0, TestPlayers.Drill.STAND);
+        h.assertTrue(first.getItemBySlot(EquipmentSlot.HEAD).getItem() == owner.getItemBySlot(EquipmentSlot.HEAD).getItem(), "no copy of the helmet");
+        h.assertTrue(first.getItemBySlot(EquipmentSlot.HEAD) != owner.getItemBySlot(EquipmentSlot.HEAD), "the owner's own stack");
+        float full = first.getHealth();
+        h.assertTrue(first.hurt(first.damageSources().generic(), 4f) && first.getHealth() < full, "spawn protection still on");
+        first.hurt(first.damageSources().genericKill(), 1000f);
+        h.assertTrue(first.isDeadOrDying(), "the kill did not land");
+        h.startSequence().thenWaitUntil(() -> {
+            var now = TestPlayers.successor(first);
+            h.assertTrue(now != null && now != first && now.isAlive(), "not back yet");
+        }).thenExecute(() -> {
+            var now = TestPlayers.successor(first);
+            h.assertTrue(now.position().distanceTo(at) < 1.5, "came back at " + now.position());
+            h.assertTrue(now.getItemBySlot(EquipmentSlot.HEAD).getItem() == owner.getItemBySlot(EquipmentSlot.HEAD).getItem(), "came back without the helmet");
+            TestPlayers.remove(TestPlayers.successor(first));
+            Soldiers.remove(owner);
+        }).thenSucceed();
     }
 
     @GameTest(templateNamespace = WFLib.MODID, template = "empty", timeoutTicks = 100)

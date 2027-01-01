@@ -53,7 +53,7 @@ public final class ItemMasses {
             Map.entry("seraphim", 1.9), Map.entry("misers_skull", 2.82), Map.entry("spike", 1.498),
             Map.entry("phantom_star", 4.09), Map.entry("sun", 3.29), Map.entry("tapeworm", 0.83),
             Map.entry("scar", 1.3),
-            Map.entry("headlamp", 0.12), Map.entry("soldier_spawn_egg", 0.05), Map.entry("detector_echo", 0.44), Map.entry("detector_bear", 0.36),
+            Map.entry("headlamp", 0.12), Map.entry("soldier_spawn_egg", 0.05), Map.entry("test_player_spawn_egg", 0.05), Map.entry("detector_echo", 0.44), Map.entry("detector_bear", 0.36),
             Map.entry("detector_veles", 0.29), Map.entry("bolt", 0.05), Map.entry("cigarette", 0.001), Map.entry("tobacco_seeds", 0.001), Map.entry("tobacco_leaf", 0.05),
             Map.entry("dried_tobacco_leaf", 0.01), Map.entry("cut_tobacco", 0.005), Map.entry("wild_tobacco", 0.2), Map.entry("opium_poppy_seeds", 0.001), Map.entry("poppy_pod", 0.02),
             Map.entry("kerosene_bucket", 4.2), Map.entry("agent_orange_bucket", 4.5), Map.entry("napalm_bucket", 4.0),

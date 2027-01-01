@@ -43,7 +43,7 @@ public final class SoldierSystem implements WFSystem {
 
     @Override
     public Set<String> requires() {
-        return Set.of("grenade", "audio", "armor", "pda");
+        return Set.of("grenade", "audio", "armor", "pda", "corpse");
     }
 
     @Override
@@ -126,6 +126,7 @@ public final class SoldierSystem implements WFSystem {
         NeoForge.EVENT_BUS.addListener(ServerStoppingEvent.class, e -> {
             Posts.stop(e.getServer());                       // write the unowned soldiers down before they are taken out
             Squads.stowAll(e.getServer());
+            TestPlayers.clear();
             Soldiers.removeAll(e.getServer());
             SoldierJobs.shutdown();
             SoldierEditor.forget(e.getServer());
@@ -135,5 +136,8 @@ public final class SoldierSystem implements WFSystem {
             VoiceDelivery.stop();
         });
         NeoForge.EVENT_BUS.addListener(SoldierCommands::onRegisterCommands);
+        NeoForge.EVENT_BUS.addListener(TestPlayers::onRegisterCommands);
+        NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, TestPlayers::struck);
+        NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, TestPlayers::fell);
     }
 }

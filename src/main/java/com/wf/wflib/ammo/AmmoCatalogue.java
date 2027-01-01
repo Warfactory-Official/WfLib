@@ -26,6 +26,7 @@ import java.util.Collection;
 import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.Set;
 import com.wf.wflib.ammo.api.AmmoVariant;
 import com.wf.wflib.ammo.api.Calibre;
 import com.wf.wflib.ammo.api.CalibreKind;
@@ -52,11 +53,13 @@ public final class AmmoCatalogue {
     public static final String SOURCE = WFLib.MODID;
     static final double RHO = 1.225;
     /** Ball with a steel tip / mild-steel core: RHA mm above {@code blockPen x} {@link AmmoVariant#RHA_PER_BLOCK_PEN}; M855, 57-N-231. Estimates. */
-    static final Map<String, Float> HARD_CORE_BALL_RHA = Map.of("5.56x45", 9f, "7.62x39", 8.5f);
+    static final Map<String, Float> HARD_CORE_BALL_RHA = Map.of("5.56x45", 9f, "7.62x39", 8.5f, "5.45x39", 7.5f);
     /** AP above the {@code blockPen} figure: M995 tungsten core, BZ steel core, Lapua AP485 (>12 mm HB400 at 550 m => ~20 mm muzzle), 7N25 (5 mm St3 at 10 m). Estimates. */
     static final Map<String, Float> HARD_CORE_AP_RHA = Map.of("5.56x45", 13f, "7.62x39", 10.5f, "8.6x70", 20f,
             "9x18", 3f);
     static final Map<String, Float> PEN_ANCHORS = Map.of("9x19", 3f, "5.56x45", 10f, "7.62x51", 16f, "12.7x99", 40f);
+    /** Calibres whose default load is a JHP. */
+    static final Set<String> HOLLOW_BALL = Set.of("12.7x33", "5.6x27r");
     static final int RED = 0xFF5020;
     static final int GREEN = 0x40FF40;
     static final int TIP_GREEN = 0x2E8B3A;
@@ -81,7 +84,8 @@ public final class AmmoCatalogue {
     static final float MATCH_CONE = 0.88f;
     /** Damage per kJ vs ball: penetrators shed less energy in soft targets, expanding / frangible shed more. Tuning guesses. */
     static final float AP_DAMAGE = 0.9f;
-    static final float EXPANDING_DAMAGE = 1.2f;
+    static final float EXPANDING_DAMAGE = Core.EXPANDING.fleshFactor();
+    static final float EXPANDING_PEN = 0.6f;
     /** Mk 211 trades kinetic damage for its blast; value is a tuning guess. */
     static final float MK211_KINETIC = 0.8f;
     static final float TRACER_CONE = 1.10f;
@@ -188,6 +192,13 @@ public final class AmmoCatalogue {
         smallArms(c, ball, g, ms, cd, tracer, g, ms, tracerRgb, tracerTip, ap, apGrams, apMs, sub, subGrams, subMs);
     }
 
+    /** Mass / speed: commercial loads, estimates. */
+    private static AmmoVariant.Builder hollowPoint(Cal c, String name, float grams, float ms, float cd,
+                                                   float ballGrams, float ballMs) {
+        return c.kinetic("hp", name, grams, ms, cd, EXPANDING_PEN, ballGrams, ballMs).core(Core.EXPANDING)
+                .damagePerKJ(c.dpk() * EXPANDING_DAMAGE);
+    }
+
     /** Tracer with its own mass / speed. */
     private static void smallArms(Cal c, String ball, float g, float ms, float cd, String tracer, float tracerGrams,
                                   float tracerMs, int tracerRgb, int tracerTip, String ap, float apGrams, float apMs,
@@ -195,6 +206,9 @@ public final class AmmoCatalogue {
         AmmoVariant.Builder ballLoad = c.kinetic("ball", ball, g, ms, cd, 1f, g, ms)
                 .tip(c.key().equals("5.56x45") ? TIP_GREEN : AmmoVariant.NONE);
         Float hardCore = HARD_CORE_BALL_RHA.get(c.key());
+        if (HOLLOW_BALL.contains(c.key())) {
+            ballLoad.core(Core.EXPANDING);
+        }
         add(hardCore == null ? ballLoad : ballLoad.armorPen(hardCore).core(Core.TIP));
         if (tracer != null) {
             add(c.kinetic("tracer", tracer, tracerGrams, tracerMs, cd, 1f, g, ms).tracer(tracerRgb).tip(tracerTip)
@@ -233,10 +247,14 @@ public final class AmmoCatalogue {
         CaseMaterial br = CaseMaterial.BRASS, st = CaseMaterial.STEEL, lac = CaseMaterial.LACQUERED_STEEL,
                 cw = CaseMaterial.COPPER_WASHED_STEEL;
         CalibreKind p = CalibreKind.PISTOL, r = CalibreKind.RIFLE;
-        smallArms(cal("9x19", "9x19mm Parabellum", p, 9.02f, 19.15f, 9.93f, 9.65f, 9.96f, 29.69f, 15.6f, br, 12f,
-                15.4f), "FMJ", 8f, 370, 0.25f, null, 0, 0, "7N21", 5.2f, 460, "147 gr subsonic", 9.5f, 300);
-        smallArms(cal("9x18", "9x18mm Makarov", p, 9.27f, 18f, 9.95f, 9.91f, 9.95f, 25f, 12f, cw, 10f, 30.5f),
+        Cal c919 = cal("9x19", "9x19mm Parabellum", p, 9.02f, 19.15f, 9.93f, 9.65f, 9.96f, 29.69f, 15.6f, br, 12f,
+                15.4f);
+        smallArms(c919, "FMJ", 8f, 370, 0.25f, null, 0, 0, "7N21", 5.2f, 460, "147 gr subsonic", 9.5f, 300);
+        add(hollowPoint(c919, "124 gr JHP", 8f, 360, 0.25f, 8f, 370));
+        Cal c918 = cal("9x18", "9x18mm Makarov", p, 9.27f, 18f, 9.95f, 9.91f, 9.95f, 25f, 12f, cw, 10f, 24f);
+        smallArms(c918,
                 "57-N-181S", 6.1f, 315, 0.25f, null, 0, 0, "7N25", 3.55f, 500, null, 0, 0);
+        add(hollowPoint(c918, "95 gr JHP", 6.15f, 310, 0.25f, 6.1f, 315));
         smallArms(cal("9x21", "9x21mm IMI", p, 9.02f, 21.15f, 9.96f, 9.65f, 9.96f, 33f, 15f, br, 12.5f, 10.45f),
                 "FMJ", 7.45f, 390, 0.25f, null, 0, 0, null, 0, 0, null, 0, 0);
         // SR-1 Vektor velocities (modernfirearms / weaponsystems). TODO projectile length, case material, cartridge
@@ -245,18 +263,20 @@ public final class AmmoCatalogue {
                 "SP-11", 7.9f, 390, 0.25f, null, 0, 0, "SP-10", 6.7f, 410, null, 0, 0);
         smallArms(cal("7.62x25", "7.62x25mm Tokarev", p, 7.85f, 25f, 9.8f, 8.5f, 9.98f, 34.3f, 14f, cw, 10.7f,
                 9.36f), "Type P", 5.5f, 450, 0.25f, null, 0, 0, null, 0, 0, null, 0, 0);
-        smallArms(cal("11.43x23", ".45 ACP", p, 11.48f, 22.8f, 12f, 12f, 12.2f, 32.4f, 17f, br, 21f, 13.4f),
+        Cal c45 = cal("11.43x23", ".45 ACP", p, 11.48f, 22.8f, 12f, 12f, 12.2f, 32.4f, 17f, br, 21f, 17.5f);
+        smallArms(c45,
                 "M1911 ball", 15f, 255, 0.25f, null, 0, 0, null, 0, 0, null, 0, 0);
+        add(hollowPoint(c45, "230 gr JHP", 14.9f, 255, 0.25f, 15f, 255));
         smallArms(cal("9x33r", ".357 Magnum", p, 9.07f, 32.8f, 9.63f, 9.63f, 11.2f, 40f, 15f, br, 16f, 13.5f),
                 "JSP", 10.24f, 378, 0.25f, null, 0, 0, null, 0, 0, null, 0, 0);
         smallArms(cal("11.43x33r", ".45 Colt", p, 11.48f, 32.6f, 12.19f, 12.01f, 12.95f, 40.6f, 16f, br, 23f, 12.5f),
                 "LRN", 16.5f, 260, 0.25f, null, 0, 0, null, 0, 0, null, 0, 0);
-        smallArms(cal("10.9x33r", ".44 Magnum", p, 10.9f, 32.6f, 11.6f, 11.6f, 13.1f, 40.9f, 17f, br, 22f, 11.3f),
+        smallArms(cal("10.9x33r", ".44 Magnum", p, 10.9f, 32.6f, 11.6f, 11.6f, 13.1f, 40.9f, 17f, br, 22f, 8.3f),
                 "JSP", 15.6f, 440, 0.25f, null, 0, 0, null, 0, 0, null, 0, 0);
         smallArms(cal("12.7x33", ".50 Action Express", p, 12.7f, 32.6f, 13.9f, 13.4f, 13.9f, 40.9f, 16f, br, 33f,
-                14.3f), "JHP", 19.4f, 470, 0.25f, null, 0, 0, null, 0, 0, null, 0, 0);
+                7f), "JHP", 19.4f, 470, 0.25f, null, 0, 0, null, 0, 0, null, 0, 0);
         smallArms(cal("12.7x41r", ".500 S&W Magnum", p, 12.7f, 41.3f, 13.6f, 13.6f, 14.3f, 57.2f, 20f, br, 38f,
-                12.4f), "JSP", 25.92f, 495, 0.25f, null, 0, 0, null, 0, 0, null, 0, 0);
+                5f), "JSP", 25.92f, 495, 0.25f, null, 0, 0, null, 0, 0, null, 0, 0);
         smallArms(cal("5.7x28", "FN 5.7x28mm", p, 5.7f, 28.9f, 7.95f, 6.3f, 7.8f, 40.5f, 21.6f, br, 6f, 14.3f),
                 "SS190", 2f, 715, 0.30f, "L191", RED, TIP_RED, null, 0, 0, null, 0, 0);
         smallArms(cal("4.6x30", "HK 4.6x30mm", p, 4.65f, 30.5f, 8f, 5.3f, 8f, 38.5f, 18f, br, 6.5f, 9.53f),
@@ -271,21 +291,22 @@ public final class AmmoCatalogue {
         add(c556.kinetic("m855a1", "M855A1 EPR", 4f, 961, 0.30f, 1.3f, 4f, 930).tip(TIP_STEEL).armorPen(10.5f).core(Core.TIP)
                 .look(ProjectileLook.Override.NONE.withBody(ProjectileLook.STEEL))
                 .damagePerKJ(c556.dpk() * AP_DAMAGE));
-        add(c556.kinetic("mk262", "Mk 262 Mod 1", 5f, 838, 0.25f, 1f, 4f, 930).coneMul(MATCH_CONE)
+        add(c556.kinetic("mk262", "Mk 262 Mod 1", 5f, 838, 0.25f, 1f, 4f, 930).core(Core.EXPANDING).coneMul(MATCH_CONE)
                 .look(ProjectileLook.Override.NONE.withShape(ProjectileLook.Shape.BULLET, 26f, null))
                 .damagePerKJ(c556.dpk() * EXPANDING_DAMAGE));
         add(c556.kinetic("mk318", "Mk 318 SOST", 4f, 900, 0.28f, 1.2f, 4f, 930).tip(TIP_BLUE).core(Core.TIP)
                 .damagePerKJ(c556.dpk() * EXPANDING_DAMAGE));
-        add(c556.kinetic("mk255", "Mk 255 Mod 0", 4f, 900, 0.30f, 0.5f, 4f, 930).tip(TIP_YELLOW)
+        add(c556.kinetic("mk255", "Mk 255 Mod 0", 4f, 900, 0.30f, 0.5f, 4f, 930).core(Core.EXPANDING).tip(TIP_YELLOW)
                 .damagePerKJ(c556.dpk() * EXPANDING_DAMAGE));
         // AAI SFF (ACR, 1980s): 0.66 g steel flechette in a discarding plastic sabot, 1402 m/s; 1.6 x 41 mm rod.
         // blockPen = 31.58 (0.649 kJ / 1.6 mm)^0.8517. TODO Cd 0.40 (finned rod) assumed.
         add(AmmoVariant.builder(rl("5.56x45/sff"), c556.c().id(), "AAI SFF flechette")
-                .flight(1402, 0.00066f, quadDrag(1.6f, 0.66f, 0.40f)).damagePerKJ(c556.dpk() * AP_DAMAGE).blockPen(14.5f)
+                .flight(1402, 0.00066f, quadDrag(1.6f, 0.66f, 0.40f)).damagePerKJ(10.8f).blockPen(14.5f)
                 .penetrator(Penetrator.APDS).core(Core.HARD).tip(TIP_AMBER)
                 .look(ProjectileLook.Override.NONE.withShape(ProjectileLook.Shape.DART, 41f, 1.6f)));
         Cal c545 = cal("5.45x39", "5.45x39mm", r, 5.6f, 39.82f, 10f, 6.29f, 10f, 57f, 25.5f, lac, 10.2f, 8.0f);
         smallArms(c545, "7N6", 3.4f, 880, 0.30f, "7T3M", GREEN, TIP_GREEN, "7N22", 3.7f, 890, "7U1", 5.2f, 303);
+        add(hollowPoint(c545, "60 gr HP", 3.9f, 830, 0.3f, 3.4f, 880));
         // TODO 7N40 ms assumed 7N6's
         add(c545.kinetic("ap_7n24", "7N24", 4.15f, 840, 0.30f, 2f, 3.4f, 880).tip(TIP_BLACK).core(Core.HARD).coneMul(AP_CONE)
                 .damagePerKJ(c545.dpk() * AP_DAMAGE));
@@ -293,15 +314,17 @@ public final class AmmoCatalogue {
                 .damagePerKJ(c545.dpk() * AP_DAMAGE));
         add(c545.kinetic("ap_7n40", "7N40", 4.2f, 880, 0.30f, 1.5f, 3.4f, 880).tip(TIP_BLACK).core(Core.HARD).coneMul(AP_CONE)
                 .damagePerKJ(c545.dpk() * AP_DAMAGE));
-        smallArms(cal("5.8x42", "5.8x42mm DBP10", r, 6f, 42f, 10.4f, 6.6f, 10.4f, 58f, 24f, lac, 12.9f, 12.9f),
+        smallArms(cal("5.8x42", "5.8x42mm DBP10", r, 6f, 42f, 10.4f, 6.6f, 10.4f, 58f, 24f, lac, 12.9f, 5.7f),
                 "DBP10", 4.6f, 915, 0.30f, null, 0, 0, null, 0, 0, null, 0, 0);
         smallArms(cal("6.8x43", "6.8mm SPC", r, 7f, 42.6f, 10.7f, 7.8f, 10.7f, 58f, 25f, br, 16f, 4.13f),
                 "OTM", 7.5f, 790, 0.30f, null, 0, 0, null, 0, 0, null, 0, 0);
-        smallArms(cal("6.8x51", ".277 Fury", r, 7f, 51.2f, 12f, 7.9f, 12f, 71f, 32f, br, 23f, 2.24f),
+        smallArms(cal("6.8x51", ".277 Fury", r, 7f, 51.2f, 12f, 7.9f, 12f, 71f, 32f, br, 23f, 4.3f),
                 "XM1186", 7.3f, 910, 0.28f, "XM1184", RED, TIP_ORANGE, null, 0, 0, null, 0, 0);
-        smallArms(cal("7.62x39", "7.62x39mm", r, 7.92f, 38.7f, 11.35f, 8.6f, 11.35f, 56f, 26.8f, lac, 16.3f, 5.46f),
+        Cal c739 = cal("7.62x39", "7.62x39mm", r, 7.92f, 38.7f, 11.35f, 8.6f, 11.35f, 56f, 26.8f, lac, 16.3f, 5.46f);
+        smallArms(c739,
                 "57-N-231", 7.9f, 715, 0.33f, "57-T-231P", GREEN, TIP_GREEN, "7N23", 7.9f, 740, "US", 12.5f,
                 295);
+        add(hollowPoint(c739, "8M3 HP", 8f, 710, 0.33f, 7.9f, 715));
         Cal c762 = cal("7.62x51", "7.62x51mm NATO", r, 7.82f, 51.18f, 11.94f, 8.77f, 12.01f, 71.12f, 29f, br, 24f,
                 3.65f);
         smallArms(c762, "M80", 9.5f, 840, 0.30f, "M62", RED, TIP_ORANGE, "M993", 8.2f, 910, null, 0, 0);
@@ -313,30 +336,32 @@ public final class AmmoCatalogue {
         add(c762.kinetic("m61", "M61 AP", 9.8f, 855, 0.30f, 1.5f, 9.5f, 840).tip(TIP_BLACK).core(Core.HARD).coneMul(AP_CONE)
                 .look(ProjectileLook.Override.NONE.withBody(ProjectileLook.STEEL))
                 .damagePerKJ(c762.dpk() * AP_DAMAGE));
-        add(c762.kinetic("m118lr", "M118LR", 11.3f, 792, 0.25f, 1f, 9.5f, 840).coneMul(MATCH_CONE)
+        add(c762.kinetic("m118lr", "M118LR", 11.3f, 792, 0.25f, 0.7f, 9.5f, 840).core(Core.EXPANDING).coneMul(MATCH_CONE)
                 .look(ProjectileLook.Override.NONE.withShape(ProjectileLook.Shape.BULLET, 33f, null))
                 .damagePerKJ(c762.dpk() * EXPANDING_DAMAGE));
-        add(c762.kinetic("mk316", "Mk 316 Mod 0", 11.3f, 792, 0.25f, 1f, 9.5f, 840).coneMul(MATCH_CONE)
+        add(c762.kinetic("mk316", "Mk 316 Mod 0", 11.3f, 792, 0.25f, 0.7f, 9.5f, 840).core(Core.EXPANDING).coneMul(MATCH_CONE)
                 .look(ProjectileLook.Override.NONE.withShape(ProjectileLook.Shape.BULLET, 33f, null))
                 .damagePerKJ(c762.dpk() * EXPANDING_DAMAGE));
         add(c762.kinetic("mk319", "Mk 319 Mod 0", 8.4f, 900, 0.28f, 1.2f, 9.5f, 840).tip(TIP_BLUE).core(Core.TIP)
                 .damagePerKJ(c762.dpk() * EXPANDING_DAMAGE));
-        smallArms(cal("7.62x54r", "7.62x54mmR", r, 7.92f, 53.72f, 12.37f, 8.53f, 14.48f, 77.16f, 32f, cw, 22f,
-                4.83f), "57-N-323S", 9.6f, 825, 0.30f, "T-46", GREEN, TIP_GREEN, "7N13", 9.4f, 830, null, 0, 0);
+        Cal c754 = cal("7.62x54r", "7.62x54mmR", r, 7.92f, 53.72f, 12.37f, 8.53f, 14.48f, 77.16f, 32f, cw, 22f,
+                4.2f);
+        smallArms(c754, "57-N-323S", 9.6f, 825, 0.30f, "T-46", GREEN, TIP_GREEN, "7N13", 9.4f, 830, null, 0, 0);
+        add(hollowPoint(c754, "174 gr HP", 11.3f, 760, 0.3f, 9.6f, 825));
         smallArms(cal("9.3x64", "9.3x64mm Brenneke", r, 9.3f, 64f, 11.95f, 9.95f, 11.95f, 88f, 32f, st, 29f, 4.4f),
                 "7N33", 16.5f, 770, 0.30f, null, 0, 0, null, 0, 0, null, 0, 0);
         smallArms(cal("7.62x63", ".30-06 Springfield", r, 7.82f, 63.3f, 11.96f, 8.63f, 12.01f, 84.8f, 30f, br, 25f,
-                8.57f), "M2 ball", 9.72f, 835, 0.30f, "M25", 9.72f, 812, RED, TIP_ORANGE, "M2 AP", 10.74f, 828, null, 0, 0);
-        smallArms(cal("7.92x33", "7.92x33mm Kurz", r, 8.2f, 33f, 11.9f, 8.9f, 11.9f, 48f, 26f, st, 17f, 2.9f),
+                4.2f), "M2 ball", 9.72f, 835, 0.30f, "M25", 9.72f, 812, RED, TIP_ORANGE, "M2 AP", 10.74f, 828, null, 0, 0);
+        smallArms(cal("7.92x33", "7.92x33mm Kurz", r, 8.2f, 33f, 11.9f, 8.9f, 11.9f, 48f, 26f, st, 17f, 4.6f),
                 "Pist Patr 43", 8.1f, 685, 0.33f, null, 0, 0, null, 0, 0, null, 0, 0);
-        smallArms(cal("7.92x57", "7.92x57mm Mauser", r, 8.2f, 57f, 11.95f, 9f, 11.95f, 82f, 28f, br, 26f, 6.34f),
+        smallArms(cal("7.92x57", "7.92x57mm Mauser", r, 8.2f, 57f, 11.95f, 9f, 11.95f, 82f, 28f, br, 26f, 3.9f),
                 "sS", 12.8f, 760, 0.30f, null, 0, 0, "SmK", 11.85f, 785, null, 0, 0);
         smallArms(cal("8.6x70", ".338 Lapua Magnum", r, 8.61f, 69.2f, 14.9f, 9.46f, 14.93f, 93.5f, 40f, br, 46f,
                 3.88f), "Lock Base", 16.2f, 900, 0.25f, null, 0, 0, "AP485", 16.1f, 900, null, 0, 0);
         smallArms(cal("9x39", "9x39mm", r, 9.25f, 38.7f, 11.35f, 10f, 11.35f, 56f, 34f, lac, 23f, 14f),
                 "SP-5", 16f, 295, 0.25f, null, 0, 0, "SP-6", 16f, 310, null, 0, 0);
         smallArms(cal("11.6x53r", ".45-70 Government", r, 11.63f, 53.5f, 12.7f, 12.3f, 15.2f, 64.8f, 25f, br, 39f,
-                12.3f), "405 gr", 26.2f, 400, 0.25f, null, 0, 0, null, 0, 0, null, 0, 0);
+                7.5f), "405 gr", 26.2f, 400, 0.25f, null, 0, 0, null, 0, 0, null, 0, 0);
         smallArms(cal("12.7x55", "12.7x55mm", r, 12.7f, 55f, 15f, 13.8f, 15f, 81f, 40f, st, 100f, 5.1f),
                 "STs-130", 59f, 295, 0.25f, null, 0, 0, null, 0, 0, null, 0, 0);
         Cal c50 = cal("12.7x99", ".50 BMG", r, 12.95f, 99.3f, 20.4f, 14.2f, 20.4f, 138.4f, 58f, br, 115f, 2.33f);
@@ -389,11 +414,11 @@ public final class AmmoCatalogue {
                 "M1 ball", 7.13f, 607, 0.30f, null, 0, 0, null, 0, 0, null, 0, 0);
         smallArms(cal("7.65x17", ".32 ACP", p, 7.94f, 17.3f, 8.6f, 8.6f, 9.1f, 25f, 12f, br, 7.5f, 40f), "FMJ",
                 4.6f, 276, 0.25f, null, 0, 0, null, 0, 0, null, 0, 0);
-        smallArms(cal("8x50r", "8x50mmR Lebel", r, 8.3f, 50.5f, 13.8f, 8.9f, 16f, 70f, 39f, br, 29f, 6.34f),
+        smallArms(cal("8x50r", "8x50mmR Lebel", r, 8.3f, 50.5f, 13.8f, 8.9f, 16f, 70f, 39f, br, 29f, 4.1f),
                 "Balle D", 12.8f, 730, 0.28f, null, 0, 0, null, 0, 0, null, 0, 0);
-        smallArms(cal("7.7x56r", ".303 British", r, 7.92f, 56.4f, 11.68f, 8.64f, 13.72f, 77f, 31f, br, 25.5f, 6.0f),
+        smallArms(cal("7.7x56r", ".303 British", r, 7.92f, 56.4f, 11.68f, 8.64f, 13.72f, 77f, 31f, br, 25.5f, 4.4f),
                 "Mk VII", 11.3f, 744, 0.30f, "G Mk VI", RED, TIP_RED, null, 0, 0, null, 0, 0);
-        smallArms(cal("7.7x58", "7.7x58mm Arisaka", r, 7.92f, 57.8f, 12f, 8.6f, 12f, 80.5f, 32f, br, 26f, 6.2f),
+        smallArms(cal("7.7x58", "7.7x58mm Arisaka", r, 7.92f, 57.8f, 12f, 8.6f, 12f, 80.5f, 32f, br, 26f, 4.4f),
                 "Type 99 ball", 11.8f, 730, 0.30f, null, 0, 0, null, 0, 0, null, 0, 0);
         smallArms(cal("8x22", "8x22mm Nambu", p, 8.13f, 21.6f, 10.4f, 8.8f, 10.5f, 31.6f, 15f, br, 10.6f, 14f),
                 "Type 14 ball", 6.6f, 315, 0.25f, null, 0, 0, null, 0, 0, null, 0, 0);
@@ -429,12 +454,12 @@ public final class AmmoCatalogue {
                 .blockPen(ballPen("12ga", 9.14f, 4.5f, 380)));
         // Federal TruBall: 438 gr (28.35 g) at 1300 fps.
         add(AmmoVariant.builder(rl("12ga/slug"), ga.c().id(), "Rifled slug")
-                .flight(396, 0.02835f, quadDrag(18.5f, 28.35f, 0.50f)).damagePerKJ(5.5f)
+                .flight(396, 0.02835f, quadDrag(18.5f, 28.35f, 0.50f)).damagePerKJ(7.5f)
                 .blockPen(ballPen("12ga", 18.5f, 28.35f, 396)));
-        // Federal Trophy Copper: 300 gr (19.4 g) at 1900 fps, .50 cal bullet in a sabot.
+        // 300 gr (19.4 g) at 1900 fps (Federal Trophy Copper), .50 cal bullet in a sabot; played as a hard core, slug = the flesh load.
         add(AmmoVariant.builder(rl("12ga/sabot"), ga.c().id(), "Sabot slug")
-                .flight(579, 0.0194f, quadDrag(12.7f, 19.4f, 0.30f)).damagePerKJ(5.5f)
-                .blockPen(ballPen("12ga", 12.7f, 19.4f, 579)));
+                .flight(579, 0.0194f, quadDrag(12.7f, 19.4f, 0.30f)).damagePerKJ(3.6f)
+                .blockPen(ballPen("12ga", 12.7f, 19.4f, 579)).armorPen(7f).core(Core.HARD));
         // DT-class bag: 40 g at ~90 m/s; energy far below a slug => high damagePerKJ, slows what it hits. Typical load, not a datasheet.
         add(AmmoVariant.builder(rl("12ga/beanbag"), ga.c().id(), "Bean bag")
                 .flight(90, 0.04f, quadDrag(50f, 40f, 0.9f)).damagePerKJ(25f)
@@ -742,7 +767,7 @@ public final class AmmoCatalogue {
         look(o.withJacket(0x55585E), "9x19/subsonic");
         look(o.withJacket(CaseMaterial.COPPER_WASHED_STEEL.rgb), "9x18/ball", "7.62x25/ball");
         look(soft, "9x33r/ball", "10.9x33r/ball", "12.7x41r/ball");
-        look(hollow, "12.7x33/ball");
+        look(hollow, "12.7x33/ball", "9x19/hp", "9x18/hp", "11.43x23/hp", "5.45x39/hp", "7.62x39/hp", "7.62x54r/hp");
         look(hollow.asRimfire(), "5.6x27r/ball");
         look(lead, "11.43x33r/ball", "11.55x19r/ball", "11.6x53r/ball");
 

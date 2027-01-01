@@ -3,6 +3,7 @@ package com.wf.wflib.damage;
 import com.wf.wflib.armor.ArmorSystem;
 import com.wf.wflib.armor.api.ArmorResolution;
 import net.neoforged.bus.api.EventPriority;
+import com.wf.wflib.core.api.Clientless;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
@@ -29,6 +30,9 @@ public final class DamageEventHandler {
 
     @SubscribeEvent(priority = EventPriority.HIGH)
     public static void onLivingIncomingDamage(LivingIncomingDamageEvent event) {
+        if (event.getEntity() instanceof Clientless body) {
+            body.blow(event.getSource(), event.getAmount());
+        }
         if (ArmorSystem.active()) {
             ArmorResolution.onIncomingDamage(event);
         }

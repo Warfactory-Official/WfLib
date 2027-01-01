@@ -10,6 +10,14 @@ aid and revival. The guns, grenades and medicine belong to other mods and are pl
 `/soldiers editor` opens saved factions, named combat-role variants, installed equipment choices,
 live previews and custom spawn eggs. See [the workshop guide](soldier-editor.md).
 
+## Test players
+
+`/testplayer spawn [stand|crouch|prone|strafe]`, `/testplayer clear` (permission 2), or the creative Test Player Spawn Egg
+(sneak = strafe).
+
+- Body without AI, no spawn protection, copy of the owner's gear; hit report in the owner's chat.
+- Back after 3 s. Not saved with the world. Each death leaves a corpse with the copied gear.
+
 ## Plugging in
 
 | SPI | supplied by | gives the AI |

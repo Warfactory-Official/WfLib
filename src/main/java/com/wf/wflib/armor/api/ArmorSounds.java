@@ -3,15 +3,24 @@ package com.wf.wflib.armor.api;
 import com.wf.wflib.audio.api.AudioCategory;
 import com.wf.wflib.audio.api.SoundSpec;
 import com.wf.wflib.audio.api.WfAudio;
+import com.wf.wflib.platform.ids.Ids;
+import com.wf.wflib.platform.world.Levels;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import org.jetbrains.annotations.Nullable;
 
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.Comparator;
 import java.util.EnumMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
+import java.util.WeakHashMap;
 
 /**
  * Per-piece cues, played server-side at the wearer. Movement cues come from the outermost of
@@ -92,20 +101,69 @@ public record ArmorSounds(Map<Cue, SoundSpec> cues) {
         }
     }
 
-    /** First of {@code garments} defining the cue plays it at the body; no armour absorbing => no cue. */
-    static void playHit(LivingEntity wearer, List<WornArmor> garments, ArmorResult result) {
-        if (!(wearer.level() instanceof ServerLevel level) || result.absorbed() <= 0.0D || wearer.isSilent()) {
+    /** What a struck layer sounds like. */
+    enum Struck {
+        SOFT, PLATE, CERAMIC, HELMET, PIERCE, FLESH, BLOW;
+
+        final SoundSpec spec = new SoundSpec(Ids.of("wflib", "hit." + name().toLowerCase(Locale.ROOT)), 1, 1, 0.08F, 40, 0);
+    }
+
+    /** Backface share from which a layer gives like cloth. */
+    private static final double SOFT_BLUNT = 0.15D;
+    /** Worn-out protection up to which a rigid layer is one that shatters. */
+    private static final double BRITTLE_FLOOR = 0.15D;
+    private static final int HIT_GAP = 2;
+    private static final Map<LivingEntity, Long> LAST_HIT = Collections.synchronizedMap(new WeakHashMap<>());
+
+    /** The layer that wore most is the one heard. */
+    static Struck struck(List<ArmorLayer> layers, ArmorResult result, boolean head) {
+        if (head) {
+            return Struck.HELMET;
+        }
+        ArmorSpec spec = result.wear().stream().max(Comparator.comparingInt(ArmorResult.LayerWear::points))
+                .map(w -> layers.get(w.index()).spec()).orElse(layers.get(0).spec());
+        if (spec.row(result.type()).blunt() >= SOFT_BLUNT) {
+            return Struck.SOFT;
+        }
+        return spec.wornFloor() <= BRITTLE_FLOOR ? Struck.CERAMIC : Struck.PLATE;
+    }
+
+    /** Armour: the first garment's own cue, else its material; then the body, on players only: mobs have voices. */
+    static void playHit(LivingEntity wearer, List<WornArmor> garments, List<ArmorLayer> layers, ArmorResult result,
+                        @Nullable DamageSource source) {
+        if (!(wearer.level() instanceof ServerLevel level) || wearer.isSilent()) {
             return;
         }
-        Cue cue = result.stopped() ? Cue.HIT_ABSORBED : Cue.HIT_PENETRATED;
-        for (WornArmor piece : garments) {
-            ArmorSounds sounds = of(piece.garment());
-            SoundSpec spec = sounds == null ? null : sounds.get(cue);
-            if (spec != null) {
-                WfAudio.at(level, wearer.position().add(0, wearer.getBbHeight() * 0.6, 0), AudioCategory.ARMOR,
-                        List.of(spec));
-                return;
+        boolean round = result.type() == ProtectionType.KINETIC;
+        boolean blow = !round && source != null && source.getDirectEntity() != null
+                && (result.type() == ProtectionType.SHARP || result.type() == ProtectionType.IMPACT);
+        boolean player = wearer instanceof Player && (round || blow);
+        List<SoundSpec> out = new ArrayList<>(2);
+        if (result.absorbed() > 0.0D) {
+            SoundSpec own = null;
+            Cue cue = result.stopped() ? Cue.HIT_ABSORBED : Cue.HIT_PENETRATED;
+            for (WornArmor piece : garments) {
+                ArmorSounds sounds = of(piece.garment());
+                own = sounds == null ? null : sounds.get(cue);
+                if (own != null) {
+                    break;
+                }
+            }
+            if (own != null) {
+                out.add(own);
+            } else if (player && !garments.isEmpty()) {
+                out.add((result.stopped() ? struck(layers, result, garments.get(0).slot() == EquipmentSlot.HEAD)
+                        : Struck.PIERCE).spec);
             }
         }
+        if (player && result.through() > 0.0D) {
+            out.add((round ? Struck.FLESH : Struck.BLOW).spec);
+        }
+        long now = Levels.time(level);
+        if (out.isEmpty() || now - LAST_HIT.getOrDefault(wearer, now - HIT_GAP) < HIT_GAP) {
+            return;
+        }
+        LAST_HIT.put(wearer, now);
+        WfAudio.at(level, wearer.position().add(0, wearer.getBbHeight() * 0.6, 0), AudioCategory.ARMOR, out);
     }
 }
