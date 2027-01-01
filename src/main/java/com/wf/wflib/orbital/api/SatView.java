@@ -17,13 +17,14 @@ import com.wf.wflib.orbital.OrbitalConfig;
  *      {@link Satellite#threatTicks()}.
  * @param inContact whether a ground station on its network could talk to it at {@code gameTime}. The link is
  *      the resource: a command reaches a bird out of contact only after it comes back round.
+ * @param lost destroyed: a wreck still on its orbit.
  */
 public record SatView(SatId id, ResourceLocation payload, long netId, @Nullable UUID owner, String callsign,
                       OrbitElements elements, double x, double y, double z,
                       boolean parked, double parkX, double parkZ,
                       double fuel, double fuelCapacity, double power, double powerCapacity,
                       double swath, double resolution, int magazine, int pointDefence, int threatTicks,
-                      boolean inContact, long gameTime) {
+                      boolean inContact, boolean lost, long gameTime) {
 
     /** @return 0 to 1. What a readout should show, and what a decision to spend is weighed against. */
     public double fuelFraction() {

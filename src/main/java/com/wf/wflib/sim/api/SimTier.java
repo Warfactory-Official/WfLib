@@ -38,7 +38,7 @@ public final class SimTier<R> {
     private long stallNanos;
     private long passNanos;
 
-    /** Built by {@link SimWorld} only. */
+    /** {@code world} null => detached: never saved. */
     public SimTier(SimKind<R> kind, SimWorld world) {
         this.kind = kind;
         this.world = world;
@@ -115,7 +115,9 @@ public final class SimTier<R> {
     }
 
     public void setDirty() {
-        this.world.setDirty();
+        if (this.world != null) {
+            this.world.setDirty();
+        }
     }
 
     /** Scheduler only. */

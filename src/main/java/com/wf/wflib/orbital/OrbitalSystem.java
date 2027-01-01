@@ -11,6 +11,10 @@ import com.wf.wflib.core.api.WFSystem;
 import com.wf.wflib.orbital.api.CargoTable;
 import com.wf.wflib.orbital.api.OrbitalContent;
 import com.wf.wflib.orbital.api.SatPayloads;
+import com.wf.wflib.orbital.api.SatelliteEntity;
+import com.wf.wflib.sim.api.SimKinds;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.MobCategory;
 import com.wf.wflib.orbital.api.SpotFeeds;
 import com.wf.wflib.orbital.client.OrbitalClient;
 import com.wf.wflib.orbital.payload.HunterPayload;
@@ -94,6 +98,14 @@ public final class OrbitalSystem implements WFSystem {
                 Capabilities.ItemHandler.BLOCK, OrbitalContent.CARGO_SHUTTLE_BE.get(),
                 (shuttle, side) -> shuttle.items()));
 
+        SimKinds.register(SimSatellites.KIND);
+        NeoForge.EVENT_BUS.register(SatBodies.class);
+        DeferredRegister<EntityType<?>> entities = DeferredRegister.create(Registries.ENTITY_TYPE, WFLib.MODID);
+        entities.register("satellite", () -> EntityType.Builder.<SatelliteEntity>of(SatelliteEntity::new, MobCategory.MISC)
+                .sized(2.0f, 1.5f).noSave().noSummon().fireImmune().clientTrackingRange(20).updateInterval(1)
+                .build("satellite"));
+        entities.register(modBus);
+
         SatPayloads.register(SatPayloads.INERT, InertPayload::new);
         SatPayloads.register(SatPayloads.RELAY, RelayPayload::new);
         SatPayloads.register(SatPayloads.RECON_RADAR, ReconPayload::new);
@@ -120,7 +132,8 @@ public final class OrbitalSystem implements WFSystem {
         ReconLink.RELAYS.register(Ids.of(WFLib.MODID, "satellites"), 0,
                 (level, netId, at) -> {
                     for (var sat : OrbitalNet.overhead(level, netId, at.x, at.z)) {
-                        if (sat.inContact() && sat.payload().equals(SatPayloads.RELAY)) {
+                        if (sat.inContact() && sat.payload().equals(SatPayloads.RELAY)
+                                && OrbitalData.get(level).byId(sat.id()).condition().instrument()) {
                             return true;
                         }
                     }

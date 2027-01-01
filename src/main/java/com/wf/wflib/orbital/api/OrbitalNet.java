@@ -2,6 +2,7 @@ package com.wf.wflib.orbital.api;
 
 import com.wf.wflib.core.api.Ground;
 import com.wf.wflib.core.api.WorldThread;
+import org.jetbrains.annotations.Nullable;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.phys.Vec3;
 
@@ -14,6 +15,8 @@ import com.wf.wflib.orbital.OrbitalConfig;
 import com.wf.wflib.orbital.OrbitalData;
 import com.wf.wflib.orbital.OrbitalDrop;
 import com.wf.wflib.orbital.OrbitalManager;
+import com.wf.wflib.orbital.SatBodies;
+import com.wf.wflib.orbital.SimSatellites;
 import java.util.UUID;
 import net.minecraft.world.item.ItemStack;
 
@@ -34,6 +37,22 @@ public final class OrbitalNet {
         Satellite sat = registry.add(spec, elements);
         sat.payload().onOrbit(level, sat);
         return new SatHandle(sat.satId(), sat.netId());
+    }
+
+    /** {@link #orbit} of a body already flying: its damage, and {@code fuel} 0..1 of the tank. */
+    public static SatHandle orbit(ServerLevel level, SatSpec spec, OrbitElements elements, SatBody.Report body, double fuel) {
+        SatHandle handle = orbit(level, spec, elements);
+        OrbitalData registry = OrbitalData.get(level);
+        Satellite sat = registry.byId(handle.id());
+        sat.report(level.getGameTime(), body);
+        sat.spendFuel((1 - fuel) * spec.fuelCapacity());
+        registry.setDirty();
+        return handle;
+    }
+
+    /** What the body of a satellite reads now. */
+    public static void report(ServerLevel level, long satId, SatBody.Report report) {
+        SatBodies.report(level, satId, report);
     }
 
     /**
@@ -70,12 +89,26 @@ public final class OrbitalNet {
     public static void deorbit(ServerLevel level, SatId id, DeorbitReason why) {
         WorldThread.assertOn("orbital deorbit");
         OrbitalData registry = OrbitalData.get(level);
-        Satellite sat = registry.byId(id);
-        if (sat == null) {
-            return;
+        if (registry.remove(id)) {
+            SatBodies.drop(level, id.value());
         }
-        sat.kill();
-        registry.remove(id);
+    }
+
+    /** Hit on the satellite; health 0 => wreck ({@link Satellite#alive}). */
+    public static void damage(ServerLevel level, SatId id, float amount) {
+        WorldThread.assertOn("orbital damage");
+        OrbitalData registry = OrbitalData.get(level);
+        Satellite sat = registry.byId(id);
+        if (sat != null) {
+            sat.damage(level.getGameTime(), amount);
+            registry.setDirty();
+        }
+    }
+
+    /** The live record; null => no such satellite. */
+    @Nullable
+    public static Satellite record(ServerLevel level, SatId id) {
+        return OrbitalData.get(level).byId(id);
     }
 
     /** A snapshot of one bird as it is this tick. */
@@ -169,8 +202,11 @@ public final class OrbitalNet {
         WorldThread.assertOn("orbital command");
         OrbitalData registry = OrbitalData.get(level);
         Satellite sat = registry.byId(id);
-        if (sat == null || !sat.alive()) {
+        if (sat == null) {
             return "err: no such satellite";
+        }
+        if (!sat.alive()) {
+            return "err: satellite lost";
         }
         return OrbitalCommandBus.submit(level, registry, sat, verb, args, issuer);
     }
@@ -247,5 +283,7 @@ public final class OrbitalNet {
     /** Drop everything keyed by dimension. */
     public static void shutdown() {
         OrbitalCommandBus.shutdown();
+        SatBodies.shutdown();
+        SimSatellites.KIND.shutdown();
     }
 }

@@ -28,6 +28,8 @@ public final class OrbitalCommandBus {
     static final int EXPIRY_TICKS = 6000;
     static final int MAX_PENDING_PER_SAT = 16;
 
+    private static final String NO_INSTRUMENT = "err: instrument destroyed";
+
     private static final Logger LOGGER = LogUtils.getLogger();
     private static final Map<ResourceKey<Level>, List<Pending>> QUEUES = new HashMap<>();
 
@@ -42,7 +44,8 @@ public final class OrbitalCommandBus {
             SatVerb.value("power", "number", "charge remaining, and the battery"),
             SatVerb.value("contact", "ok", "whether a ground station can reach it right now"),
             SatVerb.value("pass", "number", "which pass it is on, and how far through"),
-            SatVerb.value("status", "text", "one line covering all of the above"));
+            SatVerb.value("status", "text", "one line covering all of the above"),
+            SatVerb.value("reply", "text", "the last thing it said: a queued command's result"));
 
     private OrbitalCommandBus() {
     }
@@ -77,6 +80,9 @@ public final class OrbitalCommandBus {
         }
         if (spec.arity() != args.length) {
             return "err: " + spec.name() + " takes " + spec.arity() + " argument(s), got " + args.length;
+        }
+        if (!sat.condition().instrument() && !CORE.contains(spec)) {
+            return NO_INSTRUMENT;
         }
         long now = level.getGameTime();
         if (spec.pure()) {
@@ -205,16 +211,23 @@ public final class OrbitalCommandBus {
                 return String.format(Locale.ROOT, "%d %.2f", sat.elements().passAt(now),
                         revs - Math.floor(revs));
             }
+            case "reply" -> {
+                return sat.reply();
+            }
             case "status" -> {
                 Vec3 at = sat.position(Ground.of(level), now);
                 return String.format(Locale.ROOT,
-                        "%s %s at %.0f %.0f alt %.0f, fuel %.0f/%.0f, power %.0f/%.0f, %s%s",
+                        "%s %s at %.0f %.0f alt %.0f, fuel %.0f/%.0f, power %.0f/%.0f, %s%s%s",
                         sat.callsign(), sat.payloadId().getPath(), at.x, at.z, at.y,
                         sat.fuel(), sat.fuelCapacity(), sat.power(), sat.powerCapacity(),
-                        sat.inContact() ? "in contact" : "out of contact",
-                        sat.parked() ? ", parked" : "");
+                        !sat.alive() ? "lost" : sat.inContact() ? "in contact" : "out of contact",
+                        sat.parked() ? ", parked" : "",
+                        sat.condition().lost().isEmpty() ? "" : ", lost: " + String.join(", ", sat.condition().lost()));
             }
             default -> {
+                if (!sat.condition().instrument()) {
+                    return NO_INSTRUMENT;
+                }
                 String reply = sat.payload().command(level, sat, verb, args);
                 registry.setDirty();
                 return reply == null ? "err: unhandled verb '" + verb + "'" : reply;

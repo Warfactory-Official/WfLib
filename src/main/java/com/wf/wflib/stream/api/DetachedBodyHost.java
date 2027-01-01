@@ -23,4 +23,9 @@ public interface DetachedBodyHost {
     void clearDetachedBodyAnchors();
 
     Collection<Entity> getDetachedOperators();
+
+    /** Chunk radius of terrain a rider needs around the host now, 0 = none; less than {@code view} => the host keeps itself ticking. Server. */
+    default int terrainRadius(int view) {
+        return view;
+    }
 }

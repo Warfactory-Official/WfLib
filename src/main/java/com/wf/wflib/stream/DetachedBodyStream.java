@@ -135,7 +135,7 @@ public final class DetachedBodyStream {
             }
         }
         for (View view : views.values()) {
-            stream(view, radius, budget, heartbeat);
+            stream(view, ((DetachedBodyHost) view.host()).terrainRadius(radius), budget, heartbeat);
         }
         if (ticks % WAKEUP_RECORD_INTERVAL == 0) {
             for (Entity host : HOSTS) {
@@ -195,7 +195,7 @@ public final class DetachedBodyStream {
         boolean bodyMoved = session.bodyChunk != body.toLong();
         session.bodyChunk = body.toLong();
 
-        if (session.window.restamp(target, ticks, TICKET_REFRESH)) {
+        if (session.window.restamp(target, ticks, TICKET_REFRESH) && radius > 0) {
             level.getChunkSource().addRegionTicket(STREAM_TICKET, target, radius, Unit.INSTANCE);
             debug.ticketsIssued++;
             StreamDebug.log(StreamDebug.Category.TICKET, "{}: region ticket {} radius {}",

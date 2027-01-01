@@ -22,36 +22,47 @@ import com.wf.wflib.orbital.api.SatSpec;
 import com.wf.wflib.orbital.api.Satellite;
 import com.wf.wflib.orbital.api.TrackedObject;
 import com.wf.wflib.platform.nbt.Nbt;
+import com.wf.wflib.sim.api.SimTier;
+import com.wf.wflib.sim.api.SimWorld;
 
 public final class OrbitalData extends SavedData {
 
     public static final String NAME = "wflib_orbital";
+    private static final String NEXT_ID = "NextId";
 
-    private final Map<Long, Satellite> birds = new LinkedHashMap<>();
     private final Map<Long, Map<Long, TrackedObject>> catalogues = new LinkedHashMap<>();
-    private long nextId = 1L;
+    /** Satellite records: the level's sim tier; detached for a {@code new} registry. */
+    private SimTier<Satellite> birds = new SimTier<>(SimSatellites.KIND, null);
 
     public static OrbitalData get(ServerLevel level) {
-        return level.getDataStorage().computeIfAbsent(
+        OrbitalData data = level.getDataStorage().computeIfAbsent(
                 new SavedData.Factory<>(OrbitalData::new, (tag, registries) -> load(tag)), NAME);
+        data.birds = SimWorld.get(level).tier(SimSatellites.KIND);
+        return data;
     }
 
     public Satellite add(SatSpec spec, OrbitElements elements) {
-        Satellite sat = new Satellite(nextId++, spec, elements);
-        birds.put(sat.rawId(), sat);
-        setDirty();
+        long id = Nbt.getLong(birds.meta(), NEXT_ID) + 1L;
+        birds.meta().putLong(NEXT_ID, id);
+        Satellite sat = new Satellite(id, spec, elements);
+        birds.add(sat);
         return sat;
     }
 
     @Nullable
     public Satellite byId(SatId id) {
-        return birds.get(id.value());
+        for (Satellite sat : birds.view()) {
+            if (sat.rawId() == id.value()) {
+                return sat;
+            }
+        }
+        return null;
     }
 
     @Nullable
     public Satellite byCallsign(String callsign) {
         String want = callsign.toLowerCase(Locale.ROOT);
-        for (Satellite sat : birds.values()) {
+        for (Satellite sat : birds.view()) {
             if (sat.callsign().toLowerCase(Locale.ROOT).equals(want)) {
                 return sat;
             }
@@ -60,12 +71,12 @@ public final class OrbitalData extends SavedData {
     }
 
     public Collection<Satellite> all() {
-        return Collections.unmodifiableCollection(birds.values());
+        return Collections.unmodifiableCollection(birds.view());
     }
 
     public List<Satellite> onNet(long netId) {
         List<Satellite> out = new ArrayList<>();
-        for (Satellite sat : birds.values()) {
+        for (Satellite sat : birds.view()) {
             if (sat.netId() == netId) {
                 out.add(sat);
             }
@@ -74,19 +85,25 @@ public final class OrbitalData extends SavedData {
     }
 
     public boolean isEmpty() {
-        return birds.isEmpty();
+        return birds.view().isEmpty();
     }
 
     public int size() {
-        return birds.size();
+        return birds.view().size();
     }
 
     public boolean remove(SatId id) {
-        if (birds.remove(id.value()) == null) {
-            return false;
+        Satellite sat = byId(id);
+        return sat != null && birds.remove(sat);
+    }
+
+    /** Catalogues and records. */
+    @Override
+    public void setDirty(boolean dirty) {
+        super.setDirty(dirty);
+        if (dirty) {
+            birds.setDirty();
         }
-        setDirty();
-        return true;
     }
 
     public void observe(long observerNet, Satellite target, long gameTime) {
@@ -95,7 +112,7 @@ public final class OrbitalData extends SavedData {
         TrackedObject held = book.remove(designator);
         int seen = held == null ? 1 : held.observations() + 1;
         book.put(designator, new TrackedObject(designator, target.elements(), gameTime, seen,
-                target.payload().emitting(), target.parked(), target.parkX(), target.parkZ()));
+                target.emitting(), target.parked(), target.parkX(), target.parkZ()));
         Iterator<Map.Entry<Long, TrackedObject>> it = book.entrySet().iterator();
         while (book.size() > OrbitalConfig.CATALOGUE_CAPACITY && it.hasNext()) {
             it.next();
@@ -116,13 +133,6 @@ public final class OrbitalData extends SavedData {
 
     @Override
     public CompoundTag save(CompoundTag tag, HolderLookup.Provider registries) {
-        ListTag list = new ListTag();
-        for (Satellite sat : birds.values()) {
-            list.add(sat.save());
-        }
-        tag.put("Satellites", list);
-        tag.putLong("NextId", nextId);
-
         ListTag books = new ListTag();
         for (Map.Entry<Long, Map<Long, TrackedObject>> entry : catalogues.entrySet()) {
             if (entry.getValue().isEmpty()) {
@@ -143,12 +153,6 @@ public final class OrbitalData extends SavedData {
 
     private static OrbitalData load(CompoundTag tag) {
         OrbitalData registry = new OrbitalData();
-        ListTag list = Nbt.getList(tag, "Satellites", Tag.TAG_COMPOUND);
-        for (int i = 0; i < list.size(); i++) {
-            Satellite sat = Satellite.load(Nbt.getCompound(list, i));
-            registry.birds.put(sat.rawId(), sat);
-        }
-        registry.nextId = Math.max(1L, Nbt.getLong(tag, "NextId"));
         ListTag books = Nbt.getList(tag, "Catalogues", Tag.TAG_COMPOUND);
         for (int i = 0; i < books.size(); i++) {
             CompoundTag book = Nbt.getCompound(books, i);

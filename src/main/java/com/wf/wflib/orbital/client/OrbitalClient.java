@@ -4,6 +4,8 @@ import com.wf.wflib.orbital.SatReplyPacket;
 import com.wf.wflib.orbital.SatStatusPacket;
 import com.wf.wflib.orbital.SpotOpenPacket;
 import com.wf.wflib.orbital.SurveyOpenPacket;
+import com.wf.wflib.orbital.api.OrbitalContent;
+import net.neoforged.neoforge.client.event.EntityRenderersEvent;
 import com.wf.wflib.orbital.api.SurveyTilePacket;
 import com.wf.wflib.orbital.api.client.SurveyCache;
 import net.minecraft.client.Minecraft;
@@ -17,6 +19,8 @@ public final class OrbitalClient {
 
     public static void register(IEventBus modBus) {
         modBus.addListener(FMLClientSetupEvent.class, event -> event.enqueueWork(SatellitesApp::register));
+        modBus.addListener(EntityRenderersEvent.RegisterRenderers.class, event ->
+                event.registerEntityRenderer(OrbitalContent.SATELLITE.get(), SatelliteRenderer::new));
     }
 
     public static void surveyTile(SurveyTilePacket pkt) {

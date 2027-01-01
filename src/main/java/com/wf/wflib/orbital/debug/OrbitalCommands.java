@@ -4,6 +4,7 @@ import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import net.minecraft.commands.Commands;
 import net.minecraft.commands.SharedSuggestionProvider;
+import net.minecraft.commands.arguments.ResourceLocationArgument;
 import net.neoforged.neoforge.event.RegisterCommandsEvent;
 
 /** {@code /wflib orbital ...}. */
@@ -28,13 +29,18 @@ public final class OrbitalCommands {
                                 .then(Commands.argument("payload", StringArgumentType.word())
                                         .suggests(OrbitalDebug::suggestPayloads)
                                         .executes(ctx -> OrbitalDebug.launch(ctx.getSource(),
-                                                StringArgumentType.getString(ctx, "payload"), "leo"))
+                                                StringArgumentType.getString(ctx, "payload"), "leo", null))
                                         .then(Commands.argument("orbit", StringArgumentType.word())
                                                 .suggests((c, b) -> SharedSuggestionProvider.suggest(
                                                         new String[]{"leo", "meo", "heo"}, b))
                                                 .executes(ctx -> OrbitalDebug.launch(ctx.getSource(),
                                                         StringArgumentType.getString(ctx, "payload"),
-                                                        StringArgumentType.getString(ctx, "orbit"))))))
+                                                        StringArgumentType.getString(ctx, "orbit"), null))
+                                                .then(Commands.argument("body", ResourceLocationArgument.id())
+                                                        .executes(ctx -> OrbitalDebug.launch(ctx.getSource(),
+                                                                StringArgumentType.getString(ctx, "payload"),
+                                                                StringArgumentType.getString(ctx, "orbit"),
+                                                                ResourceLocationArgument.getId(ctx, "body")))))))
                         .then(Commands.literal("cmd")
                                 .then(Commands.argument("callsign", StringArgumentType.word())
                                         .suggests(OrbitalDebug::suggestCallsigns)

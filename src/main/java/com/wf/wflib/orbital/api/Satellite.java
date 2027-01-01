@@ -15,6 +15,8 @@ import com.wf.wflib.platform.nbt.Nbt;
 /** One bird, live. */
 public final class Satellite {
 
+    public static final float MAX_HEALTH = 40.0f;
+
     private final long id;
 
     private ResourceLocation payloadId;
@@ -52,7 +54,11 @@ public final class Satellite {
     private int contactHops;
     private boolean jammed;
     private String reply = "";
-    private boolean alive = true;
+    private float health = MAX_HEALTH;
+    @Nullable
+    private ResourceLocation bodyId;
+    private CompoundTag bodyState = new CompoundTag();
+    private SatCondition condition = SatCondition.INTACT;
 
     public Satellite(long id, SatSpec spec, OrbitElements elements) {
         this.id = id;
@@ -72,6 +78,7 @@ public final class Satellite {
         this.resolution = spec.resolution();
         this.magazine = spec.magazine();
         this.pointDefence = spec.pointDefence();
+        this.bodyId = spec.body();
     }
 
     private Satellite(long id) {
@@ -205,7 +212,7 @@ public final class Satellite {
 
     /** @return true if a round was available and has now been spent. Spent is spent; resupply is a launch. */
     public boolean spendRound() {
-        if (magazine <= 0) {
+        if (!alive() || magazine <= 0) {
             return false;
         }
         magazine--;
@@ -237,8 +244,55 @@ public final class Satellite {
         this.jammed = on;
     }
 
+    /** False => wreck: same orbit, no contact, payload, commands, fuel or power use. */
     public boolean alive() {
-        return alive;
+        return health > 0.0f;
+    }
+
+    public float health() {
+        return health;
+    }
+
+    @Nullable
+    public ResourceLocation bodyId() {
+        return bodyId;
+    }
+
+    /** What the last body reported; empty = none yet. */
+    public CompoundTag bodyState() {
+        return bodyState;
+    }
+
+    public SatCondition condition() {
+        return condition;
+    }
+
+    /** A body's report. Health only ever drops: nothing in orbit repairs. */
+    public void report(long now, SatBody.Report report) {
+        if (alive()) {
+            condition = report.condition();
+        }
+        bodyState = report.state();
+        damage(now, health - report.health() * MAX_HEALTH);
+    }
+
+    public boolean emitting() {
+        return alive() && condition.instrument() && payload.emitting();
+    }
+
+    public void damage(long now, float amount) {
+        if (!alive() || !(amount > 0.0f)) {
+            return;
+        }
+        health = Math.max(0.0f, health - amount);
+        if (alive()) {
+            return;
+        }
+        unpark(now);
+        setContact(false, 0);
+        jammed = false;
+        clearWarning();
+        setReply("destroyed");
     }
 
     /** The last thing this bird said, in NTM's {@code tx} shape: one string, overwritten by the next reply. */
@@ -258,6 +312,9 @@ public final class Satellite {
      *      turn "out of fuel" into a slow degradation nobody can read off a gauge.
      */
     public boolean spendFuel(double amount) {
+        if (!alive()) {
+            return false;
+        }
         if (amount <= 0.0) {
             return true;
         }
@@ -275,6 +332,9 @@ public final class Satellite {
      *      the reason a flat bird stops working rather than working badly.
      */
     public boolean spendPower(double amount) {
+        if (!alive()) {
+            return false;
+        }
         if (amount <= 0.0) {
             return true;
         }
@@ -332,7 +392,7 @@ public final class Satellite {
         Vec3 at = position(ground, gameTime);
         return new SatView(satId(), payloadId, netId, owner, callsign, elements, at.x, at.y, at.z,
                 parked, parkX, parkZ, fuel, fuelCapacity, power, powerCapacity,
-                swath(), resolution(), magazine, pointDefence, threatTicks, inContact, gameTime);
+                swath(), resolution(), magazine, pointDefence, threatTicks, inContact, !alive(), gameTime);
     }
 
     public void setNetId(long id) {
@@ -356,15 +416,17 @@ public final class Satellite {
         this.reply = line == null ? "" : line;
     }
 
-    void kill() {
-        this.alive = false;
-    }
-
     public void charge(double amount) {
+        if (!alive()) {
+            return;
+        }
         this.power = Math.min(powerCapacity, power + amount);
     }
 
     public void drain(double amount) {
+        if (!alive()) {
+            return;
+        }
         this.power = Math.max(0.0, power - amount);
     }
 
@@ -406,7 +468,13 @@ public final class Satellite {
         tag.putInt("Magazine", magazine);
         tag.putInt("PointDefence", pointDefence);
         tag.putString("Reply", reply);
+        tag.putFloat("Health", health);
         tag.put("PayloadData", orphanTag != null ? orphanTag : payload.save());
+        if (bodyId != null) {
+            tag.putString("Body", bodyId.toString());
+            tag.put("BodyState", bodyState);
+            tag.put("Condition", condition.save());
+        }
         return tag;
     }
 
@@ -441,6 +509,12 @@ public final class Satellite {
         sat.magazine = Nbt.getInt(tag, "Magazine");
         sat.pointDefence = Nbt.getInt(tag, "PointDefence");
         sat.reply = Nbt.getString(tag, "Reply");
+        sat.health = Nbt.getFloat(tag, "Health");
+        if (Nbt.contains(tag, "Body")) {
+            sat.bodyId = Ids.tryParse(Nbt.getString(tag, "Body"));
+            sat.bodyState = Nbt.getCompound(tag, "BodyState").copy();
+            sat.condition = SatCondition.load(Nbt.getCompound(tag, "Condition"));
+        }
         return sat;
     }
 }

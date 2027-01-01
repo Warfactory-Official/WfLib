@@ -1,25 +1,18 @@
 package com.wf.wflib.orbital;
 
 import com.wf.wflib.core.api.Ground;
-import net.minecraft.core.SectionPos;
 import com.wf.wflib.missile.api.DetonationChunkGuard;
 import com.wf.wflib.missile.api.SimMissileManager;
 import com.wf.wflib.round.api.Rounds;
 import com.wf.wflib.sim.api.SimTier;
 import com.wf.wflib.core.api.WorldThread;
-import com.wf.wflib.recon.api.ReconBound;
-import com.wf.wflib.recon.api.ReconNet;
-import com.wf.wflib.recon.api.ReconNetwork;
-import com.wf.wflib.recon.api.ReconOwners;
 import com.wf.wflib.missile.api.SimMissile;
-import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.phys.Vec3;
 
-import java.util.ArrayList;
-import java.util.List;
+import java.util.HashSet;
+import java.util.Set;
 import java.util.UUID;
-import com.wf.wflib.orbital.api.SatPayloads;
 import com.wf.wflib.orbital.api.Satellite;
 import java.util.Map;
 
@@ -36,11 +29,9 @@ public final class OrbitalManager {
         WorldThread.assertOn("orbital tick");
         long now = level.getGameTime();
         OrbitalData registry = OrbitalData.get(level);
-        if (registry.isEmpty() && OrbitalCommandBus.pendingCount(level) == 0 && OrbitalDescentData.get(level).isEmpty()) {
+        apply(level, registry);
+        if (OrbitalCommandBus.pendingCount(level) == 0 && OrbitalDescentData.get(level).isEmpty()) {
             return;
-        }
-        if (now % OrbitalConfig.SLOW_TICK == 0) {
-            housekeeping(level, registry, now);
         }
         OrbitalCommandBus.deliver(level, registry, now);
         descend(level);
@@ -82,101 +73,26 @@ public final class OrbitalManager {
         Rounds.awaited(level, aim, APPROACH_REACH);
     }
 
-    private static void housekeeping(ServerLevel level, OrbitalData registry, long now) {
-        List<Satellite> birds = new ArrayList<>(registry.all());
-        if (birds.isEmpty()) {
+    /** The pass's world effects. */
+    private static void apply(ServerLevel level, OrbitalData registry) {
+        SatPass pass = SimSatellites.KIND.take(level);
+        if (pass == null) {
             return;
         }
-        Ground ground = Ground.of(level);
-        for (Satellite sat : birds) {
-            capture(level, sat);
-            Vec3 at = sat.position(ground, now);
-            boolean jammed = GroundStations.jammedAt(level, sat.netId(), at.x, at.z);
-            sat.setJammed(jammed);
-            sat.setContact(!jammed && GroundStations.inView(level, sat.netId(), at.x, at.z,
-                    OrbitalConfig.contactRangeFor(sat.elements().altitude())), 0);
-        }
-        relayContact(ground, birds, now);
-
-        boolean day = level.isDay();
-        double slow = OrbitalConfig.SLOW_TICK;
-        for (Satellite sat : birds) {
-            if (day) {
-                sat.charge(sat.solarRate() * slow);
-            }
-            sat.drain(OrbitalConfig.IDLE_POWER_PER_TICK * slow);
-            if (sat.parked() && !sat.spendFuel(OrbitalConfig.PARK_FUEL_PER_TICK * slow)) {
-                sat.unpark(now);
-                sat.setReply("station lost: dry tank");
-            }
-            sat.payload().tick(level, sat);
-        }
-        survey(level, registry, birds, now);
-        registry.setDirty();
-    }
-
-    private static void relayContact(Ground ground, List<Satellite> birds, long now) {
-        for (Satellite sat : birds) {
-            if (sat.inContact()) {
-                continue;
-            }
-            Vec3 at = sat.position(ground, now);
-            for (Satellite other : birds) {
-                if (other == sat || other.netId() != sat.netId() || sat.jammed()
-                        || !other.inContact() || other.contactHops() != 0
-                        || !SatPayloads.RELAY.equals(other.payloadId())) {
-                    continue;
-                }
-                Vec3 relay = other.position(ground, now);
-                double reach = OrbitalConfig.relayReachFor(other.elements().altitude());
-                if (ground.horizontalSq(at.x, at.z, relay.x, relay.z) <= reach * reach) {
-                    sat.setContact(true, 1);
-                    break;
+        if (pass.slow) {
+            Set<Satellite> held = new HashSet<>(registry.all());
+            for (Satellite sat : pass.birds) {
+                if (sat.alive() && sat.condition().instrument() && held.contains(sat)) {
+                    sat.payload().tick(level, sat);
                 }
             }
-        }
-    }
-
-    private static void capture(ServerLevel level, Satellite sat) {
-        BlockPos station = sat.station();
-        if (station == null) {
-            return;
-        }
-        UUID claim = ReconOwners.owningAt(level, station);
-        if (claim != null) {
-            if (!claim.equals(sat.owner())) {
-                sat.setOwner(claim);
-                sat.setNetId(ReconNet.netId(claim));
-                sat.setReply("station taken: now flying for " + claim);
-            }
-            return;
-        }
-        if (level.hasChunk(SectionPos.blockToSectionCoord(station.getX()), SectionPos.blockToSectionCoord(station.getZ()))
-                && level.getBlockEntity(station) instanceof ReconBound bound
-                && bound.netId() != sat.netId()) {
-            sat.setNetId(bound.netId());
-        }
-    }
-
-    private static void survey(ServerLevel level, OrbitalData registry, List<Satellite> birds, long now) {
-        List<ReconNetwork> nets = ReconNet.networks(level);
-        if (nets.isEmpty()) {
-            return;
-        }
-        Ground ground = Ground.of(level);
-        for (ReconNetwork net : nets) {
-            if (net.grid().rootCount() == 0) {
-                continue;
-            }
-            for (Satellite sat : birds) {
-                if (sat.netId() == net.netId()) {
-                    continue;
-                }
-                Vec3 at = sat.position(ground, now);
-                if (GroundStations.inView(level, net.netId(), at.x, at.z, OrbitalConfig.SURVEILLANCE_RANGE)) {
-                    registry.observe(net.netId(), sat, now);
+            for (SatPass.Sighting sighting : pass.sightings) {
+                if (held.contains(sighting.sat())) {
+                    registry.observe(sighting.netId(), sighting.sat(), pass.at);
                 }
             }
+            registry.setDirty();
         }
+        SatBodies.update(level, registry, pass.near);
     }
 }

@@ -12,6 +12,7 @@ import net.minecraft.server.level.ServerPlayer;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
@@ -53,6 +54,11 @@ public final class PdaTerminal {
                         return entries == null ? List.of("err: no uplink") : list(player, entries, noun.none());
                     }
                 }
+                for (TerminalNoun noun : TerminalNoun.NOUNS.values()) {
+                    if (noun.singular().equals(verb) && w.length > 1) {
+                        return List.of(address(player, noun, w[1], Arrays.copyOfRange(w, 2, w.length)));
+                    }
+                }
                 return List.of("err: unknown '" + w[0] + "' (help)");
             }
         }
@@ -61,8 +67,18 @@ public final class PdaTerminal {
     private static String help() {
         List<TerminalNoun> nouns = TerminalNoun.NOUNS.values();
         return nouns.stream().map(TerminalNoun::plural).collect(Collectors.joining(" | "))
-                + " | rename <" + nouns.stream().map(TerminalNoun::singular).collect(Collectors.joining("|"))
+                + " | <" + nouns.stream().map(TerminalNoun::singular).collect(Collectors.joining("|"))
+                + "> <#n|name> [verb args] | rename <" + nouns.stream().map(TerminalNoun::singular).collect(Collectors.joining("|"))
                 + "> <#n|name> <new|-> | fastfetch [server] | cmatrix | clear";
+    }
+
+    private static String address(ServerPlayer player, TerminalNoun noun, String ref, String[] words) {
+        List<? extends TerminalNoun.Entry> entries = noun.entries(player);
+        if (entries == null) {
+            return "err: no uplink";
+        }
+        TerminalNoun.Entry entry = pick(entries, ref);
+        return entry == null ? "err: no " + noun.singular() + " '" + ref + "'" : entry.command(player, words);
     }
 
     private static String rename(ServerPlayer player, String kind, String ref, String name) {

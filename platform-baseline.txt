@@ -1064,9 +1064,12 @@ src/main/java/com/wf/wflib/orbital/api/OrbitalContent.java:net.neoforged.neoforg
 src/main/java/com/wf/wflib/orbital/api/SurveyTilePacket.java:net.minecraft.network.RegistryFriendlyByteBuf
 src/main/java/com/wf/wflib/orbital/api/SurveyTilePacket.java:net.minecraft.network.codec.StreamCodec
 src/main/java/com/wf/wflib/orbital/api/SurveyTilePacket.java:net.minecraft.network.protocol.common.custom.CustomPacketPayload
+src/main/java/com/wf/wflib/orbital/client/SatelliteRenderer.java:net.minecraft.client.renderer.RenderType
 src/main/java/com/wf/wflib/orbital/client/SurveyScreen.java:net.minecraft.client.gui.GuiGraphics
 src/main/java/com/wf/wflib/orbital/gametest/PdaSatellitesGameTest.java:net.minecraft.gametest.framework.GameTest
 src/main/java/com/wf/wflib/orbital/gametest/PdaSatellitesGameTest.java:net.neoforged.neoforge.gametest.PrefixGameTestTemplate
+src/main/java/com/wf/wflib/orbital/gametest/SatelliteGameTest.java:net.minecraft.gametest.framework.GameTest
+src/main/java/com/wf/wflib/orbital/gametest/SatelliteGameTest.java:net.neoforged.neoforge.gametest.PrefixGameTestTemplate
 src/main/java/com/wf/wflib/packs/PackFinder.java:net.minecraft.server.packs.PackSelectionConfig
 src/main/java/com/wf/wflib/packs/PackHandshake.java:net.minecraft.network.codec.ByteBufCodecs
 src/main/java/com/wf/wflib/packs/PackHandshake.java:net.minecraft.network.codec.StreamCodec

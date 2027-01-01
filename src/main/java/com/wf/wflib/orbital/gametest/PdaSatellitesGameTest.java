@@ -23,6 +23,7 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import java.util.List;
 import java.util.UUID;
 import com.wf.wflib.pda.api.PdaContent;
+import com.wf.wflib.pda.terminal.PdaTerminal;
 import com.wf.wflib.pda.gametest.PdaUplinkGameTest;
 import com.wf.wflib.core.api.WFLib;
 
@@ -89,6 +90,41 @@ public class PdaSatellitesGameTest {
                         helper.fail("300 blocks from the only hub: link " + status.link() + ", "
                                 + status.sats().size() + " sats");
                     }
+                })
+                .thenSucceed();
+    }
+
+    @GameTest(templateNamespace = WFLib.MODID, template = TEMPLATE, timeoutTicks = 100)
+    public static void terminalListsAndCommandsOwnBirds(GameTestHelper helper) {
+        int team = 9;
+        ServerLevel level = helper.getLevel();
+        BlockPos hub = helper.absolutePos(new BlockPos(1, 2, 1));
+        ReconNet.registerNode(level, hub, net(team), LINK_RANGE, 2, true, "hub");
+        // A failed run's satellites are saved with the world.
+        List.copyOf(OrbitalNet.onNet(level, net(team))).forEach(old -> OrbitalNet.deorbit(level, old.id(), DeorbitReason.REMOVED));
+        SatHandle own = OrbitalNet.orbit(level, SatSpec.of(SatPayloads.INERT).netId(net(team)).callsign("PDA-TERM"),
+                OrbitElements.leo(level.getGameTime(), hub.getX(), hub.getZ(), 0));
+        FakePlayer player = PdaUplinkGameTest.player(helper, team, 1, hub.offset(10, 0, 0));
+        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(PdaContent.PDA.get()));
+        helper.startSequence()
+                .thenWaitUntil(() -> {
+                    ReconNet.registerNode(level, hub, net(team), LINK_RANGE, 2, true, "hub");
+                    helper.assertTrue(OrbitalNet.view(level, own.id()).orElseThrow().inContact(), "no contact");
+                })
+                .thenExecute(() -> {
+                    String list = String.join("\n", PdaTerminal.run(player, "sats"));
+                    String status = String.join("\n", PdaTerminal.run(player, "sat PDA-TERM"));
+                    String renamed = String.join("\n", PdaTerminal.run(player, "sat #1 callsign PDA-TWO"));
+                    helper.assertTrue(list.contains("PDA-TERM"), list);
+                    helper.assertTrue(status.startsWith("PDA-TERM inert at"), status);
+                    helper.assertTrue(renamed.equals("queued"), renamed);
+                })
+                .thenWaitUntil(() -> {
+                    ReconNet.registerNode(level, hub, net(team), LINK_RANGE, 2, true, "hub");
+                    String callsign = OrbitalNet.view(level, own.id()).orElseThrow().callsign();
+                    helper.assertTrue(callsign.equals("PDA-TWO"), callsign);
+                    ReconNet.unregisterNode(level, hub, net(team));
+                    OrbitalNet.deorbit(level, own.id(), DeorbitReason.COMMAND);
                 })
                 .thenSucceed();
     }

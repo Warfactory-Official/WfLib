@@ -26,7 +26,7 @@ public record SatStatusPacket(long netId, Uplink.Link link, List<Sat> sats,
     /**
      * @param fuel     negative = the bird has no fuel / power model: x, z are then its target
      * @param nextPass ticks until the footprint covers the player; 0 = overhead, -1 = beyond the horizon,
-     *                 {@link #ALWAYS} = no orbit, always in reach
+     *                 {@link #ALWAYS} = no orbit, always in reach, {@link #LOST} = wreck
      * @param threat   ticks to an inbound hunter; -1 = none
      */
     public record Sat(long id, String callsign, String payload, boolean contact, float fuel, float power, int x, int z,
@@ -55,6 +55,7 @@ public record SatStatusPacket(long netId, Uplink.Link link, List<Sat> sats,
         }
 
         public static final int ALWAYS = -2;
+        public static final int LOST = -3;
 
         public boolean overhead() {
             return nextPass == 0;

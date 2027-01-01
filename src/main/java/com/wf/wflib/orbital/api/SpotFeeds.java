@@ -1,5 +1,6 @@
 package com.wf.wflib.orbital.api;
 
+import com.wf.wflib.orbital.OrbitalData;
 import com.wf.wflib.cam.api.CameraFeed;
 import com.wf.wflib.cam.api.CameraSource;
 import com.wf.wflib.cam.api.CameraSpec;
@@ -104,7 +105,8 @@ public final class SpotFeeds {
             return null;
         }
         SatView view = OrbitalNet.view(level, spot.sat).orElse(null);
-        if (view == null || !view.inContact() || OrbitalNet.nextPass(level, spot.sat, spot.x, spot.z, 0, 1) != 0) {
+        if (view == null || !view.inContact()
+                || !OrbitalData.get(level).byId(spot.sat).condition().instrument() || OrbitalNet.nextPass(level, spot.sat, spot.x, spot.z, 0, 1) != 0) {
             return null;
         }
         int ground = level.getHeight(Heightmap.Types.MOTION_BLOCKING, (int) Math.floor(spot.x),

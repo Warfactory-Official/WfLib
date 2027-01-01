@@ -87,12 +87,13 @@ public final class SatellitesApp implements PdaApp {
     record Row(SatStatusPacket.Sat sat, String payload, String sub, String info, String pass) {
         static Row of(SatStatusPacket.Sat s) {
             String payload = s.payload().substring(s.payload().indexOf(':') + 1).toUpperCase(Locale.ROOT);
-            String where = !s.contact() ? "NO CONTACT" : s.overhead() ? "OVERHEAD" : s.nextPass() < 0 ? "IN CONTACT"
+            String where = s.nextPass() == SatStatusPacket.Sat.LOST ? "LOST" : !s.contact() ? "NO CONTACT" : s.overhead() ? "OVERHEAD" : s.nextPass() < 0 ? "IN CONTACT"
                     : "PASS " + clock(s.nextPass());
             String info = s.fuel() < 0 ? String.format(Locale.ROOT, "TARGET %d %d", s.x(), s.z())
                     : String.format(Locale.ROOT, "FUEL %d%%  PWR %d%%  POS %d %d", Math.round(s.fuel() * 100),
                     Math.round(s.power() * 100), s.x(), s.z());
-            String pass = s.nextPass() == SatStatusPacket.Sat.ALWAYS
+            String pass = s.nextPass() == SatStatusPacket.Sat.LOST ? "SATELLITE LOST"
+                    : s.nextPass() == SatStatusPacket.Sat.ALWAYS
                     ? s.contact() ? "ALWAYS IN REACH" : "NOTHING ON THIS FREQUENCY" : (s.overhead() ? "OVERHEAD NOW" : s.nextPass() < 0 ? "NO PASS WITHIN 20 MIN"
                     : "NEXT PASS " + clock(s.nextPass())) + (s.threat() >= 0 ? "   HUNTER " + clock(s.threat()) : "");
             return new Row(s, payload, payload + "  " + where, info, pass);

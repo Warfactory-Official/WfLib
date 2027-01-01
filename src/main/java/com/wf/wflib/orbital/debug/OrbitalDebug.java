@@ -77,7 +77,7 @@ public final class OrbitalDebug {
                 "  %-10s %-12s net %-10s %8.0f,%-8.0f alt %-6.0f fuel %3.0f%% pwr %3.0f%% %s%s pass %d %.0f%%%s%s",
                 bird.callsign(), bird.payload().getPath(), Long.toHexString(bird.netId()),
                 bird.x(), bird.z(), bird.y(), bird.fuelFraction() * 100.0, bird.powerFraction() * 100.0,
-                bird.inContact() ? "linked" : "  dark",
+                bird.lost() ? "  LOST" : bird.inContact() ? "linked" : "  dark",
                 bird.parked() ? " PARKED" : "       ",
                 bird.elements().passAt(now), (revs - Math.floor(revs)) * 100.0,
                 bird.pointDefence() > 0 ? "  pd " + bird.pointDefence() : "",
@@ -85,7 +85,8 @@ public final class OrbitalDebug {
                         ? String.format(Locale.ROOT, "  INBOUND %ds", bird.threatTicks() / 20) : "");
     }
 
-    public static int launch(CommandSourceStack source, String payloadName, String orbitClass) {
+    public static int launch(CommandSourceStack source, String payloadName, String orbitClass,
+                             @Nullable ResourceLocation body) {
         ServerLevel level = source.getLevel();
         ResourceLocation payload = Ids.tryParse(
                 payloadName.contains(":") ? payloadName : "wflib:" + payloadName);
@@ -110,7 +111,7 @@ public final class OrbitalDebug {
         };
         String callsign = payload.getPath().toUpperCase(Locale.ROOT).replace("_RADAR", "")
                 + "-" + (OrbitalNet.all(level).size() + 1);
-        SatSpec spec = SatSpec.of(payload).netId(netId).owner(null).station(station).callsign(callsign);
+        SatSpec spec = SatSpec.of(payload).netId(netId).owner(null).station(station).callsign(callsign).body(body);
         if (SatPayloads.RODS.equals(payload)) {
             spec = spec.magazine(12);
         }

@@ -38,6 +38,7 @@
   "item.wflib.missile_cluster": "Cluster Missile",
   "item.wflib.missile_chemical": "Chemical Missile",
   "item.wflib.missile_agent_orange": "Agent Orange Missile",
+  "entity.wflib.satellite": "Satellite",
   "entity.wflib.agent_orange": "Agent Orange",
   "item.wflib.missile_incendiary": "Incendiary Missile",
   "item.wflib.missile_loiter": "Loitering Drone",

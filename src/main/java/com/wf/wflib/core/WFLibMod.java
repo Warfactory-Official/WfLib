@@ -1,5 +1,6 @@
 package com.wf.wflib.core;
 
+import com.wf.wflib.orbital.gametest.SatelliteGameTest;
 import com.mojang.serialization.MapCodec;
 import com.wf.wflib.ammo.AmmoSystem;
 import com.wf.wflib.anomaly.AnomalySystem;
@@ -218,6 +219,9 @@ public class WFLibMod {
             WFLibContent.everything(MODID + " tests");
             RebounderGameTest.register();
             modEventBus.addListener(SystemGameTests::register);
+            if (WFSystems.enabled("orbital")) {
+                SatelliteGameTest.register();
+            }
             if (WFSystems.enabled("round")) {
                 RoundGameTest.register();
                 BlockDamageGameTest.register();

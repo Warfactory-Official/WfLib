@@ -4,6 +4,7 @@ import com.wf.wflib.orbital.CargoShuttleBlockEntity;
 import com.wf.wflib.orbital.LandingPadBlockEntity;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntityType;
@@ -21,6 +22,9 @@ public final class OrbitalContent {
             DeferredHolder.create(Registries.BLOCK_ENTITY_TYPE, id("cargo_shuttle"));
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<LandingPadBlockEntity>> LANDING_PAD_BE =
             DeferredHolder.create(Registries.BLOCK_ENTITY_TYPE, id("landing_pad"));
+
+    public static final DeferredHolder<EntityType<?>, EntityType<SatelliteEntity>> SATELLITE =
+            DeferredHolder.create(Registries.ENTITY_TYPE, id("satellite"));
 
     private OrbitalContent() {
     }

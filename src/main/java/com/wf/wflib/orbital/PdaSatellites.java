@@ -56,13 +56,14 @@ public final class PdaSatellites {
         List<SatStatusPacket.Sat> sats = new ArrayList<>(views.size());
         for (SatView v : views) {
             List<SatStatusPacket.Verb> verbs = new ArrayList<>();
-            for (SatVerb verb : OrbitalNet.verbs(level, v.id())) {
+            for (SatVerb verb : v.lost() ? List.<SatVerb>of() : OrbitalNet.verbs(level, v.id())) {
                 verbs.add(new SatStatusPacket.Verb(verb.name(), verb.arity(), verb.pure(), verb.describe()));
             }
             sats.add(new SatStatusPacket.Sat(v.id().value(), v.callsign(), v.payload().toString(), v.inContact(),
                     (float) v.fuelFraction(), (float) v.powerFraction(), (int) Math.floor(v.x()),
                     (int) Math.floor(v.z()),
-                    OrbitalNet.nextPass(level, v.id(), player.getX(), player.getZ(), HORIZON, STEP), v.threatTicks(),
+                    v.lost() ? SatStatusPacket.Sat.LOST
+                            : OrbitalNet.nextPass(level, v.id(), player.getX(), player.getZ(), HORIZON, STEP), v.threatTicks(),
                     OrbitalNet.reply(level, v.id()), verbs));
         }
         List<SatStatusPacket.Verb> console = new ArrayList<>();
@@ -88,6 +89,7 @@ public final class PdaSatellites {
                 ? "err: no uplink to that satellite"
                 : !view.payload().equals(SatPayloads.IMAGERY) ? "err: no imaging payload"
                 : !view.inContact() ? "err: out of contact"
+                : !OrbitalData.get(level).byId(id).condition().instrument() ? "err: instrument destroyed"
                 : view.powerFraction() <= 0 ? "err: battery flat"
                 : OrbitalNet.nextPass(level, id, x, z, 0, 1) != 0 ? "err: point not under the footprint"
                 : null;

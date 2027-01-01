@@ -40,11 +40,13 @@ import com.wf.wflib.recon.api.ReconNet;
  *      against instrument mass and drawing on the same battery as everything else, which is
  *      what stops it being a free answer, and without it, attrition is a stat check rather
  *      than a fight.
+ * @param body which entity it has near a watcher, asked of {@link SatBody#PROVIDERS}; null = the plain one.
  */
 public record SatSpec(ResourceLocation payload, long netId, @Nullable UUID owner, @Nullable BlockPos station,
                       String callsign, double fuel, double fuelCapacity,
                       double power, double powerCapacity, double solarRate,
-                      double swath, double resolution, int magazine, int pointDefence) {
+                      double swath, double resolution, int magazine, int pointDefence,
+                      @Nullable ResourceLocation body) {
 
     /**
      * A bird with a full tank, a full battery, panels, and everything else derived from the orbit it ends up in.
@@ -53,17 +55,17 @@ public record SatSpec(ResourceLocation payload, long netId, @Nullable UUID owner
         return new SatSpec(payload, ReconNet.UNAFFILIATED, null, null, "SAT",
                 OrbitalConfig.FUEL_CAPACITY, OrbitalConfig.FUEL_CAPACITY,
                 OrbitalConfig.POWER_CAPACITY, OrbitalConfig.POWER_CAPACITY, OrbitalConfig.SOLAR_PER_TICK,
-                0.0, 0.0, 0, 0);
+                0.0, 0.0, 0, 0, null);
     }
 
     public SatSpec netId(long id) {
         return new SatSpec(payload, id, owner, station, callsign, fuel, fuelCapacity,
-                power, powerCapacity, solarRate, swath, resolution, magazine, pointDefence);
+                power, powerCapacity, solarRate, swath, resolution, magazine, pointDefence, body);
     }
 
     public SatSpec owner(@Nullable UUID faction) {
         return new SatSpec(payload, netId, faction, station, callsign, fuel, fuelCapacity,
-                power, powerCapacity, solarRate, swath, resolution, magazine, pointDefence);
+                power, powerCapacity, solarRate, swath, resolution, magazine, pointDefence, body);
     }
 
     /**
@@ -71,39 +73,44 @@ public record SatSpec(ResourceLocation payload, long netId, @Nullable UUID owner
      */
     public SatSpec station(@Nullable BlockPos pos) {
         return new SatSpec(payload, netId, owner, pos == null ? null : pos.immutable(), callsign,
-                fuel, fuelCapacity, power, powerCapacity, solarRate, swath, resolution, magazine, pointDefence);
+                fuel, fuelCapacity, power, powerCapacity, solarRate, swath, resolution, magazine, pointDefence, body);
     }
 
     public SatSpec callsign(String name) {
         return new SatSpec(payload, netId, owner, station, name, fuel, fuelCapacity,
-                power, powerCapacity, solarRate, swath, resolution, magazine, pointDefence);
+                power, powerCapacity, solarRate, swath, resolution, magazine, pointDefence, body);
     }
 
     /** Fills the tank as well as setting its size: a bird launched half-empty is a deliberate act. */
     public SatSpec fuel(double capacity) {
         return new SatSpec(payload, netId, owner, station, callsign, capacity, capacity,
-                power, powerCapacity, solarRate, swath, resolution, magazine, pointDefence);
+                power, powerCapacity, solarRate, swath, resolution, magazine, pointDefence, body);
     }
 
     public SatSpec battery(double capacity, double rate) {
         return new SatSpec(payload, netId, owner, station, callsign, fuel, fuelCapacity,
-                capacity, capacity, rate, swath, resolution, magazine, pointDefence);
+                capacity, capacity, rate, swath, resolution, magazine, pointDefence, body);
     }
 
     /** Override the derived optics. Both in blocks; either at 0 goes back to being read off the altitude. */
     public SatSpec optics(double footprintRadius, double fixError) {
         return new SatSpec(payload, netId, owner, station, callsign, fuel, fuelCapacity,
-                power, powerCapacity, solarRate, footprintRadius, fixError, magazine, pointDefence);
+                power, powerCapacity, solarRate, footprintRadius, fixError, magazine, pointDefence, body);
     }
 
     /** Fit close-in defence. Costs power to fire, and the mass is mass the instrument does not get. */
     public SatSpec pointDefence(int engagements) {
         return new SatSpec(payload, netId, owner, station, callsign, fuel, fuelCapacity,
-                power, powerCapacity, solarRate, swath, resolution, magazine, engagements);
+                power, powerCapacity, solarRate, swath, resolution, magazine, engagements, body);
     }
 
     public SatSpec magazine(int rounds) {
         return new SatSpec(payload, netId, owner, station, callsign, fuel, fuelCapacity,
-                power, powerCapacity, solarRate, swath, resolution, rounds, pointDefence);
+                power, powerCapacity, solarRate, swath, resolution, rounds, pointDefence, body);
+    }
+
+    public SatSpec body(@Nullable ResourceLocation id) {
+        return new SatSpec(payload, netId, owner, station, callsign, fuel, fuelCapacity,
+                power, powerCapacity, solarRate, swath, resolution, magazine, pointDefence, id);
     }
 }

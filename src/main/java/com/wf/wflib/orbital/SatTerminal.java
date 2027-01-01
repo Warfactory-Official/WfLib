@@ -1,6 +1,7 @@
 package com.wf.wflib.orbital;
 
 import com.wf.wflib.orbital.api.OrbitalNet;
+import com.wf.wflib.orbital.api.Satellite;
 import com.wf.wflib.orbital.api.SatView;
 import com.wf.wflib.pda.api.TerminalNoun;
 import com.wf.wflib.pda.api.Uplink;
@@ -9,9 +10,10 @@ import net.minecraft.server.level.ServerPlayer;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 
-/** PDA Terminal {@code sats}: own net, uplink required (as the Satellites app). */
+/** PDA Terminal {@code sats} / {@code sat}: own net, uplink required (as the Satellites app). */
 final class SatTerminal implements TerminalNoun {
     static final SatTerminal INSTANCE = new SatTerminal();
 
@@ -50,7 +52,19 @@ final class SatTerminal implements TerminalNoun {
 
                 @Override
                 public String line(ServerPlayer viewer) {
-                    return s.callsign() + "  " + s.payload().getPath();
+                    Satellite sat = OrbitalData.get(viewer.serverLevel()).byId(s.id());
+                    List<String> lost = sat.condition().lost();
+                    return s.callsign() + "  " + s.payload().getPath()
+                            + (s.lost() ? "  DESTROYED" : s.inContact() ? "  linked" : "  dark")
+                            + (lost.isEmpty() ? "" : "  lost: " + String.join(", ", lost));
+                }
+
+                /** No verb = status. */
+                @Override
+                public String command(ServerPlayer p, String[] words) {
+                    String verb = words.length == 0 ? "status" : words[0];
+                    String[] args = words.length == 0 ? words : Arrays.copyOfRange(words, 1, words.length);
+                    return OrbitalNet.commandBy(p.serverLevel(), s.id(), p.getGameProfile().getName(), verb, args);
                 }
 
                 @Override
