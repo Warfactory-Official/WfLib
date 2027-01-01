@@ -50,7 +50,7 @@ public final class AmmoClient {
     private static Set<ClientRounds.Round> liveNow = Set.of();
     /** Sparking rounds -> last flight (position, direction) for the burst where they end. */
     private static final Map<ClientRounds.Round, Vec3[]> SPARKED = new IdentityHashMap<>();
-    private static MagnesiumSparks sparks;
+    private static TitaniumSparks sparks;
 
     private AmmoClient() {
     }
@@ -130,7 +130,7 @@ public final class AmmoClient {
             }
             now.add(r);
             if (sparks == null || sparks.isExpired()) {
-                sparks = new MagnesiumSparks(level, r.position());
+                sparks = new TitaniumSparks(level, r.position());
                 FlywheelEffectManager.spawn(sparks);
             }
             if (!r.resting()) {

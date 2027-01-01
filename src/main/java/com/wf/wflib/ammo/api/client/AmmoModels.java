@@ -106,7 +106,7 @@ public final class AmmoModels {
     }
 
     /** Some entity-less (motorless) round draws a trail. */
-    /** Some round draws magnesium sparks. */
+    /** Some round draws titanium sparks. */
     public static boolean anySparks() {
         return anySparks;
     }

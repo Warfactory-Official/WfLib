@@ -452,7 +452,7 @@ public final class AmmoCatalogue {
         add(AmmoVariant.builder(rl("12ga/dragons_breath"), ga.c().id(), "Dragon's breath")
                 .flight(400, 0.0005f, quadDrag(6f, 0.5f, 0.60f)).pellets(10).damagePerKJ(12f).tracer(RED).light(8)
                 .look(ProjectileLook.Override.NONE.withSparks())
-                .effect(onHit(IGNITE, "{\"seconds\": 5}"))
+                .effect(onHit(IGNITE, "{\"seconds\": 12}"))
                 .effect(onHit(DAMAGE, "{\"type\": \"minecraft:on_fire\", \"amount\": 2}")));
 
         // KS-23: pellet / slug / payload masses + speeds estimated (no published loads); Shrapnel-N = N deg pattern.

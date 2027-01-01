@@ -1,15 +1,20 @@
 package com.wf.wflib.fire.gametest;
 
 import com.wf.wflib.core.api.WFLib;
+import com.wf.wflib.core.api.HitRouter;
 import com.wf.wflib.fire.api.FireType;
 import com.wf.wflib.fire.api.WFFire;
 import com.wf.wflib.fire.api.WFFireData;
+import com.wf.wflib.round.api.KineticPreset;
+import com.wf.wflib.round.api.KineticPresets;
+import com.wf.wflib.round.api.Rounds;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 /** Burning entities: one counter per {@link FireType}, each with its own damage; water spares waterproof kinds. */
@@ -78,6 +83,25 @@ public class FireBurnGameTest {
                 .thenExecute(() -> {
             float lost = full - bear.getHealth();
             helper.assertTrue(Math.abs(lost - 3 * FireType.PHOSPHORUS.damage) < 0.01F, "lost " + lost);
+            bear.discard();
+                }).thenSucceed();
+    }
+
+    /** One dragon's breath pellet: the burn does the damage, 12 s of NORMAL. */
+    @GameTest(templateNamespace = WFLib.MODID, template = "empty", batch = "fire_dragons_breath", timeoutTicks = 600)
+    public static void dragonsBreathBurnsTheTarget(GameTestHelper helper) {
+        Mob bear = helper.spawnWithNoFreeWill(EntityType.POLAR_BEAR, AT);
+        float full = bear.getHealth();
+        KineticPreset pellet = KineticPresets.get(KineticPresets.rl("12ga/dragons_breath"));
+        long round = Rounds.launch(helper.getLevel(), pellet, bear.position().add(0.0, 1.8, 0.0),
+                Vec3.ZERO.add(0.0, -pellet.muzzleSpeed(), 0.0), null, null);
+        HitRouter.inline(() -> Rounds.step(helper.getLevel(), round));
+        float struck = full - bear.getHealth();
+        helper.assertTrue(bear.isOnFire(), "not alight, struck for " + struck);
+        helper.startSequence().thenWaitUntil(() -> helper.assertTrue(!bear.isOnFire() || !bear.isAlive(), "still burning"))
+                .thenExecute(() -> {
+            float burnt = full - struck - Math.max(0.0F, bear.getHealth());
+            helper.assertTrue(burnt >= 9 * FireType.NORMAL.damage, "struck " + struck + ", burnt " + burnt);
             bear.discard();
                 }).thenSucceed();
     }
