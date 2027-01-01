@@ -35,6 +35,7 @@ the look-at probe, recon/sonar, and the UI widget system other mods build HUDs f
 | [photos](photos.md) | camera item, offscreen shot, chunked upload, server gallery, PDA gallery app, printed photos |
 | [pda](pda.md) | handheld PDA: focus/input, rendering, app API, shipped apps |
 | [smoking](smoking.md) | cigarette item, first/third person animation, near-miss round event |
+| spacesuit | suits = other mods' (`SpaceSuits.SOURCES`), airless places = Space Core; `BreathEvent` per vehicle / room; off without a registered suit |
 | [nameplate](nameplate.md) | player nameplate range gate (WarForge faction), see-through when aimed at and covered |
 | [nvg](nvg.md) | night vision goggles: helmet mount, flip, IR illuminator, intensifier optics JSON, sensor modes |
 | [flags](flags.md) | flags on blocks, vehicles and in the hand, banners, WarForge pole cloth |

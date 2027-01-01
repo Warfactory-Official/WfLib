@@ -1,5 +1,6 @@
 {
   "values": [
+    "wflib:no_air",
     "wflib:asphyxiation"
   ]
 }

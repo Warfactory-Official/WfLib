@@ -85,6 +85,7 @@ import com.wf.wflib.sight.SightSystem;
 import com.wf.wflib.sim.SimSystem;
 import com.wf.wflib.skin.SkinSystem;
 import com.wf.wflib.smoking.SmokingSystem;
+import com.wf.wflib.spacesuit.SpaceSuitSystem;
 import com.wf.wflib.soldier.SoldierSystem;
 import com.wf.wflib.stream.StreamSystem;
 import com.wf.wflib.suppression.SuppressionSystem;
@@ -154,6 +155,7 @@ public class WFLibMod {
             new NvgSystem(),
             new XraySystem(),
             new ArmorSystem(),
+            new SpaceSuitSystem(),
             new BackpackSystem(),
             new SkinSystem(),
             new SmokingSystem(),

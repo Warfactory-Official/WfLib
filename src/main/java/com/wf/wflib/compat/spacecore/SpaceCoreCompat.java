@@ -8,6 +8,7 @@ import com.wf.wflib.core.api.Ground;
 import com.wf.wflib.core.api.ServerTicks;
 import com.wf.wflib.core.api.TickOrder;
 import com.wf.wflib.core.api.WFLib;
+import com.wf.wflib.core.api.WFSystems;
 import com.wf.wflib.platform.ids.Ids;
 import com.wf.wflib.world.api.PlanetFunction;
 import com.wf.wflib.world.api.PlanetShapes;
@@ -33,6 +34,9 @@ public final class SpaceCoreCompat {
         SphereDensity.register(PlanetFunction.class, (f, planet) -> f.on(SpaceCoreShape.of(planet)));
         PlanetShapes.install(SpaceCoreShape.PROVIDER);
         Ground.install(SpaceCoreGround::of);
+        if (WFSystems.enabled("spacesuit")) {
+            SpaceCoreSuits.init();
+        }
         ServerTicks.LEVEL_POST.register(Ids.of(WFLib.MODID, "edges"), TickOrder.EDGES, ConvoyCrossing::tick);
         NeoForge.EVENT_BUS.addListener((EntityJoinLevelEvent event) ->
                 ConvoyCrossing.joined(event.getEntity(), event.getLevel()));
