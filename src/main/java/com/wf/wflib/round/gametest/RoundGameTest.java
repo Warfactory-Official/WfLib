@@ -196,6 +196,26 @@ public class RoundGameTest {
         });
     }
 
+    @GameTest(templateNamespace = WFLib.MODID, template = TEMPLATE, timeoutTicks = 200)
+    public static void aRoundNeverLoadsItsGroundOnTheTickThread(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        Vec3 far = centre(helper, 60.0).add(-6144.0, 0.0, 6144.0);
+        BlockPos under = BlockPos.containing(far);
+        long key = Rounds.launch(level, KineticPresets.get(CONTACT_ROUND), far, new Vec3(0.0, -1.0, 0.0),
+                null, null);
+        Rounds.step(level, key);
+        if (level.getChunkSource().getChunkNow(under.getX() >> 4, under.getZ() >> 4) != null) {
+            Rounds.destroy(level, key);
+            helper.fail("loaded within the step");
+            return;
+        }
+        helper.startSequence()
+                .thenWaitUntil(() -> helper.assertTrue(level.getChunkSource()
+                        .getChunkNow(under.getX() >> 4, under.getZ() >> 4) != null, "never loaded"))
+                .thenExecute(() -> Rounds.destroy(level, key))
+                .thenSucceed();
+    }
+
     /** Segment crossing into unloaded ground: the loaded part strikes (flight beyond: {@link VirtualFlightGameTest}). */
     @GameTest(templateNamespace = WFLib.MODID, template = TEMPLATE, timeoutTicks = 100)
     public static void aTargetShortOfUnloadedGroundIsStillStruck(GameTestHelper helper) {

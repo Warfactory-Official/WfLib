@@ -1,5 +1,6 @@
 package com.wf.wflib.round.api;
 
+import com.wf.wflib.platform.world.Levels;
 import com.wf.wflib.core.api.Turn;
 import com.wf.wflib.core.api.Ground;
 import com.wf.wflib.damage.api.BodyImpulses;
@@ -23,7 +24,6 @@ import com.wf.wflib.damage.api.ThreatKind;
 import com.wf.wflib.armor.ArmorSystem;
 import com.wf.wflib.armor.api.ArmorResolution;
 import com.wf.wflib.armor.api.shield.Shields;
-import com.wf.wflib.missile.api.DetonationChunkGuard;
 import com.wf.wflib.damage.api.DamageClass;
 import com.wf.wflib.damage.api.WFDamage;
 import com.wf.wflib.round.pen.BlockDamage;
@@ -127,8 +127,6 @@ public final class Rounds implements SimKind<RoundBatch> {
     private static final Long2IntOpenHashMap PRELOAD_WAITED =
             new Long2IntOpenHashMap();
 
-    /** Chunk ticket ids: {@code key} in the low half. */
-    private static final long TICKET_HIGH = 0x524F554E44L;
     /** Steps per tick for an unwatched round over unloaded ground. */
     private static final int MAX_SUBSTEPS = 16;
     /** Terrain prefetch beyond the segment, ticks of straight travel. */
@@ -537,8 +535,10 @@ public final class Rounds implements SimKind<RoundBatch> {
             end(level, b, i, RoundEnd.EXPIRED);
             return false;
         }
+        boolean waiting = false;
         if (preset.loadsChunks()) {
-            if (ground(level, b, i, share) == Columns.WAIT) {
+            waiting = ground(level, b, i, share) == Columns.WAIT;
+            if (waiting && (b.rest[i] >= 0 || !strikesBeforeUnloaded(level, b, i, share))) {
                 return true;
             }
         } else if (b.rest[i] >= 0 && !loaded(level, b.x[i], b.z[i])) {
@@ -571,14 +571,18 @@ public final class Rounds implements SimKind<RoundBatch> {
         }
         int span = preset.loadsChunks() ? LOADED : span(level, from, to);
         // Undecoded column ahead: fly the decoded prefix now (targets short of it), wait at its edge.
-        boolean partial = span == PENDING;
+        boolean partial = waiting || span == PENDING;
+        double reached = 0.0;
         if (partial) {
-            double t = decodedPrefix(level, from, to);
+            double t = prefix(level, waiting ? null : AsyncTerrainSource.of(level), from, to);
             if (t <= 0.0) {
                 return true;
             }
             to = from.lerp(to, t);
-            span = span(level, from, to);
+            reached = b.done[i] + share * t;
+            if (!waiting) {
+                span = span(level, from, to);
+            }
         }
         AsyncTerrainSource terrain = span == LOADED ? null : AsyncTerrainSource.of(level);
         int sweep = span;
@@ -884,6 +888,9 @@ public final class Rounds implements SimKind<RoundBatch> {
             b.lead[i] = 0.0f;
             if (!partial) {
                 b.done[i] = 0.0;
+            } else if (waiting) {
+                // The rest of the tick stays owed: decay and gravity once per tick flown.
+                b.done[i] = reached;
             }
             if (partial || led) {
                 // Sub-tick advance: no decay/gravity; the client learns the delay from the resync.
@@ -984,8 +991,7 @@ public final class Rounds implements SimKind<RoundBatch> {
 
     /**
      * Chunk-loading round, this tick's segment: every column loaded or wholly above the build limit => fly; else
-     * tickets on the segment's columns (loaded ones kept: a released one may unload => never all loaded), others
-     * released, and wait in place (life refunded). Never a synchronous load.
+     * tickets on all the segment's columns, fly the loaded prefix only (life refunded). Never a synchronous load.
      */
     private static Columns ground(ServerLevel level, RoundBatch b, int i, double share) {
         double ex = b.x[i] + b.vx[i] * share;
@@ -1003,34 +1009,21 @@ public final class Rounds implements SimKind<RoundBatch> {
         if (all) {
             return Columns.FLY;
         }
-        UUID owner = ticket(b.key[i]);
-        for (long c : b.chunks[i]) {
-            if (!segment.contains(c)) {
-                ChunkTicketOps.force(DetonationChunkGuard.CONTROLLER, level, owner, ChunkPos.getX(c), ChunkPos.getZ(c), false,
-                        true);
-            }
-        }
-        long[] held = segment.toLongArray();
-        for (long c : held) {
-            if (!contains(b.chunks[i], c)) {
-                ChunkTicketOps.force(DetonationChunkGuard.CONTROLLER, level, owner, ChunkPos.getX(c), ChunkPos.getZ(c), true,
-                        true);
-            }
-        }
-        b.chunks[i] = held;
+        b.chunks[i] = segment.toLongArray();
+        hold(level, b.chunks[i]);
         if (b.done[i] == 0.0) {
             b.life[i]++;
         }
         return Columns.WAIT;
     }
 
-    private static boolean contains(long[] xs, long x) {
-        for (long v : xs) {
-            if (v == x) {
-                return true;
+    /** Renewed by every waiting tick, lapses by itself. */
+    private static void hold(ServerLevel level, long[] chunks) {
+        ChunkTicketOps.run(level, () -> {
+            for (long c : chunks) {
+                Levels.holdBriefly(level, c);
             }
-        }
-        return false;
+        });
     }
 
     /** {@link #span}: every column under the segment loaded. */
@@ -1082,17 +1075,39 @@ public final class Rounds implements SimKind<RoundBatch> {
     private static final double PREFIX_EPSILON = 1.0e-6;
 
     /**
-     * Fraction of {@code from -> to} before its first undecoded column (XZ entry), less {@link #PREFIX_EPSILON};
-     * 0 => at or in it. Columns already requested by {@link #span}.
+     * A block or entity on the loaded part of the segment: a waiting round flies only to strike it; else it holds, and
+     * flies whole ticks.
      */
-    private static double decodedPrefix(ServerLevel level, Vec3 from, Vec3 to) {
-        AsyncTerrainSource terrain = AsyncTerrainSource.of(level);
+    private static boolean strikesBeforeUnloaded(ServerLevel level, RoundBatch b, int i, double share) {
+        Vec3 from = new Vec3(b.x[i], b.y[i], b.z[i]);
+        Vec3 to = from.add(b.vx[i] * share, b.vy[i] * share, b.vz[i] * share);
+        double t = prefix(level, null, from, to);
+        if (t <= 0.0) {
+            return false;
+        }
+        Vec3 end = from.lerp(to, t);
+        if (level.clip(new ClipContext(from, end, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE,
+                CollisionContext.empty())).getType() != HitResult.Type.MISS) {
+            return true;
+        }
+        Entity shooter = b.shooter[i] < 0 ? null : level.getEntity(b.shooter[i]);
+        Entity root = shooter == null ? null : shooter.getRootVehicle();
+        return b.preset[i].entityContact() && !level.getEntities((Entity) null, new AABB(from, end).inflate(1.0),
+                e -> e.isAlive() && !e.isSpectator() && e.canBeHitByProjectile()
+                        && (root == null || e.getRootVehicle() != root)).isEmpty();
+    }
+
+    /**
+     * Fraction of {@code from -> to} before its first column neither loaded nor decoded in {@code terrain} (XZ entry),
+     * less {@link #PREFIX_EPSILON}; 0 => at or in it. Columns already requested by the caller.
+     */
+    private static double prefix(ServerLevel level, @Nullable AsyncTerrainSource terrain, Vec3 from, Vec3 to) {
         LongArrayList crossed = walk(from.x, from.z, to.x, to.z);
         for (int k = 0, n = crossed.size(); k < n; k++) {
             long c = crossed.getLong(k);
             int cx = ChunkPos.getX(c);
             int cz = ChunkPos.getZ(c);
-            if (level.getChunkSource().getChunkNow(cx, cz) == null && terrain.peek(cx, cz) == null) {
+            if (level.getChunkSource().getChunkNow(cx, cz) == null && (terrain == null || terrain.peek(cx, cz) == null)) {
                 double tx = entry(from.x, to.x, cx << 4);
                 double tz = entry(from.z, to.z, cz << 4);
                 double t = Math.max(tx, tz);
@@ -1301,11 +1316,11 @@ public final class Rounds implements SimKind<RoundBatch> {
             for (int cx = (hit.getX() - r) >> 4; cx <= (hit.getX() + r) >> 4; cx++) {
                 for (int cz = (hit.getZ() - r) >> 4; cz <= (hit.getZ() + r) >> 4; cz++) {
                     held.add(ChunkPos.asLong(cx, cz));
-                    ChunkTicketOps.force(DetonationChunkGuard.CONTROLLER, level, ticket(key), cx, cz, true, true);
                 }
             }
             b.chunks[i] = held.toLongArray();
         }
+        hold(level, b.chunks[i]);
         b.life[i]++;
         return true;
     }
@@ -1373,18 +1388,6 @@ public final class Rounds implements SimKind<RoundBatch> {
         RoundNetwork.sync(level, b, i);
     }
 
-    private static void release(ServerLevel level, RoundBatch b, int i) {
-        for (long c : b.chunks[i]) {
-            ChunkTicketOps.force(DetonationChunkGuard.CONTROLLER, level, ticket(b.key[i]), ChunkPos.getX(c), ChunkPos.getZ(c),
-                    false, true);
-        }
-        b.chunks[i] = RoundBatch.NO_CHUNKS;
-    }
-
-    private static UUID ticket(long key) {
-        return new UUID(TICKET_HIGH, key);
-    }
-
     private static void end(ServerLevel level, RoundBatch b, int i, RoundEnd reason) {
         end(level, b, i, new Vec3(b.x[i], b.y[i], b.z[i]), reason, reason == RoundEnd.DEFERRED);
     }
@@ -1398,7 +1401,6 @@ public final class Rounds implements SimKind<RoundBatch> {
      * {@code at} unloaded (an effect there loads the chunk on the tick thread).
      */
     private static void end(ServerLevel level, RoundBatch b, int i, Vec3 at, RoundEnd reason, boolean owed) {
-        release(level, b, i);
         if (b.parked != null) {
             b.parked.remove(b.key[i]);
         }

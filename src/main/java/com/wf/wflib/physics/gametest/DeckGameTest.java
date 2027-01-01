@@ -8,6 +8,10 @@ import com.wf.wflib.physics.api.DeckCollision;
 import com.wf.wflib.physics.api.DeckRejoin;
 import com.wf.wflib.physics.api.VehicleParenting;
 import com.wf.wflib.testkit.api.ForcedChunks;
+import com.wf.wflib.radiation.gametest.NeutronActivationGameTest;
+import net.minecraft.network.protocol.game.ServerboundAcceptTeleportationPacket;
+import net.minecraft.network.protocol.game.ServerboundMovePlayerPacket;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -102,6 +106,49 @@ public class DeckGameTest {
                     helper.assertTrue(hash == GOLDEN, "deck hash " + hash + " != source " + GOLDEN);
                 })
                 .thenSucceed();
+    }
+
+    /**
+     * A standing player is gripped on the server too, and a stalled server takes every move queued since its last tick,
+     * though the deck has moved only once.
+     */
+    @GameTest(templateNamespace = WFLib.MODID, template = "empty")
+    public static void aCarriedPlayersQueuedMovesAreAllTaken(GameTestHelper helper) {
+        ServerPlayer player = NeutronActivationGameTest.mockServerPlayer(helper);
+        BlockPos above = helper.absolutePos(new BlockPos(0, 40, 0));
+        double carry = 0.75;
+        int moves = 40;
+        DeckHull hull = new DeckHull(helper.getLevel(), new Vector3f(5, 1, 8));
+        hull.pose(above.getX() + 0.5, above.getY(), above.getZ() + 0.5, 0, 0, 0);
+        Vec3 deck = VehicleParenting.toWorld(hull.deckSnapshot(), new Vector3d(), new Vector3d());
+        for (int id = 0; id < 32; id++) {
+            player.connection.handleAcceptTeleportPacket(new ServerboundAcceptTeleportationPacket(id));
+        }
+        // After the accepts: one of them returns the player to the login teleport.
+        player.setPos(deck.x, deck.y, deck.z);
+        player.connection.resetPosition();
+        CarrierDecks.setRegistered(hull, true);
+        VehicleParenting.tick(hull);
+        // The server's order: decks, then the player's own tick.
+        player.connection.tick();
+        VehicleParenting.capture(hull);
+        hull.pose(above.getX() + 0.5 + carry, above.getY(), above.getZ() + 0.5, 0, 0, 0);
+        VehicleParenting.tick(hull);
+        DeckAttachment attachment = VehicleParenting.attachmentOf(player);
+        boolean gripped = attachment != null && attachment.gripped();
+        player.setPos(deck.x, deck.y, deck.z);
+        player.setDeltaMovement(Vec3.ZERO);
+        for (int i = 1; i <= moves; i++) {
+            player.connection.handleMovePlayer(
+                    new ServerboundMovePlayerPacket.Pos(deck.x + i * carry, deck.y, deck.z, false));
+        }
+        double reached = player.getX() - deck.x;
+        VehicleParenting.releaseAll(hull, false);
+        CarrierDecks.unregister(hull);
+        NeutronActivationGameTest.remove(player);
+        helper.assertTrue(gripped, "not gripped");
+        helper.assertTrue(Math.abs(reached - moves * carry) < 1.0e-6, "put back after " + reached + " blocks");
+        helper.succeed();
     }
 
     @GameTest(templateNamespace = WFLib.MODID, template = "empty")

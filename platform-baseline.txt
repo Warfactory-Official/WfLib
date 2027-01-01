@@ -408,7 +408,6 @@ src/main/java/com/wf/wflib/compat/gt/gametest/GregtechEMPGameTest.java:net.minec
 src/main/java/com/wf/wflib/compat/gt/gametest/GregtechEMPGameTest.java:net.neoforged.neoforge.gametest.PrefixGameTestTemplate
 src/main/java/com/wf/wflib/compat/spacecore/SpaceCoreClient.java:net.neoforged.neoforge.common.NeoForge
 src/main/java/com/wf/wflib/compat/spacecore/SpaceCoreCompat.java:net.neoforged.neoforge.common.NeoForge
-src/main/java/com/wf/wflib/compat/spacecore/SpaceCoreGlobe.java:net.minecraft.client.gui.GuiGraphics
 src/main/java/com/wf/wflib/compat/spacecore/SpaceCoreSuits.java:net.neoforged.neoforge.common.NeoForge
 src/main/java/com/wf/wflib/contract/ContractService.java:net.neoforged.neoforge.common.NeoForge
 src/main/java/com/wf/wflib/contract/ContractSystem.java:net.neoforged.neoforge.common.NeoForge
@@ -997,7 +996,6 @@ src/main/java/com/wf/wflib/mixin/world/ChunkStatusTasksRoadSweepMixin.java:net.m
 src/main/java/com/wf/wflib/mixin/world/ChunkStatusTasksRoadSweepMixin.java:net.minecraft.world.level.chunk.status.ChunkStatusTasks
 src/main/java/com/wf/wflib/mixin/world/ChunkStatusTasksRoadSweepMixin.java:net.minecraft.world.level.chunk.status.ChunkStep
 src/main/java/com/wf/wflib/mixin/world/ChunkStatusTasksRoadSweepMixin.java:net.minecraft.world.level.chunk.status.WorldGenContext
-src/main/java/com/wf/wflib/mixin/world/client/journeymap/MixinMapRendererReveal.java:net.minecraft.client.gui.GuiGraphics
 src/main/java/com/wf/wflib/mixin/xray/MixinGameRendererXrScreen.java:net.minecraft.client.DeltaTracker
 src/main/java/com/wf/wflib/nvg/NvgActionPacket.java:net.minecraft.network.codec.ByteBufCodecs
 src/main/java/com/wf/wflib/nvg/NvgActionPacket.java:net.minecraft.network.codec.StreamCodec
@@ -1804,7 +1802,6 @@ src/main/java/com/wf/wflib/wiki/client/WikiIcons.java:net.neoforged.neoforge.cli
 src/main/java/com/wf/wflib/world/WorldSystem.java:net.neoforged.fml.ModLoadingIssue
 src/main/java/com/wf/wflib/world/WorldSystem.java:net.neoforged.neoforge.common.NeoForge
 src/main/java/com/wf/wflib/world/api/Deeprock.java:net.neoforged.neoforge.registries.DeferredHolder
-src/main/java/com/wf/wflib/world/api/client/PlanetGlobe.java:net.minecraft.client.gui.GuiGraphics
 src/main/java/com/wf/wflib/world/client/CreateWorldPreview.java:net.minecraft.Util
 src/main/java/com/wf/wflib/world/client/CreateWorldPreview.java:net.minecraft.client.gui.screens.GenericMessageScreen
 src/main/java/com/wf/wflib/world/client/FieldSelectScreen.java:net.minecraft.client.gui.GuiGraphics

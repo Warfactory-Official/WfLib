@@ -24,6 +24,8 @@ public final class SimMissile {
     public Vec3 target;
     /** Past {@link #target}, blocks; > 0 => flown over, its owner ends the record there. */
     public double overshoot;
+    /** Never an entity: its owner applies the impact off the record. */
+    public boolean simOnly;
     public double simY;
     public double speed;
     public long lastGameTime;
@@ -151,6 +153,7 @@ public final class SimMissile {
         sm.pos = getVec(tag, "Pos");
         sm.target = getVec(tag, "Target");
         sm.overshoot = Nbt.getDouble(tag, "Overshoot");
+        sm.simOnly = Nbt.getBoolean(tag, "SimOnly");
         sm.simY = Nbt.getDouble(tag, "SimY");
         sm.speed = Nbt.getDouble(tag, "Speed");
         sm.lastGameTime = Nbt.getLong(tag, "LastGameTime");
@@ -349,6 +352,7 @@ public final class SimMissile {
         putVec(tag, "Pos", pos);
         putVec(tag, "Target", target);
         tag.putDouble("Overshoot", overshoot);
+        tag.putBoolean("SimOnly", simOnly);
         tag.putDouble("SimY", simY);
         tag.putDouble("Speed", speed);
         tag.putLong("LastGameTime", lastGameTime);

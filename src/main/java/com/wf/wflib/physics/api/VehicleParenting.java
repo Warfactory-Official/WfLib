@@ -184,9 +184,9 @@ public final class VehicleParenting {
                 continue;
             }
             attachment.clearSeen();
-            // A rider the client doesn't move never runs a collision clip (support's usual source);
-            // probe here instead, or its grip lapses past grace and its carry goes stale.
-            if (clientSide && !mayMove(vehicle, entity)
+            // A rider moved elsewhere (a remote one on a client, a player on the server) never runs a downward
+            // collision clip (support's usual source); probe here instead, or it is never gripped.
+            if (!mayMove(vehicle, entity)
                     && DeckCollision.supportedBelow(entity, deck, attachment)) {
                 attachment.markSupported();
             }

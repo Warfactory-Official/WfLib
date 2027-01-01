@@ -2052,7 +2052,7 @@ public final class WfEditorScreen extends WorldPreviewScreen {
     protected void drawRound(GuiGraphics g, PreviewBackend.Info info, int mouseX, int mouseY) {
         WfSession.Snapshot s = shown;
         globe.frame();
-        globe.draw(g, mapLeft(), TOP, width, height);
+        globe.painter(mapLeft(), TOP, width, height).paint(g);
         if (s == null || !s.cfg().isPlanet()) {
             return;
         }

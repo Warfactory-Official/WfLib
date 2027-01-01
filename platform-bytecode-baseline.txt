@@ -1345,7 +1345,6 @@ com.wf.wflib.compat.spacecore.SpaceCoreCompat -> net.neoforged.bus.api.IEventBus
 com.wf.wflib.compat.spacecore.SpaceCoreCompat -> net.neoforged.neoforge.common.NeoForge
 com.wf.wflib.compat.spacecore.SpaceCoreCompat -> net.neoforged.neoforge.registries.DeferredRegister#create
 com.wf.wflib.compat.spacecore.SpaceCoreCompat -> net.neoforged.neoforge.registries.DeferredRegister#register
-com.wf.wflib.compat.spacecore.SpaceCoreGlobe -> net.minecraft.client.gui.GuiGraphics
 com.wf.wflib.compat.spacecore.SpaceCoreGlobe -> net.minecraft.world.phys.Vec3#<init>
 com.wf.wflib.compat.spacecore.SpaceCoreGround -> net.minecraft.world.phys.Vec3#<init>
 com.wf.wflib.compat.warforge.WarforgeApi -> net.minecraft.world.level.ChunkPos#<init>
@@ -3410,7 +3409,6 @@ com.wf.wflib.mixin.world.ChunkStatusTasksRoadSweepMixin -> net.minecraft.util.St
 com.wf.wflib.mixin.world.ChunkStatusTasksRoadSweepMixin -> net.minecraft.world.level.chunk.status.ChunkStatusTasks
 com.wf.wflib.mixin.world.ChunkStatusTasksRoadSweepMixin -> net.minecraft.world.level.chunk.status.ChunkStep
 com.wf.wflib.mixin.world.ChunkStatusTasksRoadSweepMixin -> net.minecraft.world.level.chunk.status.WorldGenContext
-com.wf.wflib.mixin.world.client.journeymap.MixinMapRendererReveal -> net.minecraft.client.gui.GuiGraphics
 com.wf.wflib.mixin.xray.MixinGameRendererXrScreen -> net.minecraft.client.DeltaTracker
 com.wf.wflib.nameplate.NameplateSystem -> net.neoforged.bus.api.IEventBus#addListener
 com.wf.wflib.nameplate.client.NameplateVisibility -> net.minecraft.client.renderer.entity.EntityRenderDispatcher#distanceToSqr
@@ -5737,7 +5735,6 @@ com.wf.wflib.world.api.Deeprock -> net.neoforged.neoforge.registries.DeferredHol
 com.wf.wflib.world.api.PlacedFeatures -> net.minecraft.core.RegistryAccess#registryOrThrow
 com.wf.wflib.world.api.PlanetShapes -> net.minecraft.world.level.levelgen.NoiseRouter#initialDensityWithoutJaggedness
 com.wf.wflib.world.api.RockLayers -> net.minecraft.core.RegistryAccess#registryOrThrow
-com.wf.wflib.world.api.client.PlanetGlobe -> net.minecraft.client.gui.GuiGraphics
 com.wf.wflib.world.client.BiomeColors -> net.minecraft.core.Holder#is
 com.wf.wflib.world.client.BiomeColors -> net.minecraft.core.Registry#getHolder
 com.wf.wflib.world.client.BiomeColors -> net.minecraft.core.RegistryAccess#registry

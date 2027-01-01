@@ -18,7 +18,7 @@ import java.util.List;
 @PrefixGameTestTemplate(false)
 public class ForcedChunksGameTest {
 
-    private static final int LANE_ORIGIN = 9000;
+    private static final int LANE_ORIGIN = 10_000;
     private static final double LENGTH = 112;
 
     @GameTest(templateNamespace = WFLib.MODID, template = "empty", timeoutTicks = 300)

@@ -14,10 +14,24 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
+import com.wf.wflib.missile.api.IMissileListener;
+import com.wf.wflib.missile.api.MissileListenerData;
+import com.wf.wflib.orbital.OrbitalData;
+import com.wf.wflib.orbital.OrbitalDescentData;
+import com.wf.wflib.orbital.api.DeorbitReason;
+import com.wf.wflib.orbital.api.OrbitElements;
+import com.wf.wflib.orbital.api.OrbitalNet;
+import com.wf.wflib.orbital.api.SatPayloads;
+import com.wf.wflib.orbital.api.SatSpec;
+import net.minecraft.world.level.biome.MultiNoiseBiomeSourceParameterList;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.RegistryOps;
+import net.minecraft.nbt.NbtOps;
 import java.util.UUID;
 import com.wf.wflib.missile.api.MissileContent;
 import com.wf.wflib.missile.api.MissileConfig;
 import com.wf.wflib.core.api.WFLib;
+import com.wf.wflib.platform.world.Levels;
 
 /** Off-world tier through the unified registry: offload is clean, the round trip keeps the whole missile. */
 @PrefixGameTestTemplate(false)
@@ -137,6 +151,61 @@ public class SimRegistryGameTest {
             helper.fail("tier not stable per level");
             return;
         }
+        helper.succeed();
+    }
+
+    /** A dropped rod beside a listener stays a record: its strike is applied off the record. */
+    @GameTest(templateNamespace = WFLib.MODID, template = TEMPLATE)
+    public static void anOrbitalRodNeverBecomesAnEntity(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        Vec3 aim = helper.absoluteVec(new Vec3(1.5, 0.0, 1.5)).add(30_000.0, 0.0, 0.0);
+        var bird = OrbitalNet.orbit(level, SatSpec.of(SatPayloads.RECON_RADAR).callsign("RODTEST"),
+                OrbitElements.leo(Levels.time(level), 0.0, 0.0, 0.0));
+        UUID id = OrbitalNet.dropRod(level, OrbitalData.get(level).byId(bird.id()), aim.x, aim.z);
+        Vec3 release = SimMissileManager.find(level, id).pos;
+        UUID ear = UUID.randomUUID();
+        MissileListenerData.get(level).register(ear, new IMissileListener() {
+            @Override
+            public Vec3 listenerCenter() {
+                return release;
+            }
+
+            @Override
+            public double listenerRange() {
+                return 256.0;
+            }
+
+            @Override
+            public boolean listenerValid() {
+                return true;
+            }
+        });
+        helper.runAtTickTime(10, () -> {
+            SimMissile rod = SimMissileManager.find(level, id);
+            boolean whole = rod != null && level.getEntity(id) == null && SimTargets.onload(level, id) == null
+                    && SimMissileManager.KIND.load(SimMissileManager.KIND.save(rod)).simOnly;
+            MissileListenerData.get(level).deregister(ear);
+            if (rod != null) {
+                SimMissileManager.tier(level).remove(rod);
+            }
+            OrbitalDescentData.get(level).remove(id);
+            OrbitalNet.deorbit(level, bird.id(), DeorbitReason.REMOVED);
+            if (!whole) {
+                helper.fail("rod near a listener: record " + rod + ", entity " + level.getEntity(id));
+                return;
+            }
+            helper.succeed();
+        });
+    }
+
+    /** A biome list built in code, not decoded, still encodes beside Lithostitched. */
+    @GameTest(templateNamespace = WFLib.MODID, template = TEMPLATE)
+    public static void aBiomeListBuiltInCodeEncodes(GameTestHelper helper) {
+        var registries = helper.getLevel().registryAccess();
+        var list = new MultiNoiseBiomeSourceParameterList(MultiNoiseBiomeSourceParameterList.Preset.OVERWORLD,
+                registries.lookupOrThrow(Registries.BIOME));
+        MultiNoiseBiomeSourceParameterList.DIRECT_CODEC.encodeStart(
+                RegistryOps.create(NbtOps.INSTANCE, registries), list);
         helper.succeed();
     }
 }

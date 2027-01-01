@@ -403,8 +403,8 @@ final class MapPane implements SpaceMapView.Pane {
         var graphics = f.ev().graphics;
         graphics.pose().pushPose();
         graphics.pose().scale(1 / unit, 1 / unit, 1);
-        globe.draw(graphics, (int) (area.x0 * unit), (int) (area.y0 * unit), (int) (area.x1 * unit),
-                (int) (area.y1 * unit));
+        globe.painter((int) (area.x0 * unit), (int) (area.y0 * unit), (int) (area.x1 * unit),
+                (int) (area.y1 * unit)).paint(graphics);
         graphics.pose().popPose();
         c.resume();
         PlanetShape shape = land.planet();

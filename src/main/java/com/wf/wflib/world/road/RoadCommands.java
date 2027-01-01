@@ -55,8 +55,9 @@ public final class RoadCommands {
         long total = Math.max(1, modes[RoadProfile.GROUND] + modes[RoadProfile.BRIDGE] + modes[RoadProfile.TUNNEL]);
         source.sendSuccess(() -> Component.literal(String.format(
                 "%s: %d road type(s), %d network(s), %d link(s), %,d station(s)%n"
-                        + "  ground %.0f%%, bridge %.0f%%, tunnel %.0f%%",
+                        + "  profiled %,d station(s): ground %.0f%%, bridge %.0f%%, tunnel %.0f%%",
                 level.dimension().location(), types, networks, index.linkCount(), index.stationCount(),
+                modes[RoadProfile.GROUND] + modes[RoadProfile.BRIDGE] + modes[RoadProfile.TUNNEL],
                 100.0 * modes[RoadProfile.GROUND] / total,
                 100.0 * modes[RoadProfile.BRIDGE] / total,
                 100.0 * modes[RoadProfile.TUNNEL] / total))
