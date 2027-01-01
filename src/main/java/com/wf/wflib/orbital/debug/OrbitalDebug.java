@@ -14,6 +14,8 @@ import com.wf.wflib.orbital.SurveyOpenPacket;
 import com.wf.wflib.orbital.api.SatHandle;
 import com.wf.wflib.orbital.api.SatPayloads;
 import com.wf.wflib.orbital.api.SatSpec;
+import com.wf.wflib.orbital.api.SpaceMap;
+import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.wf.wflib.orbital.api.SatVerb;
 import com.wf.wflib.orbital.api.SatView;
 import com.wf.wflib.orbital.api.SurveyTile;
@@ -179,6 +181,16 @@ public final class OrbitalDebug {
             source.sendSuccess(() -> Component.literal(line), false);
         }
         return 2;
+    }
+
+    /** The space map as a ground station at {@code station} opens it. */
+    public static int map(CommandSourceStack source, BlockPos station) throws CommandSyntaxException {
+        if (SpaceMap.openAtStation(source.getPlayerOrException(), station)) {
+            return 1;
+        }
+        source.sendFailure(Component.literal("Not a ground station of yours within reach: "
+                + station.toShortString()));
+        return 0;
     }
 
     public static int command(CommandSourceStack source, String callsign, String script) {

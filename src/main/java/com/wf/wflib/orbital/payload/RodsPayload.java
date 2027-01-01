@@ -23,7 +23,7 @@ public final class RodsPayload implements SatPayload {
     @Override
     public List<SatVerb> verbs() {
         return List.of(
-                SatVerb.action("fire", 2, "ok", "drop a salvo on x z"),
+                SatVerb.aimed("fire", 2, "ok", "drop a salvo on x z"),
                 SatVerb.action("salvo", 1, "ok", "rods per salvo"),
                 SatVerb.value("rounds", "number", "rods left, and the salvo size"));
     }

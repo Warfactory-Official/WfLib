@@ -11,16 +11,22 @@ package com.wf.wflib.orbital.api;
  *      not be able to change anything, and a pure verb also skips the one-tick bus delay because
  *      there is nothing to sequence.
  * @param describe one line of help.
+ * @param aimed the first two arguments are a ground x z, so a map can fill them from a click.
  */
-public record SatVerb(String name, int arity, String returns, boolean pure, String describe) {
+public record SatVerb(String name, int arity, String returns, boolean pure, String describe, boolean aimed) {
 
     /** A verb that does something. Goes through the bus, so it lands a tick later and needs contact. */
     public static SatVerb action(String name, int arity, String returns, String describe) {
-        return new SatVerb(name, arity, returns, false, describe);
+        return new SatVerb(name, arity, returns, false, describe, false);
+    }
+
+    /** An {@link #action} at a ground point. */
+    public static SatVerb aimed(String name, int arity, String returns, String describe) {
+        return new SatVerb(name, arity, returns, false, describe, true);
     }
 
     /** A verb that only reads. Answered immediately, and safe to poll. */
     public static SatVerb value(String name, String returns, String describe) {
-        return new SatVerb(name, 0, returns, true, describe);
+        return new SatVerb(name, 0, returns, true, describe, false);
     }
 }

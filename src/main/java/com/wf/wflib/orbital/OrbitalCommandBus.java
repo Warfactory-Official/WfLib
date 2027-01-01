@@ -34,9 +34,9 @@ public final class OrbitalCommandBus {
     private static final Map<ResourceKey<Level>, List<Pending>> QUEUES = new HashMap<>();
 
     private static final List<SatVerb> CORE = List.of(
-            SatVerb.action("park", 2, "ok", "hold station over x z, burning fuel for as long as it holds"),
+            SatVerb.aimed("park", 2, "ok", "hold station over x z, burning fuel for as long as it holds"),
             SatVerb.action("unpark", 0, "ok", "break station and resume the orbit"),
-            SatVerb.action("move", 3, "ok", "manoeuvre onto a new ground track through x z, heading degrees"),
+            SatVerb.aimed("move", 3, "ok", "manoeuvre onto a new ground track through x z, heading degrees"),
             SatVerb.action("callsign", 1, "ok", "rename this bird"),
             SatVerb.action("deorbit", 0, "ok", "retire it"),
             SatVerb.value("pos", "coords", "sub-satellite point and altitude"),

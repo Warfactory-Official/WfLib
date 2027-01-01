@@ -3,6 +3,7 @@ package com.wf.wflib.orbital.debug;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import net.minecraft.commands.Commands;
+import net.minecraft.commands.arguments.coordinates.BlockPosArgument;
 import net.minecraft.commands.SharedSuggestionProvider;
 import net.minecraft.commands.arguments.ResourceLocationArgument;
 import net.neoforged.neoforge.event.RegisterCommandsEvent;
@@ -19,6 +20,10 @@ public final class OrbitalCommands {
                         .executes(ctx -> OrbitalDebug.status(ctx.getSource()))
                         .then(Commands.literal("demo")
                                 .executes(ctx -> OrbitalDebug.demo(ctx.getSource())))
+                        .then(Commands.literal("map")
+                                .then(Commands.argument("station", BlockPosArgument.blockPos())
+                                        .executes(ctx -> OrbitalDebug.map(ctx.getSource(),
+                                                BlockPosArgument.getBlockPos(ctx, "station")))))
                         .then(Commands.literal("selftest")
                                 .executes(ctx -> OrbitalDebug.selfTest(ctx.getSource())))
                         .then(Commands.literal("catalogue")

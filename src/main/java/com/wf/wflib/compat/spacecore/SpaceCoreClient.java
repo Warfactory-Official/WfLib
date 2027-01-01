@@ -1,6 +1,8 @@
 package com.wf.wflib.compat.spacecore;
 
+import com.wf.wflib.core.api.WFSystems;
 import com.wf.wflib.cam.api.client.CameraLink;
+import com.wf.wflib.orbital.api.client.SpaceMapGlobes;
 import com.wf.wflib.missile.api.MissileEntity;
 import com.golem.spacecore.api.planet.PlanetEvent;
 import com.golem.spacecore.api.map.client.StarSystemEditor;
@@ -19,6 +21,9 @@ public final class SpaceCoreClient {
 
     public static void init() {
         PlanetGlobe.Provider.install(SpaceCoreGlobe::new);
+        if (WFSystems.enabled("orbital")) {
+            SpaceMapGlobes.install(SpaceCoreMapLand::of);
+        }
         NeoForge.EVENT_BUS.addListener((PlanetEvent.EntityCrossed event) -> {
             if (!event.entity().level().isClientSide()) {
                 return;

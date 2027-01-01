@@ -3,6 +3,7 @@ package com.wf.wflib.ui.api;
 import com.wf.gemrender.ui.SharpTextScreen;
 import com.mojang.blaze3d.platform.Window;
 import com.wf.gemrender.ui.Canvas;
+import com.wf.wflib.ui.UiStats;
 import com.wf.wflib.ui.api.input.UiInput;
 import com.wf.wflib.ui.api.input.UiKeyboard;
 import net.minecraft.client.Minecraft;
@@ -65,18 +66,29 @@ public class UiScreen extends Screen implements SharpTextScreen {
         }
     }
 
+    /** GUI px per host unit; layout, pointer and drawing all use host units. */
+    protected float unit() {
+        return 1;
+    }
+
     @Override
     public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
         super.render(graphics, mouseX, mouseY, partialTick);
-        box(width, height, layout, options.centre(), box);
-        input.pointer(mouseX, mouseY, buttons);
+        float unit = unit();
+        box(width / unit, height / unit, layout, options.centre(), box);
+        input.pointer(mouseX / unit, mouseY / unit, buttons);
         Window window = Minecraft.getInstance().getWindow();
         float zoom = (float) (window.getGuiScale() / window.calculateScale(0, Minecraft.getInstance().isEnforceUnicode()));
+        UiStats.begin();
+        graphics.pose().pushPose();
+        graphics.pose().scale(unit, unit, 1);
         Canvas canvas = Canvas.shared().begin(graphics);
         try {
             instance.render(canvas, graphics, box[0], box[1], box[2], box[3], partialTick, zoom);
         } finally {
             canvas.end();
+            graphics.pose().popPose();
+            UiStats.end();
         }
         List<Component> tip = input.tooltip();
         if (tip != null && !tip.isEmpty()) {
@@ -87,14 +99,14 @@ public class UiScreen extends Screen implements SharpTextScreen {
     @Override
     public boolean mouseClicked(double mouseX, double mouseY, int button) {
         buttons |= bit(button);
-        input.button((float) mouseX, (float) mouseY, buttons);
+        input.button((float) mouseX / unit(), (float) mouseY / unit(), buttons);
         return true;
     }
 
     @Override
     public boolean mouseReleased(double mouseX, double mouseY, int button) {
         buttons &= ~bit(button);
-        input.button((float) mouseX, (float) mouseY, buttons);
+        input.button((float) mouseX / unit(), (float) mouseY / unit(), buttons);
         return true;
     }
 

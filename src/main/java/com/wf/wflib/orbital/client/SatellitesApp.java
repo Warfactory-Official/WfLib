@@ -9,6 +9,7 @@ import com.wf.wflib.orbital.SatCommandPacket;
 import com.wf.wflib.orbital.SatReplyPacket;
 import com.wf.wflib.orbital.SatStatusPacket;
 import com.wf.wflib.orbital.SpotRequestPacket;
+import com.wf.wflib.orbital.spacemap.SpaceMapRequestPacket;
 import com.wf.wflib.pda.api.Uplink;
 import com.wf.wflib.ui.api.Binder;
 import com.wf.wflib.ui.api.Signals;
@@ -373,10 +374,12 @@ public final class SatellitesApp implements PdaApp {
                         when("pda_sats.count == 0", at("13", "31", text("NO SATELLITES", PdaShell.DIM)))),
                 at(Float.toString(viewX), "8", PdaShell.panel(viewW, h)),
                 when("pda_satsel.present", stack(
-                        at(vx, "13", PdaShell.fit("{pda_satsel.callsign}  {pda_satsel.payload}", PdaShell.TEXT, innerW - 148)),
+                        at(vx, "13", PdaShell.fit("{pda_satsel.callsign}  {pda_satsel.payload}", PdaShell.TEXT, innerW - 184)),
                         at(vx, "25", PdaShell.fit("{pda_satsel.info}", PdaShell.DIM, innerW)),
                         at(vx, "36", PdaShell.fit("{pda_satsel.pass}", "pda_satsel.threat ? " + PdaShell.ALERT + " : "
                                 + PdaShell.DIM, innerW)))),
+                tab("MAP", "false", () -> PacketDistributor.sendToServer(new SpaceMapRequestPacket(true)),
+                        viewX + viewW - 150, 10),
                 tab("CONSOLE", "!pda_sats.imagery", () -> imagery = false, viewX + viewW - 78, 10),
                 tab("IMAGERY", "pda_sats.imagery", () -> imagery = true, viewX + viewW - 4, 10),
                 when("pda_sats.imagery",

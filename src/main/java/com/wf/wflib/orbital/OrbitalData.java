@@ -126,7 +126,8 @@ public final class OrbitalData extends SavedData {
         return book == null ? List.of() : new ArrayList<>(book.values());
     }
 
-    private static long designator(Satellite target) {
+    /** The catalogue number others know a satellite by. */
+    public static long designator(Satellite target) {
         long mixed = target.rawId() * 0x9E3779B97F4A7C15L;
         return (mixed >>> 24) & 0xFFFFFFL;
     }

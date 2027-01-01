@@ -36,7 +36,7 @@ public final class LaserPayload implements SatPayload {
     @Override
     public List<SatVerb> verbs() {
         return List.of(
-                SatVerb.action("fire", 2, "ok", "discharge onto x z"),
+                SatVerb.aimed("fire", 2, "ok", "discharge onto x z"),
                 SatVerb.action("charge", 0, "ok", "spend the battery on the capacitor"),
                 SatVerb.action("hold", 0, "ok", "stop charging and keep the power"),
                 SatVerb.value("canfire", "text", "charge, weather, and whether the shot would land"));

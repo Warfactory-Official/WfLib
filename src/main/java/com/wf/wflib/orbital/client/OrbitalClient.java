@@ -8,6 +8,8 @@ import com.wf.wflib.orbital.api.OrbitalContent;
 import net.neoforged.neoforge.client.event.EntityRenderersEvent;
 import com.wf.wflib.orbital.api.SurveyTilePacket;
 import com.wf.wflib.orbital.api.client.SurveyCache;
+import com.wf.wflib.orbital.spacemap.SpaceMapUpdatePacket;
+import com.wf.wflib.orbital.spacemap.client.SpaceMapScreen;
 import net.minecraft.client.Minecraft;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.event.lifecycle.FMLClientSetupEvent;
@@ -37,6 +39,10 @@ public final class OrbitalClient {
 
     public static void satReply(SatReplyPacket pkt) {
         SatellitesApp.accept(pkt);
+    }
+
+    public static void spaceMap(SpaceMapUpdatePacket pkt) {
+        SpaceMapScreen.accept(pkt);
     }
 
     public static void spot(SpotOpenPacket pkt) {

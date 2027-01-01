@@ -42,6 +42,7 @@ import com.wf.wflib.missile.gametest.TvGuidanceGameTest;
 import com.wf.wflib.nvg.gametest.NvgGameTest;
 import com.wf.wflib.orbital.gametest.PdaSatellitesGameTest;
 import com.wf.wflib.orbital.gametest.SatelliteGameTest;
+import com.wf.wflib.orbital.spacemap.gametest.SpaceMapGameTest;
 import com.wf.wflib.packs.gametest.PacksGameTest;
 import com.wf.wflib.pda.gametest.PdaCarriedGameTest;
 import com.wf.wflib.pda.gametest.PdaTerminalGameTest;
@@ -155,7 +156,7 @@ public final class SystemGameTests {
             Map.entry("recon", List.of(NetworkLinkGameTest.class, PdaTelemetryGameTest.class)),
             Map.entry("nvg", List.of(NvgGameTest.class)),
             Map.entry("map", List.of(PdaMarkerGameTest.class)),
-            Map.entry("orbital", List.of(PdaSatellitesGameTest.class, SatelliteGameTest.class)),
+            Map.entry("orbital", List.of(PdaSatellitesGameTest.class, SatelliteGameTest.class, SpaceMapGameTest.class)),
             Map.entry("anomaly", List.of(
                     CaveFieldGameTest.class,
                     RebounderGameTest.class,

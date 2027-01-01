@@ -25,6 +25,10 @@ import com.wf.wflib.orbital.payload.MinerPayload;
 import com.wf.wflib.orbital.payload.ReconPayload;
 import com.wf.wflib.orbital.payload.RelayPayload;
 import com.wf.wflib.orbital.payload.RodsPayload;
+import com.wf.wflib.orbital.spacemap.SpaceMapOrderPacket;
+import com.wf.wflib.orbital.spacemap.SpaceMapRequestPacket;
+import com.wf.wflib.orbital.spacemap.SpaceMapServer;
+import com.wf.wflib.orbital.spacemap.SpaceMapUpdatePacket;
 import com.wf.wflib.orbital.api.SurveyTilePacket;
 import com.wf.wflib.warhead.api.Warheads;
 import net.minecraft.core.registries.Registries;
@@ -146,6 +150,7 @@ public final class OrbitalSystem implements WFSystem {
 
         modBus.addListener(RegisterPayloadHandlersEvent.class, OrbitalSystem::registerPayloads);
         NeoForge.EVENT_BUS.register(PdaSatellites.class);
+        NeoForge.EVENT_BUS.register(SpaceMapServer.class);
         NeoForge.EVENT_BUS.addListener(RegisterCommandsEvent.class, OrbitalCommands::onRegisterCommands);
     }
 
@@ -169,5 +174,9 @@ public final class OrbitalSystem implements WFSystem {
         r.playToClient(SpotOpenPacket.TYPE, SpotOpenPacket.STREAM_CODEC,
                 (pkt, ctx) -> ctx.enqueueWork(() -> OrbitalClient.spot(pkt)));
         r.playToServer(SatCommandPacket.TYPE, SatCommandPacket.STREAM_CODEC, (pkt, ctx) -> pkt.handle(ctx));
+        r.playToServer(SpaceMapRequestPacket.TYPE, SpaceMapRequestPacket.STREAM_CODEC, (pkt, ctx) -> pkt.handle(ctx));
+        r.playToServer(SpaceMapOrderPacket.TYPE, SpaceMapOrderPacket.STREAM_CODEC, (pkt, ctx) -> pkt.handle(ctx));
+        r.playToClient(SpaceMapUpdatePacket.TYPE, SpaceMapUpdatePacket.STREAM_CODEC,
+                (pkt, ctx) -> ctx.enqueueWork(() -> OrbitalClient.spaceMap(pkt)));
     }
 }

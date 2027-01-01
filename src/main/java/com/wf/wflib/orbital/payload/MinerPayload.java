@@ -25,7 +25,7 @@ public final class MinerPayload implements SatPayload {
     @Override
     public List<SatVerb> verbs() {
         return List.of(
-                SatVerb.action("drop", 2, "ok", "send the hold down to x z"),
+                SatVerb.aimed("drop", 2, "ok", "send the hold down to x z"),
                 SatVerb.action("ballistic", 0, "ok", "cheap capsule: scattered, and it hits hard"),
                 SatVerb.action("propelled", 0, "ok", "burn fuel to land on a pad, intact"),
                 SatVerb.value("cargo", "number", "units in the hold, and how it will come down"));

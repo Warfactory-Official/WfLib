@@ -1,5 +1,6 @@
 package com.wf.wflib.orbital;
 
+import com.wf.wflib.orbital.spacemap.SpaceMapServer;
 import com.wf.wflib.orbital.survey.SurveyRasterData;
 import com.wf.wflib.orbital.api.SurveyTile;
 import net.minecraft.network.RegistryFriendlyByteBuf;
@@ -38,8 +39,9 @@ public record SurveyRequestPacket(long netId, int tileX, int tileZ) implements C
                     || !(player.level() instanceof ServerLevel level)) {
                 return;
             }
-            // Debug survey screen (operators) may name any net; everyone else: own net, uplinked.
+            // Debug survey screen (operators) may name any net; everyone else: own net, uplinked, or on the space map.
             if (!Uplink.allows(player, netId)
+                    && !SpaceMapServer.views(player, netId)
                     && !ReconMapService.mayChooseAnyNet(player)) {
                 return;
             }

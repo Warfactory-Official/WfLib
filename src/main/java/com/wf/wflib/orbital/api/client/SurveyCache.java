@@ -119,9 +119,10 @@ public final class SurveyCache {
             }
             int rgb = MapColor.byId(packed >> 2).calculateRGBColor(
                     MapColor.Brightness.byId(packed & 3));
-            int r = (rgb >> 16) & 0xFF;
+            // calculateRGBColor is ABGR despite its name.
+            int r = rgb & 0xFF;
             int g = (rgb >> 8) & 0xFF;
-            int b = rgb & 0xFF;
+            int b = (rgb >> 16) & 0xFF;
             switch (mode) {
                 case PANCHROMATIC -> {
                     int lum = Mth.clamp((r * 30 + g * 59 + b * 11) / 100, 0, 255);
