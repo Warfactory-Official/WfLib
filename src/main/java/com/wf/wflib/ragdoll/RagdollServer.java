@@ -245,6 +245,11 @@ public final class RagdollServer {
         return body != null && !body.reasons.isEmpty();
     }
 
+    public static boolean downed(ServerPlayer player) {
+        Body body = BODIES.get(player.getId());
+        return body != null && body.reasons.contains(Ragdolls.Reason.DOWNED);
+    }
+
     public static Vec3 velocity(LivingEntity entity) {
         LOCK.lock();
         try {

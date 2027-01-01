@@ -4,14 +4,19 @@ import com.mojang.authlib.GameProfile;
 import com.wf.wflib.carry.api.Carry;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.Holder;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.tags.TagKey;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.vehicle.Boat;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.GameType;
@@ -29,6 +34,9 @@ import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import com.wf.wflib.core.api.WFLib;
 
@@ -132,6 +140,37 @@ public class CarryGameTest {
         NeoForge.EVENT_BUS.post(new PlayerTickEvent.Pre(p));
         helper.assertTrue(Carry.carried(p).isEmpty() && p.getInventory().contains(new ItemStack(Items.ANVIL)),
                 "load not handed back");
+        helper.succeed();
+    }
+
+    /** {@code item} in {@link Carry#CARRY_ONLY} while {@code body} runs; the shipped tag is empty. */
+    public static void carryOnly(Item item, Runnable body) {
+        Map<TagKey<Item>, List<Holder<Item>>> saved = new HashMap<>();
+        BuiltInRegistries.ITEM.getTags().forEach(t -> saved.put(t.getFirst(), t.getSecond().stream().toList()));
+        Map<TagKey<Item>, List<Holder<Item>>> with = new HashMap<>(saved);
+        with.put(Carry.CARRY_ONLY, List.of(BuiltInRegistries.ITEM.wrapAsHolder(item)));
+        BuiltInRegistries.ITEM.bindTags(with);
+        try {
+            body.run();
+        } finally {
+            saved.putIfAbsent(Carry.CARRY_ONLY, List.of());
+            BuiltInRegistries.ITEM.bindTags(saved);
+        }
+    }
+
+    @GameTest(templateNamespace = WFLib.MODID, template = TEMPLATE)
+    public static void wornCarryOnlyArmourStaysOn(GameTestHelper helper) {
+        carryOnly(Items.IRON_CHESTPLATE, () -> {
+            ServerPlayer p = player(helper);
+            p.setItemSlot(EquipmentSlot.CHEST, new ItemStack(Items.IRON_CHESTPLATE));
+            NeoForge.EVENT_BUS.post(new PlayerTickEvent.Pre(p));
+            helper.assertTrue(p.getItemBySlot(EquipmentSlot.CHEST).is(Items.IRON_CHESTPLATE)
+                    && Carry.carried(p).isEmpty(), "torn off the wearer");
+            p.getInventory().add(new ItemStack(Items.IRON_CHESTPLATE));
+            NeoForge.EVENT_BUS.post(new PlayerTickEvent.Pre(p));
+            helper.assertTrue(p.getItemBySlot(EquipmentSlot.CHEST).is(Items.IRON_CHESTPLATE)
+                    && Carry.carried(p).is(Items.IRON_CHESTPLATE), "spare left in the inventory");
+        });
         helper.succeed();
     }
 }
