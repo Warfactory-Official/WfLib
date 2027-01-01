@@ -8,6 +8,7 @@ import com.wf.wflib.missile.flight.ApproachStage;
 import com.wf.wflib.missile.flight.ArrivalEstimator;
 import com.wf.wflib.missile.flight.FlightProfile;
 import com.wf.wflib.missile.flight.LoiterStage;
+import com.wf.wflib.round.api.Rounds;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.SectionPos;
 import net.minecraft.nbt.CompoundTag;
@@ -311,7 +312,7 @@ public final class MissileFlight {
                 DIVE_RAYCAST_RANGE);
         Vec3 aim = ctx.target().add(0.0, 0.5, 0.0);
         Vec3 entry = aim.subtract(travel.scale(length));
-        BlockHitResult hit = this.missile.level().clip(new ClipContext(entry, aim,
+        BlockHitResult hit = Rounds.clipLoaded((ServerLevel) this.missile.level(), new ClipContext(entry, aim,
                 ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, this.missile));
         return hit.getType() == HitResult.Type.MISS || hit.getLocation().distanceToSqr(aim) < 4.0;
     }

@@ -28,6 +28,15 @@ public final class SimGlyphidBlast {
         if (!(level instanceof ServerLevel server)) {
             return;
         }
+        if (server.getServer().isSameThread()) {
+            damage(processor, explosion, server, x, y, z, size);
+        } else {
+            server.getServer().execute(() -> damage(processor, explosion, server, x, y, z, size));
+        }
+    }
+
+    private static void damage(EntityProcessorCross processor, ExplosionAEF explosion, ServerLevel server,
+                               double x, double y, double z, float size) {
         List<SimGlyphid> all = SimGlyphidManager.tier(server).view();
         if (all.isEmpty()) {
             return;
