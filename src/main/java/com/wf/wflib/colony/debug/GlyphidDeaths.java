@@ -9,10 +9,10 @@ import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
 
 import java.util.ArrayList;
 import java.util.Comparator;
-import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 
 
 public final class GlyphidDeaths {
@@ -26,7 +26,7 @@ public final class GlyphidDeaths {
         double deathY;
     }
 
-    private static final Map<String, Toll> TOLLS = new HashMap<>();
+    private static final Map<String, Toll> TOLLS = new ConcurrentHashMap<>();
     private static boolean enabled;
 
     private GlyphidDeaths() {

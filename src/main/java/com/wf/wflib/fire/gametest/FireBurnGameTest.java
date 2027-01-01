@@ -51,4 +51,34 @@ public class FireBurnGameTest {
             pig.discard();
                 }).thenSucceed();
     }
+
+    /** 60 vanilla fire ticks: NORMAL's damage at 60, 40, 20. */
+    @GameTest(templateNamespace = WFLib.MODID, template = "empty", batch = "fire_vanilla", timeoutTicks = 400)
+    public static void vanillaFireBurnsAsNormal(GameTestHelper helper) {
+        Mob bear = helper.spawnWithNoFreeWill(EntityType.POLAR_BEAR, AT);
+        float full = bear.getHealth();
+        bear.setRemainingFireTicks(60);
+        helper.startSequence().thenWaitUntil(() -> helper.assertTrue(!bear.isOnFire(), "still burning"))
+                .thenExecute(() -> {
+            float lost = full - bear.getHealth();
+            helper.assertTrue(Math.abs(lost - 3 * FireType.NORMAL.damage) < 0.01F, "lost " + lost);
+            bear.discard();
+                }).thenSucceed();
+    }
+
+    /** Vanilla fire under a running burn adds nothing. */
+    @GameTest(templateNamespace = WFLib.MODID, template = "empty", batch = "fire_vanilla_stack", timeoutTicks = 400)
+    public static void vanillaFireDoesNotStack(GameTestHelper helper) {
+        Mob bear = helper.spawnWithNoFreeWill(EntityType.POLAR_BEAR, AT);
+        float full = bear.getHealth();
+        WFFire.ignite(bear, FireType.PHOSPHORUS, 60);
+        bear.setRemainingFireTicks(50);
+        helper.startSequence().thenWaitUntil(() -> helper.assertTrue(
+                        !WFFire.get(bear).isBurning() && !bear.isOnFire(), "still burning"))
+                .thenExecute(() -> {
+            float lost = full - bear.getHealth();
+            helper.assertTrue(Math.abs(lost - 3 * FireType.PHOSPHORUS.damage) < 0.01F, "lost " + lost);
+            bear.discard();
+                }).thenSucceed();
+    }
 }

@@ -858,7 +858,7 @@ public final class RagdollServer {
             body.hulls.clear();
         } else if (!sim.asleep || (now + p.getId()) % HULL_WATCH == 0) {
             unlocked(() -> body.hulls.gather(level, p, sim, body.before));
-            if (BODIES.get(p.getId()) != body || body.sim != sim) {
+            if (gone(body, sim)) {
                 return;
             }
             if (sim.asleep && body.hulls.stirred()) {
@@ -902,6 +902,9 @@ public final class RagdollServer {
         }
         if (!body.inert) {
             impact(body);
+            if (gone(body, sim)) {
+                return;
+            }
         }
         sim.drift(body.before);
         publish(level, track, body, now);
@@ -923,7 +926,14 @@ public final class RagdollServer {
                 unlocked(() -> RegionLease.moveOnMain(level, sp));
             }
         }
-        send(body, now, pose);
+        if (!gone(body, body.sim)) {
+            send(body, now, pose);
+        }
+    }
+
+    /** Died, respawned or handed over during {@link #unlocked}: a pose sent now outlives its stop, and the respawned player keeps the id. */
+    private static boolean gone(Body body, Ragdoll sim) {
+        return BODIES.get(body.entity.getId()) != body || body.sim != sim;
     }
 
     /** Awake and only knocked down => reflexes; unconscious, dead or carried => limp. */

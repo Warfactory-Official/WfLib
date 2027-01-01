@@ -32,6 +32,9 @@ public final class FireHandler {
         }
         WFFireData fire = WFFire.get(entity);
         if (!fire.isBurning()) {
+            if (entity.isOnFire() && !entity.fireImmune()) {
+                flame(entity, FireType.NORMAL);
+            }
             return;
         }
         boolean wet = entity.isInWaterOrRain();
@@ -49,16 +52,29 @@ public final class FireHandler {
                 entity.setRemainingFireTicks(Math.max(entity.getRemainingFireTicks(), 2));
             }
             if (stagger % type.interval == 0) {
-                entity.hurt(WFDamageSources.create(entity.level(), DamageClass.FIRE, null), type.damage);
+                hurt(entity, type);
             }
-            float width = entity.getBbWidth();
-            FlameCreator.compose(entity.level(),
-                    entity.getX() + (entity.getRandom().nextDouble() - 0.5) * width,
-                    entity.getY() + entity.getRandom().nextDouble() * entity.getBbHeight(),
-                    entity.getZ() + (entity.getRandom().nextDouble() - 0.5) * width, type);
+            flame(entity, type);
             type.burn.tick(entity, left);
             fire.setTicks(type, left - 1);
         }
+    }
+
+    /** Vanilla burn damage (1/s) -> {@link FireType#NORMAL}'s; none on top of a running {@link FireType} burn. */
+    public static boolean vanillaBurn(LivingEntity entity) {
+        return !WFFire.get(entity).isBurning() && hurt(entity, FireType.NORMAL);
+    }
+
+    private static boolean hurt(LivingEntity entity, FireType type) {
+        return entity.hurt(WFDamageSources.create(entity.level(), DamageClass.FIRE, null), type.damage);
+    }
+
+    private static void flame(LivingEntity entity, FireType type) {
+        float width = entity.getBbWidth();
+        FlameCreator.compose(entity.level(),
+                entity.getX() + (entity.getRandom().nextDouble() - 0.5) * width,
+                entity.getY() + entity.getRandom().nextDouble() * entity.getBbHeight(),
+                entity.getZ() + (entity.getRandom().nextDouble() - 0.5) * width, type);
     }
 
     @SubscribeEvent

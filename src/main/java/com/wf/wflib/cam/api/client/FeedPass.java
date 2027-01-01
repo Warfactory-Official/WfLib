@@ -101,6 +101,11 @@ public final class FeedPass {
         return eye;
     }
 
+    /** Eye of whatever view is drawing: pass camera, else the main one. */
+    public static Vec3 viewEye() {
+        return active() ? eye : Minecraft.getInstance().gameRenderer.getMainCamera().getPosition();
+    }
+
     public static Vec3 look() {
         return look;
     }

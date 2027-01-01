@@ -344,12 +344,14 @@ public final class GlyphidFlowField {
                 }
             }
         }
-        if (bestCell < 0) {
+        int floorY = bestCell < 0 ? NO_FLOOR : floor[bestCell];
+        // UNSAMPLED: the server thread floods while region threads read.
+        if (floorY == NO_FLOOR || floorY == UNSAMPLED) {
             return null;
         }
         return new double[]{
                 centreX + bestCell % SIZE - RADIUS + 0.5,
-                floor[bestCell],
+                floorY,
                 centreZ + bestCell / SIZE - RADIUS + 0.5};
     }
 

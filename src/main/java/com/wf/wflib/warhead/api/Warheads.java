@@ -86,7 +86,7 @@ public final class Warheads {
             xnt.setBlockAllocator(null);
         }
         xnt.explode();
-        ExplosionCreator.composeEffectSmall(level, pos.x, pos.y, pos.z);
+        ExplosionCreator.composeEffectShaped(level, pos.x, pos.y, pos.z, source.angle());
     };
 
     public static final Detonation MININUKE = (source, pos) ->

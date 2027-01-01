@@ -23,12 +23,12 @@ public final class GlyphidBridge {
         /** Position in the span, counting from the bank. Fixes what a recruit walks to; see {@link #approach}. */
         int index;
         /** The anchor's entity id, or -1 while nobody has claimed this slot. */
-        int occupantId = -1;
+        volatile int occupantId = -1;
         long claimedAtTick;
         /** True once the occupant is in place and holding still. */
         boolean seated;
         /** The seated anchor's hitbox, captured when it sat down. */
-        @Nullable public AABB box;
+        @Nullable public volatile AABB box;
 
         Slot(int index, int x, int z) {
             this.index = index;
@@ -58,8 +58,8 @@ public final class GlyphidBridge {
     /** Fixed once the span is laid out, and read on the movement hot path, so it is worked out here. */
     private final AABB bounds;
     /** How many slots, counting from the bank, are seated with no hole in between. */
-    private int seated;
-    private long lastUsedTick;
+    private volatile int seated;
+    private volatile long lastUsedTick;
     private final long createdTick;
 
     public GlyphidBridge(int bankX, int bankZ, int deckY, int landingX, int landingZ, Slot[] slots, long tick) {
@@ -83,6 +83,16 @@ public final class GlyphidBridge {
             maxZ = Math.max(maxZ, slot.z);
         }
         this.bounds = new AABB(minX, deckY - 2.0, minZ, maxX + 1.0, deckY + 2.0, maxZ + 1.0);
+    }
+
+    /** Orient, offer and claim as one step: recruits arrive on several region threads. */
+    public synchronized @Nullable Slot recruit(double x, double z, int occupantId, long tick) {
+        orient(x, z);
+        Slot slot = offer(tick);
+        if (slot != null) {
+            claim(slot, occupantId, tick);
+        }
+        return slot;
     }
 
     /** Turn the span round if this recruit is standing at the far end of it. */
@@ -179,7 +189,10 @@ public final class GlyphidBridge {
      *
      * @return true if this completed the bridge
      */
-    public boolean seat(Slot slot, AABB box, long tick) {
+    public synchronized boolean seat(Slot slot, AABB box, long tick) {
+        if (slot.occupantId == -1) {
+            return false;
+        }
         slot.seated = true;
         slot.box = box;
         while (seated < slots.length && slots[seated].seated) {
@@ -196,7 +209,7 @@ public final class GlyphidBridge {
      * @return the ids of every occupant that has to be let go, this one included, or an empty array if this
      *      glyphid did not hold a slot here
      */
-    public int[] release(int occupantId) {
+    public synchronized int[] release(int occupantId) {
         int from = -1;
         for (int i = 0; i < slots.length; i++) {
             if (slots[i].occupantId == occupantId) {
@@ -211,7 +224,7 @@ public final class GlyphidBridge {
     }
 
     /** Let go of every occupant, for a bridge that is being dissolved. */
-    public int[] releaseAll() {
+    public synchronized int[] releaseAll() {
         return releaseFrom(0);
     }
 

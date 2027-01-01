@@ -244,7 +244,7 @@ public final class MineWarheads {
                 hurt(level, source, victim, HEAT_PEAK);
             }
         }
-        ExplosionCreator.composeEffectSmall(level, pos.x, pos.y, pos.z);
+        ExplosionCreator.composeEffectShaped(level, pos.x, pos.y, pos.z, axis);
     }
 
     /** The underwater charge. */

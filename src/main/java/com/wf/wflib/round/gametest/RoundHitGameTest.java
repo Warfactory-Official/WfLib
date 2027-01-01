@@ -881,4 +881,38 @@ public class RoundHitGameTest {
         BlockPos origin = helper.absolutePos(BlockPos.ZERO);
         return new Vec3(origin.getX() + 1.5, origin.getY() + HEIGHT, origin.getZ() + 1.5);
     }
+
+    /** HE / frag on the ground: bystanders on opposite sides, 2.5 blocks off, both wounded. */
+    @GameTest(templateNamespace = WFLib.MODID, template = TEMPLATE, batch = "burst_reach")
+    public static void grenadesHurtBystandersAllRound(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        BlockPos floor = helper.absolutePos(new BlockPos(0, 20, 0));
+        Vec3 at = Vec3.atBottomCenterOf(floor.above());
+        Iterable<BlockPos> slab = BlockPos.betweenClosed(floor.offset(-4, -3, -4), floor.offset(4, 0, 4));
+        List<String> spared = new ArrayList<>();
+        for (String id : List.of("40x46/he", "40x46/frag", "40x53/he", "40x53/frag", "vog25/he", "30x29/he",
+                "30x29/frag", "76mm_discharger/frag", "rpg7/frag", "73mm_spg9/frag")) {
+            slab.forEach(p -> level.setBlockAndUpdate(p, Blocks.STONE.defaultBlockState()));
+            List<Husk> crowd = new ArrayList<>();
+            for (double side : new double[]{-2.5, 2.5}) {
+                Husk husk = new Husk(EntityType.HUSK, level);
+                husk.moveTo(at.x + side, at.y, at.z, 0.0F, 0.0F);
+                level.addFreshEntity(husk);
+                crowd.add(husk);
+            }
+            long round = Rounds.launch(level, KineticPresets.get(KineticPresets.rl(id)), at.add(0.0, 3.5, 0.0),
+                    new Vec3(0.0, -4.0, 0.0), null, null);
+            for (int i = 0; i < 10 && Rounds.step(level, round); i++) {
+            }
+            for (Husk husk : crowd) {
+                if (husk.getHealth() > 10.0F) {
+                    spared.add(id + " " + husk.getHealth());
+                }
+                husk.discard();
+            }
+        }
+        slab.forEach(p -> level.setBlockAndUpdate(p, Blocks.AIR.defaultBlockState()));
+        helper.assertTrue(spared.isEmpty(), "spared: " + spared);
+        helper.succeed();
+    }
 }

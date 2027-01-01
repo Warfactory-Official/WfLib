@@ -58,6 +58,8 @@ import net.minecraft.world.item.ItemStack;
 public final class GrenadeWarheads {
 
     public static final ResourceLocation FRAG = Warheads.rl("frag_grenade");
+    /** Dual purpose: {@link Warheads#STANDARD} (breaks blocks) + fragment rays. */
+    public static final ResourceLocation HEDP = Warheads.rl("hedp");
     public static final ResourceLocation FLASHBANG = Warheads.rl("flashbang");
     public static final ResourceLocation THERMITE = Warheads.rl("thermite");
     /** {@code wflib:smoke/<dye>}. */
@@ -120,6 +122,7 @@ public final class GrenadeWarheads {
 
     public static void define() {
         Warheads.register(FRAG, GrenadeWarheads::frag);
+        Warheads.register(HEDP, GrenadeWarheads::hedp);
         Warheads.register(FLASHBANG, GrenadeWarheads::flashbang);
         Warheads.register(THERMITE, GrenadeWarheads::thermite);
         REACTIONS.put(THERMITE, new Reaction() {
@@ -173,15 +176,27 @@ public final class GrenadeWarheads {
 
     //: frag --------------------------------------------------------------------------------------
 
+    private static void hedp(WarheadCarrier source, Vec3 pos) {
+        if (source.level().isClientSide) {
+            return;
+        }
+        shrapnel(source, pos);
+        Warheads.STANDARD.detonate(source, pos);
+    }
+
+    private static void shrapnel(WarheadCarrier source, Vec3 pos) {
+        Entity direct = source instanceof Entity e ? e : null;
+        int rays = source.getFragmentCount() > 0 ? source.getFragmentCount() : FRAG_RAYS;
+        FragRays.burst(source.level(), pos, rays, FRAG_RANGE, FRAG_PER_HIT, FRAG_DECAY, source.exploder(), direct,
+                source.igniterFactionId(), source.level().random);
+    }
+
     private static void frag(WarheadCarrier source, Vec3 pos) {
         Level level = source.level();
         if (level.isClientSide) {
             return;
         }
-        Entity direct = source instanceof Entity e ? e : null;
-        int rays = source.getFragmentCount() > 0 ? source.getFragmentCount() : FRAG_RAYS;
-        FragRays.burst(level, pos, rays, FRAG_RANGE, FRAG_PER_HIT, FRAG_DECAY, source.exploder(), direct,
-                source.igniterFactionId(), level.random);
+        shrapnel(source, pos);
         float size = source.blastSize() > 0 ? source.blastSize() : FRAG_BLAST;
         new ExplosionAEF(level, pos.x, pos.y, pos.z, size, source.exploder())
                 .setEntityProcessor(new EntityProcessorCross())

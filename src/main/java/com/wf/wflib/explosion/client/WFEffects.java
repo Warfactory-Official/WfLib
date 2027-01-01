@@ -20,6 +20,7 @@ import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
+import org.jetbrains.annotations.Nullable;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
 import com.wf.wflib.particle.api.XrGroups;
@@ -45,6 +46,7 @@ public final class WFEffects {
     public static void dispatch(String effect, ClientLevel level, double x, double y, double z, CompoundTag data) {
         switch (effect) {
             case "explosion_small" -> explosionSmall(level, x, y, z, data);
+            case "explosion_shaped" -> explosionShaped(level, x, y, z, data);
             case "explosion_large" -> explosionLarge(level, x, y, z, data);
             case "sonic_boom" -> sonicBoom(level, x, y, z, data);
             case "instanced_smoke" -> instancedSmoke(level, x, y, z, data);
@@ -208,6 +210,44 @@ public final class WFEffects {
                     debrisVelocity, vent);
         }
 
+    }
+
+    /** Deepest wall the jet is drawn leaving, blocks. */
+    private static final int JET_DEPTH = 12;
+
+    private static void explosionShaped(ClientLevel level, double x, double y, double z, CompoundTag data) {
+        Vector3f h = new Vector3f(Nbt.getFloat(data, "hx"), Nbt.getFloat(data, "hy"), Nbt.getFloat(data, "hz")).normalize();
+        RandomSource rand = level.random;
+        Quaternionf forward = new Quaternionf().rotationTo(0, 1, 0, h.x, h.y, h.z);
+        Quaternionf back = new Quaternionf().rotationTo(0, 1, 0, -h.x, -h.y, -h.z);
+        if (waterFoam(level, x, y, z, 4)) {
+            return;
+        }
+        WFLights.blast(x, y, z, back, 20, 8);
+        if (FlywheelEffectManager.isAvailable(level)) {
+            float grow = farGrowth(x, y, z, BlastSmoke.puffRadiusMin(1));
+            BlastSmoke.cone(level, x, y, z, back, 32, 120, 1.0F * grow, 9, 0.4F, rand);
+            BlastSmoke.cone(level, x, y, z, back, 160, 480, 0.95F * grow, 32, 0.1F, rand);
+            Vec3 exit = jetExit(level, x, y, z, h);
+            if (exit != null) {
+                BlastSmoke.cone(level, exit.x, exit.y, exit.z, forward, 88, 560, 0.7F * grow, 46, 0.045F, rand);
+            }
+        }
+        if (!far(x, y, z)) {
+            BlastDebris.schedule(level, x, y, z, 5 * INSTANCED_DEBRIS_DENSITY, 0.75F, back);
+        }
+    }
+
+    /** First open cell along the jet; null => stopped inside. */
+    private static @Nullable Vec3 jetExit(ClientLevel level, double x, double y, double z, Vector3f h) {
+        BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
+        for (double d = 0.5; d <= JET_DEPTH; d += 0.5) {
+            pos.set(Mth.floor(x + h.x * d), Mth.floor(y + h.y * d), Mth.floor(z + h.z * d));
+            if (level.getBlockState(pos).getCollisionShape(level, pos).isEmpty()) {
+                return new Vec3(x + h.x * d, y + h.y * d, z + h.z * d);
+            }
+        }
+        return null;
     }
 
     private static void miningBlast(ClientLevel level, double x, double y, double z, CompoundTag data) {

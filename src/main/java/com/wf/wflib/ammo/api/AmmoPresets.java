@@ -6,6 +6,7 @@ import com.wf.wflib.explosion.api.BlockAllocatorShapedCharge;
 import org.jetbrains.annotations.Nullable;
 import com.wf.wflib.round.api.ImpactTrigger;
 import com.wf.wflib.round.api.KineticPreset;
+import com.wf.wflib.grenade.api.GrenadeWarheads;
 import com.wf.wflib.warhead.api.Warheads;
 
 /**
@@ -13,8 +14,9 @@ import com.wf.wflib.warhead.api.Warheads;
  * (autocannon / grenade HE excluded: misses would force-load their whole path). Effect unbound / bad params => IAE.
  */
 public final class AmmoPresets {
-    private static final String FRAGMENTATION = "fragmentation";
     private static final String SHAPED = "shaped_charge";
+    /** Launcher grenades fire in bursts: a third of a hand grenade's rays. Tuning guess. */
+    private static final int LAUNCHER_FRAGMENTS = GrenadeWarheads.FRAG_RAYS / 3;
 
     private AmmoPresets() {
     }
@@ -56,6 +58,11 @@ public final class AmmoPresets {
         }
         if (v.explosive() != null) {
             b.payload(payload(c, v));
+            if (v.explosive().warhead().equals(GrenadeWarheads.HEDP)) {
+                b.fragments(LAUNCHER_FRAGMENTS / 2);
+            } else if (c.kind() == CalibreKind.GRENADE && v.explosive().warhead().equals(GrenadeWarheads.FRAG)) {
+                b.fragments(LAUNCHER_FRAGMENTS);
+            }
         } else if (v.fillerKg() > 0) {
             b.payload(BlastPayload.blast(v.fillerKg()));
         }
@@ -96,18 +103,17 @@ public final class AmmoPresets {
         if (e.payload() != null) {
             return e.payload();
         }
-        BlastPayload declared = Warheads.payload(e.warhead());
-        if (declared == null) {
-            declared = switch (e.warhead().getPath()) {
-                case FRAGMENTATION -> {
-                    float kg = BlastPayload.kgForSize(e.size() > 0 ? e.size() : 3f);
-                    // TODO estimates: ~0.6 kg of 2 g fragments per kg TNT-eq of fill
-                    yield BlastPayload.blast(kg).withFragments(Math.max(20, Math.round(kg * 300f)), 2f, 1500f);
-                }
-                case SHAPED -> BlastPayload.ofSize(Warheads.SHAPED_CHARGE_SIZE)
+        BlastPayload declared;
+        if (e.warhead().equals(GrenadeWarheads.FRAG)) {
+            float kg = BlastPayload.kgForSize(e.size() > 0 ? e.size() : 3f);
+            // TODO estimates: ~0.6 kg of 2 g fragments per kg TNT-eq of fill
+            declared = BlastPayload.blast(kg).withFragments(Math.max(20, Math.round(kg * 300f)), 2f, 1500f);
+        } else {
+            declared = Warheads.payload(e.warhead());
+            if (declared == null && e.warhead().getPath().equals(SHAPED)) {
+                declared = BlastPayload.ofSize(Warheads.SHAPED_CHARGE_SIZE)
                         .withJet(Warheads.SHAPED_CHARGE_JET_MM, BlockAllocatorShapedCharge.DEFAULT_HALF_ANGLE_DEG);
-                default -> null;
-            };
+            }
         }
         BlastPayload p = BlastPayload.resolve(declared, e.size(), v.armorPenMm());
         if (p != null && v.threat() == ThreatKind.HESH) {

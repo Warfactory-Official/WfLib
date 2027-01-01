@@ -1314,7 +1314,6 @@ com.wf.wflib.colony.glyphid.capability.SlamCapability -> net.minecraft.world.ent
 com.wf.wflib.colony.glyphid.capability.VenomCapability -> net.minecraft.world.effect.MobEffectInstance#<init>
 com.wf.wflib.colony.glyphid.flight.GlyphidFlight -> net.minecraft.util.Mth#clamp
 com.wf.wflib.colony.glyphid.flight.GlyphidFlight -> net.minecraft.world.phys.Vec3#<init>
-com.wf.wflib.colony.glyphid.nav.GlyphidBridges -> net.minecraft.server.level.ServerLevel#getEntity
 com.wf.wflib.colony.glyphid.nav.GlyphidBridges -> net.minecraft.world.level.Level#getGameTime
 com.wf.wflib.colony.glyphid.nav.GlyphidFlowFields -> net.minecraft.world.level.Level#getGameTime
 com.wf.wflib.colony.glyphid.sim.SimGlyphidTracking -> net.minecraft.util.Mth#clamp
