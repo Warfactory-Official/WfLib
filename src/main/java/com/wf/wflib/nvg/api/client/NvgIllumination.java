@@ -9,11 +9,12 @@ import com.wf.wflib.nvg.api.NvgWorn;
 import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Vector3f;
 
 /**
- * IR illuminators: every goggle down with {@code ir} on (brow); the camera of an IR feed pass or IR
+ * IR illuminators: every powered goggle down with {@code ir} on (brow); the camera of an IR feed pass or IR
  * {@link ScreenSensor} (vehicle sight).
  */
 public final class NvgIllumination {
@@ -59,8 +60,9 @@ public final class NvgIllumination {
             if (player.distanceToSqr(camera) > REACH_SQ) {
                 continue;
             }
-            NvgState state = NvgWorn.state(player);
-            if (!state.ir() || !NvgWorn.down(player)) {
+            ItemStack nvg = NvgWorn.nvg(player);
+            NvgState state = NvgWorn.state(nvg);
+            if (!state.ir() || !state.down() || !NvgWorn.powered(nvg)) {
                 continue;
             }
             Vec3 eye = player.getEyePosition(partialTick);

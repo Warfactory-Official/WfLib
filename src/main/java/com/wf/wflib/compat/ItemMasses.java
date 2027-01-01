@@ -65,7 +65,7 @@ public final class ItemMasses {
             Map.entry("cargo_shuttle", 60.0), Map.entry("landing_pad", 120.0), Map.entry("orbital_jammer", 150.0),
             Map.entry("missile_dispenser", 400.0), Map.entry("turret_interceptor", 900.0),
             Map.entry("turret_interceptor_supersonic", 1400.0), Map.entry("glyphid_nest", 200.0),
-            Map.entry("glyphid_nest_reinforced", 400.0), Map.entry("glyphid_spawner", 100.0),
+            Map.entry("glyphid_nest_reinforced", 400.0), Map.entry("glyphid_spawner", 100.0), Map.entry("glyphid_egg", 4.0),
             Map.entry("radar_surveillance", 800.0), Map.entry("early_warning_radar", 1500.0), Map.entry("radar_scope", 25.0), Map.entry("camera_monitor", 6.0),
             Map.entry("security_camera", 3.0), Map.entry("recon_hub", 60.0), Map.entry("grid_power_cell", 80.0),
             Map.entry("probe_radar", 25.0), Map.entry("probe_seismic", 15.0), Map.entry("probe_sonar", 20.0),

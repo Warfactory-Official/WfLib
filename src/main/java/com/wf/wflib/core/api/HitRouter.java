@@ -1,5 +1,6 @@
 package com.wf.wflib.core.api;
 
+
 import com.wf.wflib.physics.api.RegionHost;
 import com.wf.wflib.physics.step.RigidStep;
 import net.minecraft.core.BlockPos;
@@ -23,14 +24,42 @@ public final class HitRouter {
 
     private static final ThreadLocal<Entity[]> DELIVERING = ThreadLocal.withInitial(() -> new Entity[1]);
 
+    private static final ThreadLocal<Boolean> INLINE = new ThreadLocal<>();
+
     private HitRouter() {
+    }
+
+    /** True => region threads tick the levels. */
+    public static boolean hosted() {
+        return RigidStep.regionHost() != null;
+    }
+
+    /** Main thread: {@code work} changing the world at {@code pos}, once no region loop ticks it. Inline without a host. */
+    public static void lease(ServerLevel level, BlockPos pos, Runnable work) {
+        RegionHost host = RigidStep.regionHost();
+        if (host == null) {
+            work.run();
+        } else {
+            host.runLeased(level, pos, work);
+        }
+    }
+
+    /** Gametests reading outcomes in the same tick: every target counts as owned by the caller inside {@code work}. */
+    public static void inline(Runnable work) {
+        Boolean outer = INLINE.get();
+        INLINE.set(Boolean.TRUE);
+        try {
+            work.run();
+        } finally {
+            INLINE.set(outer);
+        }
     }
 
     /** Caller thread does not own {@code target}: its mutation must be {@link #defer deferred}. */
     public static boolean foreign(Level level, Entity target) {
         RegionHost host = RigidStep.regionHost();
         return host != null && level instanceof ServerLevel server && !host.owns(server, target.blockPosition())
-                && DELIVERING.get()[0] != target;
+                && DELIVERING.get()[0] != target && INLINE.get() == null;
     }
 
     /** {@code work} queued to the owner of {@code target}: true. Inline-eligible (no host / owned): false, nothing run. */
@@ -41,7 +70,7 @@ public final class HitRouter {
     /** As {@link #defer(Level, Entity, Runnable)}; {@code dropped} runs on the owner instead of {@code work} when {@code target} was removed meanwhile. */
     public static boolean defer(Level level, Entity target, Runnable work, @Nullable Runnable dropped) {
         RegionHost host = RigidStep.regionHost();
-        if (host == null || !(level instanceof ServerLevel server) || DELIVERING.get()[0] == target) {
+        if (host == null || !(level instanceof ServerLevel server) || DELIVERING.get()[0] == target || INLINE.get() != null) {
             return false;
         }
         return route(host, server, target.blockPosition(), () -> {

@@ -4,7 +4,8 @@ import com.mojang.logging.LogUtils;
 import com.wf.wflib.colony.api.Colony;
 import com.wf.wflib.colony.api.EntityGlyphid;
 import com.wf.wflib.colony.api.GlyphidCaste;
-import com.wf.wflib.colony.api.GlyphidCastes;
+import com.wf.wflib.colony.api.ColonySpawnEvent;
+import java.util.List;
 import com.wf.wflib.colony.api.GlyphidTasks;
 import com.wf.wflib.colony.api.SimGlyphidManager;
 import com.wf.wflib.core.api.ChunkTicketOps;
@@ -18,7 +19,6 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.levelgen.Heightmap;
 import org.jetbrains.annotations.Nullable;
 import org.slf4j.Logger;
 
@@ -33,7 +33,7 @@ public class GlyphidSpawnerBlockEntity extends BlockEntity {
     /** T4's 5 chambers trickle ~1 bug/s; no burst. */
     public static final int INTERVAL = 100;
     private static final double SPAWN_RANGE = 48.0;
-    private static final int SCATTER = 4;
+    private static final int SCATTER = 2;
     private static final int PLACEMENT_ATTEMPTS = 8;
     /** Covers a hand-placed chamber on a mound's flank, outside the auto footprint. */
     private static final int BIND_MARGIN = 4;
@@ -70,34 +70,41 @@ public class GlyphidSpawnerBlockEntity extends BlockEntity {
             return;
         }
 
-        GlyphidCaste caste = GlyphidCastes.roll(level.random, Evolution.of(level));
-        if (!place(level, pos, colony, caste)) {
-            return;
+        defend(level, pos, colony);
+    }
+
+    /** One defender, past the interval, watcher and population gates. */
+    public boolean defend(ServerLevel level, BlockPos pos, Colony colony) {
+        GlyphidCaste caste = ColonySpawns.offer(level, colony, ColonySpawnEvent.Source.GARRISON, pos,
+                ColonySpawns.defender(level, colony));
+        if (caste == null) {
+            return false;
+        }
+        EntityGlyphid bug = place(level, pos, colony, caste);
+        if (bug == null) {
+            return false;
         }
         // Colony counters are main-thread owned (ColonyManager); region worker posts the debit.
         ChunkTicketOps.run(level, () -> {
             colony.population -= 1.0;
-            colony.garrison++;
-            ColonyData.get(level).setDirty();
+            ColonyManager.enlist(level, colony, List.of(bug));
         });
+        return true;
     }
 
-    /** Put one defender on the surface of the mound. */
-    private boolean place(ServerLevel level, BlockPos pos, Colony colony, GlyphidCaste caste) {
+    /** Put one defender on the floor around the chamber. */
+    private @Nullable EntityGlyphid place(ServerLevel level, BlockPos pos, Colony colony, GlyphidCaste caste) {
         EntityType<EntityGlyphid> type = ColonyContent.GLYPHID.get();
         EntityDimensions size = EntityDimensions.scalable(caste.width(), caste.height());
 
         for (int attempt = 0; attempt < PLACEMENT_ATTEMPTS; attempt++) {
-            int x = pos.getX() + level.random.nextInt(SCATTER * 2 + 1) - SCATTER;
-            int z = pos.getZ() + level.random.nextInt(SCATTER * 2 + 1) - SCATTER;
+            int reach = attempt == PLACEMENT_ATTEMPTS - 1 ? 0 : SCATTER;
+            int x = pos.getX() + level.random.nextInt(reach * 2 + 1) - reach;
+            int z = pos.getZ() + level.random.nextInt(reach * 2 + 1) - reach;
             if (!level.hasChunk(x >> 4, z >> 4)) {
                 continue;
             }
-            int y = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
-            if (y <= level.getMinBuildHeight() || y >= level.getMaxBuildHeight()) {
-                continue;
-            }
-
+            int y = pos.getY() + 1;
             double px = x + 0.5;
             double pz = z + 0.5;
             if (!level.noCollision(size.makeBoundingBox(px, y, pz))) {
@@ -106,7 +113,7 @@ public class GlyphidSpawnerBlockEntity extends BlockEntity {
 
             EntityGlyphid bug = type.create(level);
             if (bug == null) {
-                return false;
+                return null;
             }
             bug.setCaste(caste);
             bug.moveTo(px, y, pz, level.random.nextFloat() * 360F, 0F);
@@ -119,10 +126,10 @@ public class GlyphidSpawnerBlockEntity extends BlockEntity {
             bug.setPersistenceRequired();
 
             if (level.addFreshEntity(bug)) {
-                return true;
+                return bug;
             }
         }
-        return false;
+        return null;
     }
 
     /** Find this chamber's colony, binding it the first time. */

@@ -36,6 +36,7 @@ import com.wf.wflib.door.DoorSystem;
 import com.wf.wflib.drone.DroneSystem;
 import com.wf.wflib.explosion.ExplosionSystem;
 import com.wf.wflib.fire.FireSystem;
+import com.wf.wflib.gas.GasSystem;
 import com.wf.wflib.flag.FlagSystem;
 import com.wf.wflib.fx.FxSystem;
 import com.wf.wflib.grenade.GrenadeSystem;
@@ -127,6 +128,7 @@ public class WFLibMod {
             new ExplosionSystem(),
             new ResistanceSystem(),
             new FireSystem(),
+            new GasSystem(),
             new MistSystem(),
             new MissileSystem(),
             new RoundSystem(),

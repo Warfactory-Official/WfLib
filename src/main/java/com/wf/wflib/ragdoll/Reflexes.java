@@ -39,6 +39,11 @@ final class Reflexes {
         }
     }
 
+    /** Saw the fall coming. */
+    void alert() {
+        age = REACTION;
+    }
+
     /** @param clearance chest height over the ground below, m */
     Act tick(Ragdoll sim, double clearance) {
         double[] v = new double[3];

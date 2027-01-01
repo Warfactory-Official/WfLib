@@ -172,13 +172,12 @@ public final class RagdollServer {
         }
     }
 
-    private enum Kind {HIT, BLAST, RAM, LANDED}
+    private enum Kind {HIT, BLAST, RAM, LANDED, TOPPLED}
 
     private record Pending(long tick, Vec3 at, Vec3 impulse, Kind kind) {
     }
 
-    // Class monitor serialises worker-side hand-off/impulse/restore against the main-thread tick (Tessellate).
-    /** Not a monitor: {@link #unlocked} releases it around entity moves, which wait for the owning region while region threads queue here. */
+    /** Never held across entity moves, entity queries or damage: on the main thread those wait for regions whose threads queue here. See {@link #unlocked}. */
     private static final ReentrantLock LOCK = new ReentrantLock();
     private static final Map<Integer, Body> BODIES = new ConcurrentHashMap<>();
     private static final Map<Integer, List<Pending>> PENDING = new HashMap<>();
@@ -319,6 +318,15 @@ public final class RagdollServer {
         LOCK.lock();
         try {
             hold(player, new Pending(player.level().getGameTime(), Vec3.ZERO, Vec3.ZERO, Kind.LANDED));
+        } finally {
+            LOCK.unlock();
+        }
+    }
+
+    public static void toppled(ServerPlayer player, double floor, double height, double vx, double vz) {
+        LOCK.lock();
+        try {
+            hold(player, new Pending(player.level().getGameTime(), new Vec3(height, floor, 0), new Vec3(vx, 0, vz), Kind.TOPPLED));
         } finally {
             LOCK.unlock();
         }
@@ -813,6 +821,10 @@ public final class RagdollServer {
                 case RAM -> sim.ram(pending.at.y, pending.impulse.x, pending.impulse.y, pending.impulse.z);
                 case HIT -> body.reflexes.hit(shove(sim, pending.at, pending.impulse));
                 case LANDED -> body.impact.charged();
+                case TOPPLED -> {
+                    sim.topple(pending.at.y, pending.at.x, pending.impulse.x, pending.impulse.z);
+                    body.reflexes.alert();
+                }
             }
         }
     }
@@ -845,7 +857,10 @@ public final class RagdollServer {
         if (body.carrier != null) {
             body.hulls.clear();
         } else if (!sim.asleep || (now + p.getId()) % HULL_WATCH == 0) {
-            body.hulls.gather(level, p, sim, body.before);
+            unlocked(() -> body.hulls.gather(level, p, sim, body.before));
+            if (gone(body, sim)) {
+                return;
+            }
             if (sim.asleep && body.hulls.stirred()) {
                 sim.wake();
             }
@@ -887,6 +902,9 @@ public final class RagdollServer {
         }
         if (!body.inert) {
             impact(body);
+            if (gone(body, sim)) {
+                return;
+            }
         }
         sim.drift(body.before);
         publish(level, track, body, now);
@@ -908,7 +926,14 @@ public final class RagdollServer {
                 unlocked(() -> RegionLease.moveOnMain(level, sp));
             }
         }
-        send(body, now, pose);
+        if (!gone(body, body.sim)) {
+            send(body, now, pose);
+        }
+    }
+
+    /** Died, respawned or handed over during {@link #unlocked}: a pose sent now outlives its stop, and the respawned player keeps the id. */
+    private static boolean gone(Body body, Ragdoll sim) {
+        return BODIES.get(body.entity.getId()) != body || body.sim != sim;
     }
 
     /** Awake and only knocked down => reflexes; unconscious, dead or carried => limp. */
@@ -944,18 +969,17 @@ public final class RagdollServer {
         body.sim.drift(v);
         double height = body.impact.take(v);
         if (height > 0) {
-            body.entity.causeFallDamage((float) height, 1.0F, body.entity.damageSources().fall());
+            unlocked(() -> body.entity.causeFallDamage((float) height, 1.0F, body.entity.damageSources().fall()));
         }
     }
 
-    /** Entity moves wait for the owning region to idle; a region thread may be queued on {@link #LOCK} meanwhile. */
-    private static void unlocked(Runnable move) {
+    private static void unlocked(Runnable work) {
         int holds = LOCK.getHoldCount();
         for (int i = 0; i < holds; i++) {
             LOCK.unlock();
         }
         try {
-            move.run();
+            work.run();
         } finally {
             for (int i = 0; i < holds; i++) {
                 LOCK.lock();
@@ -1012,7 +1036,13 @@ public final class RagdollServer {
     private static Vec3 risenSpot(ServerPlayer p, Body body, RagdollPose pose) {
         double[] at = body.getUp.spot(body.sim);
         Vec3 spot = new Vec3(at[0], pose.y - pose.footDrop + 0.01, at[1]);
-        return p.level().noCollision(p, p.getDimensions(body.getUp.upright(Integer.MAX_VALUE) ? Pose.STANDING : p.getPose()).makeBoundingBox(spot)) ? spot : standSpot(p, pose);
+        return free(p, p.getDimensions(body.getUp.upright(Integer.MAX_VALUE) ? Pose.STANDING : p.getPose()).makeBoundingBox(spot)) ? spot : standSpot(p, pose);
+    }
+
+    private static boolean free(ServerPlayer p, AABB box) {
+        boolean[] free = new boolean[1];
+        unlocked(() -> free[0] = p.level().noCollision(p, box));
+        return free[0];
     }
 
     private static Vec3 standSpot(ServerPlayer p, RagdollPose pose) {
@@ -1023,7 +1053,7 @@ public final class RagdollServer {
             for (double[] ring : rings) {
                 for (double up = 0.01; up <= 1.26; up += 0.25) {
                     Vec3 at = new Vec3(pose.x + ring[0], feet + up, pose.z + ring[1]);
-                    if (p.level().noCollision(p, box.move(at))) {
+                    if (free(p, box.move(at))) {
                         return at;
                     }
                 }

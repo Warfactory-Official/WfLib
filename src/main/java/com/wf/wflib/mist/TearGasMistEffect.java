@@ -1,9 +1,9 @@
 package com.wf.wflib.mist;
 
-import com.wf.wflib.mist.api.MistEntity;
+import net.minecraft.server.level.ServerLevel;
+
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
-import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import com.wf.wflib.mist.api.MistEffect;
 import com.wf.wflib.mist.api.MistContact;
@@ -16,8 +16,8 @@ public class TearGasMistEffect implements MistEffect {
     private static final double EXPOSURE_TIER = 30.0D;
 
     @Override
-    public void affect(MistEntity mist, Entity target, double intensity) {
-        if (!(target instanceof LivingEntity living) || living.isInvulnerable()) return;
+    public void affect(ServerLevel level, LivingEntity living, double intensity) {
+        if (living.isInvulnerable()) return;
         double contact = intensity;
         // TODO: mask eye coverage not modelled: a half-face respirator spares the eyes as a full mask does.
         intensity *= Respiration.inhale(living, AirThreats.GAS, intensity);
@@ -32,7 +32,7 @@ public class TearGasMistEffect implements MistEffect {
     }
 
     @Override
-    public int color(MistEntity mist) {
+    public int color() {
         return 0xE4E4D0;
     }
 }

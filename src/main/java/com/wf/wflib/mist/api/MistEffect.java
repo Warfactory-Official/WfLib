@@ -1,25 +1,31 @@
 package com.wf.wflib.mist.api;
 
-import net.minecraft.world.entity.Entity;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.phys.Vec3;
 
 /** What a fluid does when it hangs in the air as mist. */
 public interface MistEffect {
 
     /**
-     * Applied to one entity inside the cloud. Runs server-side.
+     * Applied each server tick to a living entity standing in the gas.
+     *
+     * @param intensity concentration, {@code 0..1}
      */
-    void affect(MistEntity mist, Entity target, double intensity);
+    void affect(ServerLevel level, LivingEntity target, double intensity);
 
     /**
-     * Whole-cloud tick, before per-entity processing. Runs server-side. Default: nothing.
+     * Each server tick of a release, at where it was released. Default: nothing.
+     *
+     * @param age ticks since the release
      */
-    default void areaTick(MistEntity mist, double intensity) {
+    default void areaTick(ServerLevel level, Vec3 center, float radius, int age) {
     }
 
     /**
-     * ARGB particle tint. Default {@code -1} means "use the fluid's own render colour".
+     * RGB of the gas. Default {@code -1} means "use the fluid's own render colour".
      */
-    default int color(MistEntity mist) {
+    default int color() {
         return -1;
     }
 }

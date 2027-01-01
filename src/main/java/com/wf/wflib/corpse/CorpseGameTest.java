@@ -1,5 +1,7 @@
 package com.wf.wflib.corpse;
 
+import com.wf.wflib.core.api.HitRouter;
+
 import com.mojang.authlib.GameProfile;
 import com.wf.wflib.core.api.WFLib;
 import com.wf.wflib.corpse.api.CorpseEntity;
@@ -76,7 +78,7 @@ public class CorpseGameTest {
         Ragdolls.set(dead, true);                                            // a body to hand over
         Runnable spawn = Corpses.take(dead, dead.getGameProfile(), dead);
         h.assertTrue(spawn != null, "the corpse system is off");
-        spawn.run();
+        HitRouter.inline(spawn);
         var found = lane.level().getEntitiesOfClass(CorpseEntity.class, new AABB(lane.at()).inflate(6));
         h.assertTrue(!found.isEmpty(), "no corpse");
         for (int i = 1; i < found.size(); i++) {

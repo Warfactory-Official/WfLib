@@ -13,10 +13,11 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.CopyOnWriteArrayList;
 import com.wf.wflib.colony.api.GlyphidBridge;
 import com.wf.wflib.colony.api.GlyphidFlowField;
 
@@ -29,9 +30,10 @@ public final class GlyphidBridges {
     /** How far above or below the deck a recruit may be. Stops one on a ledge claiming a slot it cannot reach. */
     private static final double RECRUIT_HEIGHT = 3.0;
 
-    private static final Map<ResourceKey<Level>, List<GlyphidBridge>> BY_LEVEL = new HashMap<>();
+    /** Any thread reads; server thread adds and removes. */
+    private static final Map<ResourceKey<Level>, List<GlyphidBridge>> BY_LEVEL = new ConcurrentHashMap<>();
     /** Bridges standing across every level. */
-    private static int live;
+    private static volatile int live;
 
     private GlyphidBridges() {
     }
@@ -39,7 +41,7 @@ public final class GlyphidBridges {
     /** Take a site the flood turned up. */
     public static void propose(ServerLevel level, int bankX, int bankZ, int deckY, int landingX, int landingZ,
                         GlyphidBridge.Slot[] slots) {
-        List<GlyphidBridge> bridges = BY_LEVEL.computeIfAbsent(level.dimension(), k -> new ArrayList<>());
+        List<GlyphidBridge> bridges = BY_LEVEL.computeIfAbsent(level.dimension(), k -> new CopyOnWriteArrayList<>());
         if (bridges.size() >= MAX_BRIDGES) {
             return;
         }
@@ -78,12 +80,10 @@ public final class GlyphidBridges {
                     > RECRUIT_RADIUS * RECRUIT_RADIUS) {
                 continue;
             }
-            bridge.orient(glyphid.getX(), glyphid.getZ());
-            GlyphidBridge.Slot slot = bridge.offer(now);
+            GlyphidBridge.Slot slot = bridge.recruit(glyphid.getX(), glyphid.getZ(), glyphid.getId(), now);
             if (slot == null) {
                 continue;
             }
-            bridge.claim(slot, glyphid.getId(), now);
             glyphid.takeBridgeSlot(bridge, slot);
             return true;
         }
@@ -104,12 +104,8 @@ public final class GlyphidBridges {
             return;
         }
         boolean wasComplete = bridge.complete();
-        int[] freed = bridge.release(glyphid.getId());
-        for (int id : freed) {
-            if (level.getEntity(id) instanceof EntityGlyphid other) {
-                other.dropBridgeSlot();
-            }
-        }
+        // The others let go in their own tick: they may be another region's.
+        bridge.release(glyphid.getId());
         glyphid.dropBridgeSlot();
         if (wasComplete) {
             // The deck is stamped into every field covering it; those have to forget it.
@@ -182,11 +178,7 @@ public final class GlyphidBridges {
                 continue;
             }
             boolean wasComplete = bridge.complete();
-            for (int id : bridge.releaseAll()) {
-                if (level.getEntity(id) instanceof EntityGlyphid anchor) {
-                    anchor.dropBridgeSlot();
-                }
-            }
+            bridge.releaseAll();
             bridges.remove(i);
             live--;
             if (wasComplete) {

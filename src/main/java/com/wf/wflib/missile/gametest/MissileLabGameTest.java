@@ -1,5 +1,7 @@
 package com.wf.wflib.missile.gametest;
 
+import com.wf.wflib.core.api.HitRouter;
+
 import com.wf.wflib.armor.lab.ExplosiveProducer;
 import com.wf.wflib.core.api.WFLib;
 import com.wf.wflib.explosion.api.EntityProcessorCross;
@@ -33,8 +35,10 @@ public class MissileLabGameTest {
         EntityProcessorCross processor = new EntityProcessorCross();
         Float dmg = ExplosiveProducer.damage(processor, SIZE, DISTANCE);
         helper.assertTrue(dmg != null, "lab: out of range");
-        Integer lab = MissileVulnerabilityProducer.hits(level, missile, level.damageSources().explosion(null), dmg)
-                .toDown();
+        Integer[] hits = new Integer[1];
+        HitRouter.inline(() -> hits[0] = MissileVulnerabilityProducer.hits(level, missile,
+                level.damageSources().explosion(null), dmg).toDown());
+        Integer lab = hits[0];
         helper.assertTrue(lab != null && lab > 1, "lab hits to down " + lab + ", want > 1");
 
         Vec3 at = helper.absoluteVec(new Vec3(1.5, 8.0, 1.5));
@@ -56,10 +60,10 @@ public class MissileLabGameTest {
             target.setDeltaMovement(Vec3.ZERO);
             AABB box = target.getBoundingBox();
             Vec3 c = box.getCenter();
-            new ExplosionAEF(level, c.x, c.y, box.minZ - DISTANCE, SIZE)
+            HitRouter.inline(() -> new ExplosionAEF(level, c.x, c.y, box.minZ - DISTANCE, SIZE)
                     .setEntityProcessor(new EntityProcessorCross())
                     .setPlayerProcessor(new PlayerProcessorStandard())
-                    .explode();
+                    .explode());
             blasts[0]++;
         });
         helper.succeedWhen(() -> {

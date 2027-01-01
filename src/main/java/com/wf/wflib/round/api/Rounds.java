@@ -830,7 +830,7 @@ public final class Rounds implements SimKind<RoundBatch> {
                 if (preload(level, b, i, hitPos, held)) {
                     return true;
                 }
-                defer(level, b, i, false, at, velocity, hitPos, block.getDirection(), announce(level, preset, at));
+                defer(level, b, i, false, at, velocity, hitPos, block.getDirection(), announce(level, preset, at, velocity));
                 end(level, b, i, at, RoundEnd.BLOCK, true);
                 return false;
             }
@@ -1311,12 +1311,14 @@ public final class Rounds implements SimKind<RoundBatch> {
     }
 
     /** Below the preload size: blast FX + sound now; the owed detonation runs muted. @return sent */
-    private static boolean announce(ServerLevel level, KineticPreset preset, Vec3 at) {
+    private static boolean announce(ServerLevel level, KineticPreset preset, Vec3 at, Vec3 velocity) {
         float blast = preset.blastSize();
         if (blast <= 0.0f) {
             return false;
         }
-        if (blast >= Warheads.STANDARD_BLAST_SIZE * 0.5f) {
+        if (SHAPED_CHARGE.equals(preset.warheadId())) {
+            ExplosionCreator.composeEffectShaped(level, at.x, at.y, at.z, velocity);
+        } else if (blast >= Warheads.STANDARD_BLAST_SIZE * 0.5f) {
             ExplosionCreator.composeEffectLarge(level, at.x, at.y, at.z);
         } else {
             ExplosionCreator.composeEffectSmall(level, at.x, at.y, at.z);

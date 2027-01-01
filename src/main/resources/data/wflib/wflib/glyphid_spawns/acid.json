@@ -1,0 +1,13 @@
+{
+  "weight": 20,
+  "nest": "bulbs",
+  "castes": {
+    "wflib:grunt": {"weight": 66, "per_tier": -5},
+    "wflib:scout": {"weight": 10},
+    "wflib:bombardier": {"weight": 20, "per_tier": 5, "per_evolution": 10},
+    "wflib:brawler": {"weight": 4},
+    "wflib:blaster": {"weight": -3, "per_tier": 3, "per_evolution": 12},
+    "wflib:behemoth": {"weight": -8, "per_tier": 3, "per_evolution": 10, "min": 1, "max": 1},
+    "wflib:brenda": {"weight": -10, "per_tier": 1, "per_evolution": 11, "max": 1}
+  }
+}

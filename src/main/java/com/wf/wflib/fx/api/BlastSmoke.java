@@ -63,6 +63,21 @@ public final class BlastSmoke {
         }
     }
 
+    /** Narrow cone: {@code along} turns +y onto its axis, {@code speed} blocks/s at the tip, {@code spread} side / speed. */
+    public static void cone(ClientLevel level, double x, double y, double z, Quaternionf along, int puffs, int specks,
+                            float scale, float speed, float spread, RandomSource random) {
+        int look = ParticleLook.lit(level, x, y + 1, z, ParticleLook.WHITE);
+        Burst burst = new Burst(x, y, z, along, random, look);
+        for (int frame = 0; frame < FRAMES; frame++) {
+            if (puffs > 0) {
+                burst.spawn(level, soft(frame * 3), WFParticleStyles.blastSmoke(), puffs / FRAMES, scale,
+                        speed * spread, speed * 0.1F, speed, 2F, 2F, 0.5F, 0.9F);
+            }
+            burst.spawn(level, cutout("generic_" + (frame + 4)), WFParticleStyles.blastSpeck(), specks / FRAMES,
+                    scale * SPECK_SIZE, speed * 1.6F * spread, speed * 0.4F, speed * 1.6F, 0.4F, 0.6F, 0.7F, 1F);
+        }
+    }
+
     static Model soft(int frame) {
         return ParticleModels.glowingCrisp(vanilla("big_smoke_" + frame));
     }

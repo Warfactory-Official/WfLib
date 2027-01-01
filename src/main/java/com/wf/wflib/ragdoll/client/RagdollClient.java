@@ -13,6 +13,7 @@ import net.minecraft.world.entity.Entity;
 import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.ViewportEvent;
+import net.neoforged.neoforge.event.entity.EntityLeaveLevelEvent;
 import org.jetbrains.annotations.Nullable;
 import org.joml.Matrix3d;
 import org.joml.Quaterniond;
@@ -71,6 +72,13 @@ public final class RagdollClient {
                 self.setPos(pose.x, pose.y - pose.footDrop, pose.z);
                 self.setDeltaMovement(Vec3.ZERO);
             }
+        }
+    }
+
+    /** A respawned player keeps the id. */
+    public static void onLeave(EntityLeaveLevelEvent event) {
+        if (event.getLevel().isClientSide()) {
+            RagdollStore.of(true).close(event.getEntity().getId());
         }
     }
 

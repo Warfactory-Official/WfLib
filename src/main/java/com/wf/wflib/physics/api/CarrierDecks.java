@@ -81,7 +81,7 @@ public final class CarrierDecks {
 
     /**
      * Most overlap first. Tick thread only; returned list is reused, valid only until the next call.
-     * Excludes vehicle and anything it carries, directly or down a chain (carry cycle => pair floats, each moved by the other).
+     * Excludes vehicle, bodies {@link PhysicsBody#coupledBehind coupled} to it on either side, and anything it carries, directly or down a chain (carry cycle => pair floats, each moved by the other).
      */
     public static List<DeckBody> overlapping(DeckBody vehicle, AABB region) {
         List<DeckBody> carriers = in(vehicle.level());
@@ -96,7 +96,7 @@ public final class CarrierDecks {
                 continue;
             }
             double overlap = overlapVolume(carrier.getBoundingBox(), region);
-            if (overlap <= 0) {
+            if (overlap <= 0 || vehicle.coupledBehind().contains(carrier) || carrier.coupledBehind().contains(vehicle)) {
                 continue;
             }
             if (out.size() == overlaps.length) {

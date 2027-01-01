@@ -3,10 +3,18 @@ package com.wf.wflib.colony;
 import com.mojang.brigadier.arguments.DoubleArgumentType;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
 import net.minecraft.commands.Commands;
+import net.minecraft.commands.CommandSourceStack;
+import net.minecraft.commands.SharedSuggestionProvider;
+import net.minecraft.commands.arguments.ResourceLocationArgument;
+import com.mojang.brigadier.suggestion.SuggestionProvider;
+import com.wf.wflib.colony.api.Colonies;
 import net.neoforged.neoforge.event.RegisterCommandsEvent;
 
 /** {@code /wflib colony ...}. */
 public final class ColonyCommands {
+    private static final SuggestionProvider<CommandSourceStack> PROFILES =
+            (ctx, builder) -> SharedSuggestionProvider.suggestResource(Colonies.profiles(), builder);
+
     private ColonyCommands() {
     }
 
@@ -46,7 +54,21 @@ public final class ColonyCommands {
                         .then(Commands.literal("warbands")
                                 .executes(ctx -> ColonyDebug.warbands(ctx.getSource())))
                         .then(Commands.literal("found")
-                                .executes(ctx -> ColonyDebug.found(ctx.getSource())))
+                                .executes(ctx -> ColonyDebug.found(ctx.getSource()))
+                                .then(Commands.argument("profile", ResourceLocationArgument.id())
+                                        .suggests(PROFILES)
+                                        .executes(ctx -> ColonyDebug.found(ctx.getSource(),
+                                                ResourceLocationArgument.getId(ctx, "profile"), -1))
+                                        .then(Commands.argument("tier", IntegerArgumentType.integer(0))
+                                                .executes(ctx -> ColonyDebug.found(ctx.getSource(),
+                                                        ResourceLocationArgument.getId(ctx, "profile"),
+                                                        IntegerArgumentType.getInteger(ctx, "tier"))))))
+                        .then(Commands.literal("profile")
+                                .executes(ctx -> ColonyDebug.profile(ctx.getSource()))
+                                .then(Commands.argument("profile", ResourceLocationArgument.id())
+                                        .suggests(PROFILES)
+                                        .executes(ctx -> ColonyDebug.profile(ctx.getSource(),
+                                                ResourceLocationArgument.getId(ctx, "profile")))))
                         .then(Commands.literal("nest")
                                 .executes(ctx -> ColonyDebug.nest(ctx.getSource())))
                         .then(Commands.literal("clear")

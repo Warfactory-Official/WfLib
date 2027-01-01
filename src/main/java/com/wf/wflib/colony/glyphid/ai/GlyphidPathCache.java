@@ -9,9 +9,9 @@ import net.minecraft.world.level.pathfinder.Path;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 
 /** One A* per group of glyphids going the same way, instead of one per glyphid. */
 public final class GlyphidPathCache {
@@ -29,7 +29,7 @@ public final class GlyphidPathCache {
     private record Entry(@Nullable Path path, int tick) {
     }
 
-    private static final Map<Key, Entry> CACHE = new HashMap<>();
+    private static final Map<Key, Entry> CACHE = new ConcurrentHashMap<>();
 
     private GlyphidPathCache() {
     }
@@ -58,13 +58,13 @@ public final class GlyphidPathCache {
 
     /**
      * Record a search result, including a failed one: proving a route does not exist costs more than finding one,
-     * and is exactly as worth sharing.
+     * and is exactly as worth sharing. Copied: the searcher trims its own while others read.
      */
     public static void store(Level level, BlockPos start, BlockPos destination, @Nullable Path path, int tick) {
         if (CACHE.size() >= MAX_ENTRIES) {
             CACHE.clear();
         }
-        CACHE.put(key(level, start, destination), new Entry(path, tick));
+        CACHE.put(key(level, start, destination), new Entry(path == null ? null : copy(path), tick));
     }
 
     public static void clear() {

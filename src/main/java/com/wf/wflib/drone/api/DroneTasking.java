@@ -46,6 +46,10 @@ public final class DroneTasking {
         if (state != DroneState.IDLE && !state.powered()) {
             return body.callsign() + " is " + state.name().toLowerCase(Locale.ROOT);
         }
+        String refusal = body.refuse(program);
+        if (refusal != null) {
+            return refusal;
+        }
         body.setOperatorId(operator);
         if (state == DroneState.IDLE) {
             body.route().setExfil(body.asEntity().position());

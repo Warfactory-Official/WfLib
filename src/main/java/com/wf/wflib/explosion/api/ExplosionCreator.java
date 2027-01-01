@@ -45,6 +45,19 @@ public final class ExplosionCreator {
         WfAudio.at((ServerLevel) level, new Vec3(x, y, z), AudioCategory.EXPLOSIONS, Blasts.large(soundRange));
     }
 
+    /** Shaped charge: jet out of the far side, blowback, no ring; {@code heading}: way the jet goes. */
+    public static void composeEffectShaped(Level level, double x, double y, double z, Vec3 heading) {
+        if (level.isClientSide) {
+            return;
+        }
+        CompoundTag data = new CompoundTag();
+        data.putFloat("hx", (float) heading.x);
+        data.putFloat("hy", (float) heading.y);
+        data.putFloat("hz", (float) heading.z);
+        WFNetwork.sendToAllAround(level, x, y, z, ViewRange.fx(), new AuxParticlePacket("explosion_shaped", x, y, z, data));
+        WfAudio.at((ServerLevel) level, new Vec3(x, y, z), AudioCategory.EXPLOSIONS, Blasts.large(150F));
+    }
+
     /**
      * @param waveScale ring radius (blocks); scale it with speed for a bigger crack at higher Mach
      */

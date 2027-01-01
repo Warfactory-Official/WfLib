@@ -100,7 +100,8 @@ public final class AmmoCatalogue {
     private static ProjectileLook.Override rpg7(String key, float lengthMm, float diameterMm) {
         return ProjectileLook.Override.NONE.withModel(rl("models/ammo/rpg7/" + key + ".gltf"), lengthMm, diameterMm);
     }
-    private static final ResourceLocation FRAG = rl("fragmentation");
+    private static final ResourceLocation FRAG = rl("frag_grenade");
+    private static final ResourceLocation HEDP = rl("hedp");
     private static final int GAS_GREY = 0x8B9196;
     private static final int SMOKE_GREEN = 0x8FA86A;
     private static final int THERMOBARIC_RED = 0x8E1F1F;
@@ -451,7 +452,7 @@ public final class AmmoCatalogue {
         add(AmmoVariant.builder(rl("12ga/dragons_breath"), ga.c().id(), "Dragon's breath")
                 .flight(400, 0.0005f, quadDrag(6f, 0.5f, 0.60f)).pellets(10).damagePerKJ(12f).tracer(RED).light(8)
                 .look(ProjectileLook.Override.NONE.withSparks())
-                .effect(onHit(IGNITE, "{\"seconds\": 5}"))
+                .effect(onHit(IGNITE, "{\"seconds\": 12}"))
                 .effect(onHit(DAMAGE, "{\"type\": \"minecraft:on_fire\", \"amount\": 2}")));
 
         // KS-23: pellet / slug / payload masses + speeds estimated (no published loads); Shrapnel-N = N deg pattern.
@@ -483,7 +484,7 @@ public final class AmmoCatalogue {
         Cal g40 = cal("40x46", "40x46mm grenade", CalibreKind.GRENADE, 40f, 46f, 43.5f, 43.5f, 43.5f, 99f, 70f,
                 CaseMaterial.ALUMINIUM, 230f, 7.37f);
         // Cd: 400 m published max range.
-        add(g40.variant("he", "M433 HEDP", 180, 76, 0.27f).explosive(STANDARD, 2f).armorPen(63).tip(TIP_GOLD));
+        add(g40.variant("he", "M433 HEDP", 180, 76, 0.27f).explosive(HEDP, 2f).armorPen(63).tip(TIP_GOLD));
         add(g40.variant("frag", "M406 HE", 180, 76, 0.27f).explosive(FRAG, 2f).tip(OLIVE)
                 .look(grenade(GRENADE, OLIVE, TIP_YELLOW)));
         // 20 x #4 buck, 24 gr. Pattern: tuning guess.
@@ -506,7 +507,7 @@ public final class AmmoCatalogue {
         Cal g53 = cal("40x53", "40x53mm grenade", CalibreKind.GRENADE, 40f, 53f, 43.8f, 43.8f, 43.8f, 112f, 80f,
                 CaseMaterial.ALUMINIUM, 340f, 7.37f);
         CartridgeLook.Override g53Case = CartridgeLook.Override.NONE.withHead(DARK);
-        add(g53.variant("he", "M430 HEDP", 240, 241, 0.30f).explosive(STANDARD, 2f).armorPen(76).tip(TIP_GOLD)
+        add(g53.variant("he", "M430 HEDP", 240, 241, 0.30f).explosive(HEDP, 2f).armorPen(76).tip(TIP_GOLD)
                 .look(grenade(FUZED, OLIVE, TIP_GOLD)).cartridge(g53Case));
         add(g53.variant("frag", "M383 HE", 240, 241, 0.30f).explosive(FRAG, 2.5f).tip(TIP_STEEL)
                 .look(grenade(FUZED, OLIVE, COPPER)).cartridge(g53Case));

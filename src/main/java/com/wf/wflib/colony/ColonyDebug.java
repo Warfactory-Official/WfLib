@@ -2,9 +2,10 @@ package com.wf.wflib.colony;
 
 import com.wf.wflib.platform.world.Levels;
 import com.wf.wflib.colony.api.EntityGlyphid;
-import com.wf.wflib.colony.api.GlyphidCaste;
-import com.wf.wflib.colony.api.GlyphidCastes;
+import com.wf.wflib.colony.api.Colonies;
+import net.minecraft.resources.ResourceLocation;
 import com.wf.wflib.colony.glyphid.GlyphidTracker;
+import com.wf.wflib.colony.nest.NestPlan;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
@@ -48,7 +49,7 @@ public final class ColonyDebug {
         return registry.colonies().size();
     }
 
-    /** Read the evolution scalar, and what it has unlocked. */
+    /** Read the evolution scalar. */
     public static int evolution(CommandSourceStack source) {
         reportEvolution(source, ColonyData.get(source.getLevel()));
         return 1;
@@ -70,24 +71,11 @@ public final class ColonyDebug {
                 "evolution %.4f; industry %d; colonies grow and muster at x%.2f",
                 evolution, pressure, Evolution.strength(evolution))), false);
 
-        StringBuilder castes = new StringBuilder();
-        for (GlyphidCaste caste : GlyphidCastes.all()) {
-            if (!caste.unlockedAt(evolution)) {
-                continue;
-            }
-            castes.append(castes.isEmpty() ? "" : ", ")
-                    .append(caste.label())
-                    .append(String.format(Locale.ROOT, " %.0f%%", 100.0F * share(caste, evolution)));
+        Map<String, Integer> kinds = new TreeMap<>();
+        for (Colony colony : registry.colonies()) {
+            kinds.merge(colony.profile == null ? "-" : colony.profile.toString(), 1, Integer::sum);
         }
-        source.sendSuccess(() -> Component.literal("  fielding: " + castes), false);
-    }
-
-    private static float share(GlyphidCaste caste, float evolution) {
-        float total = 0.0F;
-        for (GlyphidCaste other : GlyphidCastes.all()) {
-            total += other.weightAt(evolution);
-        }
-        return total <= 0.0F ? 0.0F : caste.weightAt(evolution) / total;
+        source.sendSuccess(() -> Component.literal("  profiles: " + kinds), false);
     }
 
     public static int list(CommandSourceStack source) {
@@ -163,7 +151,7 @@ public final class ColonyDebug {
         ServerLevel level = source.getLevel();
         Vec3 pos = source.getPosition();
         ColonyData registry = ColonyData.get(level);
-        Colony colony = ColonyManager.found(level, registry, (int) pos.x, (int) pos.z);
+        Colony colony = ColonyManager.found(level, registry, (int) pos.x, (int) pos.z, null);
 
         if (colony == null) {
             source.sendSuccess(() -> Component.literal(
@@ -173,6 +161,59 @@ public final class ColonyDebug {
         }
         source.sendSuccess(() -> Component.literal("Founded " + colony), false);
         return 1;
+    }
+
+    /** {@code Colonies.found} at the caller's feet; {@code tier < 0} => the tier of this distance. */
+    public static int found(CommandSourceStack source, ResourceLocation profile, int tier) {
+        ServerLevel level = source.getLevel();
+        BlockPos pos = BlockPos.containing(source.getPosition());
+        int wanted = tier >= 0 ? tier : Math.max(0, Colony.tierAtDistance(Colony.distanceFromSpawn(level, pos.getX(), pos.getZ())));
+        try {
+            Colony colony = Colonies.found(level, pos, profile, wanted);
+            source.sendSuccess(() -> Component.literal("Founded " + colony), false);
+            return 1;
+        } catch (IllegalArgumentException e) {
+            source.sendFailure(Component.literal(e.getMessage()));
+            return 0;
+        }
+    }
+
+    /** The nearest colony's spawn profile, expected mix and standing garrison. */
+    public static int profile(CommandSourceStack source) {
+        ServerLevel level = source.getLevel();
+        Colony colony = ColonyData.get(level).nearest(source.getPosition().x, source.getPosition().z);
+        if (colony == null) {
+            source.sendSuccess(() -> Component.literal("No colonies."), false);
+            return 0;
+        }
+        ResourceLocation profile = Colonies.profile(level, colony);
+        source.sendSuccess(() -> Component.literal(String.format(Locale.ROOT, "colony T%d at (%d, %d): profile %s",
+                colony.tier, colony.x, colony.z, profile == null ? "none matches" : profile)), false);
+        StringBuilder mix = new StringBuilder();
+        Colonies.expectedMix(level, colony).entrySet().stream()
+                .sorted(Map.Entry.<ResourceLocation, Float>comparingByValue().reversed())
+                .forEach(e -> mix.append(String.format(Locale.ROOT, " %s %.0f%%", e.getKey().getPath(), 100 * e.getValue())));
+        source.sendSuccess(() -> Component.literal("  expected:" + mix), false);
+        StringBuilder standing = new StringBuilder();
+        new TreeMap<>(colony.garrisonCastes).forEach((caste, n) -> standing.append(' ').append(n).append(' ').append(caste.getPath()));
+        source.sendSuccess(() -> Component.literal("  garrison " + colony.garrison + "/" + colony.garrisonCap() + ":" + standing), false);
+        return 1;
+    }
+
+    public static int profile(CommandSourceStack source, ResourceLocation profile) {
+        ServerLevel level = source.getLevel();
+        Colony colony = ColonyData.get(level).nearest(source.getPosition().x, source.getPosition().z);
+        if (colony == null) {
+            source.sendSuccess(() -> Component.literal("No colonies."), false);
+            return 0;
+        }
+        try {
+            Colonies.setProfile(level, colony, profile);
+        } catch (IllegalArgumentException e) {
+            source.sendFailure(Component.literal(e.getMessage()));
+            return 0;
+        }
+        return profile(source);
     }
 
     /**
@@ -197,16 +238,21 @@ public final class ColonyDebug {
             }
         }
 
-        boolean already = colony.built;
-        GlyphidNest.Result result = already ? GlyphidNest.survey(level, colony) : GlyphidNest.place(level, colony);
-        colony.built = true;
-        registry.setDirty();
+        int reach = (NestPlan.MAX_RADIUS >> 4) + 2;
+        for (int x = -reach; x <= reach; x++) {
+            for (int z = -reach; z <= reach; z++) {
+                level.getChunk((colony.x >> 4) + x, (colony.z >> 4) + z);
+            }
+        }
+        GlyphidNest.Result result = GlyphidNest.build(level, colony);
+        if (result == null) {
+            source.sendSuccess(() -> Component.literal("Already built " + colony), false);
+            return 0;
+        }
 
         source.sendSuccess(() -> Component.literal(String.format(Locale.ROOT,
-                "%s %s: %d cells, %d blocks (%d written, %d owed to unloaded chunks, %d reinforced), %d chambers",
-                already ? "Already built" : "Built", colony, colony.buds + 1, result.blocks(),
-                result.written(), result.blocks() - result.written(), result.reinforced(),
-                result.chambers().size())), false);
+                "Built %s: %d blocks (%d reinforced), %d chambers",
+                colony, result.blocks(), result.reinforced(), result.chambers().size())), false);
         for (BlockPos chamber : result.chambers()) {
             source.sendSuccess(() -> Component.literal(String.format(Locale.ROOT,
                     "  chamber at %d %d %d", chamber.getX(), chamber.getY(), chamber.getZ())), false);
@@ -295,6 +341,7 @@ public final class ColonyDebug {
         Warband warband = new Warband(UUID.randomUUID(), origin.id, origin.x, origin.z,
                 (int) pos.x, (int) pos.z, count, origin.tier);
         warband.flying = flying;
+        warband.profile = Colonies.profile(level, origin);
         registry.add(warband);
         source.sendSuccess(() -> Component.literal("Dispatched " + warband), false);
         return count;
@@ -357,7 +404,7 @@ public final class ColonyDebug {
                     (int) Math.hypot(dx, dz), bearing(dx, dz), colony.x, colony.z, colony.tier,
                     colony.population, colony.populationCap(), colony.aggression,
                     ColonyConfig.strikeThreshold(),
-                    colony.built ? ", " + (colony.buds + 1) + " cells, " + colony.spawners + " chambers"
+                    colony.built ? ", " + (GlyphidNest.FIRST_ROOMS + colony.laidBuds) + " rooms, " + colony.spawners + " chambers"
                             : ", not built yet")), false);
         }
 
@@ -447,11 +494,11 @@ public final class ColonyDebug {
                 colony.spawners, colony.garrison, colony.garrisonCap())), false);
 
         source.sendSuccess(() -> Component.literal(String.format(Locale.ROOT,
-                "  cluster   %d of %d cells, %d blocks apart, reaching %d blocks out%s; crust %s",
-                colony.buds + 1, colony.budCap() + 1, NestCells.spacing(colony), colony.footprintRadius(),
-                colony.builtBuds() < colony.buds
-                        ? String.format(Locale.ROOT, " (%d not laid yet)", colony.buds - colony.builtBuds()) : "",
-                crustNote(registry.evolution(), colony.nestRadius()))), false);
+                "  rooms     %s, %d of %d, reaching %d blocks out%s; crust %s", colony.nestShape,
+                GlyphidNest.FIRST_ROOMS + colony.buds, GlyphidNest.FIRST_ROOMS + colony.budCap(), colony.footprintRadius(),
+                colony.laidBuds < colony.buds
+                        ? String.format(Locale.ROOT, " (%d not laid yet)", colony.buds - colony.laidBuds) : "",
+                crustNote(registry.evolution()))), false);
 
         source.sendSuccess(() -> Component.literal(String.format(Locale.ROOT,
                 "  expansion %s; %d population buds a cell here, %d founds an outpost %d blocks out (%.0f%% bud)",
@@ -475,19 +522,15 @@ public final class ColonyDebug {
     }
 
     /**
-     * What a mound laid right now would be made of, which is not what the mounds already standing are made of: the
-     * crust is baked in when each cell is laid and never revisited.
+     * What a nest laid right now would be made of; standing blocks keep what they were laid as.
      */
-    private static String crustNote(float evolution, int radius) {
-        int depth = GlyphidNest.crustDepth(evolution, radius);
-        if (depth < 0) {
+    private static String crustNote(float evolution) {
+        double share = GlyphidNest.crustShare(evolution);
+        if (share < 0) {
             return String.format(Locale.ROOT, "soft (reinforced flesh starts at evolution %.2f)",
                     ColonyConfig.reinforcedEvolution());
         }
-        if (depth > radius) {
-            return "reinforced throughout";
-        }
-        return String.format(Locale.ROOT, "reinforced %d blocks deep out of %d", depth, radius);
+        return String.format(Locale.ROOT, "mound and top %.0f %% reinforced", share * 100);
     }
 
     private static String strikeNote(Colony colony, double aggroPerSecond) {
@@ -595,9 +638,8 @@ public final class ColonyDebug {
         }
         if (grown == 0) {
             source.sendSuccess(() -> Component.literal(String.format(Locale.ROOT,
-                    "All %d cells already grown; a T%d colony gets %d. Raise colonies.budCapPerTier"
-                            + " or find a nest further out.",
-                    colony.budCap() + 1, colony.tier, colony.budCap() + 1)), false);
+                    "All %d rooms of a T%d nest are dug.",
+                    GlyphidNest.FIRST_ROOMS + colony.budCap(), colony.tier)), false);
             return 0;
         }
         ColonyManager.materialiseCells(level, colony);
@@ -605,16 +647,10 @@ public final class ColonyDebug {
 
         int added = grown;
         source.sendSuccess(() -> Component.literal(String.format(Locale.ROOT,
-                "Grew %d cell%s: %s", added, added == 1 ? "" : "s", colony)), false);
-        for (NestCells.Cell cell : NestCells.cells(colony, colony.buds - added + 1, colony.buds)) {
-            source.sendSuccess(() -> Component.literal(String.format(Locale.ROOT,
-                    "  cell %d at (%d, %d), %d blocks out",
-                    cell.index(), cell.x(), cell.z(),
-                    (int) Math.hypot(cell.x() - colony.x, cell.z() - colony.z))), false);
-        }
-        if (colony.builtBuds() < colony.buds) {
+                "Dug %d room%s: %s", added, added == 1 ? "" : "s", colony)), false);
+        if (colony.laidBuds < colony.buds) {
             source.sendSuccess(() -> Component.literal(
-                    "  (no blocks laid: the colony's own chunk is not loaded. They arrive when it is.)"),
+                    "  (no blocks laid: not every chunk of the nest is loaded. They arrive when they are.)"),
                     false);
         }
         return added;

@@ -162,11 +162,32 @@ class ArmorResolverTest {
         }
 
         @Test
-        void aLayerThatDoesNothingAgainstThisTypeTakesNoWearAtAll() {
+        void aSuitUnderAPlateIsHoledOnlyByWhatThePlateLetsThrough() {
             List<ArmorLayer> kit = List.of(ArmorLayer.pristine(hazmat()), ArmorLayer.pristine(steelPlate()));
             ArmorResult r = ArmorResolver.resolve(kit, ProtectionType.KINETIC, 30.0D);
-            assertEquals(0, wearOf(r, 0), "a gas suit is not consumed by being shot through");
             assertEquals(1075, wearOf(r, 1));
+            assertEquals(500, wearOf(r, 0), "only what got past the plate holes the suit");
+        }
+
+        @Test
+        void bulletsAndBladesHoleASealedSuit() {
+            List<ArmorLayer> suit = List.of(ArmorLayer.pristine(hazmat()));
+            assertEquals(1200, totalWear(ArmorResolver.resolve(suit, ProtectionType.KINETIC, 12.0D)));
+            assertEquals(1200, totalWear(ArmorResolver.resolve(suit, ProtectionType.SHARP, 12.0D)));
+            assertEquals(0, totalWear(ArmorResolver.resolve(suit, ProtectionType.IMPACT, 12.0D)));
+            assertEquals(0, totalWear(ArmorResolver.resolve(suit, ProtectionType.BLAST, 12.0D)));
+        }
+
+        @Test
+        void aStoppedRoundLeavesTheSuitUnderneathWhole() {
+            List<ArmorLayer> kit = List.of(ArmorLayer.pristine(hazmat()), ArmorLayer.pristine(steelPlate()));
+            assertEquals(0, wearOf(ArmorResolver.resolve(kit, ProtectionType.KINETIC, 15.0D), 0));
+        }
+
+        @Test
+        void unsealedClothIsNotWornByWhatPassesThrough() {
+            ArmorSpec cloth = ArmorSpec.builder("cloth", 1_500).build();
+            assertEquals(0, totalWear(ArmorResolver.resolve(List.of(ArmorLayer.pristine(cloth)), ProtectionType.KINETIC, 12.0D)));
         }
     }
 

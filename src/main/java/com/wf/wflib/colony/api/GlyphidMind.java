@@ -28,6 +28,19 @@ public final class GlyphidMind {
     /** The errand the last decision was for. Stands in for the goals' {@code start()}/{@code stop()}. */
     public int errand = GlyphidBrain.ERRAND_NONE;
 
+    /** Nest this glyphid is in or near, looked up again at {@link #nestCheckAt}. */
+    public @Nullable Colony nest;
+    public int nestCheckAt;
+    /** Crawling through a tunnel until this tick. */
+    public int crawlUntil;
+    public @Nullable Vec3 tunnelTo;
+    public int tunnelUntil;
+    /** Progress check in a tunnel. */
+    public Vec3 crawledFrom = Vec3.ZERO;
+    public int crawledAt;
+    /** Pinned in a corner beside free space: passes it without collision until this tick. */
+    public int squeezeUntil;
+
     /** Whether this glyphid has given up walking round an obstruction and is eating it. */
     public boolean chewing;
     public int chewX;

@@ -47,6 +47,7 @@ public final class ExplosionDebug {
                                 .then(Commands.argument("size", DoubleArgumentType.doubleArg(1.0, 30.0))
                                         .executes(ctx -> realBoom(ctx.getSource(),
                                                 (float) DoubleArgumentType.getDouble(ctx, "size")))))
+                        .then(Commands.literal("shaped").executes(ctx -> shaped(ctx.getSource())))
                         .then(Commands.literal("emp")
                                 .executes(ctx -> emp(ctx.getSource(), 48))
                                 .then(Commands.argument("radius", IntegerArgumentType.integer(1, 256))
@@ -123,6 +124,14 @@ public final class ExplosionDebug {
         }
         src.sendSuccess(() -> Component.literal("Blast effect (" + preset + ") at "
                 + BlockPos.containing(pos)), true);
+        return 1;
+    }
+
+    /** Along the source's facing. */
+    private static int shaped(CommandSourceStack src) {
+        Vec3 pos = src.getPosition();
+        ExplosionCreator.composeEffectShaped(src.getLevel(), pos.x, pos.y, pos.z,
+                Vec3.directionFromRotation(src.getRotation()));
         return 1;
     }
 

@@ -1,8 +1,10 @@
 package com.wf.wflib.colony;
 
 import com.wf.wflib.colony.api.EntityGlyphid;
-import com.wf.wflib.colony.api.GlyphidCaste;
 import com.wf.wflib.colony.api.GlyphidCastes;
+import com.wf.wflib.colony.api.SpawnProfile;
+import org.jetbrains.annotations.Nullable;
+import java.util.HashMap;
 import net.minecraft.resources.ResourceLocation;
 import com.wf.wflib.colony.api.capability.GlyphidOrder;
 import net.minecraft.util.RandomSource;
@@ -20,43 +22,35 @@ public final class GlyphidComposition {
     }
 
     /**
-     * {@code count} castes: each wanted tag filled first from unlocked castes carrying it (weighted as the roll), rest
-     * rolled; shuffled. A tag no unlocked caste carries is skipped.
+     * {@code count} castes of {@code profile}: each wanted tag filled first from its castes carrying it, rest drawn;
+     * caps hold, minimums are garrison only; shuffled. A tag the profile does not field is skipped.
      */
-    public static List<ResourceLocation> roster(RandomSource random, float evolution, int count,
-                                                Map<ResourceLocation, Integer> wants) {
+    public static List<ResourceLocation> roster(RandomSource random, @Nullable SpawnProfile profile, int tier,
+                                                float evolution, int count, Map<ResourceLocation, Integer> wants) {
         List<ResourceLocation> out = new ArrayList<>(count);
+        Map<ResourceLocation, Integer> held = new HashMap<>();
         for (Map.Entry<ResourceLocation, Integer> want : wants.entrySet()) {
-            for (int i = 0; i < want.getValue() && out.size() < count; i++) {
-                GlyphidCaste pick = carrying(random, evolution, want.getKey());
+            for (int i = 0; i < want.getValue() && out.size() < count && profile != null; i++) {
+                ResourceLocation pick = profile.pick(random, tier, evolution, c -> held.getOrDefault(c, 0),
+                        c -> GlyphidCastes.get(c).has(want.getKey()), false);
                 if (pick == null) {
                     break;
                 }
-                out.add(pick.id());
+                out.add(pick);
+                held.merge(pick, 1, Integer::sum);
             }
         }
         while (out.size() < count) {
-            out.add(GlyphidCastes.roll(random, evolution).id());
+            ResourceLocation pick = profile == null ? null
+                    : profile.pick(random, tier, evolution, c -> held.getOrDefault(c, 0), c -> true, false);
+            if (pick == null) {
+                pick = GlyphidCastes.FALLBACK;
+            }
+            out.add(pick);
+            held.merge(pick, 1, Integer::sum);
         }
         Collections.shuffle(out, new java.util.Random(random.nextLong()));
         return out;
-    }
-
-    private static GlyphidCaste carrying(RandomSource random, float evolution, ResourceLocation tag) {
-        float total = 0;
-        for (GlyphidCaste c : GlyphidCastes.all()) {
-            total += c.has(tag) ? c.weightAt(evolution) : 0;
-        }
-        if (total <= 0) {
-            return null;
-        }
-        float pick = random.nextFloat() * total;
-        for (GlyphidCaste c : GlyphidCastes.all()) {
-            if (c.has(tag) && c.weightAt(evolution) > 0 && (pick -= c.weightAt(evolution)) <= 0) {
-                return c;
-            }
-        }
-        return null;
     }
 
     /**

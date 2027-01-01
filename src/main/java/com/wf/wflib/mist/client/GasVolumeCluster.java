@@ -3,87 +3,74 @@ package com.wf.wflib.mist.client;
 import com.wf.gemrender.volume.Volume;
 import com.wf.gemrender.volume.VolumeStyle;
 import com.wf.wflib.fx.api.ParticleLight;
-import com.wf.wflib.mist.api.MistEntity;
+import com.wf.wflib.fx.api.WFFlywheelEffect;
 import dev.engine_room.flywheel.api.visual.EffectVisual;
 import dev.engine_room.flywheel.api.visualization.VisualizationContext;
 import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelAccessor;
-import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 
-import java.util.ArrayList;
-import java.util.List;
-import com.wf.wflib.fx.api.WFFlywheelEffect;
-
+/** One gas in one chunk section, as merged boxes. Drawn as a volume; the sprite paths read the same shape. */
 public class GasVolumeCluster implements WFFlywheelEffect {
-
-    private static final double MERGE_MARGIN = 1.0;
-
-    private static final double MAX_SPAN = 28.0;
-
-    /** Throttle: coalesces rebuilds across a same-tick cell burst instead of one rebuild per {@link #offer}. */
-    private static final int REBUILD_INTERVAL = 4;
 
     private static final int FADE_TICKS = 20;
 
     private final Level level;
-    private final Fluid fluid;
-    private final int tint;
-    private final VolumeStyle style;
+    final int rgb;
 
-    private final List<MistEntity> members = new ArrayList<>();
-
-    private volatile double[] boxes = new double[0];
-
+    private volatile double[] boxes;
     private AABB bounds;
+    private float density;
+    private VolumeStyle style;
 
     /** Null until visualised; set from the visual. Client thread. */
     private Volume volume;
 
     private boolean dirty = true;
-    private int sinceRebuild = REBUILD_INTERVAL;
     private int age;
     private int goneTicks = -1;
 
-    public GasVolumeCluster(MistEntity first) {
-        this.level = (Level) first.level();
-        this.fluid = first.getFluid();
-        this.bounds = first.getBoundingBox();
-        this.members.add(first);
-        publish();
-
-        this.tint = MistClientFX.tintFor(first);
-
-        AABB box = first.getBoundingBox();
-        int packed = ParticleLight.surface(first.level(),
-                (box.minX + box.maxX) * 0.5, (box.minY + box.maxY) * 0.5, (box.minZ + box.maxZ) * 0.5);
-        this.style = WFVolumeStyles.mist(tint, LightTexture.block(packed), LightTexture.sky(packed));
+    GasVolumeCluster(Level level, int rgb, double[] boxes, AABB bounds, float density) {
+        this.level = level;
+        this.rgb = rgb;
+        set(boxes, bounds, density);
     }
 
-    /** @return taken; caller must then offer the cell to no other cluster. */
-    public boolean offer(MistEntity cell) {
-        if (goneTicks >= 0 || cell.getFluid() != fluid || cell.level() != level
-                || MistClientFX.tintFor(cell) != tint) {
-            return false;
-        }
+    /** @param boxes flat {@code [minX, minY, minZ, maxX, maxY, maxZ]} */
+    void set(double[] boxes, AABB bounds, float density) {
+        this.boxes = boxes;
+        this.bounds = bounds;
+        this.density = density;
+        this.dirty = true;
+    }
 
-        AABB box = cell.getBoundingBox();
-        if (!bounds.inflate(MERGE_MARGIN).intersects(box)) {
-            return false;
+    void release() {
+        if (goneTicks < 0) {
+            goneTicks = 0;
         }
+    }
 
-        AABB merged = bounds.minmax(box);
-        if (merged.getXsize() > MAX_SPAN || merged.getYsize() > MAX_SPAN || merged.getZsize() > MAX_SPAN) {
-            return false;
+    boolean gone() {
+        return goneTicks >= 0;
+    }
+
+    boolean contains(Vec3 at) {
+        double[] flat = boxes;
+        for (int i = 0; i < flat.length; i += 6) {
+            if (at.x >= flat[i] && at.y >= flat[i + 1] && at.z >= flat[i + 2]
+                    && at.x < flat[i + 3] && at.y < flat[i + 4] && at.z < flat[i + 5]) {
+                return true;
+            }
         }
+        return false;
+    }
 
-        members.add(cell);
-        bounds = merged;
-        publish();
-        dirty = true;
-        return true;
+    int packedLight() {
+        Vec3 center = bounds.getCenter();
+        return ParticleLight.surface(level, center.x, center.y, center.z);
     }
 
     public AABB bounds() {
@@ -100,28 +87,31 @@ public class GasVolumeCluster implements WFFlywheelEffect {
     }
 
     public VolumeStyle style() {
+        if (style == null) {
+            int packed = packedLight();
+            style = WFVolumeStyles.mist(rgb, LightTexture.block(packed), LightTexture.sky(packed));
+        }
         return style;
     }
 
-    /** Flat {@code [minX, minY, minZ, maxX, maxY, maxZ]} per member; volatile snapshot, safe off the tick thread. */
+    /** Volatile snapshot, safe off the tick thread. */
     public double[] boxes() {
         return boxes;
     }
 
     public boolean shouldRebuild() {
-        return dirty && sinceRebuild >= REBUILD_INTERVAL;
+        return dirty;
     }
 
     public void rebuilt() {
         dirty = false;
-        sinceRebuild = 0;
     }
 
     public float fade() {
-        if (goneTicks >= 0) {
-            return Math.max(0F, 1F - goneTicks / (float) FADE_TICKS);
-        }
-        return Math.min(1F, age / (float) FADE_TICKS);
+        float in = goneTicks >= 0
+                ? Math.max(0F, 1F - goneTicks / (float) FADE_TICKS)
+                : Math.min(1F, age / (float) FADE_TICKS);
+        return in * density;
     }
 
     @Override
@@ -137,44 +127,9 @@ public class GasVolumeCluster implements WFFlywheelEffect {
     @Override
     public void tickEffect() {
         age++;
-        sinceRebuild++;
-
         if (goneTicks >= 0) {
             goneTicks++;
-            return;
         }
-
-        boolean removed = members.removeIf(cell -> cell.isRemoved() || !cell.isAlive());
-
-        if (members.isEmpty()) {
-            goneTicks = 0;
-            return;
-        }
-
-        if (removed) {
-            AABB shrunk = members.get(0).getBoundingBox();
-            for (int i = 1; i < members.size(); i++) {
-                shrunk = shrunk.minmax(members.get(i).getBoundingBox());
-            }
-            bounds = shrunk;
-            publish();
-            dirty = true;
-        }
-    }
-
-    private void publish() {
-        double[] flat = new double[members.size() * 6];
-        for (int i = 0; i < members.size(); i++) {
-            AABB box = members.get(i).getBoundingBox();
-            int at = i * 6;
-            flat[at] = box.minX;
-            flat[at + 1] = box.minY;
-            flat[at + 2] = box.minZ;
-            flat[at + 3] = box.maxX;
-            flat[at + 4] = box.maxY;
-            flat[at + 5] = box.maxZ;
-        }
-        boxes = flat;
     }
 
     @Override

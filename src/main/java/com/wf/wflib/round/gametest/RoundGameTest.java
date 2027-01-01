@@ -1,5 +1,7 @@
 package com.wf.wflib.round.gametest;
 
+import com.wf.wflib.core.api.HitRouter;
+
 import com.wf.wflib.ammo.api.Ammo;
 import com.wf.wflib.ammo.api.AmmoItems;
 import com.wf.wflib.ammo.api.AmmoVariant;
@@ -222,35 +224,37 @@ public class RoundGameTest {
     /** A direct hit hurts through a damage source carrying the round's strike (threat, travel). */
     @GameTest(templateNamespace = WFLib.MODID, template = TEMPLATE, timeoutTicks = 100)
     public static void aDirectHitCarriesItsStrike(GameTestHelper helper) {
-        ServerLevel level = helper.getLevel();
-        // Husk: no sunburn. Pinned: a fall drops it under the round's line. Above the barrier lid.
-        Husk husk = new Husk(EntityType.HUSK, level);
-        husk.setPersistenceRequired();
-        Vec3 at = centre(helper, 8.0);
-        husk.moveTo(at.x, at.y, at.z);
-        husk.setNoAi(true);
-        husk.setNoGravity(true);
-        level.addFreshEntity(husk);
-        float before = husk.getHealth();
-        STRIKES.clear();
-        // Straight down: a lateral lane leaves the arena's chunk, and a bullet is lost over unloaded ground.
-        long key = Rounds.launch(level, KineticPresets.get(BULLET), at.add(0.0, 6.0, 0.0),
-                new Vec3(0.0, -4.0, 0.0), null, null);
-        StringBuilder trace = new StringBuilder();
-        for (int i = 0; i < 6 && STRIKES.isEmpty(); i++) {
-            trace.append(Rounds.position(level, key)).append(' ');
-            Rounds.step(level, key);
-        }
-        float after = husk.getHealth();
-        Rounds.destroy(level, key);
-        husk.discard();
-        StrikeContext strike = STRIKES.isEmpty() ? null : STRIKES.get(0);
-        if (after >= before || strike == null || Math.abs(strike.threat().penetrationMm()
-                - 20.0 * strike.velocity().lengthSqr() / 16.0) > 1.0e-4 || strike.velocity().y >= 0.0) {
-            helper.fail("hit: health " + before + " -> " + after + ", strike " + strike + ", round " + trace);
-            return;
-        }
-        helper.succeed();
+        HitRouter.inline(() -> {
+            ServerLevel level = helper.getLevel();
+            // Husk: no sunburn. Pinned: a fall drops it under the round's line. Above the barrier lid.
+            Husk husk = new Husk(EntityType.HUSK, level);
+            husk.setPersistenceRequired();
+            Vec3 at = centre(helper, 8.0);
+            husk.moveTo(at.x, at.y, at.z);
+            husk.setNoAi(true);
+            husk.setNoGravity(true);
+            level.addFreshEntity(husk);
+            float before = husk.getHealth();
+            STRIKES.clear();
+            // Straight down: a lateral lane leaves the arena's chunk, and a bullet is lost over unloaded ground.
+            long key = Rounds.launch(level, KineticPresets.get(BULLET), at.add(0.0, 6.0, 0.0),
+                    new Vec3(0.0, -4.0, 0.0), null, null);
+            StringBuilder trace = new StringBuilder();
+            for (int i = 0; i < 6 && STRIKES.isEmpty(); i++) {
+                trace.append(Rounds.position(level, key)).append(' ');
+                Rounds.step(level, key);
+            }
+            float after = husk.getHealth();
+            Rounds.destroy(level, key);
+            husk.discard();
+            StrikeContext strike = STRIKES.isEmpty() ? null : STRIKES.get(0);
+            if (after >= before || strike == null || Math.abs(strike.threat().penetrationMm()
+                    - 20.0 * strike.velocity().lengthSqr() / 16.0) > 1.0e-4 || strike.velocity().y >= 0.0) {
+                helper.fail("hit: health " + before + " -> " + after + ", strike " + strike + ", round " + trace);
+                return;
+            }
+            helper.succeed();
+        });
     }
 
     /** Same round, sideways inside the arena footprint: at eye height loses twice what at the waist does. */
@@ -272,28 +276,30 @@ public class RoundGameTest {
     }
 
     private static void headshotRatio(GameTestHelper helper, float want) {
-        ServerLevel level = helper.getLevel();
-        Husk head = pinnedHusk(level, centre(helper, 8.0));
-        Husk body = pinnedHusk(level, centre(helper, 14.0));
-        KineticPreset round = KineticPresets.get(HEADSHOT_ROUND);
-        Vec3 left = new Vec3(-0.5, 0.0, 0.0);
-        long eye = Rounds.launch(level, round, head.position().add(1.4, head.getEyeHeight(), 0.0), left, null, null);
-        long waist = Rounds.launch(level, round, body.position().add(1.4, 0.8, 0.0), left, null, null);
-        for (int i = 0; i < 6; i++) {
-            Rounds.step(level, eye);
-            Rounds.step(level, waist);
-        }
-        Rounds.destroy(level, eye);
-        Rounds.destroy(level, waist);
-        float headLoss = head.getMaxHealth() - head.getHealth();
-        float bodyLoss = body.getMaxHealth() - body.getHealth();
-        head.discard();
-        body.discard();
-        if (!(bodyLoss > 0.0f) || Math.abs(headLoss / bodyLoss - want) > 0.05f) {
-            helper.fail("head lost " + headLoss + ", body lost " + bodyLoss);
-            return;
-        }
-        helper.succeed();
+        HitRouter.inline(() -> {
+            ServerLevel level = helper.getLevel();
+            Husk head = pinnedHusk(level, centre(helper, 8.0));
+            Husk body = pinnedHusk(level, centre(helper, 14.0));
+            KineticPreset round = KineticPresets.get(HEADSHOT_ROUND);
+            Vec3 left = new Vec3(-0.5, 0.0, 0.0);
+            long eye = Rounds.launch(level, round, head.position().add(1.4, head.getEyeHeight(), 0.0), left, null, null);
+            long waist = Rounds.launch(level, round, body.position().add(1.4, 0.8, 0.0), left, null, null);
+            for (int i = 0; i < 6; i++) {
+                Rounds.step(level, eye);
+                Rounds.step(level, waist);
+            }
+            Rounds.destroy(level, eye);
+            Rounds.destroy(level, waist);
+            float headLoss = head.getMaxHealth() - head.getHealth();
+            float bodyLoss = body.getMaxHealth() - body.getHealth();
+            head.discard();
+            body.discard();
+            if (!(bodyLoss > 0.0f) || Math.abs(headLoss / bodyLoss - want) > 0.05f) {
+                helper.fail("head lost " + headLoss + ", body lost " + bodyLoss);
+                return;
+            }
+            helper.succeed();
+        });
     }
 
     private static Husk pinnedHusk(ServerLevel level, Vec3 at) {

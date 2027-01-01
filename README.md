@@ -188,4 +188,6 @@ load and selectable in the missile emitter GUI.
 - Authors: **MrNorwood**, **IGoByLotsOfNames**.
 - The AEF (originally VNT (bobcat why you choose such dumb names for stuff)), particle effects: **HBMBobcat**
 - Missile models (placeholders): **HBMBobcat**
+- Gas simulation and data API (`gas/`): [Volatile API](https://github.com/Snissac/volatile) by **Snissac**, MIT
+  ([notice](src/main/resources/META-INF/LICENSE-volatile.txt)), ported to NeoForge 1.21.1.
 - Licensed under **GPL-3.0**.

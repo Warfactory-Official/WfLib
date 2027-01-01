@@ -45,6 +45,7 @@ final class DeckHull extends Marker implements DeckBody {
             {-2, 0.4f, 4, 1.5f, 0.2f, 1.5f, 12, 1}};
 
     final DeckSnapshot snapshot = new DeckSnapshot();
+    final List<PhysicsBody> coupled = new ArrayList<>();
     private final List<Entity> riders = new ArrayList<>();
     private final Quaternionf rotation = new Quaternionf();
     private final OBB obb;
@@ -135,7 +136,7 @@ final class DeckHull extends Marker implements DeckBody {
     @Override public CompoundBody compound() { throw new UnsupportedOperationException(); }
     @Override public DeckView deck() { throw new UnsupportedOperationException(); }
     @Override public void neighbours(AABB bounds, List<PhysicsBody> out) { }
-    @Override public List<? extends PhysicsBody> coupledBehind() { return List.of(); }
+    @Override public List<? extends PhysicsBody> coupledBehind() { return coupled; }
     @Override public boolean wakeForStep() { return false; }
     @Override public boolean collidesWith(PhysicsBody other) { return false; }
     @Override public void providerBoxes(AABB bounds, List<CollisionProvider.Session> sessions, IntArrayList base,

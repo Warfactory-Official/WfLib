@@ -31,7 +31,7 @@ import java.util.Locale;
 /** Terrain a swarm has to solve, built on demand. */
 public final class GlyphidArena {
 
-    /** Clear of the field's CLIMB_UP, so a roof is a roof rather than a route. */
+    /** Clear of the field's CLIMB_UP. */
     private static final int UNCLIMBABLE = 10;
 
     private static final int MAZE_CELLS = 11;
@@ -295,7 +295,6 @@ public final class GlyphidArena {
         for (int side = -1; side <= 1; side += 2) {
             int z = oz + side * (TERRAIN_HALF_WIDTH + 1);
             fill(level, x0, oy, z, x1, oy + UNCLIMBABLE - 1, z, fence);
-            // The lip. Ten blocks of wall is a ramp to a climber; two blocks of overhang is not.
             fill(level, x0, oy + UNCLIMBABLE, z - side * 2, x1, oy + UNCLIMBABLE, z, fence);
         }
 
@@ -354,11 +353,7 @@ public final class GlyphidArena {
                 new AABB(ox - 7, deck - 1, oz - 7, ox + 8, deck + 4, oz + 8), false,
                 new AABB(ox - 8, oy - 1, oz - 8, ox + 9, deck + 2, oz + 9),
                 List.of(), ground,
-                chewable
-                        ? "expect: the lip stops the climb, and the swarm gets up anyway by eating into the "
-                        + "shaft: a stone lip buys time, not safety."
-                        : "expect: the lip holds. Glyphids stack up under the overhang and none reaches the "
-                        + "top, which is what makes the material worth the cost.");
+                "expect: the swarm walks up the shaft, out under the lip and over it" + (chewable ? "; some eat into the shaft." : "."));
     }
 
     /** Whether a grunt's jaws open this: its dig ceiling is 10, and negative hardness is nobody's. */

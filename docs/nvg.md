@@ -19,6 +19,18 @@ Image-intensifier goggles (`com.wf.wflib.nvg`). Pack runs True Darkness Biomes =
 - Hand: `NvgHand` (wflib arms, left hand to `NvgHand.BROW`); a viewmodel animating it itself registers `NvgHand.claim` (MineAssault: gun held).
 - MineAssault: night vision down => PiP sight refuses ADS unless `sight.nvgCompatible`.
 
+## Power
+
+| | |
+|---|---|
+| battery | `wflib:nvg_battery` on the goggle stack (mounted: inside the helmet's component; built-in: helmet stack) |
+| accepts | `ArmorBattery` (tag `wflib:armor_battery`), 1 |
+| swap | right-click goggle / mounted / built-in helmet: cursor battery = swap, empty cursor = take out (helmet with inserts: inserts pop first) |
+| draw | per second while down, exo `energyUnit`: 8, `nvg_gpnvg18` 16, illuminator x1.5 (`NvgItem`) |
+| debit | `PREPAY_SECONDS` 5 chunks; battery changed => prepaid dropped |
+| synced | `wflib:nvg_powered`; absent => black tubes, no `IrTarget`, no illuminator; flip still works |
+| `energyEnabled` false | always powered, no draw |
+
 ## View
 
 `NvgView` at `RenderGuiEvent.Pre` (after the hand, before the GUI), first person only:

@@ -1,0 +1,14 @@
+{
+  "weight": 15,
+  "nest": "crystal",
+  "when": {"min_tier": 2},
+  "castes": {
+    "wflib:grunt": {"weight": 45},
+    "wflib:scout": {"weight": 5},
+    "wflib:blaster": {"weight": 6, "per_tier": 4, "per_evolution": 10},
+    "wflib:bombardier": {"weight": 14},
+    "wflib:digger": {"weight": 8, "per_evolution": 8},
+    "wflib:behemoth": {"weight": -5, "per_tier": 3, "per_evolution": 8, "min": 1, "max": 1},
+    "wflib:nuclear": {"weight": -4, "per_tier": 1, "per_evolution": 4, "max": 1}
+  }
+}

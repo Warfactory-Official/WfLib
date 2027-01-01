@@ -116,9 +116,13 @@ public class GlyphidVisual extends AbstractEntityVisual<EntityGlyphid> implement
         float z = (float) (Mth.lerp(partialTick, entity.zOld, entity.getZ()) - origin.getZ());
         float yaw = Mth.rotLerp(partialTick, entity.yBodyRotO, entity.yBodyRot);
 
-        Matrix4f matrix = root.translation(x, y, z);
+        Vec3 feet = entity.stance().offset(partialTick);
+        Matrix4f matrix = root.translation(x + (float) feet.x, y + (float) feet.y, z + (float) feet.z);
 
-        if (roll != 0 || pitch != 0 || rollO != 0 || pitchO != 0) {
+        boolean clinging = entity.stance().tilted();
+        if (clinging) {
+            matrix.rotate(entity.stance().rotation(partialTick, lean)).rotateY((float) Math.PI);
+        } else if (roll != 0 || pitch != 0 || rollO != 0 || pitchO != 0) {
             float roll = Mth.lerp(partialTick, this.rollO, this.roll), pitch = Mth.lerp(partialTick, pitchO, this.pitch);
             float heading = (float) ((entity.getYRot() + 90.0f) * (Math.PI / 180.0));
             double tiltX = roll * Math.cos(heading) + pitch * Math.sin(heading);
@@ -126,7 +130,9 @@ public class GlyphidVisual extends AbstractEntityVisual<EntityGlyphid> implement
             matrix.rotate(FlightAttitude.leanRotation(tiltX, tiltZ, lean));
         }
 
-        matrix.rotateY((float) Math.toRadians(180.0f - yaw));
+        if (!clinging) {
+            matrix.rotateY((float) Math.toRadians(180.0f - yaw));
+        }
 
         if (entity.deathTime > 0) {
             float fall = Math.min(Mth.sqrt((entity.deathTime + partialTick - 1.0f) / 20.0f * 1.6f), 1.0f);

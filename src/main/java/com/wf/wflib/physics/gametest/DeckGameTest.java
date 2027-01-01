@@ -104,6 +104,27 @@ public class DeckGameTest {
                 .thenSucceed();
     }
 
+    @GameTest(templateNamespace = WFLib.MODID, template = "empty")
+    public static void coupledBodiesDoNotRideEachOther(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        DeckHull trailer = new DeckHull(level, new Vector3f(5, 1, 8));
+        DeckHull tractor = new DeckHull(level, new Vector3f(1, 0.5f, 1.5f));
+        trailer.pose(ORIGIN.getX(), ORIGIN.getY() + 20, ORIGIN.getZ() + 64, 0, 0, 0);
+        tractor.pose(ORIGIN.getX(), ORIGIN.getY() + 20, ORIGIN.getZ() + 64, 0, 0, 0);
+        CarrierDecks.setRegistered(trailer, true);
+        try {
+            helper.assertTrue(CarrierDecks.overlapping(tractor, tractor.getBoundingBox()).contains(trailer), "loose body finds no deck");
+            tractor.coupled.add(trailer);
+            helper.assertTrue(CarrierDecks.overlapping(tractor, tractor.getBoundingBox()).isEmpty(), "tractor rides its trailer");
+            tractor.coupled.clear();
+            trailer.coupled.add(tractor);
+            helper.assertTrue(CarrierDecks.overlapping(tractor, tractor.getBoundingBox()).isEmpty(), "towed body rides its tractor");
+        } finally {
+            CarrierDecks.unregister(trailer);
+        }
+        helper.succeed();
+    }
+
     private static void pose(DeckHull hull, int t) {
         hull.pose(ORIGIN.getX() + 0.5 + 0.35 * t, ORIGIN.getY() + 0.02 * Math.sin(0.2 * t), ORIGIN.getZ() + 0.5 + 0.15 * t,
                 0.9f * t, (float) (2 * Math.sin(0.1 * t)), (float) (1.5 * Math.sin(0.13 * t)));

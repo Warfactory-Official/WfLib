@@ -1,0 +1,13 @@
+{
+  "weight": 6,
+  "nest": "crystal",
+  "when": {"min_tier": 4},
+  "castes": {
+    "wflib:grunt": {"weight": 60},
+    "wflib:brawler": {"weight": 15},
+    "wflib:blaster": {"weight": 10},
+    "wflib:behemoth": {"weight": 3, "max": 2},
+    "wflib:nuclear": {"weight": 1, "per_evolution": 2, "max": 2},
+    "wflib:brenda": {"weight": 1, "min": 1, "max": 1}
+  }
+}

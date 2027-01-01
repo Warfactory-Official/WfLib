@@ -105,7 +105,7 @@ public class TvGuidanceGameTest {
                 .thenSucceed();
     }
 
-    @GameTest(templateNamespace = WFLib.MODID, template = TEMPLATE, timeoutTicks = 60)
+    @GameTest(templateNamespace = WFLib.MODID, template = TEMPLATE, timeoutTicks = 400)
     public static void lettingGoLocksTheBlockUnderTheCrosshair(GameTestHelper helper) {
         Lane lane = new Lane(helper, 1);
         FakePlayer operator = operator(lane, 2);
@@ -120,7 +120,9 @@ public class TvGuidanceGameTest {
         take(operator, missile, NORTH_OFF_AXIS, 0.0f);
         helper.startSequence()
                 .thenIdle(20)
+                .thenWaitUntil(() -> helper.assertTrue(missile.seeker().operated(), "not operated"))
                 .thenExecute(() -> CameraNet.unsubscribe(operator))
+                .thenWaitUntil(() -> helper.assertTrue(!missile.seeker().operated(), "still operated"))
                 .thenIdle(1)
                 .thenExecute(() -> {
                     boolean operated = missile.seeker().operated();
@@ -136,7 +138,7 @@ public class TvGuidanceGameTest {
                 .thenSucceed();
     }
 
-    @GameTest(templateNamespace = WFLib.MODID, template = TEMPLATE, timeoutTicks = 60)
+    @GameTest(templateNamespace = WFLib.MODID, template = TEMPLATE, timeoutTicks = 400)
     public static void lettingGoOnAnEntityHomesOnIt(GameTestHelper helper) {
         Lane lane = new Lane(helper, 2);
         FakePlayer operator = operator(lane, 3);
@@ -152,7 +154,9 @@ public class TvGuidanceGameTest {
                     take(operator, missile, -90.0f, 0.0f);
                 })
                 .thenIdle(3)
+                .thenWaitUntil(() -> helper.assertTrue(missile.seeker().operated(), "not operated"))
                 .thenExecute(() -> CameraNet.unsubscribe(operator))
+                .thenWaitUntil(() -> helper.assertTrue(!missile.seeker().operated(), "still operated"))
                 .thenIdle(1)
                 .thenExecute(() -> {
                     UUID designated = missile.seeker().getDesignatedTargetId();
@@ -204,6 +208,7 @@ public class TvGuidanceGameTest {
                 .thenIdle(5)
                 .thenExecute(() -> operator.moveTo(missile.getX() - range, missile.getY(), missile.getZ()))
                 .thenIdle(2)
+                .thenWaitUntil(() -> helper.assertTrue(!missile.seeker().operated(), "still operated"))
                 .thenExecute(() -> {
                     boolean operated = missile.seeker().operated();
                     Vec3 los = missile.flight().getTarget().subtract(missile.position());

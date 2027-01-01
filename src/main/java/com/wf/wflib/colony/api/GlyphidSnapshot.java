@@ -12,6 +12,7 @@ import org.jetbrains.annotations.Nullable;
  * @param charge bench switch, snapshotted so the brain has no static dependencies at all
  * @param flowStep the next column the shared flow field says to walk into, or null where there is no
  *      field, it has not flooded this far, or nothing is marching
+ * @param nestStep where to walk next inside a nest or into one, or null; outranks {@code flowStep}
  */
 public record GlyphidSnapshot(
         int id,
@@ -33,7 +34,8 @@ public record GlyphidSnapshot(
         boolean targetInReach,
         boolean charge,
         boolean stagger,
-        @Nullable Vec3 flowStep) {
+        @Nullable Vec3 flowStep,
+        @Nullable Vec3 nestStep) {
 
     public boolean hasTarget() {
         return targetPosition != null;

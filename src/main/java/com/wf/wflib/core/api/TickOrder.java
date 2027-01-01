@@ -23,6 +23,9 @@ public final class TickOrder {
     public static final int KNOCKDOWN = 1975;
     public static final int RAGDOLL = 1970;
     public static final int SIM_EARLY = 1000;
+    /** Ignition from burning entities, then the gas step: after every mover, before anything reads exposure. */
+    public static final int GAS_IGNITION = 960;
+    public static final int GAS = 950;
     public static final int DRONE = 900;
     /** After the drones have moved, so a zone is judged on where everyone actually is this tick. */
     public static final int EXCHANGE = 800;
@@ -39,6 +42,8 @@ public final class TickOrder {
     public static final int COLONY_BRIDGES = 260;
     /** Last of the colony steps, so a field built this tick is flooded from terrain the diggers already changed. */
     public static final int COLONY_FLOW = 250;
+    /** After every step that may move or drop a player. */
+    public static final int COLONY_EGGS = 240;
     public static final int RECON = 200;
     /** After {@link #RECON}, before {@link #RECON_MAP}. */
     public static final int ORBITAL = 190;

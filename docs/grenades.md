@@ -13,6 +13,7 @@ Thrown body, warheads, client effects (`grenade/`). Item side (defs, hand state 
 | warhead | |
 |---|---|
 | `wflib:frag_grenade` | fragment rays (`FragRays`) + small no-block blast |
+| `wflib:hedp` | `standard` + fragment rays |
 | `wflib:flashbang` | per-player flash / deafness by distance, view angle, LOS; mobs in LOS dazed |
 | `wflib:smoke/<dye>` x16 | growing harmless `wflib:smoke` cloud tinted by dye; blocks seekers + mob sight |
 | `wflib:thermite` | reaction: thermite fire, body burns, `ThermalAttackEvent`; no blast; melts metal blocks ([fire](fire.md)) |

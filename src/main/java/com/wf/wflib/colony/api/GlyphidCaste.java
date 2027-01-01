@@ -24,28 +24,23 @@ import com.wf.wflib.platform.ids.Ids;
  * {"body_plan": "wflib:standard", "health": 35, "speed": 1, "damage": 10, "power": 3,
  *  "armor": {"plate_unit": 2, "resistance": .15, "plate_break": .25},
  *  "size": {"scale": 1.25, "width": 2, "height": 1.125},
- *  "skin": "wflib:textures/entity/glyphid_brawler.png",
- *  "spawn": {"evolution": .25, "weight": 4, "ramp": true},
+ *  "skin": "wflib:textures/entity/glyphid_brawler.png", "egg": "C05048",
  *  "senses": {"range": 16, "extended": true, "ignore_creative": false, "prey": true, "orders": true},
  *  "swing_ticks": 15, "fire_immune": false, "tags": [],
  *  "capabilities": {"wflib:dig": {"strength": 2, "ceiling": 25}, "wflib:leap": {..}}}
  * }</pre>
- * {@code plate_break} k: plate off chance per hit {@code (k x raw damage to the part)^2 %}. {@code ramp}: weight grows
- * from 25 % at {@code evolution} to full at 1. {@code senses}: target search radius ({@code extended} => config's map-wide
+ * {@code plate_break} k: plate off chance per hit {@code (k x raw damage to the part)^2 %}. {@code senses}: target search radius ({@code extended} => config's map-wide
  * radius), creative players ignored, hunts animals, takes its squad's player. {@code tags}: on top of the capabilities'.
+ * {@code egg}: shell colour.
  *
  * @param index position in the loaded table (sorted by id): sim tier wire id
  */
 public record GlyphidCaste(ResourceLocation id, GlyphidStats.StatBundle stats, GlyphidBodyPlan plan, double plateBreak,
-                           double scale, float width, float height, ResourceLocation skin, float minEvolution,
-                           float weight, boolean ramp, Senses senses, int swingTicks, boolean fireImmune,
+                           double scale, float width, float height, ResourceLocation skin, int eggColor, Senses senses, int swingTicks, boolean fireImmune,
                            List<CapabilitySlot<?, ?>> capabilities, Set<ResourceLocation> tags, int index) {
 
     public record Senses(double range, boolean extended, boolean ignoreCreative, boolean prey, boolean orders) {
     }
-
-    /** Share of its full weight a caste carries the instant it unlocks. */
-    private static final float UNLOCK_SHARE = 0.25F;
 
     static GlyphidCaste parse(ResourceLocation id, JsonObject o, Map<ResourceLocation, GlyphidBodyPlan> plans, int index) {
         ResourceLocation planId = Ids.parse(GsonHelper.getAsString(o, "body_plan"));
@@ -55,7 +50,6 @@ public record GlyphidCaste(ResourceLocation id, GlyphidStats.StatBundle stats, G
         }
         JsonObject armor = GsonHelper.getAsJsonObject(o, "armor");
         JsonObject size = GsonHelper.getAsJsonObject(o, "size");
-        JsonObject spawn = GsonHelper.getAsJsonObject(o, "spawn");
         JsonObject senses = GsonHelper.getAsJsonObject(o, "senses");
         GlyphidStats.StatBundle stats = new GlyphidStats.StatBundle(positive(o, "health"), positive(o, "speed"),
                 GsonHelper.getAsDouble(o, "damage"), GsonHelper.getAsFloat(armor, "plate_unit"),
@@ -91,8 +85,7 @@ public record GlyphidCaste(ResourceLocation id, GlyphidStats.StatBundle stats, G
         }
         return new GlyphidCaste(id, stats, plan, GsonHelper.getAsDouble(armor, "plate_break"),
                 positive(size, "scale"), (float) positive(size, "width"), (float) positive(size, "height"),
-                Ids.parse(GsonHelper.getAsString(o, "skin")), GsonHelper.getAsFloat(spawn, "evolution"),
-                GsonHelper.getAsFloat(spawn, "weight"), GsonHelper.getAsBoolean(spawn, "ramp"),
+                Ids.parse(GsonHelper.getAsString(o, "skin")), Integer.parseInt(GsonHelper.getAsString(o, "egg"), 16),
                 new Senses(positive(senses, "range"), GsonHelper.getAsBoolean(senses, "extended"),
                         GsonHelper.getAsBoolean(senses, "ignore_creative"), GsonHelper.getAsBoolean(senses, "prey"),
                         GsonHelper.getAsBoolean(senses, "orders")),
@@ -133,23 +126,6 @@ public record GlyphidCaste(ResourceLocation id, GlyphidStats.StatBundle stats, G
     /** Sim records cannot carry solitary orders or a death sequence. */
     public boolean simmable() {
         return !solitary() && capabilities.stream().noneMatch(CapabilitySlot::ownsDeath);
-    }
-
-    public boolean unlockedAt(float evolution) {
-        return evolution >= minEvolution;
-    }
-
-    /** How often this caste turns up in a warband at {@code evolution}, unnormalised. */
-    public float weightAt(float evolution) {
-        if (evolution < minEvolution) {
-            return 0.0F;
-        }
-        if (!ramp) {
-            return weight;
-        }
-        float span = Math.max(1.0E-4F, 1.0F - minEvolution);
-        float grown = Math.min(1.0F, (evolution - minEvolution) / span);
-        return weight * (UNLOCK_SHARE + (1.0F - UNLOCK_SHARE) * grown);
     }
 
     /** Chat / log name. */

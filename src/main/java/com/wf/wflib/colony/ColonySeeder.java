@@ -35,12 +35,9 @@ public final class ColonySeeder {
     private static void candidate(ServerLevel level, ColonyData registry, ChunkAccess chunk,
                                   int cx, int cz, int spacing) {
         long cell = key(cx, cz);
-        long hash = mix(level.getSeed() ^ key(cx, cz));
-
-        int margin = (int) (spacing * MARGIN);
-        int span = Math.max(1, spacing - 2 * margin);
-        int x = cx * spacing + margin + (int) Math.floorMod(mix(hash + 1) >>> 16, span);
-        int z = cz * spacing + margin + (int) Math.floorMod(mix(hash + 2) >>> 16, span);
+        long at = site(level.getSeed(), cx, cz, spacing);
+        int x = (int) (at >> 32);
+        int z = (int) at;
         if ((x >> 4) != chunk.getPos().x || (z >> 4) != chunk.getPos().z) {
             return;
         }
@@ -48,18 +45,32 @@ public final class ColonySeeder {
         if (!registry.consumeCell(cell)) {
             return;
         }
-        if (unit(hash) >= ColonyConfig.naturalChance()) {
+        if (!occupied(level.getSeed(), cx, cz, ColonyConfig.naturalChance())) {
             return;
         }
         if (!standable(chunk, x, z)) {
             return;
         }
 
-        Colony colony = ColonyManager.found(level, registry, x, z);
+        Colony colony = ColonyManager.found(level, registry, x, z, null);
         if (colony != null) {
             // Only chance to resolve y: this chunk will not load a second time.
             colony.y = chunk.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x & 15, z & 15) + 1;
         }
+    }
+
+    /** A cell's candidate nest site, {@code x << 32 | z}. */
+    public static long site(long seed, int cx, int cz, int spacing) {
+        long hash = mix(seed ^ key(cx, cz));
+        int margin = (int) (spacing * MARGIN);
+        int span = Math.max(1, spacing - 2 * margin);
+        int x = cx * spacing + margin + (int) Math.floorMod(mix(hash + 1) >>> 16, span);
+        int z = cz * spacing + margin + (int) Math.floorMod(mix(hash + 2) >>> 16, span);
+        return key(x, z);
+    }
+
+    public static boolean occupied(long seed, int cx, int cz, double chance) {
+        return unit(mix(seed ^ key(cx, cz))) < chance;
     }
 
     /** Fluid check only; reads the loading chunk itself so nothing else needs loading. */

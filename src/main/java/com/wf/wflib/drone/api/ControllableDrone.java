@@ -53,6 +53,12 @@ public interface ControllableDrone extends DroneCarrier, TelemetryReporter {
     /** Program steps outside this set are refused at dispatch. */
     boolean supports(DroneTask.Kind kind);
 
+    /** Asked at dispatch once every step is {@link #supports supported}. @return null = accepted, else why not */
+    @Nullable
+    default String refuse(DroneProgram program) {
+        return null;
+    }
+
     /** {@link DroneFlight#setState} hook: sync, chunk tickets. */
     void onStateChanged(DroneState state);
 

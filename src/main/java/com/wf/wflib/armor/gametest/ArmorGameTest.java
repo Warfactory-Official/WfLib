@@ -501,6 +501,17 @@ public class ArmorGameTest {
         helper.succeed();
     }
 
+    @GameTest(templateNamespace = WFLib.MODID, template = TEMPLATE)
+    public static void anArrowHolesAGasSuit(GameTestHelper helper) {
+        LivingEntity victim = victim(helper, 1);
+        ItemStack suit = stack("hazmat_suit");
+        victim.setItemSlot(EquipmentSlot.CHEST, suit);
+        ArmorResolution.resolveSlot(victim, EquipmentSlot.CHEST, victim.damageSources().source(DamageTypes.ARROW), 10.0F, true);
+        helper.assertTrue(condition(suit) == 39_000, "10 through left " + condition(suit));
+        helper.assertTrue(ArmorStacks.seal(suit) == 0.975D, "seal " + ArmorStacks.seal(suit));
+        helper.succeed();
+    }
+
     // ------------------------------------------------------------------ exposure
 
     @GameTest(templateNamespace = WFLib.MODID, template = TEMPLATE, timeoutTicks = 300)

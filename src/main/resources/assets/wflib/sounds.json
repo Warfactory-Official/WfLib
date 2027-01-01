@@ -1046,5 +1046,74 @@
         "attenuation_distance": 32
       }
     ]
+  },
+  "gas.leak.breeze": {
+    "subtitle": "subtitles.wflib.gas.leak.breeze",
+    "sounds": [
+      {
+        "name": "wflib:gas/breeze",
+        "volume": 0.8,
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "gas.leak.wind": {
+    "subtitle": "subtitles.wflib.gas.leak.wind",
+    "sounds": [
+      {
+        "name": "wflib:gas/wind",
+        "volume": 1.0,
+        "attenuation_distance": 40
+      }
+    ]
+  },
+  "gas.leak.wind.far": {
+    "subtitle": "subtitles.wflib.gas.leak.wind",
+    "sounds": [
+      {
+        "name": "wflib:gas/wind_far",
+        "volume": 1.0,
+        "attenuation_distance": 40
+      }
+    ]
+  },
+  "gas.leak.hiss": {
+    "subtitle": "subtitles.wflib.gas.leak.hiss",
+    "sounds": [
+      {
+        "name": "wflib:gas/leak",
+        "volume": 1.0,
+        "attenuation_distance": 40
+      }
+    ]
+  },
+  "gas.leak.decompression": {
+    "subtitle": "subtitles.wflib.gas.leak.decompression",
+    "sounds": [
+      {
+        "name": "wflib:gas/decompression",
+        "attenuation_distance": 64
+      }
+    ]
+  },
+  "gas.explosion": {
+    "subtitle": "subtitles.wflib.gas.explosion",
+    "sounds": [
+      {
+        "name": "wflib:gas/explosion",
+        "volume": 1.0,
+        "attenuation_distance": 64
+      }
+    ]
+  },
+  "gas.explosion.far": {
+    "subtitle": "subtitles.wflib.gas.explosion",
+    "sounds": [
+      {
+        "name": "wflib:gas/explosion_far",
+        "volume": 1.0,
+        "attenuation_distance": 64
+      }
+    ]
   }
 }

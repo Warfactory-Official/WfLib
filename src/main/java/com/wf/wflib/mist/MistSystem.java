@@ -1,10 +1,17 @@
 package com.wf.wflib.mist;
 
+import java.util.Set;
+import com.wf.wflib.core.api.ServerTicks;
+import com.wf.wflib.core.api.TickOrder;
+import com.wf.wflib.platform.ids.Ids;
+import com.wf.wflib.mist.api.MistReleases;
+
+import com.wf.wflib.mist.api.MistGases;
+
 import com.wf.wflib.core.api.CreativeTabs;
 import com.wf.wflib.core.api.WFSystem;
 import com.wf.wflib.mist.api.WFFluids;
 import com.wf.wflib.mist.api.MistEffects;
-import com.wf.wflib.mist.api.MistEntity;
 import com.wf.wflib.mist.client.MistClient;
 import com.wf.wflib.mist.debug.MistDebug;
 import net.minecraft.core.registries.Registries;
@@ -33,16 +40,6 @@ public final class MistSystem implements WFSystem {
     private static final DeferredRegister<EntityType<?>> ENTITY_TYPES =
             DeferredRegister.create(Registries.ENTITY_TYPE, WFLib.MODID);
 
-    /** Stationary, fluid-imbued area entity. */
-    public static final DeferredHolder<EntityType<?>, EntityType<MistEntity>> MIST =
-            ENTITY_TYPES.register("mist", () -> EntityType.Builder.of(MistEntity::new, MobCategory.MISC)
-                    .sized(1.0F, 1.0F)
-                    .clientTrackingRange(10)
-                    .updateInterval(Integer.MAX_VALUE)
-                    .noSummon()
-                    .build("mist")
-            );
-
     /** Falling liquid curtain ({@code Sprays}). */
     public static final DeferredHolder<EntityType<?>, EntityType<SprayCurtainEntity>> SPRAY_CURTAIN =
             ENTITY_TYPES.register("spray_curtain", () -> EntityType.Builder
@@ -66,6 +63,11 @@ public final class MistSystem implements WFSystem {
     }
 
     @Override
+    public Set<String> requires() {
+        return Set.of("gas");
+    }
+
+    @Override
     public void register(IEventBus modBus, ModContainer container) {
         CreativeTabs.contribute("mist", 650, out -> { out.accept(WFFluids.KEROSENE_BUCKET.get()); out.accept(WFFluids.AGENT_ORANGE_BUCKET.get()); out.accept(WFFluids.NAPALM_BUCKET.get()); });
         container.registerConfig(ModConfig.Type.CLIENT, MistClientConfig.SPEC, "wflib/mist-client.toml");
@@ -75,6 +77,8 @@ public final class MistSystem implements WFSystem {
         MistEffects.register(WFFluids.MUSTARD_GAS.getId(), new MustardGasMistEffect());
         MistEffects.register(WFFluids.TEAR_GAS.getId(), new TearGasMistEffect());
         MistEffects.register(WFFluids.SARIN.getId(), new SarinMistEffect());
+        MistGases.register();
+        ServerTicks.LEVEL_POST.register(Ids.of(WFLib.MODID, "mist_releases"), TickOrder.GAS, MistReleases::tick);
         BuiltinSprayPayloads.register();
         SimKinds.register(SprayParcels.KIND);
         modBus.addListener(RegisterPayloadHandlersEvent.class, event -> event.registrar("spray-1")

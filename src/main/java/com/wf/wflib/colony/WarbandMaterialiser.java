@@ -7,8 +7,11 @@ import com.wf.wflib.colony.api.GlyphidCaste;
 import com.wf.wflib.colony.api.GlyphidCastes;
 import com.wf.wflib.colony.api.GlyphidObjective;
 import com.wf.wflib.colony.api.GlyphidTasks;
+import com.wf.wflib.colony.api.ColonySpawnEvent;
+import com.wf.wflib.colony.api.SpawnProfile;
 import com.wf.wflib.colony.glyphid.flight.GlyphidFlight;
 import net.minecraft.core.BlockPos;
+import com.wf.wflib.platform.world.Levels;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.RandomSource;
@@ -84,23 +87,39 @@ public final class WarbandMaterialiser {
             return 0;
         }
 
+        Colony origin = registry.byId(warband.origin);
         if (warband.roster == null) {
-            warband.roster = new ArrayList<>(GlyphidComposition.roster(level.random, Evolution.of(level), warband.count,
+            warband.roster = new ArrayList<>(GlyphidComposition.roster(level.random, profile(level, warband, origin),
+                    warband.tier, Evolution.of(level), warband.count,
                     GlyphidCastes.wants(GlyphidObjective.Kind.MACHINES)));
         }
-        Colony origin = registry.byId(warband.origin);
         int spawned = 0;
+        int dropped = 0;
         for (int i = 0; i < wanted; i++) {
-            if (place(level, warband, origin)) {
+            // Roster head; unloaded (pack removed) or run dry => fallback.
+            GlyphidCaste planned = warband.roster.isEmpty() ? null : GlyphidCastes.get(warband.roster.get(0));
+            GlyphidCaste caste = ColonySpawns.offer(level, origin, ColonySpawnEvent.Source.WARBAND,
+                    BlockPos.containing(warband.x, origin != null && origin.hasResolvedY() ? origin.y : Levels.spawn(level).getY(),
+                            warband.z),
+                    planned == null ? GlyphidCastes.fallback() : planned);
+            if (caste != null && !place(level, warband, origin, caste)) {
+                continue;
+            }
+            if (!warband.roster.isEmpty()) {
+                warband.roster.remove(0);
+            }
+            if (caste == null) {
+                dropped++;
+            } else {
                 spawned++;
             }
         }
 
-        warband.count -= spawned;
+        warband.count -= spawned + dropped;
         if (warband.count <= 0) {
             registry.remove(warband);
         }
-        if (spawned > 0) {
+        if (spawned + dropped > 0) {
             registry.setDirty();
             LOGGER.debug("[wflib] materialised {} of {} at ({}, {}), {} still owed",
                     spawned, warband.id, (int) warband.x, (int) warband.z, warband.count);
@@ -108,16 +127,16 @@ public final class WarbandMaterialiser {
         return spawned;
     }
 
-    private static boolean place(ServerLevel level, Warband warband, @Nullable Colony origin) {
+    private static @Nullable SpawnProfile profile(ServerLevel level, Warband warband, @Nullable Colony origin) {
+        SpawnProfile own = warband.profile == null ? null : GlyphidCastes.table().profile(warband.profile);
+        return own != null || origin == null ? own : ColonySpawns.profile(level, origin);
+    }
+
+    private static boolean place(ServerLevel level, Warband warband, @Nullable Colony origin, GlyphidCaste caste) {
         RandomSource random = level.random;
         int centerX = (int) Math.floor(warband.x);
         int centerZ = (int) Math.floor(warband.z);
 
-        // Roster head; unloaded (pack removed) or run dry => rolled.
-        GlyphidCaste caste = warband.roster != null && !warband.roster.isEmpty() ? GlyphidCastes.get(warband.roster.get(0)) : null;
-        if (caste == null) {
-            caste = GlyphidCastes.roll(random, Evolution.of(level));
-        }
         EntityType<EntityGlyphid> type = ColonyContent.GLYPHID.get();
         EntityDimensions size = EntityDimensions.scalable(caste.width(), caste.height());
 
@@ -160,9 +179,6 @@ public final class WarbandMaterialiser {
             orient(glyphid, warband, origin, y);
 
             if (level.addFreshEntity(glyphid)) {
-                if (warband.roster != null && !warband.roster.isEmpty()) {
-                    warband.roster.remove(0);
-                }
                 return true;
             }
         }

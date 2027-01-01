@@ -4,6 +4,11 @@ import com.wf.wflib.colony.api.ColonyContent;
 import com.wf.wflib.colony.api.EntityGlyphid;
 import com.wf.wflib.colony.GlyphidPackSyncPacket;
 import com.wf.wflib.colony.api.GlyphidCastes;
+import com.wf.wflib.colony.api.GlyphidEggs;
+import com.wf.wflib.platform.gfx.Tints;
+import com.wf.wflib.colony.GlyphidClutchBlock;
+import com.wf.wflib.colony.GlyphidClutchBlockEntity;
+import net.neoforged.neoforge.client.event.RegisterColorHandlersEvent;
 import dev.engine_room.flywheel.api.visual.EntityVisual;
 import dev.engine_room.flywheel.api.visualization.EntityVisualizer;
 import dev.engine_room.flywheel.api.visualization.VisualizationContext;
@@ -30,6 +35,10 @@ public final class ColonyClient {
             // Benchmark targets are server-side furniture; nothing to draw.
             event.registerEntityRenderer(ColonyContent.DEBUG_DUMMY.get(), NoopRenderer::new);
         });
+        modBus.addListener(RegisterColorHandlersEvent.Block.class, event -> Tints.block(event, ColonyContent.GLYPHID_CLUTCH.get(),
+                GlyphidClutchBlockEntity.class, clutch -> GlyphidEggs.color(clutch.caste(), clutch.getBlockState().getValue(GlyphidClutchBlock.ROYAL))));
+        modBus.addListener(RegisterColorHandlersEvent.Item.class, event -> event.register((stack, layer) ->
+                0xFF000000 | GlyphidEggs.color(GlyphidEggs.caste(stack), GlyphidEggs.royal(stack)), ColonyContent.GLYPHID_EGG.get()));
         NeoForge.EVENT_BUS.addListener(ClientTickEvent.Post.class, event -> {
             GlyphidBlood.tick();
             GlyphidWingSounds.tick();
@@ -44,7 +53,7 @@ public final class ColonyClient {
     /** Server's glyphid pack, same parse. Integrated server: same JVM, table already its (with doctrines): kept. */
     public static void acceptPack(GlyphidPackSyncPacket pkt) {
         if (!Minecraft.getInstance().isLocalServer()) {
-            GlyphidCastes.Table table = GlyphidCastes.parse(pkt.plans(), pkt.castes(), java.util.Map.of());
+            GlyphidCastes.Table table = GlyphidCastes.parse(pkt.plans(), pkt.castes(), java.util.Map.of(), java.util.Map.of());
             GlyphidCastes.validate(table);
             GlyphidCastes.replace(table);
         }

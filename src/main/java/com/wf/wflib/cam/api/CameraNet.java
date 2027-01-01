@@ -237,6 +237,7 @@ public final class CameraNet {
             cameras.watching.remove(player.getUUID());
             cameras.cachedAudiences = null;
             recountEntityWatches();
+            cameras.publishOrders(level);
         }
     }
 

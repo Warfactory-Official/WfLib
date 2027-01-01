@@ -131,9 +131,12 @@ public final class ArmorResolver {
                         ? share * ArmorUnits.SCUFF_RATE
                         : hardness * ArmorUnits.SCUFF_RATE + excess;
                 points = ArmorUnits.toPoints(wearDamage);
-                if (points > 0) {
-                    wear.add(new ArmorResult.LayerWear(i, points));
-                }
+            }
+            if (through > 0.0D && type.punctures() && layer.spec().sealed()) {
+                points += ArmorUnits.toPoints(through * layer.coverage());
+            }
+            if (points > 0) {
+                wear.add(new ArmorResult.LayerWear(i, points));
             }
             if (share > 0.0D || dt[i] > 0.0D || dr[i] > 0.0D) {
                 worst = Math.min(worst, layer.worn(points).conditionFraction());

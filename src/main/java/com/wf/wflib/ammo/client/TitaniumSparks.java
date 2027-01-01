@@ -21,77 +21,63 @@ import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.phys.Vec3;
 import com.wf.wflib.platform.ids.Ids;
 
+import java.util.ArrayDeque;
+
 /**
- * Burning magnesium / zirconium sparks of a dragon's breath shell: one emitter per level, white-hot streaks cooling
- * to orange, packed densely along every pellet's path, a burst where it ends. Fed by {@link AmmoClient}. Bloom: every
- * {@link #HALO_EVERY}th spark carries an additive soft halo, so the packed trail glows as one hot band.
+ * Burning titanium sparks of a dragon's breath shell: one emitter per level, white streaks yellowing as they burn out
+ * along every pellet's path, a burst where it ends; every {@link #CRACKLE_EVERY}th spark bursts into a small star in
+ * flight. Fed by {@link AmmoClient}.
  */
-public final class MagnesiumSparks implements WFFlywheelEffect {
+public final class TitaniumSparks implements WFFlywheelEffect {
     static final ResourceLocation TEXTURE = Ids.of(WFLib.MODID,
             "textures/particle/spark.png");
     /** Ring size; ~10 pellets x {@link #PER_SEGMENT} x life ticks. */
     static final int CAPACITY = 16384;
     /** Blocks between laid sparks along a path. */
-    static final double SPACING = 0.1;
+    static final double SPACING = 0.05;
     /** Cap on sparks bridging one tick's travel (a pellet flies ~20 blocks / tick). */
-    static final int PER_SEGMENT = 48;
-    static final float LIFE_MIN = 0.25f;
-    static final float LIFE_MAX = 0.9f;
-    static final int BURST = 36;
-    static final ResourceLocation HALO_TEXTURE = Ids.of(WFLib.MODID,
-            "textures/particle/mist_soft.png");
-    static final int HALO_CAPACITY = 8192;
-    static final int HALO_EVERY = 2;
+    static final int PER_SEGMENT = 110;
+    static final float LIFE_MIN = 0.35f;
+    static final float LIFE_MAX = 1.3f;
+    static final int BURST = 90;
+    static final int CRACKLE_EVERY = 9;
+    static final int CRACKLE_RAYS = 9;
+    static final int CRACKLES_MAX = 1024;
+    private static final double DRAG = 0.95;
+    private static final double GRAVITY = 7;
 
     private static int style = -1;
-    private static int haloStyle = -1;
 
     private final Level level;
     private final ParticleEmitter emitter;
-    private final ParticleEmitter halos;
     private final Model model;
-    private final Model haloModel;
+    private final ArrayDeque<Crackle> crackles = new ArrayDeque<>();
     private int sparked;
     private final ParticleCollision.Probe probe;
     private float idle;
 
-    public MagnesiumSparks(Level level, Vec3 at) {
+    public TitaniumSparks(Level level, Vec3 at) {
         this.level = level;
         this.emitter = ParticleEmitter.create(style(), CAPACITY, at.x, at.y, at.z);
-        this.halos = ParticleEmitter.create(haloStyle(), HALO_CAPACITY, at.x, at.y, at.z);
         this.model = ParticleModels.glowing(TEXTURE);
-        this.haloModel = ParticleModels.additive(HALO_TEXTURE);
         this.probe = LevelContactProbe.of(level);
     }
 
     private static int style() {
         if (style < 0) {
             style = ParticleBuffer.getInstance().registerStyle(ParticleStyle.builder()
-                    .drag(ParticleStyle.dragFromPerTickFactor(0.9F))
-                    .gravity(6)
-                    .size(0.045F, 0)
-                    .tint(0xFFF2D0)
-                    .cool(0.25F, 0.8F)
-                    .streak(0.06F)
+                    .drag(ParticleStyle.dragFromPerTickFactor((float) DRAG))
+                    .gravity((float) GRAVITY)
+                    .size(0.065F, 0)
+                    // clamp(tint * cool): white -> yellow -> gold
+                    .tint(4, 3.2F, 1.35F)
+                    .cool(0.25F, 1F)
+                    .streak(0.15F)
                     .glow(1)
                     .bouncesOnContact(0.3F, 0.5F)
                     .build());
         }
         return style;
-    }
-
-    private static int haloStyle() {
-        if (haloStyle < 0) {
-            haloStyle = ParticleBuffer.getInstance().registerStyle(ParticleStyle.builder()
-                    .drag(ParticleStyle.dragFromPerTickFactor(0.9F))
-                    .gravity(6)
-                    .size(0.3F, 0.15F)
-                    .tint(0xFF9440)
-                    .alpha(0.22F, 1F)
-                    .cool(0.3F, 0.7F)
-                    .build());
-        }
-        return haloStyle;
     }
 
     /** Sparks laid on {@code from -> to}, thrown a little sideways, a fraction of {@code vel} carried along. */
@@ -102,8 +88,8 @@ public final class MagnesiumSparks implements WFFlywheelEffect {
         for (int i = 0; i < n; i++) {
             double t = (i + random.nextFloat()) / n;
             spark(from.x + d.x * t, from.y + d.y * t, from.z + d.z * t,
-                    vel.x * 0.04 + random.nextGaussian() * 1.4, vel.y * 0.04 + random.nextGaussian() * 1.4,
-                    vel.z * 0.04 + random.nextGaussian() * 1.4, random);
+                    vel.x * 0.04 + random.nextGaussian() * 3, vel.y * 0.04 + random.nextGaussian() * 3,
+                    vel.z * 0.04 + random.nextGaussian() * 3, random);
         }
     }
 
@@ -112,8 +98,8 @@ public final class MagnesiumSparks implements WFFlywheelEffect {
         idle = 0;
         Vec3 back = dir.lengthSqr() < 1.0E-6 ? Vec3.ZERO : dir.normalize().scale(-4);
         for (int i = 0; i < BURST; i++) {
-            spark(at.x, at.y, at.z, back.x + random.nextGaussian() * 3, back.y + random.nextGaussian() * 3 + 1,
-                    back.z + random.nextGaussian() * 3, random);
+            spark(at.x, at.y, at.z, back.x + random.nextGaussian() * 7, back.y + random.nextGaussian() * 7 + 1.5,
+                    back.z + random.nextGaussian() * 7, random);
         }
     }
 
@@ -121,9 +107,43 @@ public final class MagnesiumSparks implements WFFlywheelEffect {
         float life = LIFE_MIN + random.nextFloat() * (LIFE_MAX - LIFE_MIN);
         emitter.spawn(probe, x, y, z, vx, vy, vz, life, 0.6f + random.nextFloat() * 0.9f,
                 random.nextFloat() * 6.2832f, 1, 0.02f);
-        if (sparked++ % HALO_EVERY == 0) {
-            halos.spawn(probe, x, y, z, vx, vy, vz, life, 0.7f + random.nextFloat() * 0.6f,
-                    random.nextFloat() * 6.2832f, 1, 0.02f);
+        if (sparked++ % CRACKLE_EVERY == 0 && crackles.size() < CRACKLES_MAX) {
+            crackles.add(new Crackle(x, y, z, vx, vy, vz,
+                    Math.max(2, Math.round(life * 20 * (0.3f + random.nextFloat() * 0.5f)))));
+        }
+    }
+
+    /** Spark followed until it bursts; rays evenly mixed in speed => star, not a shell. */
+    private static final class Crackle {
+        private double x, y, z, vx, vy, vz;
+        private int ticks;
+
+        private Crackle(double x, double y, double z, double vx, double vy, double vz, int ticks) {
+            this.x = x;
+            this.y = y;
+            this.z = z;
+            this.vx = vx;
+            this.vy = vy;
+            this.vz = vz;
+            this.ticks = ticks;
+        }
+
+        private boolean tick() {
+            vx *= DRAG;
+            vy = vy * DRAG - GRAVITY * 0.05;
+            vz *= DRAG;
+            x += vx * 0.05;
+            y += vy * 0.05;
+            z += vz * 0.05;
+            return --ticks <= 0;
+        }
+    }
+
+    private void crackle(Crackle c, RandomSource random) {
+        for (int i = 0; i < CRACKLE_RAYS; i++) {
+            emitter.spawn(probe, c.x, c.y, c.z, random.nextGaussian() * 3.5, random.nextGaussian() * 3.5,
+                    random.nextGaussian() * 3.5, 0.12f + random.nextFloat() * 0.16f,
+                    0.5f + random.nextFloat() * 0.3f, random.nextFloat() * 6.2832f, 1, 0.02f);
         }
     }
 
@@ -140,6 +160,13 @@ public final class MagnesiumSparks implements WFFlywheelEffect {
     @Override
     public void tickEffect() {
         idle += 0.05f;
+        crackles.removeIf(c -> {
+            boolean done = c.tick();
+            if (done) {
+                crackle(c, level.random);
+            }
+            return done;
+        });
     }
 
     /** Nothing laid for a spark's lifetime. */
@@ -151,23 +178,19 @@ public final class MagnesiumSparks implements WFFlywheelEffect {
     @Override
     public void disposeEffect() {
         emitter.close();
-        halos.close();
     }
 
-    private static final class Visual extends AbstractVisual implements EffectVisual<MagnesiumSparks> {
+    private static final class Visual extends AbstractVisual implements EffectVisual<TitaniumSparks> {
         private final ParticlePool pool;
-        private final ParticlePool haloPool;
 
-        Visual(VisualizationContext ctx, MagnesiumSparks e, float partialTick) {
+        Visual(VisualizationContext ctx, TitaniumSparks e, float partialTick) {
             super(ctx, e.level, partialTick);
             this.pool = new ParticlePool(ctx, e.emitter, GemRenderParticleTypes.STREAK, e.model);
-            this.haloPool = new ParticlePool(ctx, e.halos, GemRenderParticleTypes.BILLBOARD, e.haloModel);
         }
 
         @Override
         protected void _delete() {
             pool.delete();
-            haloPool.delete();
         }
     }
 }

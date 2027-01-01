@@ -1,10 +1,12 @@
 package com.wf.wflib.colony.glyphid.capability;
 
+import com.wf.wflib.platform.world.Levels;
+import net.minecraft.world.phys.Vec3;
 import com.google.gson.JsonObject;
 import com.wf.wflib.colony.api.EntityGlyphid;
 import com.wf.wflib.colony.api.capability.GlyphidCapability;
 import com.wf.wflib.colony.api.capability.GlyphidTags;
-import com.wf.wflib.mist.api.MistEntity;
+import com.wf.wflib.mist.api.GasCloud;
 import com.wf.wflib.mist.api.WFFluids;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.GsonHelper;
@@ -36,7 +38,7 @@ public final class DeathMistCapability implements GlyphidCapability<DeathMistCap
 
     @Override
     public void died(EntityGlyphid bug, Params p, Void s, DamageSource source) {
-        MistEntity.spawn(bug.level(), WFFluids.GLYPHID_ACID.get(), bug.getX(), bug.getY(), bug.getZ(), p.radius,
+        GasCloud.pool(bug.level(), WFFluids.GLYPHID_ACID.get(), Levels.vec(bug.getX(), bug.getY(), bug.getZ()), p.radius,
                 p.height, p.duration);
     }
 }

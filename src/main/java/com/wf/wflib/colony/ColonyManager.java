@@ -15,6 +15,10 @@ import org.jetbrains.annotations.Nullable;
 import org.slf4j.Logger;
 
 import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.Map;
+import net.minecraft.resources.ResourceLocation;
+import com.wf.wflib.colony.api.SpawnProfile;
 import java.util.List;
 import java.util.UUID;
 import com.wf.wflib.colony.api.Colony;
@@ -38,14 +42,12 @@ public final class ColonyManager {
         public enum Kind {
             /** Nowhere to put an outpost and no room to bud. */
             NOTHING,
-            /** Another mound on this colony's own cluster. */
+            /** Another room in this colony's own nest. */
             BUD,
             /** A separate colony, {@link ColonyConfig#expansionRange()} blocks further out. */
             OUTPOST
         }
     }
-
-    private static final GlyphidNest NESTS = new GlyphidNest();
 
     private ColonyManager() {
     }
@@ -78,6 +80,7 @@ public final class ColonyManager {
             }
             double seconds = interval / 20.0;
 
+            ColonySpawns.profile(level, colony);
             recountGarrison(level, colony);
             if (colony.population < colony.room()) {
                 colony.population = Math.min(colony.room(),
@@ -104,15 +107,8 @@ public final class ColonyManager {
         }
     }
 
-    /** Give a colony's newly budded cells their blocks, if anybody is there to see them. */
     static void materialiseCells(ServerLevel level, Colony colony) {
-        if (!colony.built || colony.builtBuds() >= colony.buds) {
-            return;
-        }
-        if (level.getChunkSource().getChunkNow(colony.x >> 4, colony.z >> 4) == null) {
-            return;
-        }
-        NESTS.growCells(level, colony);
+        GlyphidNest.build(level, colony);
     }
 
     /**
@@ -159,17 +155,21 @@ public final class ColonyManager {
             return;
         }
         int standing = 0;
+        Map<ResourceLocation, Integer> castes = new HashMap<>();
         for (EntityGlyphid bug : GlyphidTracker.glyphids(level)) {
             if (bug.garrison && bug.homeX == colony.x && bug.homeZ == colony.z && bug.isAlive()) {
                 standing++;
+                castes.merge(bug.caste().id(), 1, Integer::sum);
             }
         }
         for (SimGlyphid sim : SimGlyphidManager.tier(level).view()) {
             if (sim.garrison && sim.homeX == colony.x && sim.homeZ == colony.z) {
                 standing++;
+                castes.merge(sim.caste().id(), 1, Integer::sum);
             }
         }
         colony.garrison = standing;
+        colony.garrisonCastes = Map.copyOf(castes);
     }
 
     /** Send a warband at the loudest base this colony can be bothered with, spending the population to do it. */
@@ -190,13 +190,15 @@ public final class ColonyManager {
 
         Warband warband = new Warband(UUID.randomUUID(), colony.id, colony.x, colony.z,
                 target.centerX(), target.centerZ(), size, colony.tier);
+        SpawnProfile profile = ColonySpawns.profile(level, colony);
+        warband.profile = profile == null ? null : profile.id();
         warband.flying = level.random.nextDouble() < ColonyConfig.flyingChance(colony.tier);
         registry.add(warband);
         LOGGER.debug("[wflib] {} dispatched {}", colony, warband);
     }
 
     /**
-     * Grow the colony, one way or the other: a <b>bud</b> welds another mound onto its own cluster (cheap, quick,
+     * Grow the colony, one way or the other: a <b>bud</b> digs another room into its own nest (cheap, quick,
      * same record), an <b>outpost</b> founds a separate colony {@link ColonyConfig#expansionRange()} blocks out
      * (expensive, and what moves the frontier).
      */
@@ -220,8 +222,8 @@ public final class ColonyManager {
                     ? String.format("%.0f population; a bud costs %d and an outpost %d",
                             colony.population, ColonyConfig.budPopulation(),
                             ColonyConfig.expansionPopulation())
-                    : String.format("%.0f population, and all %d cells already grown; an outpost costs %d",
-                            colony.population, colony.budCap() + 1, ColonyConfig.expansionPopulation()));
+                    : String.format("%.0f population, and all %d rooms already dug; an outpost costs %d",
+                            colony.population, GlyphidNest.FIRST_ROOMS + colony.budCap(), ColonyConfig.expansionPopulation()));
         }
 
         Expansion outpost = outpost(level, registry, colony);
@@ -232,12 +234,12 @@ public final class ColonyManager {
         return canBud ? bud(colony) : outpost;
     }
 
-    /** Weld another mound onto the colony where it already stands. */
+    /** Dig one more room. */
     private static Expansion bud(Colony colony) {
         colony.buds++;
         colony.population -= ColonyConfig.budPopulation() * 0.5;
         return new Expansion(Expansion.Kind.BUD, colony,
-                String.format("grew cell %d of %d", colony.buds + 1, colony.budCap() + 1));
+                String.format("dug room %d of %d", GlyphidNest.FIRST_ROOMS + colony.buds, GlyphidNest.FIRST_ROOMS + colony.budCap()));
     }
 
     /** Found a new colony further out. */
@@ -275,7 +277,7 @@ public final class ColonyManager {
                     "%d colonies already sit within %d blocks of (%d, %d)",
                     neighbours, ColonyConfig.crowdingRadius(), newX, newZ));
         }
-        Colony child = found(level, registry, newX, newZ);
+        Colony child = found(level, registry, newX, newZ, colony);
         if (child == null) {
             return new Expansion(Expansion.Kind.NOTHING, null, String.format(
                     "(%d, %d) is inside the safe radius or past the frontier", newX, newZ));
@@ -289,9 +291,10 @@ public final class ColonyManager {
     /**
      * Create a colony at a position, if that position is allowed to have one.
      *
+     * @param parent null for a colony nobody sent; its profile passes on where it matches the new site
      * @return the new colony, or null inside the safe radius
      */
-    public static @Nullable Colony found(ServerLevel level, ColonyData registry, int x, int z) {
+    public static @Nullable Colony found(ServerLevel level, ColonyData registry, int x, int z, @Nullable Colony parent) {
         double distance = Colony.distanceFromSpawn(level, x, z);
         int tier = Colony.tierAtDistance(distance);
         if (tier < 0 || distance > ColonyConfig.frontierDistance()) {
@@ -302,8 +305,41 @@ public final class ColonyManager {
         }
         Colony colony = new Colony(UUID.randomUUID(), x, Colony.Y_UNRESOLVED, z, tier);
         colony.population = colony.populationCap() * 0.25;
+        inherit(level, colony, parent);
         registry.add(colony);
         return colony;
+    }
+
+    private static void inherit(ServerLevel level, Colony colony, @Nullable Colony parent) {
+        SpawnProfile line = parent == null ? null : ColonySpawns.profile(level, parent);
+        if (line != null && line.weight() > 0 && line.when().matches(ColonySpawns.site(level, colony.x, colony.z, colony.tier))) {
+            colony.profile = line.id();
+        } else {
+            ColonySpawns.profile(level, colony);
+        }
+    }
+
+    /** {@code Colonies.found}: no placement rules. */
+    public static Colony create(ServerLevel level, BlockPos ground, @Nullable ResourceLocation profile, int tier) {
+        ColonyData registry = ColonyData.get(level);
+        Colony colony = new Colony(UUID.randomUUID(), ground.getX(), ground.getY(), ground.getZ(), tier);
+        colony.population = colony.populationCap() * 0.25;
+        colony.profile = profile;
+        ColonySpawns.profile(level, colony);
+        registry.add(colony);
+        GlyphidNest.build(level, colony);
+        return colony;
+    }
+
+    /** Count new garrison bodies ahead of the next recount. */
+    public static void enlist(ServerLevel level, Colony colony, List<EntityGlyphid> bugs) {
+        Map<ResourceLocation, Integer> standing = new HashMap<>(colony.garrisonCastes);
+        for (EntityGlyphid bug : bugs) {
+            standing.merge(bug.caste().id(), 1, Integer::sum);
+        }
+        colony.garrisonCastes = Map.copyOf(standing);
+        colony.garrison += bugs.size();
+        ColonyData.get(level).setDirty();
     }
 
     /**
@@ -311,16 +347,15 @@ public final class ColonyManager {
      *
      * @return the new colony, or null if this position is not allowed one
      */
-    public static @Nullable Colony settle(ServerLevel level, int x, int y, int z) {
+    public static @Nullable Colony settle(ServerLevel level, int x, int y, int z, @Nullable Colony parent) {
         ColonyData registry = ColonyData.get(level);
-        Colony colony = found(level, registry, x, z);
+        Colony colony = found(level, registry, x, z, parent);
         if (colony == null) {
             return null;
         }
 
         colony.y = y;
-        NESTS.build(level, colony);
-        colony.built = true;
+        GlyphidNest.build(level, colony);
         registry.setDirty();
         LOGGER.debug("[wflib] a scout settled {}", colony);
         return colony;
@@ -356,7 +391,7 @@ public final class ColonyManager {
 
     // --- materialisation ---
 
-    /** Resolve and build any colony whose chunk has just loaded. */
+    /** Resolve the ground height of any colony whose chunk has just loaded; {@link #tick} builds it. */
     public static void onChunkLoaded(ServerLevel level, ChunkAccess chunk) {
         ColonyData registry = ColonyData.get(level);
         // Ahead of the empty check: this is the step that creates the first colony.
@@ -369,15 +404,6 @@ public final class ColonyManager {
             if (!colony.hasResolvedY()) {
                 colony.y = chunk.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
                         colony.x & 15, colony.z & 15) + 1;
-                registry.setDirty();
-            }
-            if (!colony.built) {
-                NESTS.build(level, colony);
-                colony.built = true;
-                registry.setDirty();
-            } else if (colony.built && colony.builtBuds() < colony.buds) {
-                // Cells budded while this chunk was unloaded, so a cluster is the size its record says.
-                NESTS.growCells(level, colony);
                 registry.setDirty();
             }
         }

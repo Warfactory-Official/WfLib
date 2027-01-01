@@ -2,6 +2,8 @@ package com.wf.wflib.nvg.api;
 
 import net.minecraft.core.component.DataComponentType;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.util.Unit;
 import net.minecraft.world.item.component.ItemContainerContents;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.registries.DeferredHolder;
@@ -24,6 +26,20 @@ public final class NvgComponents {
             COMPONENTS.register("nvg_mount", () -> DataComponentType.<ItemContainerContents>builder()
                     .persistent(ItemContainerContents.CODEC)
                     .networkSynchronized(ItemContainerContents.STREAM_CODEC)
+                    .build());
+
+    /** On the NVG stack: the battery, as inserted. */
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<ItemContainerContents>> BATTERY =
+            COMPONENTS.register("nvg_battery", () -> DataComponentType.<ItemContainerContents>builder()
+                    .persistent(ItemContainerContents.CODEC)
+                    .networkSynchronized(ItemContainerContents.STREAM_CODEC)
+                    .build());
+
+    /** On the NVG stack: tubes and illuminator have power. Maintained by the server while worn. */
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<Unit>> POWERED =
+            COMPONENTS.register("nvg_powered", () -> DataComponentType.<Unit>builder()
+                    .persistent(Unit.CODEC)
+                    .networkSynchronized(StreamCodec.unit(Unit.INSTANCE))
                     .build());
 
     private NvgComponents() {

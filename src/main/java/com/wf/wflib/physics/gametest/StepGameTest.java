@@ -60,7 +60,8 @@ public class StepGameTest {
                                         boolean async, long[] hashes, int slot) {
         ServerLevel level = helper.getLevel();
         seq.thenExecute(() -> {
-            PhysicsSettings.override(PhysicsSettings.current().withAsync(async));
+            // GOLDEN = Java narrowphase; native path reuses candidate geometry about an older origin (float drift < 1e-5).
+            PhysicsSettings.override(PhysicsSettings.current().withAsync(async).withNativeNarrowphase(false));
             floor(level, true);
             scene(level, bodies, ids);
         });

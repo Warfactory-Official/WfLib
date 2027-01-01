@@ -3,15 +3,24 @@ package com.wf.wflib.colony.api;
 import com.wf.wflib.core.api.WFSystems;
 import com.wf.wflib.platform.world.Levels;
 import com.wf.wflib.world.api.SpawnAreas;
-import it.unimi.dsi.fastutil.ints.IntArrayList;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.ChunkPos;
 
+import java.lang.ref.SoftReference;
+import java.util.HashMap;
+import java.util.Map;
 import java.util.UUID;
+import java.util.function.Supplier;
+import net.minecraft.resources.ResourceLocation;
+import org.jetbrains.annotations.Nullable;
+import com.wf.wflib.platform.ids.Ids;
 import com.wf.wflib.colony.ColonyConfig;
-import com.wf.wflib.colony.NestCells;
+import com.wf.wflib.colony.GlyphidNest;
+import com.wf.wflib.colony.glyphid.nav.NestRoutes;
+import com.wf.wflib.colony.nest.NestPlan;
+import com.wf.wflib.colony.nest.NestShape;
 import com.wf.wflib.platform.nbt.Nbt;
 
 /** A nest, as data. */
@@ -33,13 +42,33 @@ public final class Colony {
     public int spawners;
     /** Defenders as spawned bodies, not a count (cf. {@code population}). */
     public int garrison;
-    /** Extra mounds grown onto this colony. A count, not positions: {@link NestCells} derives the rest. */
+    /** Rooms dug beyond the first {@link GlyphidNest#FIRST_ROOMS}. */
     public int buds;
-    /** Ground height each budded mound was laid at, in grow order. */
-    public final IntArrayList budHeights = new IntArrayList();
+    /** {@link #buds} whose blocks are laid. */
+    public int laidBuds;
+    /** Fixed at the first build. */
+    public volatile @Nullable NestShape nestShape;
+    /** Radius of the laid nest; 0 before the first build. */
+    public int nestReach;
+    private volatile SoftReference<StandingPlan> plan = new SoftReference<>(null);
+    /** Spawn profile drawn at founding; null only until first use on a record saved without one. */
+    public volatile @Nullable ResourceLocation profile;
+    /** Standing garrison per caste. Immutable, swapped whole on the main thread. */
+    public volatile Map<ResourceLocation, Integer> garrisonCastes = Map.of();
 
-    public int builtBuds() {
-        return budHeights.size();
+    /** Last way asked for to a target in this nest; shared by its hunters. */
+    public volatile @Nullable NestRoutes.Route route;
+
+    private record StandingPlan(int laidBuds, NestPlan plan) {
+    }
+
+    public NestPlan standingPlan(Supplier<NestPlan> dig) {
+        StandingPlan known = plan.get();
+        if (known == null || known.laidBuds != laidBuds) {
+            known = new StandingPlan(laidBuds, dig.get());
+            plan = new SoftReference<>(known);
+        }
+        return known.plan;
     }
 
     public Colony(UUID id, int x, int y, int z, int tier) {
@@ -95,18 +124,13 @@ public final class Colony {
         return ColonyConfig.baseWarbandSize() * (tier + 1);
     }
 
-    /** One mound's radius; cf. {@link #footprintRadius()} for the whole cluster. */
-    public int nestRadius() {
-        return 2 + tier;
-    }
-
-    /** Ownership radius: outermost cell + its mound. */
+    /** Ownership radius. */
     public int footprintRadius() {
-        return nestRadius() + NestCells.extent(this);
+        return nestReach > 0 ? nestReach : NestPlan.MAX_RADIUS;
     }
 
     public int budCap() {
-        return NestCells.cap(tier);
+        return GlyphidNest.budCap(tier);
     }
 
     public boolean canStrike() {
@@ -146,11 +170,20 @@ public final class Colony {
         tag.putDouble("pop", population);
         tag.putDouble("aggro", aggression);
         tag.putInt("cooldown", expansionCooldown);
-        tag.putBoolean("built", built);
         tag.putInt("spawners", spawners);
         tag.putInt("garrison", garrison);
         tag.putInt("buds", buds);
-        tag.putIntArray("budY", budHeights.toIntArray());
+        tag.putInt("laidBuds", laidBuds);
+        tag.putInt("nestReach", nestReach);
+        if (nestShape != null) {
+            tag.putString("nestShape", nestShape.name());
+        }
+        if (profile != null) {
+            tag.putString("profile", profile.toString());
+        }
+        CompoundTag castes = new CompoundTag();
+        garrisonCastes.forEach((caste, n) -> castes.putInt(caste.toString(), n));
+        tag.put("garrisonCastes", castes);
         return tag;
     }
 
@@ -160,19 +193,32 @@ public final class Colony {
         colony.population = Nbt.getDouble(tag, "pop");
         colony.aggression = Nbt.getDouble(tag, "aggro");
         colony.expansionCooldown = Nbt.getInt(tag, "cooldown");
-        colony.built = Nbt.getBoolean(tag, "built");
         colony.spawners = Nbt.getInt(tag, "spawners");
         colony.garrison = Nbt.getInt(tag, "garrison");
         colony.buds = Nbt.getInt(tag, "buds");
-        colony.budHeights.addElements(0, Nbt.getIntArray(tag, "budY"));
+        colony.laidBuds = Nbt.getInt(tag, "laidBuds");
+        colony.nestReach = Nbt.getInt(tag, "nestReach");
+        colony.built = colony.nestReach > 0;
+        if (Nbt.contains(tag, "nestShape")) {
+            colony.nestShape = NestShape.valueOf(Nbt.getString(tag, "nestShape"));
+        }
+        if (Nbt.contains(tag, "profile")) {
+            colony.profile = Ids.parse(Nbt.getString(tag, "profile"));
+        }
+        CompoundTag castes = Nbt.getCompound(tag, "garrisonCastes");
+        Map<ResourceLocation, Integer> standing = new HashMap<>();
+        for (String key : Nbt.keys(castes)) {
+            standing.put(Ids.parse(key), Nbt.getInt(castes, key));
+        }
+        colony.garrisonCastes = Map.copyOf(standing);
         return colony;
     }
 
     @Override
     public String toString() {
-        return String.format("colony T%d at (%d, %d) pop %.1f/%d aggro %.0f%s",
-                tier, x, z, population, populationCap(), aggression,
-                built ? " [built, " + (buds + 1) + " cells, " + spawners + " chambers, "
+        return String.format("colony T%d %s at (%d, %d) pop %.1f/%d aggro %.0f%s",
+                tier, profile == null ? "-" : profile, x, z, population, populationCap(), aggression,
+                built ? " [built, " + nestShape + ", " + (GlyphidNest.FIRST_ROOMS + laidBuds) + " rooms, " + spawners + " chambers, "
                         + garrison + "/" + garrisonCap() + " garrison]" : "");
     }
 }

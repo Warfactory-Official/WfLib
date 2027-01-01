@@ -21,6 +21,7 @@ import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.ViewportEvent;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.RegisterCommandsEvent;
+import net.neoforged.neoforge.event.entity.EntityLeaveLevelEvent;
 import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
 import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
@@ -74,6 +75,7 @@ public final class RagdollSystem implements WFSystem {
         NeoForge.EVENT_BUS.addListener(ClientTickEvent.Pre.class, RagdollClient::onTick);
         NeoForge.EVENT_BUS.addListener(ViewportEvent.ComputeCameraAngles.class, RagdollClient::onCamera);
         NeoForge.EVENT_BUS.addListener(ClientPlayerNetworkEvent.LoggingOut.class, RagdollClient::onLogout);
+        NeoForge.EVENT_BUS.addListener(EntityLeaveLevelEvent.class, RagdollClient::onLeave);
     }
 
     private static void commands(RegisterCommandsEvent event) {

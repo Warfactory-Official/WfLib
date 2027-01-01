@@ -1113,6 +1113,20 @@ public class MineEntity extends Entity implements WarheadCarrier, IDetonatableEn
         player.swing(hand, true);
     }
 
+    /**
+     * Buries this mine where it stands with no player or tool involved: for a machine that lays mines. Position it
+     * on its ground first; adding it to the level may come after.
+     *
+     * @return false if this mine cannot be buried or the ground cannot be dug with a shovel; it is then left as it was
+     */
+    public boolean digIn() {
+        if (!isBuriable() || !this.level().getBlockState(this.getOnPos()).is(BlockTags.MINEABLE_WITH_SHOVEL)) {
+            return false;
+        }
+        setBuried(true);
+        return true;
+    }
+
     /** The shovel-in-hand half of digging in: a plain right-click toggles it. */
     private InteractionResult tryBury(ServerLevel level, Player player, InteractionHand hand) {
         boolean digIn = !isBuried();

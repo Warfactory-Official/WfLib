@@ -1,17 +1,18 @@
 package com.wf.wflib.mist;
 
+import net.minecraft.server.level.ServerLevel;
+
 import com.wf.wflib.damage.api.WFDamage;
 import com.wf.wflib.damage.api.WFDamageTypes;
 import com.wf.wflib.mist.api.MistEffect;
-import com.wf.wflib.mist.api.MistEntity;
 import com.wf.wflib.respiration.api.AirThreats;
 import com.wf.wflib.respiration.api.Respiration;
-import it.unimi.dsi.fastutil.ints.Int2LongOpenHashMap;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
-import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 
 /**
@@ -25,22 +26,19 @@ public class SarinMistEffect implements MistEffect {
     private static final int PRUNE_INTERVAL = 200;
 
     /** Victim id -> tick last affected: overlapping cells count once. */
-    private final Int2LongOpenHashMap lastAffected = new Int2LongOpenHashMap();
+    private final Map<Integer, Long> lastAffected = new ConcurrentHashMap<>();
     private long lastPrune = Long.MIN_VALUE;
 
-    public SarinMistEffect() {
-        lastAffected.defaultReturnValue(Long.MIN_VALUE);
-    }
-
     @Override
-    public void affect(MistEntity mist, Entity target, double intensity) {
-        if (!(target instanceof LivingEntity living) || living.isInvulnerable()) return;
-        long now = mist.level().getGameTime();
+    public void affect(ServerLevel level, LivingEntity living, double intensity) {
+        if (living.isInvulnerable()) return;
+        long now = level.getGameTime();
         if (now - lastPrune >= PRUNE_INTERVAL) {
             lastPrune = now;
-            lastAffected.int2LongEntrySet().removeIf(entry -> now - entry.getLongValue() > PRUNE_INTERVAL);
+            lastAffected.values().removeIf(last -> now - last > PRUNE_INTERVAL);
         }
-        if (lastAffected.put(living.getId(), now) == now) return;
+        Long last = lastAffected.put(living.getId(), now);
+        if (last != null && last == now) return;
 
         double inhaled = intensity * Respiration.inhale(living, AirThreats.NERVE, intensity);
         if (inhaled < PhosgeneMistEffect.MIN_INHALED) return;
@@ -51,13 +49,13 @@ public class SarinMistEffect implements MistEffect {
         living.addEffect(new MobEffectInstance(MobEffects.DIG_SLOWDOWN, duration, 1));
         living.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, duration, 1));
         if (now % DAMAGE_INTERVAL == 0) {
-            WFDamage.hurtIgnoringIFrames(living, new DamageSource(mist.level().registryAccess()
+            WFDamage.hurtIgnoringIFrames(living, new DamageSource(level.registryAccess()
                     .lookupOrThrow(Registries.DAMAGE_TYPE).getOrThrow(WFDamageTypes.GAS)), (float) (DAMAGE * inhaled));
         }
     }
 
     @Override
-    public int color(MistEntity mist) {
+    public int color() {
         return 0xD6E2E0;
     }
 }

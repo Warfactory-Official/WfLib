@@ -11,6 +11,7 @@ version = "${mod_version}"
 displayName = "${mod_name}"
 logoFile = "wflib_logo.png"
 authors = "${mod_authors}"
+credits = "Gas simulation and API: Volatile API by Snissac (MIT), https://github.com/Snissac/volatile"
 description = '''${mod_description}'''
 
 # Mixin configs are declared to FML here on NeoForge (no MANIFEST MixinConfigs attribute).

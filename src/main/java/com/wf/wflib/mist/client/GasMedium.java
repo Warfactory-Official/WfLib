@@ -33,8 +33,8 @@ public final class GasMedium {
         }
         Vec3 eye = event.getCamera()
                 .getPosition();
-        GasVolumeCluster cluster = MistCloudHandler.clusterContaining(eye);
-        if (cluster != null) {
+        GasVolumeCluster cluster = MistCloudHandler.shapeContaining(eye);
+        if (cluster != null && cluster.volume() != null) {
             CameraMedium.getInstance()
                     .inside(cluster.volume(), cluster.bounds());
             return;

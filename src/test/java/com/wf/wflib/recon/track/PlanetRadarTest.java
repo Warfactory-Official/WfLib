@@ -9,7 +9,10 @@ import com.wf.wflib.core.api.Ground;
 import com.wf.wflib.core.api.Turn;
 import com.wf.wflib.recon.api.Band;
 import com.wf.wflib.recon.api.ContactClass;
+import com.wf.wflib.recon.api.Interference;
 import com.wf.wflib.recon.api.Plot;
+import com.wf.wflib.recon.api.Signature;
+import com.wf.wflib.recon.api.TargetSnapshot;
 import com.wf.wflib.recon.api.Track;
 import com.wf.wflib.recon.fuse.CrossFix;
 
@@ -20,6 +23,7 @@ import org.junit.jupiter.api.Test;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class PlanetRadarTest {
@@ -85,6 +89,36 @@ class PlanetRadarTest {
             Vec3 got = GROUND.seen(a, new Vec3(fused.get(0).x(), fused.get(0).y(), fused.get(0).z()));
             assertTrue(got.distanceTo(new Vec3(flat.x(), flat.y(), flat.z())) < 1e-4);
             assertEquals(flat.crossError(), fused.get(0).crossError(), 1e-6);
+        }
+    }
+
+    private static boolean jammed(Interference.Area area, Vec3 at, long source) {
+        TargetSnapshot target = TargetSnapshot.of(source, ContactClass.MISSILE, at.x, at.y, at.z, 0, 0, 0,
+                new Signature(1, 0, 0, 0, 0), 0L, false);
+        return Interference.apply(GROUND, List.of(area), target) != target;
+    }
+
+    /** Cone held over each edge: what stands in it is jammed, what stands beside or behind is not. */
+    @Test
+    void aJammingConeReachesOverAnEdge() {
+        double[][] edges = { { 100, 9_000, -1, 0 }, { FACE - 100, 9_000, 1, 0 }, { 9_000, 100, 0, -1 },
+                { 9_000, FACE - 100, 0, 1 } };
+        for (int face = 0; face < 6; face++) {
+            int[] o = SHAPE.faceOrigin(face);
+            for (double[] e : edges) {
+                Vec3 at = new Vec3(o[0] + e[0], 70, o[1] + e[1]);
+                Vec3 aim = new Vec3(e[2], 0, e[3]);
+                Vec3 side = new Vec3(-e[3], 0, e[2]);
+                Interference.Area beam = new Interference.Area(Band.RADAR, Interference.Scope.TARGET, at, 600, 0.1f,
+                        1, 0, aim, Math.cos(Math.toRadians(15)), 7L);
+                Vec3 ahead = GROUND.real(at, at.add(aim.scale(400)));
+                assertTrue(ahead.distanceTo(at) > 600, "never crossed");
+                assertTrue(jammed(beam, ahead, 1L));
+                assertFalse(jammed(beam, ahead, 7L), "hidden by its own jamming");
+                assertFalse(jammed(beam, GROUND.real(at, at.add(aim.scale(400)).add(side.scale(200))), 1L));
+                assertFalse(jammed(beam, GROUND.real(at, at.add(aim.scale(700))), 1L));
+                assertFalse(jammed(beam, at.subtract(aim.scale(50)), 1L));
+            }
         }
     }
 }

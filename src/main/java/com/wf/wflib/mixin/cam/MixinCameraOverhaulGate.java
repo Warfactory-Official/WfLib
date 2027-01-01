@@ -4,6 +4,7 @@ import com.wf.wflib.cam.api.client.CameraEffects;
 import io.github.avacadowizard120.cameraoverhaulneoforge.common.systems.CameraSystem;
 import io.github.avacadowizard120.cameraoverhaulneoforge.core.structures.Transform;
 import net.minecraft.client.Camera;
+import net.minecraft.client.Minecraft;
 import net.minecraft.world.entity.Entity;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
@@ -16,6 +17,14 @@ public abstract class MixinCameraOverhaulGate {
 
     @Shadow
     private static Transform offsetTransform;
+
+    /** One static smoothing state for every {@link Camera}: a second view's yaw reads as a turn of the main one. */
+    @Inject(method = "OnCameraUpdate", at = @At("HEAD"), cancellable = true)
+    private void wflib$mainViewOnly(Entity focused, Camera camera, Transform transform, float partialTick, CallbackInfo ci) {
+        if (camera != Minecraft.getInstance().gameRenderer.getMainCamera()) {
+            ci.cancel();
+        }
+    }
 
     @Inject(method = "OnCameraUpdate", at = @At("RETURN"))
     private void wflib$gate(Entity focused, Camera camera, Transform transform, float partialTick, CallbackInfo ci) {

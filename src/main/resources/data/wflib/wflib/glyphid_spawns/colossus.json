@@ -1,0 +1,14 @@
+{
+  "weight": 20,
+  "nest": "tower",
+  "when": {"min_tier": 3},
+  "castes": {
+    "wflib:grunt": {"weight": 45},
+    "wflib:brawler": {"weight": 18},
+    "wflib:digger": {"weight": 10},
+    "wflib:blaster": {"weight": 8},
+    "wflib:behemoth": {"weight": 4, "per_tier": 1, "per_evolution": 6, "min": 1, "max": 3},
+    "wflib:nuclear": {"weight": -3, "per_tier": 1, "per_evolution": 2, "max": 1},
+    "wflib:brenda": {"weight": -6, "per_tier": 1, "per_evolution": 4, "max": 1}
+  }
+}

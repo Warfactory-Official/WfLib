@@ -1,16 +1,17 @@
 package com.wf.wflib.colony.glyphid;
 
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.phys.Vec3;
+
 import com.wf.wflib.colony.ColonyConfig;
 import net.minecraft.core.SectionPos;
 import com.wf.wflib.damage.api.WFDamageTypes;
-import com.wf.wflib.mist.api.MistEntity;
 import com.wf.wflib.colony.api.EntityGlyphid;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
-import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
@@ -33,14 +34,12 @@ public class GlyphidAcidMistEffect implements MistEffect {
     private static final double EXPOSURE_TIER = 250.0D;
 
     @Override
-    public void affect(MistEntity mist, Entity target, double intensity) {
+    public void affect(ServerLevel level, LivingEntity living, double intensity) {
         // The colony is immune to its own chemistry.
-        if (target instanceof EntityGlyphid) {
+        if (living instanceof EntityGlyphid) {
             return;
         }
-        if (!(target instanceof LivingEntity living) || living.isInvulnerable()) {
-            return;
-        }
+        if (living.isInvulnerable()) return;
 
         int duration = (int) (60 * intensity) + 20;
         living.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, duration, 1));
@@ -50,23 +49,22 @@ public class GlyphidAcidMistEffect implements MistEffect {
         // every tick the pool is on the victim and the armour system decides what it costs.
         MistContact.chemical(living, EXPOSURE_TIER * intensity);
         if (living.tickCount % 20 == 0) {
-            living.hurt(acidSource(mist), (float) (ColonyConfig.acidDamage() * intensity));
+            living.hurt(acidSource(level), (float) (ColonyConfig.acidDamage() * intensity));
         }
     }
 
     /** Eat the floor. */
     @Override
-    public void areaTick(MistEntity mist, double intensity) {
-        if (!ColonyConfig.acidCorrodesBlocks() || mist.tickCount % CORROSION_INTERVAL != 0) {
+    public void areaTick(ServerLevel level, Vec3 center, float cloudRadius, int age) {
+        if (!ColonyConfig.acidCorrodesBlocks() || age % CORROSION_INTERVAL != 0) {
             return;
         }
-        var level = mist.level();
-        double radius = Math.max(1.0, mist.getRadius());
+        double radius = Math.max(1.0, cloudRadius);
 
         for (int i = 0; i < CORROSION_PER_BITE; i++) {
-            int x = (int) Math.floor(mist.getX() + (level.random.nextDouble() * 2 - 1) * radius);
-            int z = (int) Math.floor(mist.getZ() + (level.random.nextDouble() * 2 - 1) * radius);
-            int y = (int) Math.floor(mist.getY()) - level.random.nextInt(2);
+            int x = (int) Math.floor(center.x + (level.random.nextDouble() * 2 - 1) * radius);
+            int z = (int) Math.floor(center.z + (level.random.nextDouble() * 2 - 1) * radius);
+            int y = (int) Math.floor(center.y) - level.random.nextInt(2);
 
             BlockPos pos = new BlockPos(x, y, z);
             if (!level.hasChunk(SectionPos.blockToSectionCoord(pos.getX()), SectionPos.blockToSectionCoord(pos.getZ()))) {
@@ -83,13 +81,13 @@ public class GlyphidAcidMistEffect implements MistEffect {
         }
     }
 
-    private static DamageSource acidSource(MistEntity mist) {
-        return new DamageSource(mist.level().registryAccess()
+    private static DamageSource acidSource(ServerLevel level) {
+        return new DamageSource(level.registryAccess()
                 .lookupOrThrow(Registries.DAMAGE_TYPE).getOrThrow(WFDamageTypes.ACID));
     }
 
     @Override
-    public int color(MistEntity mist) {
+    public int color() {
         return 0x8CD836; // bright bile green
     }
 }

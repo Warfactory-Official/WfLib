@@ -15,11 +15,7 @@
     "height": 1.75
   },
   "skin": "wflib:textures/entity/glyphid_nuclear.png",
-  "spawn": {
-    "evolution": 0.8,
-    "weight": 0.5,
-    "ramp": true
-  },
+  "egg": "78FF9A",
   "senses": {
     "range": 16,
     "extended": true,

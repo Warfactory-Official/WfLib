@@ -289,6 +289,11 @@ public final class HazardRules {
         for (HazardEntry e : getHazardsFromStack(stack)) e.applyHazard(stack, entity);
     }
 
+    /** Hazards of a stack held outside the inventory, at the pace of the inventory pass. Call every server tick. */
+    public static void tickHeld(ItemStack stack, LivingEntity entity) {
+        if (TickPhase.every(entity, HazardConfig.get().hazardRate())) applyHazards(stack, entity);
+    }
+
     public static void applyHazards(Block block, LivingEntity entity) {
         applyHazards(new ItemStack(block.asItem()), entity);
     }

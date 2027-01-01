@@ -25,6 +25,7 @@ public final class ArmorSpec {
     private final Set<ProtectionType> covers;
     private final double exposureCap;
     private final boolean unbreakable;
+    private final boolean sealed;
 
     private ArmorSpec(String id, int maxCondition, double wornFloor, Map<ProtectionType, ProtectionRow> rows,
                       int insertSlots, Set<ProtectionType> insertFilter, double exposureCap, boolean unbreakable) {
@@ -44,6 +45,7 @@ public final class ArmorSpec {
             }
         }
         this.covers = Collections.unmodifiableSet(covered);
+        this.sealed = rows.values().stream().anyMatch(row -> row.tier() > 0.0D);
     }
 
     public static Builder builder(String id, int maxCondition) {
@@ -86,6 +88,11 @@ public final class ArmorSpec {
             }
         }
         return ProtectionRow.NONE;
+    }
+
+    /** Rated against a hazard ({@link ProtectionRow#tier()}) => holes ({@link ProtectionType#punctures()}) cost condition. */
+    public boolean sealed() {
+        return sealed;
     }
 
     /** How many inserts this garment takes. Zero for an insert itself, and for plain kit. */

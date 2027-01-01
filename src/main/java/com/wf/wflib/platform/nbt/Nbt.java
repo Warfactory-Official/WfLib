@@ -30,6 +30,11 @@ public final class Nbt {
         return tag.getAsString();
     }
 
+    /** Empty tag. */
+    public static CompoundTag tag() {
+        return new CompoundTag();
+    }
+
     /** {@code null} unless the entry is an int array of length 3. */
     @Nullable
     public static BlockPos readBlockPos(CompoundTag tag, String key) {
@@ -56,6 +61,18 @@ public final class Nbt {
 
     public static Set<String> keys(CompoundTag tag) {
         return tag.getAllKeys();
+    }
+
+    public static void remove(CompoundTag tag, String key) {
+        tag.remove(key);
+    }
+
+    public static void putIntArray(CompoundTag tag, String key, int[] value) {
+        tag.putIntArray(key, value);
+    }
+
+    public static void putLongArray(CompoundTag tag, String key, long[] value) {
+        tag.putLongArray(key, value);
     }
 
     public static void putUUID(CompoundTag tag, String key, UUID value) {

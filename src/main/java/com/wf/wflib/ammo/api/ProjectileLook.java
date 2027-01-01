@@ -10,7 +10,7 @@ import org.jetbrains.annotations.Nullable;
  * {@code diameterMm}; else glTF, nose +Z, 1 unit = 1 block, drawn as authored. Colours rgb; {@code tip} -1 = body.
  * {@code spinRps}: drawn roll rate (not the rifling's). {@code trail}: smoke trail (GemRender particles);
  * {@code flame}: emissive cone at the nozzle while the motor burns (motor only). {@code sparks}: dense glowing
- * magnesium sparks along the flight and a burst where it ends (GemRender particles).
+ * titanium sparks along the flight and a burst where it ends (GemRender particles).
  */
 public record ProjectileLook(boolean visible, Shape shape, @Nullable ResourceLocation model, float lengthMm,
                              float diameterMm, int body, int tip, int band, float spinRps, boolean trail,

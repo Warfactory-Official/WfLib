@@ -86,7 +86,7 @@ class BlastPayloadTest {
                 assertNotNull(p.hesh(), v.id() + " hesh");
                 assertEquals(AmmoCatalogue.calibre(v.calibre()).bulletMm(), p.hesh().calibreMm(), 1e-3);
             }
-            if (v.explosive().warhead().getPath().equals("fragmentation")) {
+            if (v.explosive().warhead().getPath().equals("frag_grenade")) {
                 assertNotNull(p.fragments(), v.id() + " fragments");
             }
         }

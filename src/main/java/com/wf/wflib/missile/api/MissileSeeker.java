@@ -219,7 +219,8 @@ public final class MissileSeeker {
 
     /** Jamming shortens {@link #radarRange} to its burn-through range; water hides. */
     private boolean radarVisible(ServerLevel level, Entity e) {
-        double reach = this.radarRange * Interference.radarReach(level, e.position());
+        double reach = this.radarRange * Interference.radarReach(level, e)
+                * Interference.radarSight(level, this.missile.position());
         return Ground.of(level).distanceSq(this.missile.position(), e.position()) <= reach * reach && SignatureProviders.of(e).radarRcs() > 0.0f
                 && !EntityTargetSource.submerged(e);
     }

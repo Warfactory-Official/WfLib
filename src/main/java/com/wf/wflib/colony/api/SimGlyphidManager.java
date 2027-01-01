@@ -23,6 +23,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import com.wf.wflib.colony.glyphid.nav.NestRoutes;
 import com.wf.wflib.colony.glyphid.sim.SimWorldPrefetch;
 import com.wf.wflib.core.api.WFLib;
 import org.jetbrains.annotations.Nullable;
@@ -200,6 +201,9 @@ public final class SimGlyphidManager implements SimKind<SimGlyphid> {
             return false;
         }
         if (glyphid.isPassenger() || !glyphid.getPassengers().isEmpty()) {
+            return false;
+        }
+        if (glyphid.level() instanceof ServerLevel level && NestRoutes.underground(level, glyphid)) {
             return false;
         }
         // A bridge is made of hitboxes. An anchor without a body is a hole in the deck.

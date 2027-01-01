@@ -17,10 +17,14 @@ public final class NvgCatalogue {
     private static final Map<ResourceLocation, Supplier<Item>> DEFS = new LinkedHashMap<>();
 
     static {
-        for (String path : new String[] {"nvg_gen1", "nvg_pvs7", "nvg_pvs14", "nvg_pvs31", "nvg_gpnvg18"}) {
-            DEFS.put(Ids.of(WFLib.MODID, path),
-                    () -> new NvgItem(new Item.Properties().stacksTo(1)));
+        for (String path : new String[] {"nvg_gen1", "nvg_pvs7", "nvg_pvs14", "nvg_pvs31"}) {
+            def(path, NvgItem.DRAW);
         }
+        def("nvg_gpnvg18", 2 * NvgItem.DRAW);
+    }
+
+    private static void def(String path, double draw) {
+        DEFS.put(Ids.of(WFLib.MODID, path), () -> new NvgItem(new Item.Properties().stacksTo(1), draw));
     }
 
     private NvgCatalogue() {

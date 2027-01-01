@@ -160,7 +160,7 @@ wfworld generator + editor, `wflib:warfactory` preset, rock layers (deeprock), r
 - Checked: arithmetic + quarter turns on flat worlds. TODO: in game on a planet once Space Core with `LandLock` is out.
 - TODO, needs Space Core: hook to leave players, mobs, items on a moving deck alone at an edge; until then they cross by themselves.
 - TODO: collisions and hits between bodies on two sides of an edge; hulls and trains over ~64 blocks (apron 32); rails over edges; coupling over an edge; landing on a ship in other coordinates.
-- Blast, fragments, flash: `Ground.within`, one pass per face from where the blast is seen there. Not over an edge: craters past 32 blocks (apron), EMP on machines, thermite, gas.
+- Blast, fragments, flash: `Ground.within`, one pass per face from where the blast is seen there. Not over an edge: craters past 32 blocks (apron), EMP on machines, thermite, gas + sight through smoke, glyphid colonies, CA depth charges.
 - Untested: Tessellate.
 
 ## Dedicated server, new world

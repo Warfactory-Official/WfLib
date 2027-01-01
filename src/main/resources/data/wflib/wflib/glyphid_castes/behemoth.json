@@ -15,11 +15,7 @@
     "height": 1.5
   },
   "skin": "wflib:textures/entity/glyphid_behemoth.png",
-  "spawn": {
-    "evolution": 0.65,
-    "weight": 2,
-    "ramp": true
-  },
+  "egg": "8C78C8",
   "senses": {
     "range": 16,
     "extended": true,
