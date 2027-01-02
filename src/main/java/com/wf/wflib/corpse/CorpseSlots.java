@@ -1,8 +1,10 @@
 package com.wf.wflib.corpse;
 
+import com.wf.wflib.armor.api.Dress;
 import com.wf.wflib.backpack.api.WornGear;
 import com.wf.wflib.carry.api.Carry;
 import com.wf.wflib.carry.api.Shoulder;
+import com.wf.wflib.core.api.WFSystems;
 import com.wf.wflib.corpse.api.CorpseSlot;
 import com.wf.wflib.corpse.api.Corpses;
 import net.minecraft.resources.ResourceLocation;
@@ -44,7 +46,10 @@ final class CorpseSlots {
         @Override
         public boolean put(ServerPlayer player, String key, ItemStack stack) {
             int i = Integer.parseInt(key);
-            if (!player.getInventory().getItem(i).isEmpty()) {
+            int armor = i - player.getInventory().items.size();
+            boolean worn = armor >= 0 && armor < player.getInventory().armor.size();
+            if (!player.getInventory().getItem(i).isEmpty()
+                    || worn && WFSystems.enabled("armor") && Dress.assisted(player, stack)) {
                 return false;
             }
             player.getInventory().setItem(i, stack);

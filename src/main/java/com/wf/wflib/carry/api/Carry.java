@@ -53,7 +53,8 @@ import com.wf.wflib.platform.ids.Ids;
  * a ragdoll body over the shoulder ({@link #BODY}, ragdoll system): same restrictions, slower walk.
  * While {@link #carrying}: no attack, jump, sprint, held-item use, pickup, mounting or inventory screen; blocks still
  * usable; storage blocks take the item instead of opening. Creative / spectator exempt (stack handed back).
- * {@link #CARRY_ONLY}: never in a non-exempt inventory (vanilla pickup refused; slot stack -> carry, else dropped).
+ * {@link #CARRY_ONLY}: never in a non-exempt inventory (vanilla pickup refused; slot stack -> carry, else dropped);
+ * worn armour stays on.
  * Weight counted through wfweight inventory source (compat.wfweight.CarryWeight).
  */
 public final class Carry {
@@ -180,6 +181,20 @@ public final class Carry {
         player.setData(CARRIED, stack);
         refresh(player);
         sync(player);
+    }
+
+    public static boolean carryOnly(ItemStack stack) {
+        return stack.is(CARRY_ONLY);
+    }
+
+    /** One of {@code stack} into free hands. False: hands full, riding, dead or exempt. */
+    public static boolean take(ServerPlayer player, ItemStack stack) {
+        if (stack.isEmpty() || !carried(player).isEmpty() || body(player) >= 0 || exempt(player) || !player.isAlive()
+                || player.isPassenger()) {
+            return false;
+        }
+        set(player, stack.split(1));
+        return true;
     }
 
     /** Body dropped where it hangs. */
