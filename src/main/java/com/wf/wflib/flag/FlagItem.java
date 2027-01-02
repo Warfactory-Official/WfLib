@@ -3,6 +3,7 @@ package com.wf.wflib.flag;
 import com.wf.wflib.compat.api.WarforgeCompat;
 import com.wf.wflib.flag.api.FlagChoice;
 import com.wf.wflib.flag.api.FlagContent;
+import com.wf.wflib.flag.api.FlagDefaults;
 import com.wf.wflib.flag.api.FlagImage;
 import com.wf.wflib.flag.client.FlagHand;
 import net.minecraft.world.item.Item;
@@ -69,7 +70,7 @@ public class FlagItem extends Item {
 
     @Override
     public void inventoryTick(ItemStack stack, Level level, Entity entity, int slot, boolean selected) {
-        if (painted || level.isClientSide() || entity.tickCount % FACTION_POLL != 0) {
+        if (level.isClientSide() || entity.tickCount % FACTION_POLL != 0) {
             return;
         }
         FlagChoice choice = stack.get(FlagContent.FLAG_CHOICE.get());
@@ -93,8 +94,11 @@ public class FlagItem extends Item {
     public static Component name(FlagImage image) {
         return switch (image) {
             case FlagImage.Faction ignored -> Component.translatable("flag_item.wflib.faction");
-            case FlagImage.Resource resource -> Component.translatableWithFallback(
-                    resource.id().toLanguageKey("flag").replace('/', '.'), resource.id().getPath());
+            case FlagImage.Resource resource -> {
+                String path = resource.id().getPath();
+                yield Component.translatableWithFallback(resource.id().toLanguageKey("flag").replace('/', '.'),
+                        path.startsWith(FlagDefaults.CUSTOM) ? path.substring(FlagDefaults.CUSTOM.length()).replace('_', ' ') : path);
+            }
         };
     }
 }

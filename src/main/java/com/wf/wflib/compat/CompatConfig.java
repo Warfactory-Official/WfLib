@@ -13,13 +13,15 @@ public final class CompatConfig {
     private static final ModConfigSpec.BooleanValue EXCAVATIONS_RESPECT_CLAIMS;
     private static final ModConfigSpec.BooleanValue RADIATION_RESPECTS_CLAIMS;
     private static final ModConfigSpec.BooleanValue EMP_RESPECTS_CLAIMS;
+    private static final ModConfigSpec.BooleanValue FACTION_FLAGS_ONLY;
 
     private record Values(boolean factionFriendOrFoe, boolean explosionsRespectClaims,
                           boolean excavationsRespectClaims,
-                          boolean radiationRespectsClaims, boolean empRespectsClaims) {
+                          boolean radiationRespectsClaims, boolean empRespectsClaims,
+                          boolean factionFlagsOnly) {
     }
 
-    private static volatile Values values = new Values(true, true, true, false, false);
+    private static volatile Values values = new Values(true, true, true, false, false, false);
 
     static {
         ModConfigSpec.Builder b = new ModConfigSpec.Builder();
@@ -44,6 +46,10 @@ public final class CompatConfig {
         EMP_RESPECTS_CLAIMS = b
                 .comment("EMP pulses obey claim rules. Off: EMP ignores claims.")
                 .define("empRespectsClaims", false);
+        FACTION_FLAGS_ONLY = b
+                .comment("Players put up only the flag of their own faction, or a flag taken from where somebody",
+                        "put it up. Without a faction: none at all.")
+                .define("factionFlagsOnly", false);
         b.pop();
         SPEC = b.build();
     }
@@ -71,11 +77,15 @@ public final class CompatConfig {
         return values.empRespectsClaims;
     }
 
+    public static boolean factionFlagsOnly() {
+        return values.factionFlagsOnly;
+    }
+
     public static void onLoad(ModConfigEvent event) {
         if (event.getConfig().getSpec() == SPEC) {
             values = new Values(FACTION_FRIEND_OR_FOE.get(), EXPLOSIONS_RESPECT_CLAIMS.get(),
                     EXCAVATIONS_RESPECT_CLAIMS.get(),
-                    RADIATION_RESPECTS_CLAIMS.get(), EMP_RESPECTS_CLAIMS.get());
+                    RADIATION_RESPECTS_CLAIMS.get(), EMP_RESPECTS_CLAIMS.get(), FACTION_FLAGS_ONLY.get());
         }
     }
 }

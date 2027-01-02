@@ -79,12 +79,12 @@ public final class FlagHand {
         PacketDistributor.sendToServer(new ClientFlagAsk(hand == InteractionHand.OFF_HAND));
     }
 
-    public static void open(InteractionHand hand, @Nullable ServerFlagPicker.Own own) {
+    public static void open(InteractionHand hand, boolean locked, @Nullable ServerFlagPicker.Own own) {
         Minecraft minecraft = Minecraft.getInstance();
         ownFlag = own == null ? "" : own.flag();
         ItemStack stack = minecraft.player.getItemInHand(hand);
         if (stack.getItem() instanceof FlagItem item) {
-            minecraft.setScreen(new FlagScreen(hand, item.painted, own, stack.get(FlagContent.FLAG_CHOICE.get())));
+            minecraft.setScreen(new FlagScreen(hand, item.painted, locked, own, stack));
         }
     }
 
@@ -97,7 +97,11 @@ public final class FlagHand {
     }
 
     private static void place(FlagPlacement.Aim aim, InteractionHand hand, FlagChoice choice) {
+        ItemStack stack = Minecraft.getInstance().player.getItemInHand(hand);
+        FlagChoice before = stack.get(FlagContent.FLAG_CHOICE.get());
+        String flag = before != null && before.image().equals(choice.image())
+                ? stack.getOrDefault(FlagContent.FACTION_FLAG.get(), ownFlag) : ownFlag;
         PacketDistributor.sendToServer(new ClientFlagPlace(hand == InteractionHand.OFF_HAND, aim.carrier() == null ? ClientFlagPlace.BLOCK : aim.carrier().getId(),
-                aim.from(), aim.to(), FlagImages.aspect(choice.image(), ownFlag)));
+                aim.from(), aim.to(), FlagImages.aspect(choice.image(), flag)));
     }
 }

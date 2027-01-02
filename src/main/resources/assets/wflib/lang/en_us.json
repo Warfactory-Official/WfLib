@@ -972,6 +972,8 @@
   "flag_refused.wflib.full": "No room for more flags on this vehicle",
   "flag_refused.wflib.room": "Not enough room below for this banner",
   "flag_refused.wflib.claim": "This faction's claim does not allow it",
+  "flag_refused.wflib.no_faction": "Only members of a faction can put up flags",
+  "flag_refused.wflib.not_yours": "Only your own faction's flag, or one you took down",
   "screen.wflib.flag.title": "Flags",
   "screen.wflib.flag.search": "Search",
   "screen.wflib.flag.none": "No matching flags",

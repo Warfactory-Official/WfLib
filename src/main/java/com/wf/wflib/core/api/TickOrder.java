@@ -51,10 +51,12 @@ public final class TickOrder {
     /** Last: state snapshots to predicting clients after every pose writer. */
     public static final int PREDICTION = 100;
     public static final int PHOTO = 90;
+    public static final int FLAG = 80;
 
     // STARTING
     public static final int WORKERS_START = 1000;
     public static final int SIM_START = 900;
+    public static final int FLAG_START = 800;
 
     // STOPPING: sim first, then the recon > orbital > recon map chain.
     public static final int SIM_STOP = 1000;

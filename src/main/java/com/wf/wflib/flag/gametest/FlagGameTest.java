@@ -3,12 +3,14 @@ package com.wf.wflib.flag.gametest;
 import com.mojang.authlib.GameProfile;
 import com.wf.wflib.core.api.WFLib;
 import com.wf.wflib.flag.FlagPlacement;
+import com.wf.wflib.flag.ServerFlags;
 import com.wf.wflib.flag.api.FlagChoice;
 import com.wf.wflib.flag.api.FlagContent;
 import com.wf.wflib.flag.api.FlagDefaults;
 import com.wf.wflib.flag.api.FlagEntity;
 import com.wf.wflib.flag.api.FlagRefusal;
 import com.wf.wflib.flag.api.FlagSize;
+import com.wf.wflib.platform.ids.Ids;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -102,6 +104,13 @@ public class FlagGameTest {
         helper.setBlock(BLOCK, Blocks.AIR);
         helper.assertTrue(flag.isRemoved() && player.getInventory().contains(s -> s.is(FlagContent.CLOTH_FLAG.get())
                 && flag.choice().equals(s.get(FlagContent.FLAG_CHOICE.get()))), "item not returned");
+        helper.succeed();
+    }
+
+    @GameTest(templateNamespace = WFLib.MODID, template = "empty", skyAccess = true)
+    public static void theServerOffersTheFlagsOfItsMods(GameTestHelper helper) {
+        helper.assertTrue(ServerFlags.offers(FlagDefaults.WHITE) && ServerFlags.offers(Ids.of(WFLib.MODID, "country/france"))
+                && !ServerFlags.offers(Ids.of(WFLib.MODID, "country/atlantis")), "bundled flags not listed");
         helper.succeed();
     }
 

@@ -4,6 +4,7 @@ import com.wf.gemrender.ui.Canvas;
 import com.wf.wflib.core.api.WFLib;
 import com.wf.wflib.flag.FlagItem;
 import com.wf.wflib.flag.api.FlagChoice;
+import com.wf.wflib.flag.api.FlagContent;
 import com.wf.wflib.flag.api.FlagDefaults;
 import com.wf.wflib.flag.api.FlagImage;
 import com.wf.wflib.flag.api.FlagSize;
@@ -32,8 +33,10 @@ import com.wf.wflib.ui.api.widget.TextBoxField;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.item.ItemStack;
 import org.jetbrains.annotations.Nullable;
 
 import java.text.Collator;
@@ -41,6 +44,7 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
+import java.util.stream.Stream;
 
 import static com.wf.wflib.ui.api.Ui.*;
 
@@ -78,20 +82,26 @@ public final class FlagScreen extends UiScreen {
     private FlagSize size;
     private boolean banner;
 
-    FlagScreen(InteractionHand hand, boolean painted, @Nullable ServerFlagPicker.Own own, @Nullable FlagChoice held) {
+    FlagScreen(InteractionHand hand, boolean painted, boolean locked, @Nullable ServerFlagPicker.Own own, ItemStack stack) {
         super(build(painted), UiContext.EMPTY, Component.translatable("screen.wflib.flag.title"), Options.DEFAULT);
         this.hand = hand;
+        FlagChoice held = stack.get(FlagContent.FLAG_CHOICE.get());
         size = held == null ? FlagSize.MEDIUM : held.size();
         banner = !painted && held != null && held.banner();
         if (own != null) {
             String key = own.flag().isEmpty() ? "screen.wflib.flag.no_flag" : "screen.wflib.flag.faction";
             all.add(new Entry(new FlagImage.Faction(own.id()), own.flag(), Component.translatable(key, own.name()).getString(), ""));
         }
-        FlagImages.all().keySet().stream()
+        (locked ? Stream.<ResourceLocation>empty() : ServedFlags.offered().stream())
                 .map(id -> new Entry(new FlagImage.Resource(id), "", FlagItem.name(new FlagImage.Resource(id)).getString(),
                         id + " " + id.getPath().replace('_', ' ')))
-                .sorted(Comparator.comparing((Entry e) -> e.search.contains("/")).thenComparing(e -> e.name, Collator.getInstance()))
+                .sorted(Comparator.comparing((Entry e) -> !e.search.contains(FlagDefaults.CUSTOM))
+                        .thenComparing(e -> e.search.contains("/")).thenComparing(e -> e.name, Collator.getInstance()))
                 .forEach(all::add);
+        if (held != null && (!locked || stack.has(FlagContent.TAKEN_FLAG.get())) && all.stream().noneMatch(e -> e.image.equals(held.image()))) {
+            all.addFirst(new Entry(held.image(), stack.getOrDefault(FlagContent.FACTION_FLAG.get(), ""),
+                    FlagItem.name(held.image()).getString(), ""));
+        }
         FlagImage fallback = own != null && !own.flag().isEmpty() ? new FlagImage.Faction(own.id()) : FlagDefaults.PLAIN.image();
         selected = all.stream().filter(e -> held != null && e.image.equals(held.image())).findFirst()
                 .or(() -> all.stream().filter(e -> e.image.equals(fallback)).findFirst())

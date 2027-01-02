@@ -5,6 +5,8 @@ import com.wf.wflib.flag.api.FlagContent;
 import com.wf.wflib.flag.api.FlagChoice;
 import com.wf.wflib.flag.api.FlagImage;
 import com.wf.wflib.flag.FlagItem;
+import com.wf.wflib.flag.FlagRules;
+import com.wf.wflib.flag.ServerFlags;
 import com.wf.wflib.compat.api.WarforgeCompat;
 import com.wf.wflib.platform.ids.Ids;
 import net.minecraft.network.RegistryFriendlyByteBuf;
@@ -27,10 +29,14 @@ public record ClientFlagChoose(boolean offHand, FlagChoice choice) implements Cu
         if (!(stack.getItem() instanceof FlagItem)) {
             return;
         }
-        // Only one's own faction's flag.
-        if (message.choice.image() instanceof FlagImage.Faction faction
-                && !faction.id().equals(WarforgeCompat.factionOfPlayer(ctx.player().getUUID()))) {
+        FlagChoice held = stack.get(FlagContent.FLAG_CHOICE.get());
+        FlagImage image = message.choice.image();
+        if (!FlagRules.mayChoose(WarforgeCompat.factionFlagsOnly(), WarforgeCompat.factionOfPlayer(ctx.player().getUUID()),
+                held == null ? null : held.image(), stack.has(FlagContent.TAKEN_FLAG.get()), image, ServerFlags::offers)) {
             return;
+        }
+        if (held != null && !held.image().equals(image)) {
+            stack.set(FlagContent.TAKEN_FLAG.get(), null);
         }
         stack.set(FlagContent.FLAG_CHOICE.get(), message.choice);
     }

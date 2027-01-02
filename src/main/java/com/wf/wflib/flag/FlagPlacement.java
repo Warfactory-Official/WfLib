@@ -69,6 +69,11 @@ public final class FlagPlacement {
     /** @return null: placed, one item used */
     @Nullable
     public static FlagRefusal place(ServerPlayer player, ItemStack stack, @Nullable Entity entity, Vec3 from, Vec3 to, float aspect) {
+        FlagRefusal refusal = FlagRules.place(WarforgeCompat.factionFlagsOnly(), WarforgeCompat.factionOfPlayer(player.getUUID()),
+                stack.get(FlagContent.FLAG_CHOICE.get()).image(), stack.has(FlagContent.TAKEN_FLAG.get()));
+        if (refusal != null) {
+            return refusal;
+        }
         if (entity == null) {
             return onBlock(player, stack, block(player, from, to), aspect);
         }

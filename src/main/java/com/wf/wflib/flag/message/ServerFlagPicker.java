@@ -14,12 +14,12 @@ import net.neoforged.neoforge.network.handling.IPayloadContext;
 import java.util.Optional;
 import java.util.UUID;
 
-/** Answer to {@link ClientFlagAsk}: opens the picker. */
-public record ServerFlagPicker(boolean offHand, Optional<Own> own) implements CustomPacketPayload {
+/** Answer to {@link ClientFlagAsk}: opens the picker. {@code locked}: no flags but the own and a taken one. */
+public record ServerFlagPicker(boolean offHand, boolean locked, Optional<Own> own) implements CustomPacketPayload {
     public static final Type<ServerFlagPicker> TYPE = new Type<>(Ids.of(WFLib.MODID, "server_flag_picker"));
     public static final StreamCodec<RegistryFriendlyByteBuf, ServerFlagPicker> STREAM_CODEC = StreamCodec.composite(
-            ByteBufCodecs.BOOL, ServerFlagPicker::offHand, ByteBufCodecs.optional(Own.STREAM_CODEC), ServerFlagPicker::own,
-            ServerFlagPicker::new);
+            ByteBufCodecs.BOOL, ServerFlagPicker::offHand, ByteBufCodecs.BOOL, ServerFlagPicker::locked,
+            ByteBufCodecs.optional(Own.STREAM_CODEC), ServerFlagPicker::own, ServerFlagPicker::new);
 
     /** The player's faction; {@code flag} "" = none chosen. */
     public record Own(UUID id, String name, String flag) {
@@ -29,7 +29,7 @@ public record ServerFlagPicker(boolean offHand, Optional<Own> own) implements Cu
     }
 
     public static void handle(ServerFlagPicker message, IPayloadContext ctx) {
-        FlagHand.open(message.offHand ? InteractionHand.OFF_HAND : InteractionHand.MAIN_HAND, message.own.orElse(null));
+        FlagHand.open(message.offHand ? InteractionHand.OFF_HAND : InteractionHand.MAIN_HAND, message.locked, message.own.orElse(null));
     }
 
     @Override

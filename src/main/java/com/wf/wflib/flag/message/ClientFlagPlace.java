@@ -6,9 +6,8 @@ import com.wf.wflib.flag.FlagPlacement;
 import com.wf.wflib.flag.api.FlagContent;
 import com.wf.wflib.flag.api.FlagRefusal;
 import com.wf.wflib.platform.ids.Ids;
-import net.minecraft.ChatFormatting;
+import com.wf.wflib.platform.world.Actors;
 import net.minecraft.network.RegistryFriendlyByteBuf;
-import net.minecraft.network.chat.Component;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.server.level.ServerPlayer;
@@ -18,8 +17,6 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
-
-import java.util.Locale;
 
 /**
  * Aim only: the server traces it again. {@code carrier}: entity id, or {@link #BLOCK}. {@code aspect}: picture
@@ -53,8 +50,7 @@ public record ClientFlagPlace(boolean offHand, int carrier, Vec3 from, Vec3 to, 
         FlagRefusal refusal = FlagPlacement.place(player, stack, carrier, message.from, message.to,
                 Mth.clamp(message.aspect, 1 / WIDEST, WIDEST));
         if (refusal != null && refusal != FlagRefusal.SILENT) {
-            player.displayClientMessage(Component.translatable("flag_refused.wflib."
-                    + refusal.name().toLowerCase(Locale.ROOT)).withStyle(ChatFormatting.RED), true);
+            Actors.hint(player, refusal.message());
         }
     }
 

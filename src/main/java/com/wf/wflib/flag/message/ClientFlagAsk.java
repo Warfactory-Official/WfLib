@@ -2,7 +2,9 @@ package com.wf.wflib.flag.message;
 
 import com.wf.wflib.core.api.WFLib;
 import com.wf.wflib.compat.api.WarforgeCompat;
+import com.wf.wflib.flag.api.FlagRefusal;
 import com.wf.wflib.platform.ids.Ids;
+import com.wf.wflib.platform.world.Actors;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
@@ -20,7 +22,12 @@ public record ClientFlagAsk(boolean offHand) implements CustomPacketPayload {
 
     public static void handle(ClientFlagAsk message, IPayloadContext ctx) {
         UUID faction = WarforgeCompat.factionOfPlayer(ctx.player().getUUID());
-        ctx.reply(new ServerFlagPicker(message.offHand, Optional.ofNullable(faction).map(id ->
+        boolean locked = WarforgeCompat.factionFlagsOnly();
+        if (locked && faction == null) {
+            Actors.hint(ctx.player(), FlagRefusal.NO_FACTION.message());
+            return;
+        }
+        ctx.reply(new ServerFlagPicker(message.offHand, locked, Optional.ofNullable(faction).map(id ->
                 new ServerFlagPicker.Own(id, String.valueOf(WarforgeCompat.factionName(id)), WarforgeCompat.factionFlag(id)))));
     }
 

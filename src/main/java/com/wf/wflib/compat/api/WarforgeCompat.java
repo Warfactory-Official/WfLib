@@ -158,6 +158,11 @@ public final class WarforgeCompat {
         return LOADED && factionId != null ? WarforgeApi.factionFlag(factionId) : "";
     }
 
+    /** Flags limited to the own faction's and taken ones; off without WarForge. */
+    public static boolean factionFlagsOnly() {
+        return LOADED && CompatConfig.factionFlagsOnly();
+    }
+
     /** Allied or the same faction. Stricter than {@link #areFactionsFriendly}, which a truce satisfies. */
     public static boolean areFactionsAllied(UUID a, UUID b) {
         if (!CompatConfig.factionFriendOrFoe() || a == null || b == null) {
