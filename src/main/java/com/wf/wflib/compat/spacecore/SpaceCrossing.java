@@ -38,7 +38,7 @@ final class SpaceCrossing {
         Set<Entity> asked = new HashSet<>();
         for (ServerPlayer player : level.players()) {
             Entity seat = player.getRootVehicle();
-            if (seat instanceof SpaceCrosser crosser) {
+            if (seat instanceof SpaceCrosser crosser && (Places.isSpace(level) || crosser.crossesToSpace())) {
                 List<? extends Entity> all = crosser.crossesSpaceWith();
                 if (asked.add(all.getFirst()) && !switchFrame(level, seat, all)) {
                     cross(level, all);

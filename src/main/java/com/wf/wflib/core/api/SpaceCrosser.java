@@ -8,6 +8,9 @@ import java.util.List;
 /** A vehicle that goes between a planet and space with all that is joined to it, in one tick. */
 public interface SpaceCrosser {
 
+    /** false: flown from the ground, stays in the planet's level at any height. Asked of what a player rides. Server. */
+    boolean crossesToSpace();
+
     /** All that goes, this one included; each is a {@link SpaceCrosser}, what carries comes before what it carries. Server. */
     List<? extends Entity> crossesSpaceWith();
 

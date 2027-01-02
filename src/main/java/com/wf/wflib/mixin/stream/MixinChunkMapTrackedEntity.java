@@ -79,7 +79,7 @@ public abstract class MixinChunkMapTrackedEntity implements StreamTracked {
 
     @ModifyVariable(method = "updatePlayer", at = @At("STORE"), ordinal = 0)
     private boolean wfDetachedVisibility(boolean visible, ServerPlayer player) {
-        if (DetachedBodies.ridesTogether(this.entity, player)) {
+        if (DetachedBodies.ridesTogether(this.entity, player) || DetachedBodies.fliesAlongside(this.entity, player)) {
             return true;
         }
         if (DetachedBodies.suppressesBodyEntities(player.getUUID())) {

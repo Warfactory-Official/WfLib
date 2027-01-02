@@ -11,6 +11,8 @@ import java.util.UUID;
 /** Who is operating remotely right now, and what that does to their parked body. Read off-thread by mixins. */
 public final class DetachedBodies {
 
+    private static final double ALONGSIDE = 512;
+
     private static volatile Set<UUID> piloting = Collections.emptySet();
 
     private DetachedBodies() {
@@ -59,6 +61,13 @@ public final class DetachedBodies {
     public static boolean ridesTogether(Entity entity, Player player) {
         Entity ridden = player.getVehicle();
         return ridden != null && entity.getRootVehicle() == ridden.getRootVehicle();
+    }
+
+    /** Above all terrain no chunk is sent, so none shows what flies beside the player's vehicle. */
+    public static boolean fliesAlongside(Entity entity, Player player) {
+        Entity ridden = player.getVehicle();
+        return ridden != null && ridden.isAlwaysTicking() && entity.isAlwaysTicking()
+                && entity.distanceToSqr(ridden) < ALONGSIDE * ALONGSIDE;
     }
 
     static void shutdown() {
