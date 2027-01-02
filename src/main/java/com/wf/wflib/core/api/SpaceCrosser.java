@@ -11,7 +11,7 @@ public interface SpaceCrosser {
     /** false: flown from the ground, stays in the planet's level at any height. Asked of what a player rides. Server. */
     boolean crossesToSpace();
 
-    /** All that goes, this one included; each is a {@link SpaceCrosser}, what carries comes before what it carries. Server. */
+    /** All that goes, this one included; each is a {@link SpaceCrosser}, what carries comes before what it carries; empty: it stays. Server. */
     List<? extends Entity> crossesSpaceWith();
 
     /**
