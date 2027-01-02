@@ -20,9 +20,12 @@ public abstract class MixinSoundEngine {
     @Final
     private Map<SoundInstance, ChannelAccess.ChannelHandle> instanceToChannel;
 
+    @Shadow
+    private boolean loaded;
+
     @Inject(method = "loadLibrary", at = @At("TAIL"))
     private void wflib$libraryLoaded(CallbackInfo ci) {
-        if (!AudioSystem.active()) {
+        if (!loaded || !AudioSystem.active()) {
             return;
         }
         AudioMixer.libraryLoaded();
