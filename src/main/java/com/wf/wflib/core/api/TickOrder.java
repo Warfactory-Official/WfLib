@@ -53,6 +53,8 @@ public final class TickOrder {
     /** Last: state snapshots to predicting clients after every pose writer. */
     public static final int PREDICTION = 100;
     public static final int PHOTO = 90;
+    /** Poses turn to the axes they leave for: after everything that sends them. */
+    public static final int SPACE_CROSSING = 80;
 
     // STARTING
     public static final int WORKERS_START = 1000;

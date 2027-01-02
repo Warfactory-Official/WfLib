@@ -1347,6 +1347,7 @@ com.wf.wflib.compat.spacecore.SpaceCoreCompat -> net.neoforged.neoforge.registri
 com.wf.wflib.compat.spacecore.SpaceCoreCompat -> net.neoforged.neoforge.registries.DeferredRegister#register
 com.wf.wflib.compat.spacecore.SpaceCoreGlobe -> net.minecraft.world.phys.Vec3#<init>
 com.wf.wflib.compat.spacecore.SpaceCoreGround -> net.minecraft.world.phys.Vec3#<init>
+com.wf.wflib.compat.spacecore.SpaceCrossing -> net.minecraft.world.phys.Vec3#<init>
 com.wf.wflib.compat.warforge.WarforgeApi -> net.minecraft.world.level.ChunkPos#<init>
 com.wf.wflib.compat.warforge.WarforgeVeinAllocation -> net.minecraft.resources.ResourceKey#location
 com.wf.wflib.compat.wfweight.BackpackWeight -> net.minecraft.world.item.ItemStack#remove
@@ -1467,6 +1468,8 @@ com.wf.wflib.core.api.LevelCache -> net.neoforged.fml.common.EventBusSubscriber
 com.wf.wflib.core.api.PlayerGap -> net.minecraft.Util
 com.wf.wflib.core.api.RegionLease -> net.minecraft.world.level.ChunkPos#asLong
 com.wf.wflib.core.api.SeededCropBlock -> net.minecraft.world.level.block.state.BlockBehaviour#propertiesCodec
+com.wf.wflib.core.api.Surroundings -> net.minecraft.world.level.Level#getSeaLevel
+com.wf.wflib.core.api.Surroundings -> net.minecraft.world.phys.Vec3#<init>
 com.wf.wflib.core.api.SystemSet -> net.neoforged.fml.ModLoadingIssue
 com.wf.wflib.core.api.SystemsConfig -> net.neoforged.fml.ModContainer#registerConfig
 com.wf.wflib.core.api.SystemsConfig -> net.neoforged.neoforge.common.ModConfigSpec

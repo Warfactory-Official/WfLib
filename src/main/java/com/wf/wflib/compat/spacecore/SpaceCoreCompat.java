@@ -6,6 +6,7 @@ import com.golem.spacecore.api.terrain.SphereDensity;
 import com.wf.wflib.core.api.EdgeCrosser;
 import com.wf.wflib.core.api.Ground;
 import com.wf.wflib.core.api.ServerTicks;
+import com.wf.wflib.core.api.Surroundings;
 import com.wf.wflib.core.api.TickOrder;
 import com.wf.wflib.core.api.WFLib;
 import com.wf.wflib.core.api.WFSystems;
@@ -34,10 +35,12 @@ public final class SpaceCoreCompat {
         SphereDensity.register(PlanetFunction.class, (f, planet) -> f.on(SpaceCoreShape.of(planet)));
         PlanetShapes.install(SpaceCoreShape.PROVIDER);
         Ground.install(SpaceCoreGround::of);
+        Surroundings.install(SpaceCoreSurroundings::of);
         if (WFSystems.enabled("spacesuit")) {
             SpaceCoreSuits.init();
         }
         ServerTicks.LEVEL_POST.register(Ids.of(WFLib.MODID, "edges"), TickOrder.EDGES, ConvoyCrossing::tick);
+        ServerTicks.LEVEL_POST.register(Ids.of(WFLib.MODID, "space_crossing"), TickOrder.SPACE_CROSSING, SpaceCrossing::tick);
         NeoForge.EVENT_BUS.addListener((EntityJoinLevelEvent event) ->
                 ConvoyCrossing.joined(event.getEntity(), event.getLevel()));
         NeoForge.EVENT_BUS.addListener((EntityLeaveLevelEvent event) ->
