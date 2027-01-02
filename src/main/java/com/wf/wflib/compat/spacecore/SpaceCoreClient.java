@@ -8,8 +8,10 @@ import com.wf.wflib.missile.api.MissileEntity;
 import com.golem.spacecore.api.planet.PlanetEvent;
 import com.golem.spacecore.api.space.SpeedLimits;
 import com.golem.spacecore.api.suit.client.SuitClientEvent;
+import com.golem.spacecore.client.map.SystemMap;
 import com.golem.spacecore.api.map.client.StarSystemEditor;
 
+import com.wf.wflib.physics.api.PhysicsBody;
 import com.wf.wflib.platform.ids.Ids;
 import com.wf.wflib.spacesuit.api.SpaceSuits;
 import com.wf.wflib.spacesuit.api.SuitPack;
@@ -19,6 +21,9 @@ import com.wf.wflib.world.api.client.PlanetGlobe;
 import com.wf.wflib.world.api.client.StarSystems;
 
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.player.LocalPlayer;
+import net.neoforged.bus.api.EventPriority;
+import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.common.NeoForge;
 
 /** Loaded only with Space Core on a client. */
@@ -49,6 +54,15 @@ public final class SpaceCoreClient {
                 SuitPack.Supply t = SpaceSuits.thrusters(event.player());
                 if (t != null) {
                     SuitFuel.burn(event.thrust().length() * 400 / t.thrust());
+                }
+            });
+        }
+        if (WFSystems.enabled("physics")) {
+            // Same default key as leaving a vehicle; the star map has the planet map as a tab.
+            NeoForge.EVENT_BUS.addListener(EventPriority.HIGH, (ClientTickEvent.Post event) -> {
+                LocalPlayer player = Minecraft.getInstance().player;
+                if (player != null && player.getVehicle() instanceof PhysicsBody) {
+                    while (SystemMap.PLANET_KEY.consumeClick()) {}
                 }
             });
         }
