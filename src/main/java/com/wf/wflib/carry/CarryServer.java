@@ -117,17 +117,20 @@ final class CarryServer {
         Inventory inventory = player.getInventory();
         for (int i = 0; i < inventory.getContainerSize(); i++) {
             ItemStack stack = inventory.getItem(i);
-            if (stack.isEmpty() || !stack.is(Carry.CARRY_ONLY)) {
+            if (stack.isEmpty() || !stack.is(Carry.CARRY_ONLY) || worn(inventory, i)) {
                 continue;
             }
-            if (Carry.carried(player).isEmpty() && Carry.body(player) < 0 && player.isAlive() && !player.isPassenger()) {
-                Carry.set(player, stack.split(1));
-            }
+            Carry.take(player, stack);
             if (!stack.isEmpty()) {
                 player.drop(inventory.removeItemNoUpdate(i), false, true);
             }
             inventory.setChanged();
         }
+    }
+
+    private static boolean worn(Inventory inventory, int slot) {
+        int armor = slot - inventory.items.size();
+        return armor >= 0 && armor < inventory.armor.size();
     }
 
     static void onAttack(AttackEntityEvent e) {

@@ -192,6 +192,7 @@ com.wf.wflib.armor.ArmorSystem -> net.neoforged.neoforge.event.AddReloadListener
 com.wf.wflib.armor.ArmorSystem -> net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent
 com.wf.wflib.armor.ArmorSystem -> net.neoforged.neoforge.registries.DeferredHolder
 com.wf.wflib.armor.ArmorSystem -> net.neoforged.neoforge.registries.DeferredRegister#register
+com.wf.wflib.armor.DressProbe -> net.minecraft.world.entity.decoration.ArmorStand#getItemBySlot
 com.wf.wflib.armor.DressProbe -> net.minecraft.world.entity.player.Player#getItemBySlot
 com.wf.wflib.armor.api.ArmorContent -> net.neoforged.neoforge.registries.DeferredHolder
 com.wf.wflib.armor.api.ArmorInsertItem -> net.minecraft.world.item.Item#appendHoverText
@@ -1121,8 +1122,12 @@ com.wf.wflib.carry.client.CarryClient -> net.neoforged.neoforge.client.event.Ren
 com.wf.wflib.carry.client.CarryClient -> net.neoforged.neoforge.client.event.RenderLivingEvent#getEntity
 com.wf.wflib.carry.client.CarryClient -> net.neoforged.neoforge.client.event.RenderLivingEvent#getRenderer
 com.wf.wflib.carry.client.CarryClient -> net.neoforged.neoforge.network.PacketDistributor#sendToServer
+com.wf.wflib.carry.gametest.CarryGameTest -> net.minecraft.core.Registry#bindTags
+com.wf.wflib.carry.gametest.CarryGameTest -> net.minecraft.core.Registry#getTags
 com.wf.wflib.carry.gametest.CarryGameTest -> net.minecraft.gametest.framework.GameTest
 com.wf.wflib.carry.gametest.CarryGameTest -> net.minecraft.world.entity.player.Inventory#contains
+com.wf.wflib.carry.gametest.CarryGameTest -> net.minecraft.world.entity.player.Player#getItemBySlot
+com.wf.wflib.carry.gametest.CarryGameTest -> net.minecraft.world.entity.player.Player#setItemSlot
 com.wf.wflib.carry.gametest.CarryGameTest -> net.minecraft.world.item.ItemStack#<init>
 com.wf.wflib.carry.gametest.CarryGameTest -> net.minecraft.world.item.ItemStack#is
 com.wf.wflib.carry.gametest.CarryGameTest -> net.minecraft.world.phys.Vec3#<init>

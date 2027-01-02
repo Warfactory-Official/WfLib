@@ -41,6 +41,11 @@ public final class Ragdolls {
         return WFSystems.enabled("ragdoll") && RagdollServer.held(player);
     }
 
+    /** Server: unconscious ({@link Reason#DOWNED}); a player only knocked over is awake. False with the system off. */
+    public static boolean downed(ServerPlayer player) {
+        return WFSystems.enabled("ragdoll") && RagdollServer.downed(player);
+    }
+
     /**
      * Server: a free lying body gets into prone along the player's view, or with {@code stand} onto its feet, by
      * itself, over the side, sitting up or turning on the knees as it lies. Held down until released with {@link #set}; hits wait for {@link #fallBack}. False: no

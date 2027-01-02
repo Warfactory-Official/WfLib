@@ -23,21 +23,22 @@ final class DressProbe {
         ProbeActions.registerTimedEntity(Dress.PUT_ON, new ProbeActions.TimedEntity() {
             @Override
             public int ticks(ServerPlayer player, Entity entity, int arg) {
-                if (entity instanceof Player target && Dress.putOnSlot(player, target) != null) {
-                    return ArmorConfig.get().assistTicks();
+                if (!(entity instanceof ServerPlayer target) || Dress.putOnSlot(player, target) == null) {
+                    Dress.refuse(player, "fit");
+                    return 0;
                 }
-                Dress.refuse(player, "fit");
-                return 0;
+                return assist(player, target);
             }
 
             @Override
             public boolean holds(ServerPlayer player, Entity entity, int arg) {
-                return entity instanceof Player target && Dress.putOnSlot(player, target) != null;
+                return entity instanceof ServerPlayer target && Dress.putOnSlot(player, target) != null
+                        && Dress.mayHandle(player, target);
             }
 
             @Override
             public boolean perform(ServerPlayer player, Entity entity, int arg) {
-                if (entity instanceof Player target) {
+                if (entity instanceof ServerPlayer target) {
                     Dress.putOn(player, target);
                 }
                 return true;
@@ -46,23 +47,24 @@ final class DressProbe {
         ProbeActions.registerTimedEntity(Dress.TAKE_OFF, new ProbeActions.TimedEntity() {
             @Override
             public int ticks(ServerPlayer player, Entity entity, int arg) {
-                if (entity instanceof Player target && holds(player, entity, arg)) {
-                    return ArmorConfig.get().assistTicks();
+                if (!(entity instanceof ServerPlayer target) || arg < 0 || arg >= Dress.SLOTS.length
+                        || !Dress.canTakeOff(player, target, Dress.SLOTS[arg])) {
+                    Dress.refuse(player, "take_off");
+                    return 0;
                 }
-                Dress.refuse(player, "take_off");
-                return 0;
+                return assist(player, target);
             }
 
             @Override
             public boolean holds(ServerPlayer player, Entity entity, int arg) {
-                return entity instanceof Player target && arg >= 0 && arg < Dress.SLOTS.length
-                        && Dress.canTakeOff(player, target, Dress.SLOTS[arg]);
+                return entity instanceof ServerPlayer target && arg >= 0 && arg < Dress.SLOTS.length
+                        && Dress.canTakeOff(player, target, Dress.SLOTS[arg]) && Dress.mayHandle(player, target);
             }
 
             @Override
             public boolean perform(ServerPlayer player, Entity entity, int arg) {
                 if (holds(player, entity, arg)) {
-                    Dress.takeOff(player, (Player) entity, Dress.SLOTS[arg]);
+                    Dress.takeOff(player, (ServerPlayer) entity, Dress.SLOTS[arg]);
                 }
                 return true;
             }
@@ -91,6 +93,62 @@ final class DressProbe {
                 return true;
             }
         });
+        ProbeActions.registerTimedEntity(Dress.FROM_STAND, new ProbeActions.TimedEntity() {
+            @Override
+            public int ticks(ServerPlayer player, Entity entity, int arg) {
+                if (holds(player, entity, arg)) {
+                    return ArmorConfig.get().standTicks();
+                }
+                Dress.refuse(player, "from_stand");
+                return 0;
+            }
+
+            @Override
+            public boolean holds(ServerPlayer player, Entity entity, int arg) {
+                return entity instanceof ArmorStand stand && arg >= 0 && arg < Dress.SLOTS.length
+                        && Dress.canFromStand(player, stand, Dress.SLOTS[arg]);
+            }
+
+            @Override
+            public boolean perform(ServerPlayer player, Entity entity, int arg) {
+                if (holds(player, entity, arg)) {
+                    Dress.fromStand(player, (ArmorStand) entity, Dress.SLOTS[arg]);
+                }
+                return true;
+            }
+        });
+        ProbeActions.registerTimedEntity(Dress.ONTO_STAND, new ProbeActions.TimedEntity() {
+            @Override
+            public int ticks(ServerPlayer player, Entity entity, int arg) {
+                if (holds(player, entity, arg)) {
+                    return ArmorConfig.get().standTicks();
+                }
+                Dress.refuse(player, "stand");
+                return 0;
+            }
+
+            @Override
+            public boolean holds(ServerPlayer player, Entity entity, int arg) {
+                return entity instanceof ArmorStand stand && Dress.ontoStandSlot(player, stand) != null;
+            }
+
+            @Override
+            public boolean perform(ServerPlayer player, Entity entity, int arg) {
+                if (entity instanceof ArmorStand stand) {
+                    Dress.ontoStand(player, stand);
+                }
+                return true;
+            }
+        });
+    }
+
+    /** Ticks for handling {@code target}'s suit; 0 + message when the faction rule refuses. */
+    private static int assist(ServerPlayer player, ServerPlayer target) {
+        if (Dress.mayHandle(player, target)) {
+            return ArmorConfig.get().assistTicks();
+        }
+        Dress.refuse(player, "faction");
+        return 0;
     }
 
     static void registerClient() {
@@ -103,13 +161,21 @@ final class DressProbe {
                                 info.action(row(Dress.TO_STAND, i, "wflib.dress.to_stand",
                                         self.getItemBySlot(Dress.SLOTS[i]), ArmorConfig.get().standTicks()));
                             }
+                            if (Dress.canFromStand(self, stand, Dress.SLOTS[i])) {
+                                info.action(row(Dress.FROM_STAND, i, "wflib.dress.from_stand",
+                                        stand.getItemBySlot(Dress.SLOTS[i]), ArmorConfig.get().standTicks()));
+                            }
+                        }
+                        if (Dress.ontoStandSlot(self, stand) != null) {
+                            info.action(row(Dress.ONTO_STAND, 0, "wflib.dress.onto_stand", Dress.offered(self),
+                                    ArmorConfig.get().standTicks()));
                         }
                         return;
                     }
                     Player target = (Player) entity;
                     EquipmentSlot put = Dress.putOnSlot(self, target);
                     if (put != null) {
-                        info.action(row(Dress.PUT_ON, 0, "wflib.dress.put_on", self.getMainHandItem(),
+                        info.action(row(Dress.PUT_ON, 0, "wflib.dress.put_on", Dress.offered(self),
                                 ArmorConfig.get().assistTicks()));
                     }
                     for (int i = 0; i < Dress.SLOTS.length; i++) {
