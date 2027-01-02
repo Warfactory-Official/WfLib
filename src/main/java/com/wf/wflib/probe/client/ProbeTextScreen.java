@@ -1,5 +1,6 @@
 package com.wf.wflib.probe.client;
 
+import com.wf.gemrender.ui.Canvas;
 import com.wf.wflib.core.api.WFNetwork;
 import com.wf.wflib.probe.ProbeActionPacket;
 import com.wf.wflib.probe.api.ProbeAction;
@@ -13,6 +14,8 @@ import java.util.List;
 
 /** Text for a {@link ProbeAction#input()} row. Enter sends, Esc drops, Tab cycles suggestions. */
 final class ProbeTextScreen extends Screen {
+
+    private static final int MAX_SUGGESTIONS = 8;
 
     private final BlockPos pos;
     private final int entityId;
@@ -38,6 +41,7 @@ final class ProbeTextScreen extends Screen {
         box.setResponder(text -> {
             if (!completing) stem = null;
         });
+        addRenderableOnly((graphics, mouseX, mouseY, partial) -> drawPlate(graphics));
         addRenderableWidget(box);
         setInitialFocus(box);
     }
@@ -78,14 +82,30 @@ final class ProbeTextScreen extends Screen {
         }
     }
 
+    private void drawPlate(GuiGraphics graphics) {
+        ProbeTheme theme = ProbeTheme.current();
+        if (!theme.plates()) {
+            return;
+        }
+        int shown = Math.min(matches().size(), MAX_SUGGESTIONS);
+        int bottom = height / 2 + 18 + (shown == 0 ? 0 : shown * 10 + 4);
+        Canvas canvas = Canvas.shared().begin(graphics);
+        try {
+            theme.box(canvas, width / 2 - 108, height / 2 - 31, width / 2 + 108, bottom, 18);
+        } finally {
+            canvas.end();
+        }
+    }
+
     @Override
     public void render(GuiGraphics graphics, int mouseX, int mouseY, float partial) {
         super.render(graphics, mouseX, mouseY, partial);
-        graphics.drawCenteredString(font, action.input().prompt(), width / 2, height / 2 - 24, 0xFFFFFF);
+        ProbeTheme theme = ProbeTheme.current();
+        graphics.drawCenteredString(font, action.input().prompt(), width / 2, height / 2 - 24, theme.prompt());
         List<String> matches = matches();
         int y = height / 2 + 16;
-        for (int i = 0; i < Math.min(matches.size(), 8); i++, y += 10) {
-            graphics.drawString(font, matches.get(i), width / 2 - 100, y, 0xA0A0A0);
+        for (int i = 0; i < Math.min(matches.size(), MAX_SUGGESTIONS); i++, y += 10) {
+            graphics.drawString(font, matches.get(i), width / 2 - 100, y, theme.suggestion());
         }
     }
 

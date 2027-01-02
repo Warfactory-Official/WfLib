@@ -52,11 +52,13 @@ public final class TickOrder {
     public static final int PREDICTION = 100;
     public static final int PHOTO = 90;
     public static final int FLAG = 80;
+    public static final int EMOTE = 70;
 
     // STARTING
     public static final int WORKERS_START = 1000;
     public static final int SIM_START = 900;
     public static final int FLAG_START = 800;
+    public static final int EMOTE_START = 790;
 
     // STOPPING: sim first, then the recon > orbital > recon map chain.
     public static final int SIM_STOP = 1000;
@@ -72,4 +74,5 @@ public final class TickOrder {
     public static final int RAIL_STOP = 810;
     public static final int RAGDOLL_STOP = 800;
     public static final int KNOCKDOWN_STOP = 790;
+    public static final int EMOTE_STOP = 780;
 }

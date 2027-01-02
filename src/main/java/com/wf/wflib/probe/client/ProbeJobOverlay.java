@@ -86,18 +86,19 @@ public final class ProbeJobOverlay implements LayeredDraw.Layer {
     }
 
     private static void draw(Canvas canvas, Font font, float cx, int y, long now, float partialTick) {
+        ProbeTheme theme = ProbeTheme.current();
         if (label != null) {
             float t = Mth.clamp((now - startTick + partialTick) / total, 0, 1);
-            centred(canvas, font, label, cx, y, 0xFFFFFFFF);
+            centred(canvas, font, label, cx, y, theme.jobText());
             float x0 = cx - BAR_WIDTH / 2f;
             int by = y + font.lineHeight + 2;
-            canvas.fill(x0 - 1, by - 1, x0 + BAR_WIDTH + 1, by + BAR_HEIGHT + 1, 0xC0101014);
-            canvas.fill(x0, by, x0 + Math.round(BAR_WIDTH * t), by + BAR_HEIGHT, 0xFFE0E0E0);
+            canvas.fill(x0 - 1, by - 1, x0 + BAR_WIDTH + 1, by + BAR_HEIGHT + 1, theme.jobTrack());
+            canvas.fill(x0, by, x0 + Math.round(BAR_WIDTH * t), by + BAR_HEIGHT, theme.jobFill());
             float left = Math.max(0, total * (1 - t)) / 20.0f;
             centred(canvas, font, Component.translatable("probe.wflib.job.remaining",
-                    String.format(Locale.ROOT, "%.1f", left)), cx, by + BAR_HEIGHT + 3, 0xFFA0A0A0);
+                    String.format(Locale.ROOT, "%.1f", left)), cx, by + BAR_HEIGHT + 3, theme.jobNote());
         } else {
-            centred(canvas, font, notice, cx, y, 0xFFFF5555);
+            centred(canvas, font, notice, cx, y, theme.alert());
         }
     }
 

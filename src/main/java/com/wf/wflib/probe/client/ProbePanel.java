@@ -13,8 +13,6 @@ import java.util.List;
 public final class ProbePanel {
 
     private static final int PADDING = 6;
-    private static final int BACKGROUND = 0xC0101014;
-    private static final int BORDER = 0x60FFFFFF;
     /** Between the box and the action list under it. */
     private static final int ACTION_GAP = 6;
     private static final int TITLE_GAP = 4;
@@ -27,6 +25,11 @@ public final class ProbePanel {
     }
 
     private ProbePanel() {
+    }
+
+    static ProbeInfo info() {
+        ProbeTheme theme = ProbeTheme.current();
+        return new ProbeInfo(theme.title(), theme.label(), theme.value());
     }
 
     /** @param node drawn at a {@link ProbeNodes} node */
@@ -74,8 +77,8 @@ public final class ProbePanel {
         int cursorX = x + PADDING;
         int cursorY = y + PADDING;
         if (hasBox) {
-            canvas.fill(x, y, x + panelWidth, y + panelHeight, BACKGROUND);
-            canvas.frame(x, y, x + panelWidth, y + panelHeight, 1, BORDER);
+            int header = info.titleText() == null ? 0 : elements.isEmpty() ? panelHeight : PADDING + size.titleHeight();
+            ProbeTheme.current().box(canvas, x, y, x + panelWidth, y + panelHeight, header);
 
             if (info.titleText() != null) {
                 int textX = cursorX;

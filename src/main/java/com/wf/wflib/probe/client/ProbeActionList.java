@@ -65,9 +65,14 @@ public final class ProbeActionList {
                             int width, float offset, float partialTick, boolean node) {
         Font font = Minecraft.getInstance().font;
         int shown = rows(actions.size());
+        ProbeTheme theme = ProbeTheme.current();
+        int rowBottom = y + Math.round(LINE * SCALE[0]) + 1;
 
+        if (theme.plates()) {
+            canvas.fill(x - 4, y - 1, x - 2, rowBottom, theme.rule());
+        }
         if (ProbeInput.scrolling()) {
-            canvas.fill(x - 2, y - 1, x + width + 2, y + Math.round(LINE * SCALE[0]) + 1, 0x40FFFFFF);
+            canvas.fill(x - 2, y - 1, x + width + 2, rowBottom, theme.actionHighlight());
         }
 
         // One row past each end of the list either way, which is where a row on its way in or out is.
@@ -93,7 +98,7 @@ public final class ProbeActionList {
         Component hint = hint(actions.size(), node);
         if (hint != null) {
             canvas.push().translate(x, y + top(shown, shown) + HINT_GAP).scale(HINT_SCALE);
-            ProbeText.draw(canvas, hint, 0, 0, 0xC0909090);
+            ProbeText.draw(canvas, hint, 0, 0, theme.actionHint());
             canvas.pop();
         }
     }
@@ -155,7 +160,8 @@ public final class ProbeActionList {
     }
 
     private static int colour(ProbeAction action, float alpha) {
-        int rgb = action.enabled() ? 0xFFFFFF : 0x9A9A9A;
+        ProbeTheme theme = ProbeTheme.current();
+        int rgb = (action.enabled() ? theme.action() : theme.actionOff()) & 0xFFFFFF;
         int a = Mth.clamp(Math.round(alpha * 255.0f), 8, 255);
         return (a << 24) | rgb;
     }

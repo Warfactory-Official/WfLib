@@ -43,7 +43,7 @@ A stopped hit still counts as a hit for wear. A burst against a plate wears it h
 
 - Every layer has a **condition**. It falls when the layer absorbs damage.
 - **Hardness**: a hit below it only scuffs (5% wear). Above it, the excess wears the layer in full. Steel plates have a high hardness, so buckshot marks them but does not grind them.
-- **Worn floor**: the share of rating a layer keeps at zero condition. Steel keeps 60%. Ceramic keeps none: spent ceramic is nothing.
+- **Worn floor**: the share of rating a layer keeps at zero condition. Steel keeps 40%. Ceramic keeps none: spent ceramic is nothing.
 - Wear is attributed to the layer that ate the hit, so a vest and its plates wear separately.
 
 ## Plates and carriers
@@ -64,6 +64,8 @@ A round's penetrating core scales the rating. Each plate lists a multiplier per 
 | tip | M855, M855A1, 7.62x39 PS | 1 | 1 | 1 | 0.9 |
 | hard | AP (M61, 7N24, B32) | 0.75 | 1 | 0.6 | 0.5 |
 | tungsten | M995, SLAP | 0.6 | 0.9 | 0.5 | 0.4 |
+
+Hollow points do extra damage to flesh. Armour meets the hit without that extra, and the extra shrinks with the share the armour absorbs.
 
 Soft armour stops lead; hard steel cores punch through polyethylene and aramid, so those need more rating to hold AP.
 

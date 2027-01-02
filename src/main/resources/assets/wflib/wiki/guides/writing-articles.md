@@ -66,6 +66,45 @@ Broken links are drawn red.
 
 `![alt](textures/foo.png)` is relative to this article's folder under `wiki/`; `![alt](/img/foo.png)` from `wiki/`; `![alt](ns:textures/gui/foo.png)` any texture. Wider than the page => scaled down.
 
+## Tutorials
+
+`![fallback text](tutorial:<ns>:<path>)` on its own line embeds a player for `assets/<ns>/tutorials/<path>.json`, reloaded by `F3+T`.
+
+```
+{
+  "title": "Name",
+  "size": [5, 4, 5],
+  "floor": ["minecraft:stone", "minecraft:andesite"],
+  "camera": {"yaw": 35, "pitch": 28, "zoom": 1, "focus": [2.5, 1, 2.5]},
+  "steps": [{"title": "Step", "actions": [
+    {"do": "set", "at": [2, 0, 2], "block": "minecraft:furnace[facing=south]"},
+    {"do": "wait"},
+    {"do": "text", "text": "Shown beside the block", "at": [2.5, 0.5, 2.5]}
+  ]}]
+}
+```
+
+Actions of a step start together; `wait` holds the following ones. A step ends when everything it started has. Times are ticks. `text`, titles: literal or language key.
+
+| `do` | keys (*optional*) |
+|---|---|
+| `wait` | *ticks*; without it, until everything running ends |
+| `set` | `at`, or `from` + `to`; `block`; *nbt, drop, stagger* |
+| `structure` | `id` of a structure file `tutorials/<path>.nbt`; *at, drop, stagger* |
+| `text` | `text`; *at* (without it: subtitle), *ticks* |
+| `input` | `key` (key mapping, `key.use`); *text, at, item, sneak, ticks* |
+| `outline` | `at`, or `from` + `to`; *color* `"#RRGGBB"`, *ticks* |
+| `line` | `from`, `to` (fractions allowed): a shot's path; *color, ticks* |
+| `camera` | *yaw, pitch, zoom, focus, ticks*; left out = unchanged |
+| `entity` | `id`, `type`, `at`; *yaw, nbt, tick* (`true`: runs its own client ticks); `minecraft:player` works, dressed through `nbt` |
+| `item` | `id`, `item`, `at`; *yaw, scale* |
+| `model` | `id`, `model` (`.glb`), `at`; *yaw, scale* |
+| `sound` | `sound`; *volume, pitch, ticks* (loops that long) |
+| `move` | `id`; *at, yaw, ticks* |
+| `remove` | `id` |
+
+`id` names the actor for `move` and `remove`. A mistake skips the tutorial and names the step and action in the log.
+
 ```
 code blocks are monospaced
 and never wrap words

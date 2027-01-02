@@ -23,6 +23,7 @@ import com.wf.wflib.fire.gametest.FireBurnGameTest;
 import com.wf.wflib.fire.gametest.FireVisualsGameTest;
 import com.wf.wflib.fire.gametest.FoamGameTest;
 import com.wf.wflib.fire.gametest.MeltingGameTest;
+import com.wf.wflib.emote.gametest.EmoteGameTest;
 import com.wf.wflib.flag.gametest.FlagGameTest;
 import com.wf.wflib.grenade.gametest.GrenadeGameTest;
 import com.wf.wflib.labs.LabServeGameTest;
@@ -181,6 +182,7 @@ public final class SystemGameTests {
             Map.entry("carry", List.of(CarryGameTest.class)),
             Map.entry("ragdoll", List.of(RagdollGameTest.class)),
             Map.entry("flag", List.of(FlagGameTest.class)),
+            Map.entry("emote", List.of(EmoteGameTest.class)),
             Map.entry("tree", List.of(TreeGameTest.class)),
             Map.entry("knockdown", List.of(KnockdownGameTest.class)),
             Map.entry("corpse", List.of(com.wf.wflib.corpse.CorpseGameTest.class)),

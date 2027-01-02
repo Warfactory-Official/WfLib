@@ -1,0 +1,23 @@
+{
+  "panelStyle": "flat",
+  "panel": "#c0101014",
+  "border": "#60ffffff",
+  "bevel": "#60ffffff",
+  "header": "#c0101014",
+  "rule": "#60ffffff",
+  "title": "#ffff55",
+  "label": "#aaaaaa",
+  "value": "#55ffff",
+  "action": "#ffffff",
+  "actionOff": "#9a9a9a",
+  "actionHint": "#c0909090",
+  "actionHighlight": "#40ffffff",
+  "jobText": "#ffffff",
+  "jobNote": "#a0a0a0",
+  "jobTrack": "#c0101014",
+  "jobFill": "#e0e0e0",
+  "alert": "#ff5555",
+  "nodeBack": "#c0000000",
+  "prompt": "#ffffff",
+  "suggestion": "#a0a0a0"
+}

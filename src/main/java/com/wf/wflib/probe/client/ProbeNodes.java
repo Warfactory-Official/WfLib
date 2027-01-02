@@ -150,7 +150,7 @@ public final class ProbeNodes implements LayeredDraw.Layer {
         if (focus.wantsData) {
             ProbeClientData.request(focus.pos, focus.entityId, level.getGameTime(), ProbeConfig.REFRESH_TICKS.get());
         }
-        panel = new ProbeInfo();
+        panel = ProbePanel.info();
         focus.node.fill(panel);
         ProbeSelection.offer(focus.pos, focus.entityId, focus.node.key(), panel.actions());
     }
@@ -245,7 +245,7 @@ public final class ProbeNodes implements LayeredDraw.Layer {
             }
             if (focus != null && panel != null) {
                 int x = Math.round(focus.x), y = Math.round(focus.y);
-                canvas.fill(x - 3, y - 3, x + 4, y + 4, 0xC0000000);
+                canvas.fill(x - 3, y - 3, x + 4, y + 4, ProbeTheme.current().nodeBack());
                 canvas.fill(x - 2, y - 2, x + 3, y + 3, focus.node.colour());
             }
         } finally {

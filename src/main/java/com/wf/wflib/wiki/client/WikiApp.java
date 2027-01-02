@@ -12,6 +12,7 @@ import com.wf.wflib.ui.api.input.Interactive;
 import com.wf.wflib.ui.api.input.TextLine;
 import com.wf.wflib.ui.api.input.UiInput;
 import com.wf.wflib.ui.api.widget.TextField;
+import com.wf.wflib.tutorial.api.client.TutorialEmbed;
 import com.wf.wflib.wiki.api.Article;
 import com.wf.wflib.wiki.ArticleLayout;
 import com.wf.wflib.wiki.api.Wiki;
@@ -409,6 +410,11 @@ public final class WikiApp implements PdaApp {
                 }
                 if (s.strike()) {
                     canvas.fill(sx, sy + sh / 2 - 0.5f, sx + s.w(), sy + sh / 2 + 0.5f, s.argb());
+                }
+            }
+            for (ArticleLayout.Embed e : page.embeds) {
+                if (e.y() + e.h() > articleScroll && e.y() < hi) {
+                    TutorialEmbed.draw(ev, e.tutorial(), left + e.x(), oy + e.y(), e.w());
                 }
             }
             if (max > 0) {

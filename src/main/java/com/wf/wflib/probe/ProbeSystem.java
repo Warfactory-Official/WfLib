@@ -37,7 +37,7 @@ public final class ProbeSystem implements WFSystem {
 
     @Override
     public void registerClient(IEventBus modBus) {
-        modBus.register(ProbeClient.class);
+        ProbeClient.register(modBus);
         modBus.register(ProbeKeys.class);
         modBus.register(ProbeModels.class);
         NeoForge.EVENT_BUS.register(ProbeInput.class);

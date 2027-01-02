@@ -105,6 +105,7 @@
     "audio.MixinSoundOptionsScreen",
     "audio.MixinSoundPhysics",
     "cam.MixinMinecraftFeedTarget",
+    "tutorial.MixinStageVisuals",
     "cam.iris.MixinPipelineManager",
     "compat.MixinBloomRenderer",
     "ui.MixinEmbeddedScreen",

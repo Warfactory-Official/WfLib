@@ -37,6 +37,7 @@ import com.wf.wflib.drone.DroneSystem;
 import com.wf.wflib.explosion.ExplosionSystem;
 import com.wf.wflib.fire.FireSystem;
 import com.wf.wflib.gas.GasSystem;
+import com.wf.wflib.emote.EmoteSystem;
 import com.wf.wflib.flag.FlagSystem;
 import com.wf.wflib.fx.FxSystem;
 import com.wf.wflib.grenade.GrenadeSystem;
@@ -95,6 +96,7 @@ import com.wf.wflib.ui.UiSystem;
 import com.wf.wflib.view.ViewSystem;
 import com.wf.wflib.warhead.WarheadSystem;
 import com.wf.wflib.resistance.ResistanceSystem;
+import com.wf.wflib.tutorial.TutorialSystem;
 import com.wf.wflib.wiki.WikiSystem;
 import com.wf.wflib.work.WorkSystem;
 import com.wf.wflib.worldstats.WorldStatsSystem;
@@ -183,6 +185,7 @@ public class WFLibMod {
             new ColonySystem(),
             new OrbitalSystem(),
             new RailSystem(),
+            new TutorialSystem(),
             new WikiSystem(),
             new SwaySystem(),
             new PhysicsSystem(),
@@ -191,6 +194,7 @@ public class WFLibMod {
             new LabsSystem(),
             new PhotoSystem(),
             new FlagSystem(),
+            new EmoteSystem(),
             new ContractSystem());
 
     public WFLibMod(IEventBus modEventBus, ModContainer modContainer) {

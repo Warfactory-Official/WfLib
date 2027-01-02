@@ -125,7 +125,23 @@ format](https://docs.illusivesoulworks.com/curios/slots/datapack-example).
 - Binding: `Wiki.forStack` (highest priority match, cached per `Item`, cleared on `TagsUpdatedEvent` / reload). `ItemTooltipEvent` line `wflib.wiki.tooltip` on bound items.
 - F1 (`wflib.wiki` key + `MixinKeyboardHandler.keyPress` HEAD: vanilla F1 hide-GUI is not a key mapping; also `ScreenEvent.KeyPressed.Pre` in containers): `WikiAccess` -> bound stack (hovered slot, else main hand, offhand, hotbar) -> held PDA, else carried PDA moved to hand => `PdaClient.raiseWhenHeld` -> Wiki app on article. No PDA => nothing.
 - Writing guide: `assets/wflib/wiki/guides/writing-articles.md`.
+- `![alt](tutorial:<ns>:<path>)` -> `ArticleLayout.Embed`, centred; unknown id => alt text in brackets.
 - Gap: texture image embed, offhand / container F1 paths unverified in game.
+
+### Tutorials (`tutorial/`, `platform/stage/`)
+
+- Format: writing guide, "Tutorials". Client resource only: no sync, no datapack.
+- Camera, captions, outlines, actors = f(tick); only block placements replay on backward seek.
+- Clock runs only while a player draws the session; scrolled out of view => held.
+- `StageLevel` = registries / recipes of the joined world, full light, no chunks. BE / entity renderer that throws => dropped, logged once.
+- Render targets created and drawn in `Frames.before` HIGH only; `setPanoramicMode(true)` during the pass, else Fabulous routes translucent layers to the main view's targets.
+- Stage runs its own Flywheel engine. Flywheel reads the level's manager and the main target globally => `StagePass` answers both during the pass. Shader pack (backend off) => vanilla renderers only.
+- Stage near / far = world's: Flywheel's cull uniforms hardcode them.
+- Paused stage jitters partialTick: renderers caching poses by (tick, partial) keep a not-yet-loaded model missing otherwise.
+- Sounds: unpositioned, master volume; seek, pause or out of sight => silent. Stage level's own sounds only while playing.
+- Picture in picture: HUD top left; hidden while the raised PDA or full screen shows the same tutorial.
+- `minecraft:player` actor belongs to the joined world, not the stage.
+- Gap: particles. Entity animation fed by synced data stays still under `move` unless the entity reads its drawn motion.
 
 ## 105. Text fields (`ui/input/TextBox`, `ui/widget/TextBoxField`, `pda/client/PdaTextBox`)
 

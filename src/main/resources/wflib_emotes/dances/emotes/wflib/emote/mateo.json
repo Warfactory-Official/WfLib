@@ -1,0 +1,7 @@
+{
+  "name": "emote.wflib.mateo",
+  "icon": "minecraft:cake",
+  "fade_in": 8,
+  "fade_out": 10,
+  "lock_rotation": true
+}

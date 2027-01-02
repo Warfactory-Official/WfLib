@@ -54,7 +54,7 @@ public final class ProbeOverlay implements LayeredDraw.Layer {
     }
 
     private ProbeInfo gather(Minecraft mc, Player player, Level level, HitResult hit, float partialTick) {
-        ProbeInfo info = new ProbeInfo();
+        ProbeInfo info = ProbePanel.info();
         long gameTime = level.getGameTime();
         int refresh = ProbeConfig.REFRESH_TICKS.get();
 

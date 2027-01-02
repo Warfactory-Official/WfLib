@@ -35,8 +35,9 @@ the look-at probe, recon/sonar, and the UI widget system other mods build HUDs f
 | [photos](photos.md) | camera item, offscreen shot, chunked upload, server gallery, PDA gallery app, printed photos |
 | [pda](pda.md) | handheld PDA: focus/input, rendering, app API, shipped apps |
 | [smoking](smoking.md) | cigarette item, first/third person animation, near-miss round event |
-| [nameplate](nameplate.md) | player nameplate range gate (WarForge faction), see-through when aimed at and covered |
+| [nameplate](nameplate.md) | player names: own WarForge faction always, others close and aimed at; see-through when aimed at and covered |
 | [nvg](nvg.md) | night vision goggles: helmet mount, flip, IR illuminator, intensifier optics JSON, sensor modes |
+| [emotes](emotes.md) | emote wheel, server emote packs: format, when an emote ends |
 | [flags](flags.md) | flags on blocks, vehicles and in the hand, banners, WarForge pole cloth |
 | [fire](fire.md) | flame temperature, melting metal, molten metal + slag, contact / dousing events |
 | [grenades](grenades.md) | thrown charge entity, grenade warheads (frag rays, flashbang, smoke x16, thermite), smoke sight blocking, flash post chain, hearing loss |

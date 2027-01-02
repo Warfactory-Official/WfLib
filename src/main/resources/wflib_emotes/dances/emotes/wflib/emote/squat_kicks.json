@@ -1,0 +1,7 @@
+{
+  "name": "emote.wflib.squat_kicks",
+  "icon": "minecraft:leather_boots",
+  "fade_in": 8,
+  "fade_out": 10,
+  "lock_rotation": true
+}

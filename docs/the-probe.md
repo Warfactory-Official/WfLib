@@ -15,6 +15,11 @@ model, a bar, a row, a column, or a lambda that draws whatever it likes**.
 | Registration | `ProbeProviders` |
 | Settings | `wflib/probe.toml`: position, scale, whether models draw, refresh rate |
 
+### Theme
+
+- `assets/wflib/probe_theme.json` in any resource pack; jar copy = stock look. Modpack looks never go in the jar.
+- New key => update every pack copy too (strict parse; rejected file => next pack down, logged).
+
 ## 39. The elements
 
 Nine of them, and three are three-dimensional. Those three are **not** interchangeable, which is the point:

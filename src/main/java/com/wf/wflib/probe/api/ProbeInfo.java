@@ -23,11 +23,19 @@ public final class ProbeInfo {
     private Component title;
     @Nullable
     private ProbeElement titleIcon;
-    private int titleColour = 0xFFFFFF55;
+    private int titleColour;
+    private final int labelColour;
     /** Set when the title on hand is only a fallback, so the first real one may still replace it. */
     private boolean titleIsFallback;
     private boolean titleIconIsFallback;
-    private int accent = 0xFF55FFFF;
+    private int accent;
+
+    /** Colours for whatever no provider colours itself. */
+    public ProbeInfo(int titleColour, int labelColour, int accent) {
+        this.titleColour = titleColour;
+        this.labelColour = labelColour;
+        this.accent = accent;
+    }
 
     /** The panel's heading. The first provider to set one wins, so a general fallback cannot shout over it. */
     public ProbeInfo title(Component text) {
@@ -106,7 +114,7 @@ public final class ProbeInfo {
     /** A label and a value on one line, the value in the accent colour. */
     public ProbeInfo entry(Component label, Component value) {
         return add(ProbeElement.Row.of(
-                ProbeElement.Text.of(label, 0xFFAAAAAA),
+                ProbeElement.Text.of(label, labelColour),
                 ProbeElement.Text.of(value, accent)));
     }
 

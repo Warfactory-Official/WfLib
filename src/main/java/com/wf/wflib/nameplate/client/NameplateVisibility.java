@@ -2,6 +2,7 @@ package com.wf.wflib.nameplate.client;
 
 import com.flansmod.warforge.api.client.NameplatePolicy;
 import com.flansmod.warforge.api.client.WarforgeClientApi;
+import com.wf.wflib.nameplate.NameplateConfig;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.core.BlockPos;
@@ -10,6 +11,7 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
@@ -19,7 +21,6 @@ public final class NameplateVisibility {
     private static final double AIM_REACH = 64.0D;
     private static final double AIM_SLACK = 0.05D;
     private static final int COVER_SCAN = 3;
-    private static final double VISIBLE_RANGE_SQ = 20.0D * 20.0D;
 
     private static Boolean warforge;
 
@@ -33,19 +34,32 @@ public final class NameplateVisibility {
         return warforge;
     }
 
-    /** Beyond 20 blocks a player nameplate shows only to their own WarForge faction. */
+    /** Shown: players of the own WarForge faction, others as {@link NameplateConfig} says. */
     public static boolean isHidden(Entity entity) {
-        if (!warforge() || !(entity instanceof Player player)) {
+        if (!(entity instanceof Player player)) {
             return false;
         }
         Entity camera = Minecraft.getInstance().getCameraEntity();
         if (camera == null || camera == entity) {
             return false;
         }
-        if (Minecraft.getInstance().getEntityRenderDispatcher().distanceToSqr(entity) <= VISIBLE_RANGE_SQ) {
+        return !isNear(camera, entity) && !(warforge() && WarforgeClientApi.isTeammate(player));
+    }
+
+    private static boolean isNear(Entity camera, Entity entity) {
+        double range = NameplateConfig.RANGE.get();
+        Vec3 eye = camera.getEyePosition();
+        AABB box = entity.getBoundingBox().inflate(AIM_SLACK);
+        if (box.distanceToSqr(eye) > range * range) {
             return false;
         }
-        return !WarforgeClientApi.isTeammate(player);
+        if (!NameplateConfig.AIM.get()) {
+            return true;
+        }
+        Vec3 aimed = box.contains(eye) ? eye : box.clip(eye, eye.add(camera.getViewVector(1.0F).scale(range))).orElse(null);
+        // VISUAL: through glass.
+        return aimed != null && entity.level().clip(new ClipContext(eye, aimed, ClipContext.Block.VISUAL, ClipContext.Fluid.NONE,
+                camera)).getType() == HitResult.Type.MISS;
     }
 
     public static Font.DisplayMode displayMode(Entity entity) {

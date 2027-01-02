@@ -36,6 +36,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import com.wf.wflib.tutorial.api.Tutorials;
 import com.wf.wflib.wiki.api.Article;
 import com.wf.wflib.wiki.api.Wiki;
 import com.wf.wflib.platform.ids.Ids;
@@ -68,6 +69,10 @@ public final class ArticleLayout {
     public record Pic(float x, float y, float w, float h, ResourceLocation item, ResourceLocation texture) {
     }
 
+    /** Tutorial player {@code w} units wide. */
+    public record Embed(float x, float y, float w, float h, ResourceLocation tutorial) {
+    }
+
     public record Span(float x, float y, float w, float scale, FormattedCharSequence sequence, int argb,
                        boolean underline, boolean strike) {
     }
@@ -78,6 +83,7 @@ public final class ArticleLayout {
     public static final class Page {
         public final List<Box> boxes = new ArrayList<>();
         public final List<Pic> pics = new ArrayList<>();
+        public final List<Embed> embeds = new ArrayList<>();
         public final List<Span> texts = new ArrayList<>();
         public final List<Hit> hits = new ArrayList<>();
         public final Map<String, Float> anchors = new HashMap<>();
@@ -89,6 +95,9 @@ public final class ArticleLayout {
             }
             for (Pic p : other.pics) {
                 pics.add(new Pic(p.x + dx, p.y + dy, p.w, p.h, p.item, p.texture));
+            }
+            for (Embed e : other.embeds) {
+                embeds.add(new Embed(e.x + dx, e.y + dy, e.w, e.h, e.tutorial));
             }
             for (Span t : other.texts) {
                 texts.add(new Span(t.x + dx, t.y + dy, t.w, t.scale, t.sequence, t.argb, t.underline, t.strike));
@@ -103,6 +112,9 @@ public final class ArticleLayout {
     private static final float TIGHT_GAP = 1;
     private static final float LEADING = 2;
     private static final float ITEM_ICON = 16;
+    /** Whole player with its controls inside the PDA's article view. */
+    private static final float MAX_EMBED = 280;
+    private static final String TUTORIAL = "tutorial:";
     private static final float[] HEADING_SCALE = {1.6f, 1.35f, 1.15f, 1, 1, 1};
     private static final float CELL_PAD = 3;
 
@@ -122,7 +134,7 @@ public final class ArticleLayout {
         }
     }
 
-    private enum Kind {WORD, PIC, BREAK}
+    private enum Kind {WORD, PIC, EMBED, BREAK}
 
     private static final class Atom {
         final Kind kind;
@@ -133,6 +145,7 @@ public final class ArticleLayout {
         float h;
         ResourceLocation item;
         ResourceLocation texture;
+        ResourceLocation tutorial;
 
         Atom(Kind kind, String raw, State state, boolean spaceBefore) {
             this.kind = kind;
@@ -501,6 +514,15 @@ public final class ArticleLayout {
                     out.add(a);
                     return;
                 }
+            } else if (dest.startsWith(TUTORIAL)) {
+                ResourceLocation tutorial = Ids.tryParse(dest.substring(TUTORIAL.length()));
+                if (tutorial != null && Tutorials.exists(tutorial)) {
+                    Atom e = new Atom(Kind.EMBED, "", st, a.spaceBefore);
+                    e.tutorial = tutorial;
+                    e.w = MAX_EMBED;
+                    out.add(e);
+                    return;
+                }
             } else {
                 ResourceLocation texture = Wiki.resolveAsset(article, dest);
                 float[] size = texture == null ? null : m.textureSize(texture);
@@ -533,6 +555,10 @@ public final class ArticleLayout {
                     y = flush(line, xs, x, y, w, scale, align, lh);
                     cursor[0] = 0;
                     continue;
+                }
+                if (a.kind == Kind.EMBED) {
+                    a.w = Math.min(w, MAX_EMBED);
+                    a.h = Tutorials.height(a.w);
                 }
                 if (a.kind == Kind.PIC && a.w > w) {
                     a.h = a.h * w / a.w;
@@ -608,6 +634,10 @@ public final class ArticleLayout {
                         float py = y + (height - a.h) / 2;
                         page.pics.add(new Pic(offset + xs.get(i), py, a.w, a.h, a.item, a.texture));
                         link(a.state, offset + xs.get(i), y, a.w, height);
+                        i++;
+                    }
+                    case EMBED -> {
+                        page.embeds.add(new Embed(offset + xs.get(i) + (w - a.w) / 2, y, a.w, a.h, a.tutorial));
                         i++;
                     }
                     default -> i++;

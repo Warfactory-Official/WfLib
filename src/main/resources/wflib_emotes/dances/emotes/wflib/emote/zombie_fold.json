@@ -1,0 +1,6 @@
+{
+  "name": "emote.wflib.zombie_fold",
+  "icon": "minecraft:zombie_head",
+  "fade_in": 8,
+  "fade_out": 10
+}

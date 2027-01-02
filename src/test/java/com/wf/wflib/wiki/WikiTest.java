@@ -8,6 +8,8 @@ import org.junit.jupiter.api.Test;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import com.wf.wflib.tutorial.Script;
+import com.wf.wflib.tutorial.api.Tutorials;
 import com.wf.wflib.wiki.api.Article;
 import com.wf.wflib.wiki.api.Wiki;
 import org.junit.jupiter.api.Assertions;
@@ -215,5 +217,21 @@ class WikiTest {
         ArticleLayout.Page page = layout("![i](a.png)", 20);
         assertEquals(20, page.pics.get(0).w(), 0.01);
         assertEquals(10, page.pics.get(0).h(), 0.01);
+    }
+
+    @Test
+    void tutorialEmbedFitsTheColumn() {
+        Tutorials.replace(Map.of(id("demo"), new Script(id("demo"), "", 1, 1, 1, 1, List.of(), List.of(), List.of(), List.of(),
+                List.of(), List.of(), List.of(), null)));
+        try {
+            ArticleLayout.Page page = layout("text\n\n![a](tutorial:t:demo)\n\nmore\n\n![gone](tutorial:t:nope)\n", 160);
+            ArticleLayout.Embed e = page.embeds.getFirst();
+            assertEquals(1, page.embeds.size());
+            assertEquals(160, e.w());
+            assertEquals(90 + Tutorials.CONTROLS, e.h());
+            assertTrue(page.texts.stream().anyMatch(t -> t.y() >= e.y() + e.h()));
+        } finally {
+            Tutorials.replace(Map.of());
+        }
     }
 }

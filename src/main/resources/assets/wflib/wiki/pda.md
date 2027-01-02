@@ -18,6 +18,10 @@ Handheld tablet. Hold it in the **main hand**.
 | sneak + use | item action (monitor: copy channels) |
 | mouse wheel | scroll |
 
+## Cameras
+
+![Cameras on the PDA](tutorial:wflib:cameras)
+
 ## Apps
 
 - Telemetry: event log of linked drones and missiles

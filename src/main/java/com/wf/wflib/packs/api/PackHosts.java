@@ -36,6 +36,14 @@ public final class PackHosts {
         return host;
     }
 
+    /**
+     * Packs only the server needs, their content sent to clients by the owner: outside the handshake and the pack
+     * finder. {@code dir}: under the game dir, in place of {@code <gameDirName>/packs}.
+     */
+    public static PackHost served(PackSpec spec, String dir) {
+        return PackHost.detached(spec, providers(spec.jarDir()), FMLPaths.GAMEDIR.get().resolve(dir));
+    }
+
     public static PackHost get(String modId) {
         return HOSTS.require(key(modId));
     }
