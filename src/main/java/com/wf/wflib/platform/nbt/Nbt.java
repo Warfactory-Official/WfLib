@@ -1,12 +1,16 @@
 package com.wf.wflib.platform.nbt;
 
 import com.wf.wflib.platform.threading.AnyThread;
+import java.io.IOException;
+import java.io.InputStream;
 import java.util.Set;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.IntArrayTag;
 import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.NbtAccounter;
+import net.minecraft.nbt.NbtIo;
 import net.minecraft.nbt.Tag;
 import org.jetbrains.annotations.Nullable;
 
@@ -33,6 +37,11 @@ public final class Nbt {
     /** Empty tag. */
     public static CompoundTag tag() {
         return new CompoundTag();
+    }
+
+    /** Gzipped tag file, no size limit: trusted input only. */
+    public static CompoundTag readCompressed(InputStream in) throws IOException {
+        return NbtIo.readCompressed(in, NbtAccounter.unlimitedHeap());
     }
 
     /** {@code null} unless the entry is an int array of length 3. */

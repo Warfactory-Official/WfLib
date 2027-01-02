@@ -79,7 +79,7 @@ public final class ReconTerrain {
         for (int i = 0; i < width * depth; i++) {
             int x = x0 + i % width;
             int z = z0 + i / width;
-            tile(x, z).set(GroundTile.index(x, z), height[i], seabed[i], material[i], climate[i]);
+            tile(x, z).set(GroundTile.index(x, z), height[i], seabed[i], height[i], material[i], climate[i]);
         }
     }
 

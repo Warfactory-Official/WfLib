@@ -18,7 +18,7 @@ import java.util.zip.InflaterInputStream;
 /** The sampled tiles of one dimension on disk. */
 final class GroundFile {
 
-    private static final int VERSION = 1;
+    private static final int VERSION = 2;
 
     /** @param pos tile x and z, packed like a chunk's */
     record Entry(long pos, short[] planes) {

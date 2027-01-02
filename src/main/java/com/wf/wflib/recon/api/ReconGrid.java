@@ -1,9 +1,8 @@
 package com.wf.wflib.recon.api;
 
+import com.wf.wflib.recon.snapshot.GroundMap;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.world.level.chunk.LevelChunk;
-import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 
@@ -29,8 +28,6 @@ public final class ReconGrid {
     public static final int MAX_HOPS = 8;
     /** Blocks a link may span, unless a node asks for less. */
     public static final double DEFAULT_LINK_RANGE = 128.0;
-    /** Blocks between height samples along a link. */
-    private static final int SAMPLE = 8;
 
     private final long netId;
     private final Map<Long, GridNode> nodes = new LinkedHashMap<>();
@@ -260,47 +257,9 @@ public final class ReconGrid {
                 Vec3.ZERO.add(to.pos().getX() + 0.5, to.eyeY(), to.pos().getZ() + 0.5));
     }
 
-    /** Surface line of sight, as a height-profile walk; unloaded ground is taken as clear. */
+    /** Surface line of sight; ground nobody has generated is taken as clear. */
     static boolean clear(ServerLevel level, Vec3 from, Vec3 to) {
         ReconConfig.Snapshot config = ReconConfig.get();
-        if (!config.terrain()) {
-            return true;
-        }
-        double x0 = from.x;
-        double z0 = from.z;
-        double y0 = from.y;
-        double dx = to.x - x0;
-        double dz = to.z - z0;
-        double dy = to.y - y0;
-        int steps = (int) Math.ceil(Math.sqrt(dx * dx + dz * dz) / SAMPLE);
-        if (steps <= 1) {
-            return true;
-        }
-        LevelChunk chunk = null;
-        int cx = Integer.MIN_VALUE;
-        int cz = 0;
-        for (int i = 1; i < steps; i++) {
-            double t = (double) i / steps;
-            int sx = (int) Math.floor(x0 + dx * t);
-            int sz = (int) Math.floor(z0 + dz * t);
-            if (sx >> 4 != cx || sz >> 4 != cz) {
-                cx = sx >> 4;
-                cz = sz >> 4;
-                chunk = level.getChunkSource().getChunkNow(cx, cz);
-            }
-            if (chunk == null) {
-                continue;
-            }
-            // The lower of the two heightmaps, which is the top of the solid ground with leaves and fluid
-            // both discounted. MOTION_BLOCKING_NO_LEAVES counts water as surface and on its own makes a
-            // submerged node unreachable at any range - a hydrophone is wired along the bottom, not talking
-            // through the sea - while OCEAN_FLOOR counts a leaf canopy as ground.
-            int ground = Math.min(chunk.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, sx & 15, sz & 15),
-                    chunk.getHeight(Heightmap.Types.OCEAN_FLOOR, sx & 15, sz & 15));
-            if (ground - config.terrainMargin() > y0 + dy * t) {
-                return false;
-            }
-        }
-        return true;
+        return !config.terrain() || GroundMap.clear(level, from, to, config.terrainMargin());
     }
 }

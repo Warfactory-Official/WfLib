@@ -227,8 +227,8 @@ public final class ReconNet {
 
     /** Run every network in this dimension. */
     public static void tick(ServerLevel level) {
-        GroundMap.tick(level);
         Map<Long, ReconNetwork> nets = BY_LEVEL.get(level.dimension());
+        GroundMap.tick(level, nets != null && !nets.isEmpty());
         ExecutorService pool = WorkerPool.pool();
         if (nets == null || nets.isEmpty() || pool == null) {
             return;

@@ -4,15 +4,22 @@ import com.mojang.logging.LogUtils;
 import com.wf.wflib.core.api.WFLib;
 import com.wf.wflib.core.api.WorkerPool;
 import com.wf.wflib.core.api.WorldThread;
+import com.wf.wflib.platform.nbt.Nbt;
+import com.wf.wflib.platform.world.Levels;
 import com.wf.wflib.recon.api.ReconTerrain;
-import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
 import it.unimi.dsi.fastutil.longs.LongArrayList;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.QuartPos;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.LongArrayTag;
+import net.minecraft.nbt.visitors.CollectFields;
+import net.minecraft.nbt.visitors.FieldSelector;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.util.BitStorage;
 import net.minecraft.util.Mth;
+import net.minecraft.util.SimpleBitStorage;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.biome.Biome;
@@ -22,6 +29,7 @@ import net.minecraft.world.level.dimension.DimensionType;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.material.MapColor;
 import net.minecraft.world.level.storage.LevelResource;
+import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.event.level.ChunkEvent;
 import net.neoforged.neoforge.event.level.LevelEvent;
 import org.jetbrains.annotations.Nullable;
@@ -32,12 +40,14 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ConcurrentLinkedQueue;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Future;
 import java.util.concurrent.FutureTask;
+import java.util.function.IntBinaryOperator;
 
 /** The ground of one dimension, shared by every sensor in it. Chunks stay known after they unload, and on disk. */
 public final class GroundMap {
@@ -49,13 +59,21 @@ public final class GroundMap {
 
     /** World thread time a tick may spend on chunks that just loaded. */
     private static final long FILL_NANOS = 250_000L;
+    /** Saved chunks asked for per tick. */
+    private static final int READS = 4;
     private static final Logger LOGGER = LogUtils.getLogger();
+    private static final String HEIGHTMAPS = "Heightmaps";
     private static final int CELLS_PER_CHUNK = 16 / ReconTerrain.CELL;
     private static final int TILE_BLOCKS = GroundTile.SIDE * ReconTerrain.CELL;
 
     private static final Map<ResourceKey<Level>, GroundMap> BY_LEVEL = new ConcurrentHashMap<>();
 
-    private final Long2ObjectOpenHashMap<GroundTile> tiles = new Long2ObjectOpenHashMap<>();
+    /** Changed on the world thread, read from region threads by {@link #clear}. */
+    private final ConcurrentHashMap<Long, GroundTile> tiles = new ConcurrentHashMap<>();
+    /** Chunks a link crosses that were never sampled. */
+    private final Set<Long> asked = ConcurrentHashMap.newKeySet();
+    private final ConcurrentLinkedQueue<Long> wanted = new ConcurrentLinkedQueue<>();
+    private final ConcurrentLinkedQueue<Saved> read = new ConcurrentLinkedQueue<>();
     /** Chunk events come from region threads too. */
     private final ConcurrentLinkedQueue<Long> loaded = new ConcurrentLinkedQueue<>();
     private final LongArrayList ring = new LongArrayList();
@@ -65,10 +83,14 @@ public final class GroundMap {
     private final Path file;
     /** Null once its tiles are in. */
     @Nullable
-    private Future<List<GroundFile.Entry>> stored;
+    private volatile Future<List<GroundFile.Entry>> stored;
     @Nullable
     private Future<?> saving;
     private volatile boolean unsaved;
+
+    /** @param solid of its cells, west to east, then north to south */
+    private record Saved(ChunkPos pos, short[] solid) {
+    }
 
     private GroundMap(ServerLevel level) {
         file = DimensionType.getStorageFolder(level.dimension(), level.getServer().getWorldPath(LevelResource.ROOT))
@@ -95,14 +117,108 @@ public final class GroundMap {
         }
     }
 
-    public static void tick(ServerLevel level) {
-        GroundMap map = BY_LEVEL.get(level.dimension());
+    /** @param needed a network stands here */
+    public static void tick(ServerLevel level, boolean needed) {
+        GroundMap map = needed ? of(level) : BY_LEVEL.get(level.dimension());
         if (map != null) {
             if (map.stored != null && map.stored.isDone()) {
                 map.restore();
             }
             map.sample(level);
+            map.readSaved(level);
         }
+    }
+
+    private static GroundMap of(ServerLevel level) {
+        return BY_LEVEL.computeIfAbsent(level.dimension(), k -> new GroundMap(level));
+    }
+
+    /**
+     * Whether no solid ground rises more than {@code margin} into the line. Any thread. Unknown ground is clear and
+     * read from disk for the next time.
+     */
+    public static boolean clear(ServerLevel level, Vec3 from, Vec3 to, double margin) {
+        GroundMap map = BY_LEVEL.get(level.dimension());
+        Vec3 path = to.subtract(from);
+        int steps = Mth.ceil(path.horizontalDistance() / ReconTerrain.CELL);
+        if (map == null) {
+            return true;
+        }
+        GroundTile tile = null;
+        long tilePos = 0;
+        boolean clear = true;
+        for (int i = 1; i < steps; i++) {
+            double t = (double) i / steps;
+            int cellX = Math.floorDiv(Mth.floor(from.x + path.x * t), ReconTerrain.CELL);
+            int cellZ = Math.floorDiv(Mth.floor(from.z + path.z * t), ReconTerrain.CELL);
+            long pos = ChunkPos.asLong(cellX >> GroundTile.SHIFT, cellZ >> GroundTile.SHIFT);
+            if (i == 1 || pos != tilePos) {
+                tilePos = pos;
+                tile = map.tiles.get(pos);
+            }
+            short solid = tile == null ? ReconTerrain.UNKNOWN : tile.solid(GroundTile.index(cellX, cellZ));
+            if (solid == ReconTerrain.UNKNOWN) {
+                long chunk = ChunkPos.asLong(Math.floorDiv(cellX, CELLS_PER_CHUNK), Math.floorDiv(cellZ, CELLS_PER_CHUNK));
+                if (map.stored == null && map.asked.add(chunk)) {
+                    map.wanted.add(chunk);
+                }
+            } else if (solid - margin > from.y + path.y * t) {
+                clear = false;
+            }
+        }
+        return clear;
+    }
+
+    private void readSaved(ServerLevel level) {
+        Long next;
+        for (int i = 0; i < READS && (next = wanted.poll()) != null; i++) {
+            ChunkPos pos = Levels.chunk(next);
+            CollectFields fields = new CollectFields(
+                    new FieldSelector(HEIGHTMAPS, LongArrayTag.TYPE, Heightmap.Types.MOTION_BLOCKING_NO_LEAVES.getSerializationKey()),
+                    new FieldSelector(HEIGHTMAPS, LongArrayTag.TYPE, Heightmap.Types.OCEAN_FLOOR.getSerializationKey()));
+            int bottom = level.getMinBuildHeight();
+            int bits = Mth.ceillog2(level.getHeight() + 1);
+            level.getChunkSource().chunkScanner().scanChunk(pos, fields).whenComplete((done, failed) -> {
+                if (failed != null) {
+                    LOGGER.error("[wflib] ground of saved chunk {} unreadable", pos, failed);
+                } else if (fields.getResult() instanceof CompoundTag chunk) {
+                    CompoundTag heights = Nbt.getCompound(chunk, HEIGHTMAPS);
+                    long[] leafless = Nbt.getLongArray(heights, Heightmap.Types.MOTION_BLOCKING_NO_LEAVES.getSerializationKey());
+                    long[] dry = Nbt.getLongArray(heights, Heightmap.Types.OCEAN_FLOOR.getSerializationKey());
+                    // Chunks saved half generated have neither.
+                    if (leafless.length > 0 && dry.length > 0) {
+                        BitStorage a = new SimpleBitStorage(bits, 256, leafless);
+                        BitStorage b = new SimpleBitStorage(bits, 256, dry);
+                        read.add(new Saved(pos, solid((x, z) -> Math.min(a.get(x + z * 16), b.get(x + z * 16)) + bottom - 1)));
+                    }
+                }
+            });
+        }
+        Saved saved;
+        while ((saved = read.poll()) != null) {
+            int cellX = saved.pos.x * CELLS_PER_CHUNK;
+            int cellZ = saved.pos.z * CELLS_PER_CHUNK;
+            GroundTile tile = tile(cellX >> GroundTile.SHIFT, cellZ >> GroundTile.SHIFT);
+            for (int i = 0; i < saved.solid.length; i++) {
+                tile.setSolid(GroundTile.index(cellX + i % CELLS_PER_CHUNK, cellZ + i / CELLS_PER_CHUNK), saved.solid[i]);
+            }
+            unsaved = true;
+        }
+    }
+
+    /** A mean, so a lone tower is no hill. */
+    private static short[] solid(IntBinaryOperator top) {
+        int[] sum = new int[CELLS_PER_CHUNK * CELLS_PER_CHUNK];
+        for (int z = 0; z < 16; z++) {
+            for (int x = 0; x < 16; x++) {
+                sum[z / ReconTerrain.CELL * CELLS_PER_CHUNK + x / ReconTerrain.CELL] += top.applyAsInt(x, z);
+            }
+        }
+        short[] mean = new short[sum.length];
+        for (int i = 0; i < sum.length; i++) {
+            mean[i] = (short) Math.round((float) sum[i] / (ReconTerrain.CELL * ReconTerrain.CELL));
+        }
+        return mean;
     }
 
     public static void onLevelSave(LevelEvent.Save event) {
@@ -158,10 +274,10 @@ public final class GroundMap {
 
     private List<GroundFile.Entry> sampled() {
         List<GroundFile.Entry> sampled = new ArrayList<>();
-        for (var tile : tiles.long2ObjectEntrySet()) {
+        for (var tile : tiles.entrySet()) {
             short[] planes = tile.getValue().planes();
             if (planes != null) {
-                sampled.add(new GroundFile.Entry(tile.getLongKey(), planes));
+                sampled.add(new GroundFile.Entry(tile.getKey(), planes));
             }
         }
         return sampled;
@@ -181,7 +297,7 @@ public final class GroundMap {
     /** The ground within {@link #REACH} of a point: shared, so it needs no refreshing. */
     public static ReconTerrain view(ServerLevel level, double x, double z) {
         WorldThread.assertOn("recon ground view");
-        return BY_LEVEL.computeIfAbsent(level.dimension(), k -> new GroundMap(level)).window(level, x, z);
+        return of(level).window(level, x, z);
     }
 
     private ReconTerrain window(ServerLevel level, double x, double z) {
@@ -237,6 +353,9 @@ public final class GroundMap {
         int minZ = chunk.getPos().getMinBlockZ();
         GroundTile tile = tile(Math.floorDiv(minX, TILE_BLOCKS), Math.floorDiv(minZ, TILE_BLOCKS));
         BlockPos.MutableBlockPos probe = new BlockPos.MutableBlockPos();
+        // MOTION_BLOCKING_NO_LEAVES takes water for ground, OCEAN_FLOOR leaves.
+        short[] solid = solid((x, z) -> Math.min(chunk.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z),
+                chunk.getHeight(Heightmap.Types.OCEAN_FLOOR, x, z)));
         for (int cz = 0; cz < CELLS_PER_CHUNK; cz++) {
             for (int cx = 0; cx < CELLS_PER_CHUNK; cx++) {
                 int cellX = minX / ReconTerrain.CELL + cx;
@@ -259,7 +378,7 @@ public final class GroundMap {
                 Biome.ClimateSettings climate = chunk.getNoiseBiome(QuartPos.fromBlock(probe.getX()),
                         QuartPos.fromBlock(highest), QuartPos.fromBlock(probe.getZ())).value().getModifiedClimateSettings();
                 boolean changed = tile.set(GroundTile.index(cellX, cellZ), (short) highest, (short) Math.min(lowest, highest),
-                        classify(chunk, probe), ReconTerrain.packClimate(climate.temperature(), climate.downfall()));
+                        solid[cz * CELLS_PER_CHUNK + cx], classify(chunk, probe), ReconTerrain.packClimate(climate.temperature(), climate.downfall()));
                 if (changed) {
                     unsaved = true;
                 }
